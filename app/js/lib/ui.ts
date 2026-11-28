@@ -118,7 +118,14 @@ export function formModal({ title, desc, fields, submit = "Save", danger = false
       const go = async () => {
         if (btn.disabled) return;
         btn.disabled = true; const label = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span>`;
-        try { const r = await onSubmit(read(), m); close(r ?? true); } catch (e) { errToast(e); btn.disabled = false; btn.innerHTML = label; }
+        m.querySelector("[data-form-err]")?.remove();
+        try { const r = await onSubmit(read(), m); close(r ?? true); } catch (e) {
+          // Show the reason inside the form too, so it isn't missed (a toast alone is easy to overlook).
+          const msg = (e as Error)?.message || "Something went wrong";
+          const box = el(`<div class="banner warn" data-form-err style="margin-top:12px">${icon("alert", 14)} <span>${esc(msg)}</span></div>`);
+          (m.querySelector(".modal-body") || m).appendChild(box);
+          errToast(e); btn.disabled = false; btn.innerHTML = label;
+        }
       };
       btn.addEventListener("click", go);
       m.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && (e.target as Element).tagName === "INPUT") { e.preventDefault(); go(); } });
