@@ -157,4 +157,8 @@ module.exports = {
   triggers: Object.fromEntries(triggers.map((t) => [t.key, t])),
   creates: Object.fromEntries(creates.map((c) => [c.key, c])),
   searches: Object.fromEntries(searches.map((s) => [s.key, s])),
+  // Lets a Zap find a contact and create it when it's missing, in one step.
+  searchOrCreates: {
+    find_contact: { key: "find_contact", display: { label: "Find or Create Contact", description: "Finds a contact by email, or creates it when there isn't one." }, search: "find_contact", create: "upsert_contact" },
+  },
 };
