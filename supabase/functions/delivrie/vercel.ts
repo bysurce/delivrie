@@ -78,11 +78,12 @@ export function registerVercel(route: Route) {
     const { data: key, error } = await db.from("api_keys").insert({ team_id: c.teamId, name: `Vercel (${projects.length === 1 ? projects[0].name : `${projects.length} projects`})`.slice(0, 100), prefix: token.slice(0, 8), key_hash: await sha256(token), permission, domain_id: b?.domain_id || null, created_by: c.userId }).select("id").single();
     if (error) throw bad(error.message);
     const accessToken = await freshToken(conn);
-    const targets = ["production", "preview", "development"];
     const done: Any[] = [], failed: Any[] = [];
     for (const pr of projects) {
       try {
-        const out = await vercel(accessToken, "POST", `/v10/projects/${encodeURIComponent(pr.id)}/env?upsert=true`, conn.vercel_team_id, { key: "DELIVRIE_API_KEY", value: token, type: "encrypted", target: targets, comment: "Added by the Delivrie integration" });
+        // "sensitive" values can't be read back in Vercel, but that type isn't allowed for Development.
+        const env = { key: "DELIVRIE_API_KEY", value: token, comment: "Added by the Delivrie integration" };
+        const out = await vercel(accessToken, "POST", `/v10/projects/${encodeURIComponent(pr.id)}/env?upsert=true`, conn.vercel_team_id, [{ ...env, type: "sensitive", target: ["production", "preview"] }, { ...env, type: "encrypted", target: ["development"] }]);
         const created = Array.isArray(out.created) ? out.created : out.created ? [out.created] : [];
         done.push({ id: pr.id, name: pr.name, env_ids: created.map((e: Any) => e.id).filter(Boolean) });
       } catch (e) { failed.push({ id: pr.id, name: pr.name, error: (e as Error).message }); }
