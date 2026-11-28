@@ -21,13 +21,13 @@ async function automationsFn(teamId: string, method: string, path: string, body:
 export function registerExtra(route: Route, d: Deps) {
   // ------------------------------------------------------------ usage
   route("GET", "/usage", async (_r, c) => {
-    const { data: t } = await db.from("teams").select("plan_transactional,plan_marketing,credits").eq("id", c.teamId).single();
+    const { data: t } = await db.from("teams").select("name,plan_transactional,plan_marketing,credits").eq("id", c.teamId).single();
     const plan = t?.plan_transactional || "free";
     const L = LIMITS[plan] || LIMITS.free;
     const now = new Date();
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const [m, dd] = await Promise.all([db.rpc("team_usage", { p_team: c.teamId, p_from: month.toISOString() }), db.rpc("team_usage", { p_team: c.teamId, p_from: day.toISOString() })]);
-    return { object: "usage", plan, marketing_plan: t?.plan_marketing || "free", emails_this_month: Number(m.data || 0), monthly_allowance: L.month || null, emails_today: Number(dd.data || 0), daily_limit: L.day || null, credits_emails: Number(t?.credits || 0), overage_after_allowance: !!L.overage, billing_url: "https://delivrie.io/billing" };
+    return { object: "usage", team_name: t?.name || null, plan, marketing_plan: t?.plan_marketing || "free", emails_this_month: Number(m.data || 0), monthly_allowance: L.month || null, emails_today: Number(dd.data || 0), daily_limit: L.day || null, credits_emails: Number(t?.credits || 0), overage_after_allowance: !!L.overage, billing_url: "https://delivrie.io/billing" };
   });
 
   // ------------------------------------------------------------ received mail

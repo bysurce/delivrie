@@ -8,7 +8,7 @@ const authentication = {
   type: "custom",
   fields: [{ key: "api_key", label: "API key", type: "password", required: true, helpText: "Create one in Delivrie under [API keys](https://delivrie.io/api-keys). Full access lets Zaps manage contacts and segments; sending access only sends email." }],
   test: { url: `${API}/usage` },
-  connectionLabel: "{{json.plan}} plan",
+  connectionLabel: "{{team_name}} ({{plan}} plan)",
 };
 
 const EMAIL_EVENTS = { "email.delivered": "Delivered", "email.bounced": "Bounced", "email.complained": "Marked as spam", "email.opened": "Opened", "email.clicked": "Link clicked", "email.delivery_delayed": "Delivery delayed", "email.failed": "Failed", "email.sent": "Sent" };
