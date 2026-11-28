@@ -213,15 +213,15 @@ async function integrations(body) {
     <div class="card card-pad"><div class="row-flex"><span class="avatar sq" style="width:30px;height:30px">${icon("shield", 15)}</span><h3>Supabase Auth</h3>${badge("Via SMTP", "gray")}</div><p class="muted" style="margin:10px 0">Supabase Auth needs SMTP. Use smtp.delivrie.io, port 587 or 465, username delivrie and an API key as the password — see the SMTP tab.</p><a class="btn btn-secondary btn-sm" href="/settings/smtp">SMTP settings</a></div>
     <div class="card card-pad"><div class="row-flex"><span class="avatar sq" style="width:30px;height:30px">${icon("webhook", 15)}</span><h3>Webhooks</h3>${badge("Available", "green")}</div><p class="muted" style="margin:10px 0">Pipe delivery events into Zapier, Make, n8n or your own backend with signed webhooks.</p><a class="btn btn-secondary btn-sm" href="/webhooks">Manage webhooks</a></div></div>
     <h3 class="section-title" style="margin-top:24px">Apps</h3>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${APPS.map(([name, desc, href, ic]) => `<a class="card card-pad" href="${href}" style="display:block;color:inherit"><div class="row-flex" style="gap:8px"><span class="avatar sq" style="width:26px;height:26px">${icon(ic, 13)}</span><b style="font-weight:500">${name}</b></div><p class="muted" style="margin:8px 0 0;font-size:calc(13px + var(--fs-up, 0px))">${desc}</p></a>`).join("")}</div>
-    <h3 class="section-title" style="margin-top:24px">Vercel</h3><div data-vercel><p class="dim"><span class="spinner"></span></p></div>`;
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${APPS.map(([name, desc, href, ic]) => `<a class="card card-pad" href="${href}" style="display:block;color:inherit"><div class="row-flex" style="gap:8px"><span class="avatar sq" style="width:26px;height:26px">${ic === "vercel" ? brandIcon(ic, 12) : icon(ic, 13)}</span><b style="font-weight:500">${name}</b></div><p class="muted" style="margin:8px 0 0;font-size:calc(13px + var(--fs-up, 0px))">${desc}</p></a>`).join("")}</div>
+    <h3 class="section-title row-flex" style="margin-top:24px;gap:8px">${brandIcon("vercel", 14)} Vercel</h3><div data-vercel><p class="dim"><span class="spinner"></span></p></div>`;
   const vbox = body.querySelector("[data-vercel]");
   const drawVercel = async () => {
     try {
       const v = await api("GET", "/dashboard/vercel");
       vbox.innerHTML = v.data.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Projects</th><th>Connected</th><th></th></tr></thead><tbody>${v.data.map((c) => `<tr><td>${c.projects.map((p) => `<span class="mono">${esc(p.name)}</span>`).join(", ") || `<span class="dim">Not finished</span>`}</td><td class="muted">${fmtDate(c.created_at)}</td><td style="text-align:right"><button class="btn btn-ghost btn-sm" data-vdel="${c.id}">Disconnect</button></td></tr>`).join("")}</tbody></table></div>`
         : `<p class="muted" style="margin:0">Add the Delivrie integration from Vercel to set <code>DELIVRIE_API_KEY</code> on your projects automatically. <a class="link" href="/docs/vercel">How it works</a></p>`;
-      vbox.insertAdjacentHTML("beforeend", `<a class="btn btn-secondary btn-sm" style="margin-top:12px" href="${VERCEL_INSTALL}" target="_blank" rel="noopener">${v.data.length ? "Add more projects in Vercel" : "Add to Vercel"}</a>`);
+      vbox.insertAdjacentHTML("beforeend", `<a class="btn btn-secondary btn-sm" style="margin-top:12px" href="${VERCEL_INSTALL}" target="_blank" rel="noopener">${brandIcon("vercel", 12)} ${v.data.length ? "Add more projects in Vercel" : "Add to Vercel"}</a>`);
     } catch (e) { vbox.innerHTML = `<p class="dim">${esc((e as Error).message)}</p>`; }
   };
   on(body, "click", "[data-vdel]", async (_e, b) => {
@@ -237,7 +237,7 @@ const APPS = [
   ["n8n", "Community nodes for sending, contacts, the Inbox, and an event trigger.", "/docs/n8n", "split"],
   ["Make", "Modules for sending and contacts, and an instant Watch Events trigger.", "/docs/make", "refresh"],
   ["Auth0", "Send Auth0’s sign-up, reset and MFA emails through Delivrie.", "/docs/auth0", "shield"],
-  ["Vercel", "Sets DELIVRIE_API_KEY on your Vercel projects.", "/docs/vercel", "globe"],
+  ["Vercel", "Sets DELIVRIE_API_KEY on your Vercel projects.", "/docs/vercel", "vercel"],
 ];
 
 async function documents(body) {
