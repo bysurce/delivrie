@@ -34,8 +34,8 @@
 </head>
 <body>
   <div id="app"><div data-prerender style="max-width:760px;margin:0 auto;padding:56px 24px;font:15px/1.65 Inter,system-ui,sans-serif;color:#d0d6e0"><nav aria-label="Breadcrumb"><a href="/docs">Docs</a></nav><h1>Vercel</h1><p>Add Delivrie to your Vercel projects: the integration creates an API key and sets DELIVRIE_API_KEY on the projects you choose, for production, preview and development.</p><h2 id="connect-from-vercel">Connect from Vercel</h2>
-<ol><li>Add the <b>Delivrie</b> integration from Vercel&#39;s integrations page and choose the Vercel team.</li><li>Vercel brings you to Delivrie. Sign in, pick the Delivrie team, then choose the Vercel projects that send email.</li><li>Choose <b>Sending only</b> (recommended) or <b>Full access</b>, and select <b>Connect</b>.</li></ol>
-<p>Delivrie creates an API key and adds it to each project as <code>DELIVRIE_API_KEY</code>, encrypted, for production, preview and development. Redeploy, and your code can read it:</p>
+<ol><li><a href="https://vercel.com/integrations/delivrie/new" target="_blank" rel="noopener" data-native>Add Delivrie to Vercel</a> and choose the Vercel team.</li><li>Vercel brings you to Delivrie. Sign in, pick the Delivrie team, then choose the Vercel projects that send email.</li><li>Choose <b>Sending only</b> (recommended) or <b>Full access</b>, and select <b>Connect</b>.</li></ol>
+<p>Delivrie creates an API key and adds it to each project as <code>DELIVRIE_API_KEY</code>: a sensitive variable (it can&#39;t be read back in Vercel) for production and preview, and an encrypted one for development. Redeploy, and your code can read it:</p>
 <pre><code class="language-ts">import { Delivrie } from &quot;delivrie&quot;;
 
 const delivrie = new Delivrie(); // reads DELIVRIE_API_KEY

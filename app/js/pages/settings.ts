@@ -221,6 +221,7 @@ async function integrations(body) {
       const v = await api("GET", "/dashboard/vercel");
       vbox.innerHTML = v.data.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Projects</th><th>Connected</th><th></th></tr></thead><tbody>${v.data.map((c) => `<tr><td>${c.projects.map((p) => `<span class="mono">${esc(p.name)}</span>`).join(", ") || `<span class="dim">Not finished</span>`}</td><td class="muted">${fmtDate(c.created_at)}</td><td style="text-align:right"><button class="btn btn-ghost btn-sm" data-vdel="${c.id}">Disconnect</button></td></tr>`).join("")}</tbody></table></div>`
         : `<p class="muted" style="margin:0">Add the Delivrie integration from Vercel to set <code>DELIVRIE_API_KEY</code> on your projects automatically. <a class="link" href="/docs/vercel">How it works</a></p>`;
+      vbox.insertAdjacentHTML("beforeend", `<a class="btn btn-secondary btn-sm" style="margin-top:12px" href="${VERCEL_INSTALL}" target="_blank" rel="noopener">${v.data.length ? "Add more projects in Vercel" : "Add to Vercel"}</a>`);
     } catch (e) { vbox.innerHTML = `<p class="dim">${esc((e as Error).message)}</p>`; }
   };
   on(body, "click", "[data-vdel]", async (_e, b) => {
@@ -229,6 +230,7 @@ async function integrations(body) {
   });
   drawVercel();
 }
+const VERCEL_INSTALL = "https://vercel.com/integrations/delivrie/new";
 const APPS = [
   ["Claude Code, Cursor, Codex", "A plugin with Delivrie’s MCP server and skills for adding email to your app.", "/docs/agent-plugins", "terminal"],
   ["Zapier", "Send email and sync contacts from 7,000+ apps; trigger Zaps on deliveries and replies.", "/docs/zapier", "zap"],
