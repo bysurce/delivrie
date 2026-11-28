@@ -456,7 +456,7 @@ async function upsertContacts(c: Ctx, list: Any[], segmentIds: string[] = []) {
     const { data, error } = await db.from("contacts").update(patch).eq("id", ct.id).select("*").single();
     if (error) throw bad(error.message);
     updated.push(data);
-    await emit(c.teamId, "contact.updated", { id: data.id, email: data.email, unsubscribed: data.unsubscribed });
+    await emit(c.teamId, "contact.updated", { id: data.id, email: data.email, first_name: data.first_name ?? null, last_name: data.last_name ?? null, unsubscribed: data.unsubscribed });
   }
   // Anything created concurrently (skipped by ignoreDuplicates) still needs its row for the response and segments.
   const have = new Set([...created, ...updated].map((ct) => ct.email));
@@ -969,10 +969,10 @@ route("PATCH", "/contacts/:id", async (_r, c, p, _u, b) => {
   for (const k of ["first_name", "last_name", "unsubscribed"]) if (k in (b || {})) patch[k] = b[k];
   if (b?.properties) patch.properties = { ...ct.properties, ...b.properties };
   const { data } = await db.from("contacts").update(patch).eq("id", ct.id).select().single();
-  await emit(c.teamId, "contact.updated", { id: data.id, email: data.email, unsubscribed: data.unsubscribed });
+  await emit(c.teamId, "contact.updated", { id: data.id, email: data.email, first_name: data.first_name ?? null, last_name: data.last_name ?? null, unsubscribed: data.unsubscribed });
   return { object: "contact", id: data.id };
 });
-route("DELETE", "/contacts/:id", async (_r, c, p) => { needFull(c); const ct = await findContact(c, decodeURIComponent(p.id)); await db.from("contacts").delete().eq("id", ct.id); await emit(c.teamId, "contact.deleted", { id: ct.id, email: ct.email }); return { object: "contact", id: ct.id, deleted: true }; });
+route("DELETE", "/contacts/:id", async (_r, c, p) => { needFull(c); const ct = await findContact(c, decodeURIComponent(p.id)); await db.from("contacts").delete().eq("id", ct.id); await emit(c.teamId, "contact.deleted", { id: ct.id, email: ct.email, first_name: ct.first_name ?? null, last_name: ct.last_name ?? null, unsubscribed: ct.unsubscribed }); return { object: "contact", id: ct.id, deleted: true }; });
 
 // segments
 route("GET", "/segments", async (_r, c) => { needFull(c); const { data } = await db.from("segments").select("*").eq("team_id", c.teamId).order("created_at"); return list(data || []); });
@@ -1265,7 +1265,7 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     const unsubscribeAll = async () => {
       if (contact) await db.from("contacts").update({ unsubscribed: true }).eq("id", contact.id);
       await db.from("email_events").insert({ email_id: e.id, team_id: e.team_id, type: "unsubscribed", data: { all: true } });
-      if (contact) await emit(e.team_id, "contact.updated", { id: contact.id, email: contact.email, unsubscribed: true });
+      if (contact) await emit(e.team_id, "contact.updated", { id: contact.id, email: contact.email, first_name: contact.first_name ?? null, last_name: contact.last_name ?? null, unsubscribed: true });
     };
     if (path.endsWith("one-click")) { if (req.method === "POST") await unsubscribeAll(); return new Response(null, { status: 200, headers: CORS }); }
     if (req.method === "POST") {
