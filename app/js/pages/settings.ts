@@ -221,7 +221,7 @@ async function integrations(body) {
       const v = await api("GET", "/dashboard/vercel");
       vbox.innerHTML = v.data.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Projects</th><th>Connected</th><th></th></tr></thead><tbody>${v.data.map((c) => `<tr><td>${c.projects.map((p) => `<span class="mono">${esc(p.name)}</span>`).join(", ") || `<span class="dim">Not finished</span>`}</td><td class="muted">${fmtDate(c.created_at)}</td><td style="text-align:right"><button class="btn btn-ghost btn-sm" data-vdel="${c.id}">Disconnect</button></td></tr>`).join("")}</tbody></table></div>`
         : `<p class="muted" style="margin:0">Add the Delivrie integration from Vercel to set <code>DELIVRIE_API_KEY</code> on your projects automatically. <a class="link" href="/docs/vercel">How it works</a></p>`;
-      vbox.insertAdjacentHTML("beforeend", `<a class="btn btn-secondary btn-sm" style="margin-top:12px" href="${VERCEL_INSTALL}" target="_blank" rel="noopener">${brandIcon("vercel", 12)} ${v.data.length ? "Add more projects in Vercel" : "Add to Vercel"}</a>`);
+      vbox.insertAdjacentHTML("beforeend", `<a class="btn btn-vercel btn-sm" style="margin-top:12px" href="${VERCEL_INSTALL}" target="_blank" rel="noopener">${brandIcon("vercel", 12)} ${v.data.length ? "Add more projects in Vercel" : "Add to Vercel"}</a>`);
     } catch (e) { vbox.innerHTML = `<p class="dim">${esc((e as Error).message)}</p>`; }
   };
   on(body, "click", "[data-vdel]", async (_e, b) => {

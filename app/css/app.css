@@ -558,7 +558,7 @@ a.card:hover, .card.hover:hover, .plan-card:hover { border-color: var(--border-s
 .d-art h2 { font-size: 21px; font-weight: 500; letter-spacing: -0.015em; margin: 44px 0 12px; scroll-margin-top: 120px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .d-art p, .d-prose p { color: var(--fg-2); font-size: max(14.5px, var(--fs-min, 0px)); line-height: 1.7; margin: 0 0 14px; }
 .d-lead { font-size: 16px !important; }
-.d-art a:not(.d-card):not(.d-chip) { color: var(--fg); text-decoration: underline; text-decoration-color: rgba(250, 214, 0, .5); text-underline-offset: 3px; }
+.d-art a:not(.d-card):not(.d-chip):not(.btn) { color: var(--fg); text-decoration: underline; text-decoration-color: rgba(250, 214, 0, .5); text-underline-offset: 3px; }
 .d-art code, .d-prose code, .d-note code { font: calc(12.5px + var(--fs-up, 0px)) var(--mono); color: var(--fg); background: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
 .d-prose ol, .d-list { color: var(--fg-2); font-size: max(14.5px, var(--fs-min, 0px)); line-height: 1.7; padding-left: 20px; margin: 0 0 14px; }
 .d-prose li, .d-list li { margin-bottom: 6px; }
@@ -681,7 +681,7 @@ a.card:hover, .card.hover:hover, .plan-card:hover { border-color: var(--border-s
 :root[data-theme="light"] .banner.warn { color: #a3620a; }
 :root[data-theme="light"] .d-callout > svg, :root[data-theme="light"] .d-pills .p.blue { color: #2a62d6; }
 :root[data-theme="light"] .d-pills .p.green { color: #16804a; }
-:root[data-theme="light"] .d-art a:not(.d-card):not(.d-chip) { text-decoration-color: rgba(140,111,0,.6); }
+:root[data-theme="light"] .d-art a:not(.d-card):not(.d-chip):not(.btn) { text-decoration-color: rgba(140,111,0,.6); }
 :root[data-theme="light"] .pick.on { background: rgba(250,214,0,.12); }
 :root[data-theme="light"] *::-webkit-scrollbar-thumb { background: #d4d0cb; background-clip: padding-box; border: 3px solid transparent; }
 :root[data-theme="light"] .preview-frame { box-shadow: 0 0 0 1px var(--border); }
@@ -1319,3 +1319,9 @@ body:has(.overlay) .sc { display: none; } /* the support chat button would cover
 .ai-idea b { font-weight: 500; }
 @keyframes blk-flash { from { background: color-mix(in srgb, var(--yellow) 28%, transparent); } to { background: transparent; } }
 .blk.blk-flash { animation: blk-flash 2.4s ease-out; border-radius: 6px; }
+
+/* Vercel's own colours: black with white in light mode, white with black in dark mode. */
+.btn-vercel, .d-art a.btn-vercel { background: #000; color: #fff; border: 1px solid #000; text-decoration: none; gap: 8px; }
+.btn-vercel:hover:not(:disabled) { background: #1a1a1a; }
+:root:not([data-theme="light"]) .btn-vercel, :root:not([data-theme="light"]) .d-art a.btn-vercel { background: #fff; color: #000; border-color: #fff; }
+:root:not([data-theme="light"]) .btn-vercel:hover:not(:disabled) { background: #e6e6e6; }

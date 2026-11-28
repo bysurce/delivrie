@@ -258,7 +258,7 @@ function guidePage(body, id, ctx) {
       <div class="d-crumb">${esc(group)} ${icon("chevron-right", 11)} <span>${esc(title)}</span></div>
       <div class="d-h1"><h1>${esc(title)}</h1><button class="d-chip" data-copy-page>${icon("copy", 12)} Copy page</button></div>
       ${d.description ? `<p class="d-lead">${esc(d.description)}</p>` : ""}
-      ${id === "vercel" ? `<p style="margin:4px 0 20px"><a class="btn btn-primary" href="https://vercel.com/integrations/delivrie/new" target="_blank" rel="noopener" data-native style="gap:8px;text-decoration:none">${brandIcon("vercel", 13)} Add to Vercel</a></p>` : ""}
+      ${id === "vercel" ? `<p style="margin:4px 0 20px"><a class="btn btn-vercel" href="https://vercel.com/integrations/delivrie/new" target="_blank" rel="noopener" data-native>${brandIcon("vercel", 13)} Add to Vercel</a></p>` : ""}
       <div class="d-prose d-md">${html}</div>${cards}
       ${helpful(prev, next)}</article></main>
     ${toc(tocItems, `<div class="d-toc-act"><a href="https://claude.ai/new?q=${ask}" target="_blank" rel="noopener" data-native>${icon("sparkle", 12)} Open in Claude</a><a href="https://chatgpt.com/?q=${ask}" target="_blank" rel="noopener" data-native>${icon("sparkle", 12)} Open in ChatGPT</a><a href="/docs/${id}.md" target="_blank" rel="noopener" data-native>${icon("code", 12)} View as Markdown</a></div>`)}`;
