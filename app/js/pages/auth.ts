@@ -1,5 +1,5 @@
 import { sb, state, loadTeams, setTeam, api } from "../lib/sb.js";
-import { esc, icon, toast, errToast, confirmModal, $ } from "../lib/ui.js";
+import { esc, icon, toast, errToast, confirmModal } from "../lib/ui.js";
 import { MARK, brandIcon } from "../lib/icons.js";
 import { nextAfterAuth, takeNext } from "../lib/intent.js";
 

@@ -1,5 +1,5 @@
 import { sb, state, api } from "../lib/sb.js";
-import { esc, icon, toast, errToast, menu, modal, debounce, selectHtml, bindSelects, num, fmtDateTime, EMAIL_RE, TZ } from "../lib/ui.js";
+import { esc, icon, toast, errToast, modal, debounce, selectHtml, bindSelects, num, EMAIL_RE, TZ } from "../lib/ui.js";
 import { mountEditor, previewModal, stylesPopover } from "./editor.js";
 import { renderBlocks } from "../lib/blocks.js";
 import { runChecks, checksHtml } from "../lib/checks.js";

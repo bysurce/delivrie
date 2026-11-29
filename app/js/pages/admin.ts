@@ -540,7 +540,7 @@ async function leaderboard(body) {
 // Customers write from Contact support (dashboard and website). Every new request emails the whole support team;
 // whoever accepts it takes it, and everyone sees who did.
 async function support(body) {
-  let filter = "open", threads = [], current = new URLSearchParams(location.search).get("t"), conv = null, timer = null, lastSig = "";
+  let filter = "open", threads = [], current = new URLSearchParams(location.search).get("t"), conv = null, lastSig = "";
   body.innerHTML = `<div class="row-flex" style="margin-bottom:12px;gap:10px"><span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))" data-sum></span><span class="grow"></span><button class="btn btn-secondary btn-sm" data-notify hidden>${icon("bell", 12)} Turn on desktop alerts</button></div>
     <div class="sp"><div class="sp-list"><div class="sp-filter">${[["waiting", "Waiting"], ["mine", "Mine"], ["open", "Open"], ["closed", "Resolved"], ["all", "All"]].map(([k, l]) => `<button class="seg-tab ${k === filter ? "on" : ""}" data-f="${k}" style="display:inline-flex;align-items:center;gap:5px">${l}<span data-fc="${k}"></span></button>`).join("")}</div><div class="sp-items" data-items></div></div>
     <div class="sp-conv" data-conv><div class="sp-empty">Pick a conversation.</div></div></div>`;
@@ -623,6 +623,6 @@ async function support(body) {
   });
   await loadList();
   if (current) await loadConv(false); else if (threads[0]) await select(threads[0].id);
-  const poll = async () => { if (!document.body.contains(body)) return; try { await loadList(true); if (current) await loadConv(true); } catch { /* retry */ } timer = setTimeout(poll, 8000); };
-  timer = setTimeout(poll, 8000);
+  const poll = async () => { if (!document.body.contains(body)) return; try { await loadList(true); if (current) await loadConv(true); } catch { /* retry */ } setTimeout(poll, 8000); };
+  setTimeout(poll, 8000);
 }

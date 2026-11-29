@@ -1,5 +1,5 @@
 import { API_BASE } from "../lib/sb.js";
-import { esc, icon, fmtDateTime } from "../lib/ui.js";
+import { esc, fmtDateTime } from "../lib/ui.js";
 import { MARK } from "../lib/icons.js";
 import { PAGE_DEFAULT, unsubPreview } from "./settings.js";
 

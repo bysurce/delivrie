@@ -9,7 +9,6 @@ const n = (x: number) => Number(x || 0).toLocaleString("en-US");
 export const usd = (cents: number) => `$${(Number(cents || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const when = (d: string | Date) => `${new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" })} UTC`;
-const plural = (k: number, one: string, many = one + "s") => `${n(k)} ${k === 1 ? one : many}`;
 
 // ------------------------------------------------------------ Account
 /** Supabase Auth templates. `token` etc. are Go template placeholders ({{ .Token }}), filled in by Supabase. */

@@ -1,6 +1,6 @@
 import { sb, state, api, API_BASE } from "../lib/sb.js";
 import { esc, icon, toast, errToast, selectHtml, bindSelects, codeBlock, on, debounce } from "../lib/ui.js";
-import { MARK } from "../lib/icons.js";
+
 import { DOCS, searchDocs } from "../lib/docs.js";
 
 // Render plain-text doc bodies: paragraphs, numbered lines, inline code for paths/fields.

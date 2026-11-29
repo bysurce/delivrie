@@ -1,5 +1,5 @@
 import { sb, state } from "../lib/sb.js";
-import { esc, icon, ago, fmtDateTime, num, plural, toast, errToast, menu, modal, formModal, confirmModal, emptyState, skeletonRows, pager, debounce, drawer, codeBlock, badge, pill, selectHtml, bindSelects, download, csv, parseCsv, EMAIL_RE, on, statusCell } from "../lib/ui.js";
+import { esc, icon, ago, fmtDateTime, num, plural, toast, errToast, menu, modal, formModal, confirmModal, emptyState, skeletonRows, pager, debounce, drawer, codeBlock, badge, selectHtml, bindSelects, download, csv, parseCsv, EMAIL_RE, on, statusCell } from "../lib/ui.js";
 
 const PAGE = 25;
 const T = () => state.team.id;

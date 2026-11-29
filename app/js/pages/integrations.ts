@@ -1,7 +1,7 @@
 // /integrations/vercel: where Vercel sends a team after it adds the Delivrie integration. Pick Vercel projects,
 // and Delivrie creates an API key and sets DELIVRIE_API_KEY on them.
 import { state, api } from "../lib/sb.js";
-import { esc, icon, toast, errToast, emptyState, selectHtml, bindSelects } from "../lib/ui.js";
+import { esc, toast, errToast, emptyState, selectHtml, bindSelects } from "../lib/ui.js";
 import { brandIcon } from "../lib/icons.js";
 
 export async function vercel(ctx) {

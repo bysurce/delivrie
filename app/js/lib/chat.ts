@@ -126,7 +126,6 @@ export function openChat(opts: { question?: string; person?: boolean } = {}): vo
   if (opts.question) ask(opts.question);
   else if (opts.person) handoff();
 }
-export function nudgeChat() { showNudge(); }
 
 // ------------------------------------------------------------ open / close, tab, nudge, preview
 async function setOpen(v) {

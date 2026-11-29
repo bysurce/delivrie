@@ -1,5 +1,5 @@
 // Shared document-style email editor used by Broadcasts and Templates.
-import { esc, icon, menu, popover, modal, formModal, toast, errToast, selectHtml, bindSelects, codeBlock, el, $ } from "../lib/ui.js";
+import { esc, icon, menu, popover, modal, toast, errToast, selectHtml, bindSelects, el } from "../lib/ui.js";
 import { renderBlocks, sanitizeInline, blocksToText, DEFAULT_STYLE, FONTS } from "../lib/blocks.js";
 import { sb, state } from "../lib/sb.js";
 import { applyBrand, canBrand } from "../lib/template-library.js";

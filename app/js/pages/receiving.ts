@@ -1,7 +1,7 @@
 // Receiving (Figma 12.1 set up receiving, 12.2 received email + forward).
 import { attAttr } from "../lib/attachments.js";
 import { sb, state, api, must } from "../lib/sb.js";
-import { esc, icon, ago, fmtDateTime, toast, errToast, modal, emptyState, codeBlock, copyText, initials, badge, on, selectHtml, bindSelects } from "../lib/ui.js";
+import { esc, icon, ago, fmtDateTime, toast, errToast, modal, codeBlock, copyText, initials, badge, on, selectHtml, bindSelects } from "../lib/ui.js";
 
 const host = (d) => d.receiving_subdomain ? `${d.receiving_subdomain}.${d.name}` : d.name;
 

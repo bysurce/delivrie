@@ -1,7 +1,7 @@
 import { sb, state, api } from "../lib/sb.js";
 import { esc, icon, ago, fmtDateTime, num, pct, toast, errToast, menu, confirmModal, emptyState, skeletonRows, drawer, codeBlock, badge, on } from "../lib/ui.js";
 import { MARK } from "../lib/icons.js";
-import { lineChart, dayKey } from "../lib/chart.js";
+import { lineChart } from "../lib/chart.js";
 
 const STATUS: Record<string, [string, string]> = { draft: ["Draft", "gray"], scheduled: ["Scheduled", "yellow"], sending: ["Sending", "blue"], sent: ["Sent", "green"], canceled: ["Canceled", "gray"], failed: ["Failed", "red"] };
 const sBadge = (s) => badge(...(STATUS[s] || [s, "gray"]));

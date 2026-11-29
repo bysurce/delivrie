@@ -241,7 +241,7 @@ export async function editor(ctx) {
 
 // ---------------------------------------------------------------- runs
 export async function runs(ctx) {
-  const T = state.team.id, root = ctx.root;
+  const root = ctx.root;
   const { data: a, error } = await sb.from("automations").select("*").eq("id", ctx.params.id).maybeSingle();
   if (error) throw error;
   if (!a) return ctx.navigate("/automations", { replace: true });

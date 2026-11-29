@@ -1,6 +1,6 @@
 // Suppressions & bulk actions (Figma 2.5): filter by reason, add addresses, select rows to export or remove.
 import { sb, state } from "../lib/sb.js";
-import { esc, icon, ago, fmtDate, num, toast, errToast, modal, confirmModal, emptyState, badge, on, debounce, csv, download, EMAIL_RE } from "../lib/ui.js";
+import { esc, icon, fmtDate, num, toast, errToast, modal, confirmModal, emptyState, badge, on, debounce, csv, download, EMAIL_RE } from "../lib/ui.js";
 
 const REASONS: Record<string, [string, string]> = { bounce: ["Hard bounce", "orange"], complaint: ["Complaint", "red"], manual: ["Manual", "gray"], unsubscribe: ["Unsubscribed", "blue"] };
 const SOURCE = { bounce: "Automatic", complaint: "Automatic", manual: "Added by hand", unsubscribe: "Preference page" };

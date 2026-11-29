@@ -195,14 +195,6 @@ function inline(s) {
   return esc(s).replace(/\b((?:GET|POST|PATCH|PUT|DELETE) \/[\w/:.{}-]*)/g, "<code>$1</code>")
     .replace(/(\{\{\{?[\w|" ]+\}\}\}?|\bdlv_\w*|\bwhsec_\w*|\b[a-z]+_[a-z_]+\b|\b[\w.+-]+@test\.delivrie\.io\b|https:\/\/delivrie\.io[\w/.-]*)/g, "<code>$1</code>");
 }
-function prose(text) {
-  return text.split(/\n\n+/).map((para) => {
-    const lines = para.split("\n");
-    if (lines.length > 1 && lines.every((l) => /^\s*(\d+\.|-)\s/.test(l))) return `<ol>${lines.map((l) => `<li>${inline(l.replace(/^\s*(\d+\.|-)\s/, ""))}</li>`).join("")}</ol>`;
-    if (lines.length > 2) return `<p>${inline(lines[0])}</p><ul class="d-list">${lines.slice(1).map((l) => `<li>${inline(l)}</li>`).join("")}</ul>`;
-    return `<p>${lines.map(inline).join("<br>")}</p>`;
-  }).join("");
-}
 function codeTabs(tabs, { label = "", id = "" } = {}) {
   const keys = Object.keys(tabs);
   let pref = keys[0];
@@ -277,7 +269,6 @@ function apiPage(body, slug, ctx) {
   const url = BASE + e.path;
   const ptable = (title, id, rows) => rows?.length ? `<h2 id="${id}">${title}</h2><div class="d-params">${rows.map(([n, t, req, d, def]) => `<div class="d-param"><div><code class="n">${esc(n)}</code><span class="t">${esc(t)}</span>${req ? `<span class="req">required</span>` : ""}</div><p>${inline(d)}</p>${def ? `<div class="def"><span class="dim">Default</span> <code>${esc(def)}</code></div>` : ""}</div>`).join("")}</div>` : "";
   const errs = e.errors || [["401", "missing_api_key", "No Authorization header was sent."], ["404", "not_found", "Nothing with that id on this team."]];
-  const sections = [["headers", "Headers"], ...(e.params ? [["path", "Path parameters"]] : []), ...(e.query ? [["query", "Query parameters"]] : []), ...(e.body ? [["body", "Body parameters"]] : []), ["errors", "Errors"]];
   body.innerHTML = `${sidebar(API.map((g) => [g.group, g.items.map((x) => ({ key: x.slug, label: x.title, href: `/docs/api/${x.slug}`, pre: `<span class="mth" style="color:${METHOD_COLOR[x.m]}">${x.m === "DELETE" ? "DEL" : x.m}</span>` }))]), slug)}
     <main class="d-main api"><article class="d-art">
       <div class="d-crumb">API reference ${icon("chevron-right", 11)} ${esc(e.group)} ${icon("chevron-right", 11)} <span>${esc(e.title)}</span></div>

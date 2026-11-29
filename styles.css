@@ -277,10 +277,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .b-ghost:hover { border-color: var(--border-strong); background: var(--bg-active); }
 .b-primary:active, .b-secondary:active, .b-ghost:active { transform: translateY(1px); }
 .hero-cta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.cmd { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-app); background: var(--panel); font-family: var(--mono); font-size: 12.5px; color: var(--fg-3); transition: color .15s, border-color .15s; }
-.cmd .p { color: var(--fg-3); }
-.cmd:hover { color: var(--fg-2); border-color: var(--border-strong); }
-.cmd.copied { color: var(--green-2); }
 @keyframes ping { 0% { transform: scale(.6); opacity: .9; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
 
 /* integrate */
@@ -462,7 +458,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .dns-row { grid-template-columns: 40px 1fr auto; } .dns-row .vl { display: none; }
   .ed-body { padding: 8px 18px 20px; }
   .fbottom { flex-wrap: wrap; gap: 8px; }
-  .cmd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
