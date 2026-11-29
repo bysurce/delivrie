@@ -1,4 +1,4 @@
-import type { INodeProperties, INodeType, INodeTypeDescription } from 'n8n-workflow';
+import { NodeConnectionTypes, type INodeProperties, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 
 // Declarative node: each operation maps straight onto a Delivrie API request.
 const API = 'https://delivrie.io/api';
@@ -10,12 +10,12 @@ const resource: INodeProperties = {
 	type: 'options',
 	noDataExpression: true,
 	options: [
-		{ name: 'Email', value: 'email' },
-		{ name: 'Contact', value: 'contact' },
-		{ name: 'Segment', value: 'segment' },
-		{ name: 'Event', value: 'event' },
 		{ name: 'Broadcast', value: 'broadcast' },
+		{ name: 'Contact', value: 'contact' },
+		{ name: 'Email', value: 'email' },
+		{ name: 'Event', value: 'event' },
 		{ name: 'Inbox', value: 'inbox' },
+		{ name: 'Segment', value: 'segment' },
 	],
 	default: 'email',
 };
@@ -28,7 +28,7 @@ const operations: INodeProperties[] = [
 			{ name: 'Send', value: 'send', action: 'Send an email', routing: { request: { method: 'POST', url: '/emails' } } },
 			{ name: 'Send Template', value: 'sendTemplate', action: 'Send a published template', routing: { request: { method: 'POST', url: '/emails' } } },
 			{ name: 'Get', value: 'get', action: 'Get an email with its events', routing: { request: { method: 'GET', url: '=/emails/{{encodeURIComponent($parameter["emailId"])}}' } } },
-			{ name: 'Get Many', value: 'getAll', action: 'Get recent emails', routing: { request: { method: 'GET', url: '/emails', qs: { limit: '={{$parameter["limit"]}}' } }, output: { postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }] } } },
+			{ name: 'Get Many', value: 'getAll', action: 'Get many emails', routing: { request: { method: 'GET', url: '/emails', qs: { limit: '={{$parameter["limit"]}}' } }, output: { postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }] } } },
 		],
 		default: 'send',
 	},
@@ -49,7 +49,7 @@ const operations: INodeProperties[] = [
 		options: [
 			{ name: 'Add Contacts', value: 'add', action: 'Add contacts to a segment', routing: { request: { method: 'POST', url: '=/segments/{{$parameter["segmentId"]}}/contacts', body: { contacts: list('emails') } } } },
 			{ name: 'Remove Contacts', value: 'remove', action: 'Remove contacts from a segment', routing: { request: { method: 'DELETE', url: '=/segments/{{$parameter["segmentId"]}}/contacts', body: { contacts: list('emails') } } } },
-			{ name: 'Get Many', value: 'getAll', action: 'Get segments', routing: { request: { method: 'GET', url: '/segments' }, output: { postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }] } } },
+			{ name: 'Get Many', value: 'getAll', action: 'Get many segments', routing: { request: { method: 'GET', url: '/segments' }, output: { postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }] } } },
 		],
 		default: 'add',
 	},
@@ -95,26 +95,26 @@ const fields: INodeProperties[] = [
 	{
 		displayName: 'Options', name: 'options', type: 'collection', placeholder: 'Add option', default: {}, displayOptions: show('email', ['send', 'sendTemplate']),
 		options: [
-			{ displayName: 'Reply-To', name: 'reply_to', type: 'string', default: '', routing: send('reply_to') },
-			{ displayName: 'Cc', name: 'cc', type: 'string', default: '', routing: send('cc') },
-			{ displayName: 'Bcc', name: 'bcc', type: 'string', default: '', routing: send('bcc') },
-			{ displayName: 'Send At', name: 'scheduled_at', type: 'dateTime', default: '', routing: send('scheduled_at') },
 			{ displayName: 'Attachment URL', name: 'attachment', type: 'string', default: '', routing: { send: { type: 'body', property: 'attachments', value: '={{ [{ path: $value }] }}' } } },
+			{ displayName: 'Bcc', name: 'bcc', type: 'string', default: '', routing: send('bcc') },
+			{ displayName: 'Cc', name: 'cc', type: 'string', default: '', routing: send('cc') },
 			{ displayName: 'Idempotency Key', name: 'idempotencyKey', type: 'string', default: '', routing: { request: { headers: { 'Idempotency-Key': '={{$value}}' } } } },
+			{ displayName: 'Reply-To', name: 'reply_to', type: 'string', default: '', routing: send('reply_to') },
+			{ displayName: 'Send At', name: 'scheduled_at', type: 'dateTime', default: '', routing: send('scheduled_at') },
 		],
 	},
 	{ displayName: 'Email ID', name: 'emailId', type: 'string', required: true, default: '', displayOptions: show('email', ['get']) },
-	{ displayName: 'Limit', name: 'limit', type: 'number', typeOptions: { minValue: 1, maxValue: 100 }, default: 20, displayOptions: { show: { resource: ['email', 'inbox'], operation: ['getAll', 'threads'] } } },
+	{ displayName: 'Limit', name: 'limit', type: 'number', typeOptions: { minValue: 1, maxValue: 100 }, default: 50, description: 'Max number of results to return', displayOptions: { show: { resource: ['email', 'inbox'], operation: ['getAll', 'threads'] } } },
 	// contact
-	{ displayName: 'Email', name: 'email', type: 'string', required: true, default: '', displayOptions: show('contact', ['upsert']), routing: send('email') },
-	{ displayName: 'Email', name: 'contactEmail', type: 'string', required: true, default: '', displayOptions: show('contact', ['get', 'unsubscribe', 'delete']) },
+	{ displayName: 'Email', name: 'email', type: 'string', required: true, default: '', placeholder: 'name@email.com', displayOptions: show('contact', ['upsert']), routing: send('email') },
+	{ displayName: 'Email', name: 'contactEmail', type: 'string', required: true, default: '', placeholder: 'name@email.com', displayOptions: show('contact', ['get', 'unsubscribe', 'delete']) },
 	{
 		displayName: 'Fields', name: 'contactFields', type: 'collection', placeholder: 'Add field', default: {}, displayOptions: show('contact', ['upsert']),
 		options: [
 			{ displayName: 'First Name', name: 'first_name', type: 'string', default: '', routing: send('first_name') },
 			{ displayName: 'Last Name', name: 'last_name', type: 'string', default: '', routing: send('last_name') },
-			{ displayName: 'Segment ID', name: 'segment_id', type: 'string', default: '', routing: { send: { type: 'body', property: 'segments', value: '={{ [$value] }}' } } },
 			{ displayName: 'Properties (JSON)', name: 'properties', type: 'json', default: '{}', routing: { send: { type: 'body', property: 'properties', value: '={{ JSON.parse($value || "{}") }}' } } },
+			{ displayName: 'Segment ID', name: 'segment_id', type: 'string', default: '', routing: { send: { type: 'body', property: 'segments', value: '={{ [$value] }}' } } },
 			{ displayName: 'Unsubscribed', name: 'unsubscribed', type: 'boolean', default: false, routing: send('unsubscribed') },
 		],
 	},
@@ -138,14 +138,15 @@ export class Delivrie implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Delivrie',
 		name: 'delivrie',
-		icon: 'file:delivrie.svg',
+		icon: { light: 'file:delivrie.svg', dark: 'file:delivrie.dark.svg' },
 		group: ['output'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Send email, manage contacts and segments, start automations and reply in the Inbox with Delivrie',
 		defaults: { name: 'Delivrie' },
-		inputs: ['main'] as unknown as INodeTypeDescription['inputs'],
-		outputs: ['main'] as unknown as INodeTypeDescription['outputs'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
 		credentials: [{ name: 'delivrieApi', required: true }],
 		requestDefaults: { baseURL: API, headers: { Accept: 'application/json', 'Content-Type': 'application/json' } },
 		properties: [resource, ...operations, ...fields],

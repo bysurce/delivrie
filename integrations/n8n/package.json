@@ -1,22 +1,41 @@
 {
   "name": "n8n-nodes-delivrie",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Delivrie for n8n: send email, manage contacts and segments, start automations, reply in the Inbox, and trigger workflows from delivery events and received mail.",
-  "keywords": ["n8n-community-node-package", "delivrie", "email", "transactional-email"],
+  "keywords": [
+    "n8n-community-node-package",
+    "delivrie",
+    "email",
+    "transactional-email"
+  ],
   "license": "MIT",
   "homepage": "https://delivrie.io/docs/n8n",
-  "author": { "name": "Surce Inc", "email": "support@delivrie.io" },
-  "repository": { "type": "git", "url": "git+https://github.com/bysurce/delivrie.git", "directory": "integrations/n8n" },
+  "author": {
+    "name": "Surce Inc",
+    "email": "support@delivrie.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bysurce/delivrie.git",
+    "directory": "integrations/n8n"
+  },
   "main": "index.js",
   "scripts": {
-    "build": "tsc && cp nodes/Delivrie/delivrie.svg dist/nodes/Delivrie/",
+    "build": "tsc && cp nodes/Delivrie/*.svg dist/nodes/Delivrie/ && cp credentials/*.svg dist/credentials/",
     "prepublishOnly": "npm run build"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "n8n": {
     "n8nNodesApiVersion": 1,
-    "credentials": ["dist/credentials/DelivrieApi.credentials.js"],
-    "nodes": ["dist/nodes/Delivrie/Delivrie.node.js", "dist/nodes/Delivrie/DelivrieTrigger.node.js"]
+    "credentials": [
+      "dist/credentials/DelivrieApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Delivrie/Delivrie.node.js",
+      "dist/nodes/Delivrie/DelivrieTrigger.node.js"
+    ]
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

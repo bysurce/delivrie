@@ -1,9 +1,11 @@
-import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INodeProperties } from 'n8n-workflow';
+import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, Icon, INodeProperties } from 'n8n-workflow';
 
 export class DelivrieApi implements ICredentialType {
 	name = 'delivrieApi';
 
 	displayName = 'Delivrie API';
+
+	icon: Icon = { light: 'file:delivrie.svg', dark: 'file:delivrie.dark.svg' };
 
 	documentationUrl = 'https://delivrie.io/docs/n8n';
 

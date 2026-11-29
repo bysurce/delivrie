@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto';
-import type { IDataObject, IHookFunctions, INodeType, INodeTypeDescription, IWebhookFunctions, IWebhookResponseData } from 'n8n-workflow';
+import { NodeConnectionTypes, type IDataObject, type IHookFunctions, type INodeType, type INodeTypeDescription, type IWebhookFunctions, type IWebhookResponseData } from 'n8n-workflow';
 
 const API = 'https://delivrie.io/api';
 
@@ -29,14 +29,14 @@ export class DelivrieTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Delivrie Trigger',
 		name: 'delivrieTrigger',
-		icon: 'file:delivrie.svg',
+		icon: { light: 'file:delivrie.svg', dark: 'file:delivrie.dark.svg' },
 		group: ['trigger'],
 		version: 1,
 		subtitle: '={{$parameter["events"].join(", ")}}',
 		description: 'Starts the workflow on Delivrie events: deliveries, bounces, opens and clicks, received mail, contacts, broadcasts and the Inbox',
 		defaults: { name: 'Delivrie Trigger' },
-		inputs: [] as unknown as INodeTypeDescription['inputs'],
-		outputs: ['main'] as unknown as INodeTypeDescription['outputs'],
+		inputs: [],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'delivrieApi', required: true }],
 		webhooks: [{ name: 'default', httpMethod: 'POST', responseMode: 'onReceived', path: 'webhook' }],
 		properties: [
@@ -76,7 +76,12 @@ export class DelivrieTrigger implements INodeType {
 			async delete(this: IHookFunctions): Promise<boolean> {
 				const data = this.getWorkflowStaticData('node');
 				if (data.webhookId) {
-					try { await this.helpers.httpRequestWithAuthentication.call(this, 'delivrieApi', { method: 'DELETE', url: `${API}/webhooks/${data.webhookId}`, json: true }); } catch { /* already gone */ }
+					try {
+						await this.helpers.httpRequestWithAuthentication.call(this, 'delivrieApi', { method: 'DELETE', url: `${API}/webhooks/${data.webhookId}`, json: true });
+					} catch (error) {
+						// The webhook may already be gone (deleted in Delivrie); log it and carry on.
+						this.logger.warn(`Delivrie: couldn't delete webhook ${String(data.webhookId)}: ${(error as Error).message}`);
+					}
 				}
 				delete data.webhookId;
 				delete data.secret;
