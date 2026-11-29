@@ -26,8 +26,8 @@ export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
 const raw = (s: string): Block => ({ h: s, t: "" });
 
 // ------------------------------------------------------------ blocks
-export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: `<p style="margin:0;font:400 16px/1.65 ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`, t: o.html ? text.replace(/<[^>]+>/g, "") : text });
-export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: `<p style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`, t: o.html ? text.replace(/<[^>]+>/g, "") : text });
+export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: `<p style="margin:0;font:400 16px/1.65 ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`, t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
+export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: `<p style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`, t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 export const greet = (name?: string | null): Block => p(name ? `Hi ${name.split(/\s+/)[0]},` : "Hi,");
 export const button = (text: string, href: string, o: { dark?: boolean } = {}): Block => ({
   h: `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:999px;background:${o.dark ? C.ink : C.yellow}"><a href="${esc(href)}" style="display:inline-block;padding:15px 30px;border-radius:999px;font:500 15px/1 ${FONT};color:${o.dark ? "#ffffff" : C.ink};text-decoration:none">${esc(text)}</a></td></tr></table>`,
@@ -80,6 +80,11 @@ export const rating = (links: { bad: string; okay: string; great: string }): Blo
     t: `How did we do? Bad: ${links.bad}  Okay: ${links.okay}  Great: ${links.great}`,
   };
 };
+/** A small heading with an optional yellow tag, for a section such as one changelog entry. */
+export const heading = (title: string, tag?: string): Block => ({
+  h: `<div style="font:600 17px/1.4 ${FONT};color:${C.ink}">${tag ? `<span style="display:inline-block;padding:3px 8px;margin-right:8px;border-radius:999px;background:${C.yellow};font:600 10px/1.2 ${FONT};letter-spacing:1px;color:${C.ink};vertical-align:2px">${esc(tag)}</span>` : ""}${esc(title)}</div>`,
+  t: title.toUpperCase(),
+});
 export const items = (list: { title: string; text: string; tag?: string }[]): Block => ({
   h: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${list.map((x, i) => `<tr><td style="padding:16px 0;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><div style="font:500 17px/1.4 ${FONT};color:${C.ink}">${x.tag !== "" ? `<span style="display:inline-block;padding:3px 8px;margin-right:8px;border-radius:999px;background:${C.yellow};font:600 10px/1.2 ${FONT};letter-spacing:1px;color:${C.ink};vertical-align:2px">${esc(x.tag || "NEW")}</span>` : ""}${esc(x.title)}</div><div style="font:400 14px/1.6 ${FONT};color:${C.sub};margin-top:6px">${esc(x.text)}</div></td></tr>`).join("")}</table>`,
   t: list.map((x) => `- ${x.title}: ${x.text}`).join("\n"),

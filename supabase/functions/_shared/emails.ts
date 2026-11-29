@@ -1,7 +1,7 @@
 // Every email Delivrie sends its own customers, one builder per use case (Figma: "Email · Headers" → Email use cases).
 // Copy follows the designs, with the numbers and promises that are actually true of the product (US dollars,
 // the real plan allowances, the real bounce limits).
-import { bar, button, callout, checks, code, digits, esc, greet, items, p, quote, rating, records, renderEmail, type Rendered, rows, small, steps } from "./brand-email.ts";
+import { bar, button, callout, checks, code, digits, esc, greet, heading, items, p, quote, rating, records, renderEmail, type Rendered, rows, small, steps } from "./brand-email.ts";
 
 const SITE = "https://delivrie.io";
 const first = (n?: string | null) => String(n || "").trim().split(/\s+/)[0] || "";
@@ -162,6 +162,23 @@ export const whatsNew = (o: { name?: string | null; month: string; intro: string
   subject: `What’s new in Delivrie · ${o.month}`, preheader: o.items.map((x) => x.title).join(", "), label: o.month.toUpperCase(), illustration: "launch", headline: "What’s new in Delivrie", footer: "product", unsubscribe: o.unsubscribe,
   blocks: [greet(o.name), p(o.intro), items(o.items), button(`See ${o.month}’s updates`, o.link), p(`${esc(o.signoff[0])}<br>${esc(o.signoff[1])}`, { html: true })],
 });
+
+/**
+ * The changelog email, sent as a broadcast to every user (see delivrie/changelog.ts). `name` and `unsubscribe` are
+ * usually the {{first_name}} and {{{unsubscribe_url}}} placeholders, filled per person when it sends.
+ */
+export const changelog = (o: { name?: string | null; date: string; entries: { title: string; items: string[]; tags?: string[] }[]; link: string; unsubscribe: string }) => {
+  const count = o.entries.length, lead = o.entries[0]?.title || "Updates";
+  return renderEmail({
+    subject: count === 1 ? `New in Delivrie: ${lead}` : `New in Delivrie: ${lead}, and ${count - 1} more`,
+    preheader: o.entries.map((x) => x.title).join(" · "), label: o.date.toUpperCase(), illustration: "launch", headline: "What’s new in Delivrie", footer: "product", unsubscribe: o.unsubscribe,
+    blocks: [greet(o.name), p(count === 1 ? "Here’s what we shipped:" : `Here are the ${count} things we shipped:`),
+      ...o.entries.flatMap((x) => [heading(x.title, (x.tags?.[0] || "").toUpperCase()), checks(x.items)]),
+      button("Read the changelog", o.link),
+      p("Questions, or something you’d like us to build next? Reply to this email."),
+      p("Matthew<br>Delivrie", { html: true })],
+  });
+};
 
 export const survey = (o: { name?: string | null; text: string; link: string; thanks?: string | null; unsubscribe: string }) => renderEmail({
   subject: "Help us decide what to build next", preheader: "A 5-minute survey.", link: { text: "Take the survey", href: o.link }, illustration: "survey", headline: "Help us decide\nwhat to build next", footer: "product", unsubscribe: o.unsubscribe,

@@ -21,6 +21,7 @@ import * as Mail from "../_shared/emails.ts";
 import { senderFrom } from "../_shared/brand-email.ts";
 import { emailPreviews } from "../_shared/email-previews.ts";
 import { publicStatus, runStatusChecks } from "./status.ts";
+import { runChangelog } from "./changelog.ts";
 
 interface Ctx { teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string }
 
@@ -573,6 +574,9 @@ async function runCron() {
   // 2. scheduled broadcasts
   const { data: bc } = await db.from("broadcasts").select("*").eq("status", "scheduled").lte("scheduled_at", now);
   for (const b of bc || []) await startBroadcast(b);
+  // 2b. the daily changelog email to every user (see changelog.ts)
+  const changelogBroadcast = await runChangelog().catch((e) => { console.error("changelog", e); return null; });
+  if (changelogBroadcast) await startBroadcast(changelogBroadcast);
   // 3. queue (retries + broadcast batches)
   await drainQueue(25_000);
   // 4. finish broadcasts with nothing left to send
