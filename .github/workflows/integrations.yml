@@ -1,5 +1,5 @@
 # Tests the integrations in integrations/ on every change: the Zapier app, the n8n nodes (built against
-# n8n-workflow), the Auth0 action, the Make app definition and the agent plugin manifests.
+# n8n-workflow), the Auth0 action and the agent plugin manifests.
 # Run by hand with "publish_n8n" to publish n8n-nodes-delivrie to npm (with provenance, which n8n's verification
 # needs) using the NPM_TOKEN secret, and with "push_zapier" to push the Zapier app using ZAPIER_DEPLOY_KEY.
 name: Integrations
@@ -42,9 +42,9 @@ jobs:
       - name: Auth0 action
         working-directory: integrations/auth0
         run: node test.mjs
-      - name: JSON files parse (Make app, plugin manifests, marketplaces)
+      - name: JSON files parse (plugin manifests, marketplaces)
         run: |
-          for f in $(find integrations .claude-plugin .cursor-plugin .agents -name '*.json' -o -name '*.imljson' | grep -v node_modules); do
+          for f in $(find integrations .claude-plugin .cursor-plugin .agents -name '*.json' | grep -v node_modules); do
             python3 -m json.tool "$f" > /dev/null || { echo "Invalid JSON: $f"; exit 1; }
           done
 

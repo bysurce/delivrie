@@ -380,7 +380,7 @@ export function registerMore(route: Route, d: Deps) {
     return { object: "email_share", email_id: p.id, revoked: data?.length || 0 };
   });
 
-  // ------------------------------------------------------------ webhooks (update and delete; Zapier, n8n and Make subscribe and unsubscribe with these)
+  // ------------------------------------------------------------ webhooks (update and delete; Zapier and n8n subscribe and unsubscribe with these)
   route("PATCH", "/webhooks/:id", async (_r, c, p, _u, b) => {
     d.needFull(c);
     if (!isUuid(p.id)) throw notFound("Webhook");
