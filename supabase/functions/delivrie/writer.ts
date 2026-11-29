@@ -14,7 +14,20 @@ type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<
 
 /** AI writing requests a month (drafts, rewrites, subject lines), by plan. 0 = unlimited. */
 export const AI_WRITES: Record<string, number> = { free: 30, starter: 300, pro: 1000, scale: 3000, enterprise: 0 };
-const MODEL = () => Deno.env.get("AI_WRITER_MODEL") || "claude-sonnet-5-5";
+// Provider: Anthropic when ANTHROPIC_API_KEY is set; otherwise any OpenAI-compatible API (xAI's Grok with
+// XAI_API_KEY, or AI_API_KEY + AI_BASE_URL for OpenAI, OpenRouter, Vercel AI Gateway...). AI_WRITER_MODEL overrides the model.
+type Provider = { kind: "anthropic" | "openai"; key: string; base: string; model: string };
+function provider(): Provider | null {
+  const model = Deno.env.get("AI_WRITER_MODEL") || "";
+  const anthropic = Deno.env.get("ANTHROPIC_API_KEY");
+  if (anthropic) return { kind: "anthropic", key: anthropic, base: "https://api.anthropic.com/v1", model: model || "claude-sonnet-5-5" };
+  const xai = Deno.env.get("XAI_API_KEY");
+  if (xai) return { kind: "openai", key: xai, base: (Deno.env.get("AI_BASE_URL") || "https://api.x.ai/v1").replace(/\/$/, ""), model: model || "grok-4" };
+  const generic = Deno.env.get("AI_API_KEY"), base = Deno.env.get("AI_BASE_URL");
+  if (generic && base) return { kind: "openai", key: generic, base: base.replace(/\/$/, ""), model: model || "gpt-5" };
+  return null;
+}
+const MODEL = () => provider()?.model || Deno.env.get("AI_WRITER_MODEL") || "claude-sonnet-5-5";
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -98,18 +111,43 @@ export async function fetchPage(raw: string) {
 
 // ---------------------------------------------------------------- the model
 async function claude(system: string, user: string, tool: { name: string; description: string; input_schema: Any }, maxTokens = 4000) {
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) throw new HttpError(503, "ai_unavailable", "AI writing isn't configured on this server yet");
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const p = provider();
+  if (!p) throw new HttpError(503, "ai_unavailable", "AI writing isn't configured on this server yet");
+  if (p.kind === "openai") return openaiCompatible(p, system, user, tool, maxTokens);
+  const res = await fetch(`${p.base}/messages`, {
     method: "POST", signal: AbortSignal.timeout(90_000),
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL(), max_tokens: maxTokens, system, tools: [tool], tool_choice: { type: "tool", name: tool.name }, messages: [{ role: "user", content: user }] }),
+    headers: { "x-api-key": p.key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: p.model, max_tokens: maxTokens, system, tools: [tool], tool_choice: { type: "tool", name: tool.name }, messages: [{ role: "user", content: user }] }),
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new HttpError(502, "ai_error", `The AI writer couldn't finish: ${j?.error?.message || res.status}`);
   const out = (j.content || []).find((b: Any) => b.type === "tool_use")?.input;
   if (!out) throw new HttpError(502, "ai_error", "The AI writer returned nothing. Try again.");
   return { out, usage: j.usage || {} };
+}
+
+// OpenAI-style chat completions with a forced function call (xAI Grok, OpenAI, OpenRouter, AI gateways).
+async function openaiCompatible(p: Provider, system: string, user: string, tool: { name: string; description: string; input_schema: Any }, maxTokens: number) {
+  const call = (toolChoice: unknown) => fetch(`${p.base}/chat/completions`, {
+    method: "POST", signal: AbortSignal.timeout(120_000),
+    headers: { authorization: `Bearer ${p.key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: p.model, max_tokens: maxTokens,
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      tools: [{ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }],
+      tool_choice: toolChoice,
+    }),
+  });
+  let res = await call({ type: "function", function: { name: tool.name } });
+  // Some compatible APIs only accept "required" rather than naming the function.
+  if (res.status === 400) res = await call("required");
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new HttpError(502, "ai_error", `The AI writer couldn't finish: ${j?.error?.message || j?.error || res.status}`);
+  const fn = j.choices?.[0]?.message?.tool_calls?.find((t: Any) => t.function?.name === tool.name) || j.choices?.[0]?.message?.tool_calls?.[0];
+  let out: Any = null;
+  try { out = fn?.function?.arguments ? JSON.parse(fn.function.arguments) : null; } catch { out = null; }
+  if (!out) throw new HttpError(502, "ai_error", "The AI writer returned nothing. Try again.");
+  return { out, usage: { input_tokens: j.usage?.prompt_tokens ?? null, output_tokens: j.usage?.completion_tokens ?? null } };
 }
 
 async function allowance(teamId: string) {
@@ -271,7 +309,7 @@ export function registerWriter(route: Route, d: { needFull: (c: Any) => void }) 
     const plan = t?.plan_transactional || "free";
     const from = new Date(); from.setUTCDate(1); from.setUTCHours(0, 0, 0, 0);
     const { count } = await db.from("ai_writer_runs").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).is("error", null).gte("created_at", from.toISOString());
-    return { object: "brand_voice", voice: t?.brand_voice || "", used_this_month: count || 0, monthly_allowance: AI_WRITES[plan] || null, available: !!Deno.env.get("ANTHROPIC_API_KEY") };
+    return { object: "brand_voice", voice: t?.brand_voice || "", used_this_month: count || 0, monthly_allowance: AI_WRITES[plan] || null, available: !!provider() };
   });
   route("PUT", "/ai/voice", async (_r, c, _p, _u, b) => {
     d.needFull(c);
