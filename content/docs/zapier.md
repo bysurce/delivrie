@@ -6,7 +6,7 @@ description: Connect Delivrie to 7,000+ apps with Zapier: send emails and templa
 ---
 ## Connect
 
-Delivrie is in Zapier's review queue. Until it's listed in the app directory, [add Delivrie to your Zapier account](https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/) with the invite link, then search for **Delivrie** when you build a Zap and paste an API key from [API keys](https://delivrie.io/api-keys). A full access key works with everything; a sending key is enough for **Send Email**.
+Until Delivrie is listed in Zapier's app directory, [add Delivrie to your Zapier account](https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/) with the invite link, then search for **Delivrie** when you build a Zap and paste an API key from [API keys](https://delivrie.io/api-keys). A full access key works with everything; a sending key is enough for **Send Email**.
 
 ## Triggers
 
