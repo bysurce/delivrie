@@ -20,6 +20,10 @@ on:
         description: Push integrations/zapier to Zapier (needs ZAPIER_DEPLOY_KEY)
         type: boolean
         default: false
+      scan_n8n:
+        description: Run n8n's community package scanner on the published n8n-nodes-delivrie
+        type: boolean
+        default: false
 
 jobs:
   test:
@@ -100,3 +104,12 @@ jobs:
             git add .zapierapprc && git commit -m "Zapier: keep the registered integration id" && git push
           fi
           npx -y zapier-platform-cli@latest push
+
+  scan-n8n:
+    if: github.event_name == 'workflow_dispatch' && inputs.scan_n8n
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx -y @n8n/scan-community-package@beta n8n-nodes-delivrie
