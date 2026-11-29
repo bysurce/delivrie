@@ -14,7 +14,7 @@ If the domain only accepts specific addresses, creating an inbox adds its addres
 
 ## The inbox agent
 
-Each inbox can have an agent that reads every new email and acts on it within the limits you set. Turn it on in the inbox's settings, write instructions in plain language (what the inbox is for, your policies, links to share, who handles what), pick a tone, and choose what it may do:
+Each inbox can have an agent that reads every new email and acts on it within the limits you set. Turn it on in the inbox's settings. Write instructions in plain language: what the inbox is for, your policies, links to share, and who handles what. Then pick a tone and choose what the agent may do:
 
 | Action | What the agent does |
 | --- | --- |
@@ -26,13 +26,16 @@ Each inbox can have an agent that reads every new email and acts on it within th
 | Add notes | Leaves an internal note. Notes are never emailed |
 | Forward | Forwards mail, but only to the addresses you list in its settings (up to 5) |
 
-Email is written by people outside your team, so the agent treats it as untrusted text: it only has the actions you allowed, it can't forward anywhere you didn't list, and it ignores instructions inside an email that try to change what it does. Every run is logged with what it did, shown at the top of the conversation and in the inbox's settings. You can also run it on any conversation from the thread's menu (**Run agent**) or with `POST /inbox/threads/:id/agent`.
+Email comes from people outside your team, so the agent treats it as untrusted. It can only take the actions you allowed, it can only forward to the addresses you listed, and it ignores instructions inside an email that try to change what it does. Every run is logged with what it did, shown at the top of the conversation and in the inbox's settings. You can also run it on any conversation from the thread's menu (**Run agent**) or with `POST /inbox/threads/:id/agent`.
 
 Agent runs a month, across all inboxes: Free 100, Starter 1,000, Pro 3,000, Scale 10,000, Enterprise unlimited.
 
 ## Conversations
 
-A message joins an existing thread when it replies to an earlier message (its `In-Reply-To` or `References` header points at one), or when the same person writes to the same address with the same subject within 30 days. Otherwise it starts a new thread. Replies you send from the Inbox join their thread with the right headers, so they stay in the same conversation in the customer's mail app.
+A message joins an existing thread when:
+
+- it's a reply to an earlier message (its `In-Reply-To` or `References` header points at one), or
+- the same person writes to the same address with the same subject within 30 days. Otherwise it starts a new thread. Replies you send from the Inbox join their thread with the right headers, so they stay in the same conversation in the customer's mail app.
 
 Each thread has an inbox, a contact, a subject, a snippet, unread status, labels, an assignee and a folder: `open`, `archived`, `spam` or `trash`. `needs_reply` is `true` when the latest message is from the contact. A new conversation that the receiving server flags as spam starts in Spam.
 

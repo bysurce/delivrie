@@ -190,7 +190,7 @@ Return any `2xx` status within 15 seconds. Do slow work (database writes, callin
 
 ## Retries
 
-Failed deliveries (non-`2xx`, timeout, connection error) are retried with increasing gaps: after about 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, then every 10 hours, for up to 72 hours.
+If your endpoint doesn't answer with a `2xx` (an error, a timeout or a connection failure), Delivrie tries again after about 5 seconds, 5 minutes, 30 minutes, 2 hours and 5 hours, then every 10 hours. It stops after 72 hours.
 
 - Events can arrive more than once and out of order. Use `webhook-id` to skip duplicates, and `created_at` to order them.
 - See every attempt, with the status code and response, on the endpoint's page in [Webhooks](https://delivrie.io/webhooks) or with `GET /webhooks/:id/events`.
@@ -199,4 +199,8 @@ Failed deliveries (non-`2xx`, timeout, connection error) are retried with increa
 
 ## Test locally
 
-Expose your local server with a tunnel such as `ngrok http 3000` or `cloudflared tunnel --url http://localhost:3000`, add the tunnel URL as an endpoint, then send to a [test address](/docs/test-mode) to trigger real events.
+To test on your own machine:
+
+1. Expose your local server with a tunnel, such as `ngrok http 3000` or `cloudflared tunnel --url http://localhost:3000`.
+2. Add the tunnel URL as a webhook endpoint.
+3. Send an email to a [test address](/docs/test-mode) to trigger real events.

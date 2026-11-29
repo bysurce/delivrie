@@ -2066,7 +2066,9 @@ Connect Delivrie to 7,000+ apps with Zapier: send emails and templates, sync con
 
 ## Connect
 
-Until Delivrie is listed in Zapier's app directory, [add Delivrie to your Zapier account](https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/) with the invite link, then search for **Delivrie** when you build a Zap and paste an API key from [API keys](https://delivrie.io/api-keys). A full access key works with everything; a sending key is enough for **Send Email**.
+1. Delivrie isn't in Zapier's app directory yet, so first [add Delivrie to your Zapier account](https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/) with the invite link.
+2. When you build a Zap, search for **Delivrie**.
+3. Paste an API key from [API keys](https://delivrie.io/api-keys). A full access key works with everything; a sending key is enough for **Send Email**.
 
 ## Triggers
 
@@ -2215,7 +2217,7 @@ You need a Delivrie account with a [verified domain](/docs/domains) to send from
 2. Vercel brings you to Delivrie. Sign in (or create a free account), pick the Delivrie team, then choose the Vercel projects that send email.
 3. Choose **Sending only** (recommended) or **Full access**, and select **Connect**.
 
-Delivrie creates an API key and adds it to each project as `DELIVRIE_API_KEY`: a sensitive variable (it can't be read back in Vercel) for production and preview, and an encrypted one for development. Redeploy, and your code can read it:
+Delivrie creates an API key and adds it to each project as `DELIVRIE_API_KEY`. In production and preview it's a sensitive variable, so nobody can read it back in Vercel; in development it's a normal encrypted one. Redeploy, and your code can read it:
 
 ```ts app/api/welcome/route.ts
 import { Delivrie } from "delivrie";
@@ -2754,7 +2756,7 @@ Every email has a status (`last_event` in the API) and a history of events. Chec
 }
 ```
 
-Bounce events include the type (`Permanent` or `Transient`), the sub-type and the receiving server's message, which usually says exactly why: a mailbox that doesn't exist, a full inbox, or a blocked sender.
+Bounce events include the type (`Permanent` or `Transient`), a sub-type, and the receiving server's message. The message usually says exactly why, for example a mailbox that doesn't exist, a full inbox, or a blocked sender.
 
 ## Bounces and complaints
 
@@ -3115,7 +3117,7 @@ If the domain only accepts specific addresses, creating an inbox adds its addres
 
 ## The inbox agent
 
-Each inbox can have an agent that reads every new email and acts on it within the limits you set. Turn it on in the inbox's settings, write instructions in plain language (what the inbox is for, your policies, links to share, who handles what), pick a tone, and choose what it may do:
+Each inbox can have an agent that reads every new email and acts on it within the limits you set. Turn it on in the inbox's settings. Write instructions in plain language: what the inbox is for, your policies, links to share, and who handles what. Then pick a tone and choose what the agent may do:
 
 | Action | What the agent does |
 | --- | --- |
@@ -3127,13 +3129,16 @@ Each inbox can have an agent that reads every new email and acts on it within th
 | Add notes | Leaves an internal note. Notes are never emailed |
 | Forward | Forwards mail, but only to the addresses you list in its settings (up to 5) |
 
-Email is written by people outside your team, so the agent treats it as untrusted text: it only has the actions you allowed, it can't forward anywhere you didn't list, and it ignores instructions inside an email that try to change what it does. Every run is logged with what it did, shown at the top of the conversation and in the inbox's settings. You can also run it on any conversation from the thread's menu (**Run agent**) or with `POST /inbox/threads/:id/agent`.
+Email comes from people outside your team, so the agent treats it as untrusted. It can only take the actions you allowed, it can only forward to the addresses you listed, and it ignores instructions inside an email that try to change what it does. Every run is logged with what it did, shown at the top of the conversation and in the inbox's settings. You can also run it on any conversation from the thread's menu (**Run agent**) or with `POST /inbox/threads/:id/agent`.
 
 Agent runs a month, across all inboxes: Free 100, Starter 1,000, Pro 3,000, Scale 10,000, Enterprise unlimited.
 
 ## Conversations
 
-A message joins an existing thread when it replies to an earlier message (its `In-Reply-To` or `References` header points at one), or when the same person writes to the same address with the same subject within 30 days. Otherwise it starts a new thread. Replies you send from the Inbox join their thread with the right headers, so they stay in the same conversation in the customer's mail app.
+A message joins an existing thread when:
+
+- it's a reply to an earlier message (its `In-Reply-To` or `References` header points at one), or
+- the same person writes to the same address with the same subject within 30 days. Otherwise it starts a new thread. Replies you send from the Inbox join their thread with the right headers, so they stay in the same conversation in the customer's mail app.
 
 Each thread has an inbox, a contact, a subject, a snippet, unread status, labels, an assignee and a folder: `open`, `archived`, `spam` or `trash`. `needs_reply` is `true` when the latest message is from the contact. A new conversation that the receiving server flags as spam starts in Spam.
 
@@ -3265,7 +3270,7 @@ Records are only ever **added**. Nothing already in your DNS is changed or delet
 - If the domain already has a DMARC policy, yours is kept.
 - If the name already has an MX record from another mail service, it's flagged and left alone, so your existing email keeps working.
 
-You can do the same with the API: `POST /domains/:id/cloudflare` with `{ "api_token": "…" }` returns the domain plus a `cloudflare` object listing the records `created`, `existing` and `skipped` (with the reason).
+You can do the same with the API: send `{ "api_token": "…" }` to `POST /domains/:id/cloudflare`. The response includes a `cloudflare` object that lists which records were `created`, which already `existing`, and which were `skipped` and why.
 
 ## Entering records at your DNS provider
 
@@ -3307,7 +3312,7 @@ Change these on the domain's page or with `PATCH /domains/:id`:
 
 ## Several domains, several teams
 
-Each domain belongs to one team. To use the same domain in another team, delete it from the first, or start a **claim** from the other team's Domains page, which proves ownership with a DNS record and moves it.
+Each domain belongs to one team. A domain can belong to one team at a time. To move it, either delete it from the first team, or start a **claim** from the other team's Domains page. A claim asks for one DNS record to prove you own the domain, then moves it.
 
 
 ---
@@ -3433,7 +3438,10 @@ Deliverability is whether your email reaches the inbox rather than the spam fold
 
 ### Automatic pause
 
-Delivrie checks every account once an hour. If, over the last 7 days, more than 4% of your emails bounced (once you've sent at least 100) or more than 0.08% were marked as spam (once you've sent at least 1,000), sending is paused for the whole account. Sends then fail with `403 sending_paused`, and your team admins get an email explaining why. Emails to the [test addresses](/docs/test-mode) don't count.
+Delivrie checks every account once an hour. Sending is paused for the whole account if, over the last 7 days:
+
+- more than 4% of your emails bounced (counted once you've sent at least 100), or
+- more than 0.08% were marked as spam (counted once you've sent at least 1,000). Sends then fail with `403 sending_paused`, and your team admins get an email explaining why. Emails to the [test addresses](/docs/test-mode) don't count.
 
 To resume, find the cause (usually an old or imported list, or a sign-up form without validation), remove the bad addresses, and email support@delivrie.io with what you changed. This protects your domain's reputation as well as everyone else's.
 
@@ -3751,7 +3759,7 @@ Return any `2xx` status within 15 seconds. Do slow work (database writes, callin
 
 ## Retries
 
-Failed deliveries (non-`2xx`, timeout, connection error) are retried with increasing gaps: after about 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, then every 10 hours, for up to 72 hours.
+If your endpoint doesn't answer with a `2xx` (an error, a timeout or a connection failure), Delivrie tries again after about 5 seconds, 5 minutes, 30 minutes, 2 hours and 5 hours, then every 10 hours. It stops after 72 hours.
 
 - Events can arrive more than once and out of order. Use `webhook-id` to skip duplicates, and `created_at` to order them.
 - See every attempt, with the status code and response, on the endpoint's page in [Webhooks](https://delivrie.io/webhooks) or with `GET /webhooks/:id/events`.
@@ -3760,7 +3768,11 @@ Failed deliveries (non-`2xx`, timeout, connection error) are retried with increa
 
 ## Test locally
 
-Expose your local server with a tunnel such as `ngrok http 3000` or `cloudflared tunnel --url http://localhost:3000`, add the tunnel URL as an endpoint, then send to a [test address](/docs/test-mode) to trigger real events.
+To test on your own machine:
+
+1. Expose your local server with a tunnel, such as `ngrok http 3000` or `cloudflared tunnel --url http://localhost:3000`.
+2. Add the tunnel URL as a webhook endpoint.
+3. Send an email to a [test address](/docs/test-mode) to trigger real events.
 
 
 ---
@@ -4026,7 +4038,12 @@ Team admins open it from **Settings → Audit log**. Entries can't be edited or 
 | Billing | Plan changes, cancellations, spending cap, auto top-up and billing details |
 | Content and sending | Templates published or deleted, broadcasts sent or scheduled, automations published or paused, suppressions removed, contacts deleted |
 
-Each entry shows **who** did it (a person, an API key, a connected app, or the system for changes confirmed by the payment provider), **what** changed, the **target** (for example the domain name), and the IP address when the change came through the API.
+Each entry shows:
+
+- **Who** did it: a person, an API key, a connected app, or the system (for changes the payment provider confirmed).
+- **What** changed.
+- The **target**, for example the domain name.
+- The IP address, when the change came through the API.
 
 Sending email isn't a change to your account, so individual sends aren't in the audit log; they're in [Logs](https://delivrie.io/logs) and on each email's page. Only the names of the fields that changed are recorded, never secrets or message content.
 

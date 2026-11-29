@@ -53,7 +53,7 @@
     { &quot;type&quot;: &quot;delivered&quot;, &quot;data&quot;: { &quot;smtp_response&quot;: &quot;250 2.0.0 OK&quot;, &quot;latency_ms&quot;: 812 }, &quot;created_at&quot;: &quot;2026-11-14T09:12:06Z&quot; }
   ]
 }</code></pre>
-<p>Bounce events include the type (<code>Permanent</code> or <code>Transient</code>), the sub-type and the receiving server&#39;s message, which usually says exactly why: a mailbox that doesn&#39;t exist, a full inbox, or a blocked sender.</p>
+<p>Bounce events include the type (<code>Permanent</code> or <code>Transient</code>), a sub-type, and the receiving server&#39;s message. The message usually says exactly why, for example a mailbox that doesn&#39;t exist, a full inbox, or a blocked sender.</p>
 <h2 id="bounces-and-complaints">Bounces and complaints</h2>
 <ul><li>A <b>permanent bounce</b> (the address doesn&#39;t exist) adds the address to your suppression list, so you don&#39;t send to it again.</li><li>A <b>transient bounce</b> (mailbox full, server busy) doesn&#39;t suppress the address.</li><li>A <b>complaint</b> suppresses the address and unsubscribes the contact from broadcasts.</li></ul>
 <h2 id="webhook-events">Webhook events</h2>

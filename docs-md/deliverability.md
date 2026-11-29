@@ -21,7 +21,10 @@ Deliverability is whether your email reaches the inbox rather than the spam fold
 
 ### Automatic pause
 
-Delivrie checks every account once an hour. If, over the last 7 days, more than 4% of your emails bounced (once you've sent at least 100) or more than 0.08% were marked as spam (once you've sent at least 1,000), sending is paused for the whole account. Sends then fail with `403 sending_paused`, and your team admins get an email explaining why. Emails to the [test addresses](/docs/test-mode) don't count.
+Delivrie checks every account once an hour. Sending is paused for the whole account if, over the last 7 days:
+
+- more than 4% of your emails bounced (counted once you've sent at least 100), or
+- more than 0.08% were marked as spam (counted once you've sent at least 1,000). Sends then fail with `403 sending_paused`, and your team admins get an email explaining why. Emails to the [test addresses](/docs/test-mode) don't count.
 
 To resume, find the cause (usually an old or imported list, or a sign-up form without validation), remove the bad addresses, and email support@delivrie.io with what you changed. This protects your domain's reputation as well as everyone else's.
 

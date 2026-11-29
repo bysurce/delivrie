@@ -43,7 +43,7 @@ Every email has a status (`last_event` in the API) and a history of events. Chec
 }
 ```
 
-Bounce events include the type (`Permanent` or `Transient`), the sub-type and the receiving server's message, which usually says exactly why: a mailbox that doesn't exist, a full inbox, or a blocked sender.
+Bounce events include the type (`Permanent` or `Transient`), a sub-type, and the receiving server's message. The message usually says exactly why, for example a mailbox that doesn't exist, a full inbox, or a blocked sender.
 
 ## Bounces and complaints
 

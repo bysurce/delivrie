@@ -12,7 +12,7 @@ You need a Delivrie account with a [verified domain](/docs/domains) to send from
 2. Vercel brings you to Delivrie. Sign in (or create a free account), pick the Delivrie team, then choose the Vercel projects that send email.
 3. Choose **Sending only** (recommended) or **Full access**, and select **Connect**.
 
-Delivrie creates an API key and adds it to each project as `DELIVRIE_API_KEY`: a sensitive variable (it can't be read back in Vercel) for production and preview, and an encrypted one for development. Redeploy, and your code can read it:
+Delivrie creates an API key and adds it to each project as `DELIVRIE_API_KEY`. In production and preview it's a sensitive variable, so nobody can read it back in Vercel; in development it's a normal encrypted one. Redeploy, and your code can read it:
 
 ```ts app/api/welcome/route.ts
 import { Delivrie } from "delivrie";

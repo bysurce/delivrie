@@ -18,7 +18,12 @@ Team admins open it from **Settings → Audit log**. Entries can't be edited or 
 | Billing | Plan changes, cancellations, spending cap, auto top-up and billing details |
 | Content and sending | Templates published or deleted, broadcasts sent or scheduled, automations published or paused, suppressions removed, contacts deleted |
 
-Each entry shows **who** did it (a person, an API key, a connected app, or the system for changes confirmed by the payment provider), **what** changed, the **target** (for example the domain name), and the IP address when the change came through the API.
+Each entry shows:
+
+- **Who** did it: a person, an API key, a connected app, or the system (for changes the payment provider confirmed).
+- **What** changed.
+- The **target**, for example the domain name.
+- The IP address, when the change came through the API.
 
 Sending email isn't a change to your account, so individual sends aren't in the audit log; they're in [Logs](https://delivrie.io/logs) and on each email's page. Only the names of the fields that changed are recorded, never secrets or message content.
 

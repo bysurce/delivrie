@@ -54,7 +54,7 @@ Records are only ever **added**. Nothing already in your DNS is changed or delet
 - If the domain already has a DMARC policy, yours is kept.
 - If the name already has an MX record from another mail service, it's flagged and left alone, so your existing email keeps working.
 
-You can do the same with the API: `POST /domains/:id/cloudflare` with `{ "api_token": "…" }` returns the domain plus a `cloudflare` object listing the records `created`, `existing` and `skipped` (with the reason).
+You can do the same with the API: send `{ "api_token": "…" }` to `POST /domains/:id/cloudflare`. The response includes a `cloudflare` object that lists which records were `created`, which already `existing`, and which were `skipped` and why.
 
 ## Entering records at your DNS provider
 
@@ -96,4 +96,4 @@ Change these on the domain's page or with `PATCH /domains/:id`:
 
 ## Several domains, several teams
 
-Each domain belongs to one team. To use the same domain in another team, delete it from the first, or start a **claim** from the other team's Domains page, which proves ownership with a DNS record and moves it.
+Each domain belongs to one team. A domain can belong to one team at a time. To move it, either delete it from the first team, or start a **claim** from the other team's Domains page. A claim asks for one DNS record to prove you own the domain, then moves it.
