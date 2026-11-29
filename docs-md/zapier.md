@@ -4,7 +4,7 @@ Connect Delivrie to 7,000+ apps with Zapier: send emails and templates, sync con
 
 ## Connect
 
-Add the **Delivrie** app in Zapier and paste an API key from [API keys](https://delivrie.io/api-keys). A full access key works with everything; a sending key is enough for **Send Email**.
+Delivrie is in Zapier's review queue. Until it's listed in the app directory, [add Delivrie to your Zapier account](https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/) with the invite link, then search for **Delivrie** when you build a Zap and paste an API key from [API keys](https://delivrie.io/api-keys). A full access key works with everything; a sending key is enough for **Send Email**.
 
 ## Triggers
 
@@ -12,7 +12,7 @@ Triggers are instant: when a Zap turns on, Delivrie creates a [webhook](/docs/we
 
 | Trigger | When it fires |
 | --- | --- |
-| Email Event | An email is delivered, bounces, is opened or clicked, is marked as spam, fails or is delayed (choose which) |
+| Email Event | An email is delivered, bounces, is opened or clicked, is marked as spam, fails or is delayed (choose which, or leave empty for all) |
 | New Received Email | Mail arrives at one of your [receiving](/docs/receiving) addresses |
 | Contact Created or Updated | A contact is added, changes, unsubscribes or is deleted |
 | New Inbox Message | A customer writes to one of your [inboxes](/docs/inbox) |
@@ -27,7 +27,7 @@ Triggers are instant: when a Zap turns on, Delivrie creates a [webhook](/docs/we
 | Add Contacts to Segment | Adds contacts to a segment, creating any that don't exist |
 | Send Event | Records an [event](/docs/automations) that starts automations |
 | Unsubscribe Contact | Unsubscribes a contact from broadcasts |
-| Find Contact (search) | Looks a contact up by email |
+| Find Contact (search) | Looks a contact up by email, and can create it when it doesn't exist |
 
 ## Ideas
 
