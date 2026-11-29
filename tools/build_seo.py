@@ -219,6 +219,12 @@ def docs():
             for dp, _, fs in os.walk(p_):
                 for f in fs: os.remove(os.path.join(dp, f))
     style = "max-width:760px;margin:0 auto;padding:56px 24px;font:15px/1.65 Inter,system-ui,sans-serif;color:#d0d6e0"
+    # The plain copy is for crawlers and visitors without JavaScript. With JavaScript it stays invisible while the docs
+    # app draws the real page (so the page doesn't jump from one layout to the other); if the app hasn't replaced it
+    # after 2.5 s (a script failed to load), it shows anyway.
+    PRERENDER_HIDE = ('<script>document.documentElement.classList.add("js-on")</script>'
+                      '<style>html.js-on [data-prerender]{visibility:hidden;animation:dlv-pre 0s 2.5s forwards}'
+                      '@keyframes dlv-pre{to{visibility:visible}}</style>')
     for path, title, desc, body, cr in pages:
         full_title = f"{title} · Delivrie Docs"
         doc = set_head(shell, title=full_title, desc=desc)
@@ -226,7 +232,7 @@ def docs():
         md_alt = SITE + (path if path != "/docs" else "/docs/getting-started") + ".md"
         doc = doc.replace('<meta property="og:title"', f'<link rel="canonical" href="{canon}">\n  <link rel="alternate" type="text/markdown" href="{md_alt}">\n  <meta property="og:url" content="{canon}">\n  <meta property="og:title"', 1)
         tech = {"@type": "TechArticle", "headline": title, "description": desc, "url": canon, "publisher": {"@id": f"{SITE}/#org"}, "dateModified": TODAY}
-        doc = doc.replace("</head>", "  " + ld(tech, crumbs(("Home", "/"), *cr), ORG) + "\n</head>", 1)
+        doc = doc.replace("</head>", "  " + ld(tech, crumbs(("Home", "/"), *cr), ORG) + "\n  " + PRERENDER_HIDE + "\n</head>", 1)
         pre = f'<div data-prerender style="{style}"><nav aria-label="Breadcrumb"><a href="/docs">Docs</a></nav>{body}<h2>More guides</h2><ul>{nav}</ul></div>'
         doc = re.sub(r'<div id="app">.*?</div></div>', lambda m: f'<div id="app">{pre}</div>', doc, count=1, flags=re.S)
         rel = "index" if path == "/docs" else path[len("/docs/"):]
