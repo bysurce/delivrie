@@ -1325,3 +1325,7 @@ body:has(.overlay) .sc { display: none; } /* the support chat button would cover
 .btn-vercel:hover:not(:disabled) { background: #1a1a1a; }
 :root:not([data-theme="light"]) .btn-vercel, :root:not([data-theme="light"]) .d-art a.btn-vercel { background: #fff; color: #000; border-color: #fff; }
 :root:not([data-theme="light"]) .btn-vercel:hover:not(:disabled) { background: #e6e6e6; }
+
+/* Zapier's brand orange; the same in both themes. */
+.btn-zapier, .d-art a.btn-zapier { background: #ff4f00; color: #fff; border: 1px solid #ff4f00; text-decoration: none; gap: 8px; }
+.btn-zapier:hover:not(:disabled) { background: #e64700; border-color: #e64700; }

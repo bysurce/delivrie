@@ -258,6 +258,7 @@ function guidePage(body, id, ctx) {
       <div class="d-crumb">${esc(group)} ${icon("chevron-right", 11)} <span>${esc(title)}</span></div>
       <div class="d-h1"><h1>${esc(title)}</h1><button class="d-chip" data-copy-page>${icon("copy", 12)} Copy page</button></div>
       ${d.description ? `<p class="d-lead">${esc(d.description)}</p>` : ""}
+      ${id === "zapier" ? `<p style="margin:4px 0 20px"><a class="btn btn-zapier" href="https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/" target="_blank" rel="noopener" data-native>${icon("zap", 14)} Add to Zapier</a></p>` : ""}
       ${id === "vercel" ? `<p style="margin:4px 0 20px"><a class="btn btn-vercel" href="https://vercel.com/integrations/delivrie/new" target="_blank" rel="noopener" data-native>${brandIcon("vercel", 13)} Add to Vercel</a></p>` : ""}
       <div class="d-prose d-md">${html}</div>${cards}
       ${helpful(prev, next)}</article></main>
