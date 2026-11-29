@@ -153,8 +153,8 @@ export async function deliver(emailId: string) {
     const vars = { ...(c?.properties || {}), first_name: c?.first_name, last_name: c?.last_name, email: c?.email, contact_id: c?.id, unsubscribe_url: unsubscribeUrl, preferences_url: unsubscribeUrl, RESEND_UNSUBSCRIBE_URL: unsubscribeUrl };
     const defs = [...(props || []).map((p: Any) => ({ name: p.key, fallback: p.fallback })), { name: "first_name", fallback: "there" }];
     html = renderVars(b?.html || "", vars, defs);
-    text = renderVars(b?.text || "", vars, defs);
-    subject = renderVars(b?.subject || e.subject, vars, defs);
+    text = renderVars(b?.text || "", vars, defs, false);
+    subject = renderVars(b?.subject || e.subject, vars, defs, false);
     headers["List-Unsubscribe"] = `<${FUNCTION_URL}/public/unsubscribe/one-click?t=${token}>, <mailto:unsubscribe@${fromDomain || "delivrie.dev"}?subject=unsubscribe>`;
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
@@ -164,20 +164,15 @@ export async function deliver(emailId: string) {
   const rawB64 = btoa(raw); // MIME output is 7-bit ASCII
   const tags = [{ Name: "email_id", Value: e.id }, { Name: "team_id", Value: e.team_id }];
   for (const t of (e.tags || []).slice(0, 8)) if (/^[A-Za-z0-9_-]{1,256}$/.test(t.name) && /^[A-Za-z0-9_-]{1,256}$/.test(String(t.value))) tags.push({ Name: t.name, Value: String(t.value) });
+  let res: Any;
   try {
-    const res = await sesv2(creds(), region, "POST", "/v2/email/outbound-emails", {
+    res = await sesv2(creds(), region, "POST", "/v2/email/outbound-emails", {
       FromEmailAddress: parseAddress(e.from).email,
       Destination: { ToAddresses: to.map(emailOnly), CcAddresses: cc.map(emailOnly), BccAddresses: bcc.map(emailOnly) },
       Content: { Raw: { Data: rawB64 } },
       EmailTags: tags,
       ...(configSet ? { ConfigurationSetName: configSet } : {}),
     });
-    const now = new Date().toISOString();
-    // Once sent, the files move to storage (for download links) and the row keeps metadata only.
-    const attMeta = e.attachments?.length ? await storeAttachments(e.team_id, e.id, e.attachments) : [];
-    await db.from("emails").update({ status: "sent", sent_at: now, ses_message_id: res.MessageId, html, text, subject, attachments: attMeta, error: null }).eq("id", e.id);
-    await db.from("email_events").insert({ email_id: e.id, team_id: e.team_id, type: "sent", data: { message_id: res.MessageId } });
-    await emit(e.team_id, "email.sent", payloadFor({ ...e, subject }));
   } catch (err) {
     if (isTransient(err) && e.attempts + 1 < 5) {
       const wait = [30, 120, 600, 1800][e.attempts] || 1800;
@@ -187,7 +182,18 @@ export async function deliver(emailId: string) {
     }
     console.error("send failed", e.id, err);
     await fail(e, customerError(err));
+    return;
   }
+  // The email has gone out. Nothing below may send it again, so a problem here is logged, never retried.
+  const now = new Date().toISOString();
+  await db.from("emails").update({ status: "sent", sent_at: now, ses_message_id: res.MessageId, html, text, subject, error: null }).eq("id", e.id);
+  await db.from("email_events").insert({ email_id: e.id, team_id: e.team_id, type: "sent", data: { message_id: res.MessageId } });
+  // Once sent, the files move to storage (for download links) and the row keeps metadata only.
+  if (e.attachments?.length) {
+    try { await db.from("emails").update({ attachments: await storeAttachments(e.team_id, e.id, e.attachments) }).eq("id", e.id); }
+    catch (err) { console.error("storing sent attachments failed", e.id, err); }
+  }
+  await emit(e.team_id, "email.sent", payloadFor({ ...e, subject })).catch((err) => console.error("email.sent webhook", e.id, err));
 }
 
 // Provider errors are logged for us; customers get a plain explanation without provider names, regions or account details.

@@ -1,6 +1,6 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { type Any, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
+import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -299,11 +299,27 @@ export function parseWhen(v: unknown): Date | null {
 async function fetchAttachment(path: string) {
   let u: URL;
   try { u = new URL(path); } catch { throw bad(`Attachment path isn't a URL: ${path.slice(0, 200)}`); }
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (u.protocol !== "https:" || /^(localhost|.*\.local|.*\.internal|.*\.localhost)$/.test(host) || /^[\d.]+$/.test(host) || host.includes(":") || host === "metadata.google.internal") throw bad("Attachment paths must be public https:// URLs");
-  let res: Response;
-  try { res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(20_000), headers: { "user-agent": "Delivrie attachment fetcher (+https://delivrie.io/docs/send-email)" } }); }
-  catch (e) { throw bad(`Couldn't download the attachment at ${u.origin}${u.pathname}: ${(e as Error).message}`); }
+  const publicHttps = (x: URL) => {
+    const host = x.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    return x.protocol === "https:" && !/^(localhost|.*\.local|.*\.internal|.*\.localhost)$/.test(host) && !/^[\d.]+$/.test(host) && !host.includes(":");
+  };
+  if (!publicHttps(u)) throw bad("Attachment paths must be public https:// URLs");
+  // Redirects are followed by hand so every hop gets the same check (a public URL can't bounce us to an internal one).
+  let res: Response | null = null;
+  const deadline = AbortSignal.timeout(20_000);
+  for (let hop = 0; hop <= 5; hop++) {
+    try { res = await fetch(u, { redirect: "manual", signal: deadline, headers: { "user-agent": "Delivrie attachment fetcher (+https://delivrie.io/docs/send-email)" } }); }
+    catch (e) { throw bad(`Couldn't download the attachment at ${u.origin}${u.pathname}: ${(e as Error).message}`); }
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!loc) break;
+    await res.body?.cancel();
+    let next: URL;
+    try { next = new URL(loc, u); } catch { throw bad(`The attachment at ${u.origin}${u.pathname} redirects to an invalid address`); }
+    if (!publicHttps(next)) throw bad("Attachment paths must be public https:// URLs (including where they redirect)");
+    if (hop === 5) throw bad(`The attachment at ${u.origin}${u.pathname} redirects too many times`);
+    u = next;
+  }
+  if (!res) throw bad("Couldn't download the attachment");
   if (!res.ok) throw bad(`Couldn't download the attachment at ${u.origin}${u.pathname}: the server answered ${res.status}`);
   if (Number(res.headers.get("content-length") || 0) > 40 * 1024 * 1024) throw bad("Attachments are limited to 40 MB per email");
   const bytes = new Uint8Array(await res.arrayBuffer());
@@ -312,7 +328,8 @@ async function fetchAttachment(path: string) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const cd = res.headers.get("content-disposition") || "";
   const fromHeader = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd)?.[1];
-  const filename = decodeURIComponent(fromHeader || u.pathname.split("/").pop() || "attachment") || "attachment";
+  let filename = fromHeader || u.pathname.split("/").pop() || "attachment";
+  try { filename = decodeURIComponent(filename) || "attachment"; } catch { /* not percent-encoded; keep as is */ }
   return { content: btoa(bin), content_type: (res.headers.get("content-type") || "").split(";")[0] || undefined, filename };
 }
 
@@ -326,9 +343,9 @@ async function prepareEmail(c: Ctx, b: Any, idempotencyKey?: string | null) {
     const defs = snap.variables || [];
     from = from || snap.from;
     reply_to = reply_to || snap.reply_to;
-    subject = renderVars(subject || snap.subject || "", vars, defs);
+    subject = renderVars(subject || snap.subject || "", vars, defs, false);
     html = renderVars(snap.html || renderBlocks(snap.content, { subject }), vars, defs);
-    text = renderVars(snap.text || blocksToText(snap.content), vars, defs);
+    text = renderVars(snap.text || blocksToText(snap.content), vars, defs, false);
     templateId = t.id;
   }
   const to = asArray(b.to), cc = asArray(b.cc), bcc = asArray(b.bcc), replyTo = asArray(reply_to);
@@ -484,20 +501,20 @@ async function compileBroadcast(b: Any) {
 }
 async function recipientsFor(teamId: string, b: Any) {
   if (!b.segment_id) throw bad("Choose a segment before sending");
-  const { data: sc } = await db.from("segment_contacts").select("contact_id, contacts!inner(id,email,unsubscribed)").eq("segment_id", b.segment_id).eq("team_id", teamId).limit(50000);
-  let list = (sc || []).map((r: Any) => r.contacts).filter((ct: Any) => ct && !ct.unsubscribed);
+  const sc = await allRows(() => db.from("segment_contacts").select("contact_id, contacts!inner(id,email,unsubscribed)").eq("segment_id", b.segment_id).eq("team_id", teamId).order("contact_id"));
+  let list = sc.map((r: Any) => r.contacts).filter((ct: Any) => ct && !ct.unsubscribed);
   let topicOptOut = 0;
   if (b.topic_id) {
     const { data: topic } = await db.from("topics").select("*").eq("id", b.topic_id).single();
-    const { data: prefs } = await db.from("contact_topics").select("contact_id,subscription").eq("topic_id", b.topic_id);
-    const map = new Map((prefs || []).map((p: Any) => [p.contact_id, p.subscription]));
+    const prefs = await allRows(() => db.from("contact_topics").select("contact_id,subscription").eq("topic_id", b.topic_id).order("contact_id"));
+    const map = new Map(prefs.map((p: Any) => [p.contact_id, p.subscription]));
     const before = list.length;
     list = list.filter((ct: Any) => (map.get(ct.id) || topic?.default_subscription || "opt_in") === "opt_in");
     topicOptOut = before - list.length;
   }
-  const { data: sup } = await db.from("suppressions").select("email").eq("team_id", teamId);
-  const s = new Set((sup || []).map((x: Any) => x.email));
-  const total = (sc || []).length;
+  const sup = await allRows(() => db.from("suppressions").select("email").eq("team_id", teamId).order("email"));
+  const s = new Set(sup.map((x: Any) => String(x.email).toLowerCase()));
+  const total = sc.length;
   list = list.filter((ct: Any) => !s.has(ct.email));
   return { list, total, topicOptOut };
 }
@@ -508,7 +525,8 @@ async function scheduleBroadcast(c: Ctx, id: string, when?: string | null) {
   if (!["draft", "scheduled"].includes(b.status)) throw bad(`This broadcast is already ${b.status}`);
   if (!b.from) throw bad("Choose a sender before sending");
   if (!b.subject) throw bad("Add a subject before sending");
-  await checkFrom(c, b.from, []);
+  // checkFrom only returns no domain for the shared onboarding sender, which may only email the team's own members.
+  if (!(await checkFrom(c, b.from, []))) throw bad(`Broadcasts need your own verified domain. ${domainOf(b.from)} can only send test emails to your team.`);
   const { list } = await recipientsFor(c.teamId, b);
   if (!list.length) throw bad("This segment has no subscribed contacts");
   const { html, text } = await compileBroadcast(b);
@@ -808,6 +826,7 @@ route("POST", "/emails/:id/cancel", async (_r, c, p) => {
 });
 
 route("POST", "/emails/:id/forward", async (_r, c, p, _u, b) => {
+  needFull(c); // forwarding reads the email, received mail included, which a sending-only key can't do
   const { data: e } = await db.from("emails").select("*").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
   if (!e) throw notFound("Email");
   const to = asArray(b?.to);
@@ -1000,7 +1019,7 @@ route("POST", "/broadcasts", async (_r, c, _p, _u, b) => {
 route("GET", "/broadcasts/:id", async (_r, c, p) => { needFull(c); const { data } = await db.from("broadcasts").select("*").eq("team_id", c.teamId).eq("id", p.id).maybeSingle(); if (!data) throw notFound("Broadcast"); const { data: stats } = await db.rpc("broadcast_stats", { p_broadcast: p.id }); return { object: "broadcast", ...data, stats }; });
 route("POST", "/broadcasts/:id/send", async (_r, c, p, _u, b) => { needFull(c); const d = await scheduleBroadcast(c, p.id, b?.scheduled_at); return { object: "broadcast", id: d.id, status: d.status, scheduled_at: d.scheduled_at, recipients: d.recipients, stamp_no: d.stamp_no }; });
 route("POST", "/broadcasts/:id/cancel", async (_r, c, p) => { needFull(c); const { data } = await db.from("broadcasts").update({ status: "draft", scheduled_at: null }).eq("team_id", c.teamId).eq("id", p.id).eq("status", "scheduled").select("*"); if (!data?.length) throw bad("Only scheduled broadcasts can be canceled"); await emit(c.teamId, "broadcast.canceled", broadcastPayload(data[0])); return { object: "broadcast", id: p.id, status: "draft" }; });
-route("DELETE", "/broadcasts/:id", async (_r, c, p) => { needFull(c); const { data: gone } = await db.from("broadcasts").delete().eq("team_id", c.teamId).eq("id", p.id).neq("status", "sending").select("*"); if (gone?.length) await emit(c.teamId, "broadcast.deleted", { ...broadcastPayload(gone[0]), deleted: true }); return { object: "broadcast", id: p.id, deleted: true }; });
+route("DELETE", "/broadcasts/:id", async (_r, c, p) => { needFull(c); const { data: gone } = await db.from("broadcasts").delete().eq("team_id", c.teamId).eq("id", p.id).neq("status", "sending").select("*"); if (!gone?.length) { const { data: b } = await db.from("broadcasts").select("status").eq("team_id", c.teamId).eq("id", p.id).maybeSingle(); if (!b) throw notFound("Broadcast"); throw bad("This broadcast is sending. It can be deleted once it has finished."); } await emit(c.teamId, "broadcast.deleted", { ...broadcastPayload(gone[0]), deleted: true }); return { object: "broadcast", id: p.id, deleted: true }; });
 // GET /broadcasts/:id/recipients is in more.ts
 
 // templates
@@ -1015,6 +1034,7 @@ route("POST", "/templates", async (_r, c, _p, _u, b) => {
   return { object: "template", id: data.id };
 });
 route("POST", "/templates/:id/publish", async (_r, c, p) => {
+  needFull(c);
   const { data: t } = await db.from("templates").select("*").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
   if (!t) throw notFound("Template");
   const html = t.html && !(t.content?.blocks?.length) ? t.html : renderBlocks(t.content, { subject: t.subject });
@@ -1044,6 +1064,7 @@ route("POST", "/webhooks", async (_r, c, _p, _u, b) => {
 });
 route("GET", "/webhooks/:id/events", async (_r, c, p) => { needFull(c); const { data } = await db.from("webhook_deliveries").select("id,event_id,event_type,status_code,attempts,delivered,created_at,updated_at").eq("team_id", c.teamId).eq("webhook_id", p.id).order("created_at", { ascending: false }).limit(100); return list(data || []); });
 route("POST", "/webhooks/:id/test", async (_r, c, p) => {
+  needFull(c);
   const { data: h } = await db.from("webhooks").select("*").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
   if (!h) throw notFound("Webhook");
   const { data: d } = await db.from("webhook_deliveries").insert({ webhook_id: h.id, team_id: c.teamId, event_id: "evt_" + randomToken(12), event_type: h.events[0] || "email.delivered", payload: { type: h.events[0] || "email.delivered", created_at: new Date().toISOString(), data: { test: true, email_id: crypto.randomUUID(), from: "Delivrie <test@delivrie.dev>", to: ["you@example.com"], subject: "Test event from Delivrie" } } }).select().single();
@@ -1052,6 +1073,7 @@ route("POST", "/webhooks/:id/test", async (_r, c, p) => {
   return after;
 });
 route("POST", "/webhook-deliveries/:id/replay", async (_r, c, p) => {
+  needFull(c);
   const { data: d } = await db.from("webhook_deliveries").select("*").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
   if (!d) throw notFound("Delivery");
   await attemptDelivery(d, true);
@@ -1117,12 +1139,12 @@ route("POST", "/dashboard/test-email", dash(async (_r, c, _p, _u, b) => {
     const { data: bc } = await db.from("broadcasts").select("*").eq("team_id", c.teamId).eq("id", b.broadcast_id).single();
     if (!bc?.from) throw bad("Choose a sender first");
     const comp = await compileBroadcast(bc);
-    from = bc.from; subject = "[Test] " + renderVars(bc.subject || bc.name, sample); html = renderVars(comp.html, { ...sample, unsubscribe_url: APP_URL, preferences_url: APP_URL }); text = renderVars(comp.text, sample);
+    from = bc.from; subject = "[Test] " + renderVars(bc.subject || bc.name, sample, [], false); html = renderVars(comp.html, { ...sample, unsubscribe_url: APP_URL, preferences_url: APP_URL }); text = renderVars(comp.text, sample, [], false);
   } else if (b?.template_id) {
     const { data: t } = await db.from("templates").select("*").eq("team_id", c.teamId).eq("id", b.template_id).single();
     if (!t?.from) throw bad("Set a From address on the template first");
     const defs = t.variables || [];
-    from = t.from; subject = "[Test] " + renderVars(t.subject || t.name, sample, defs); html = renderVars(renderBlocks(t.content, { subject }), sample, defs); text = renderVars(blocksToText(t.content), sample, defs);
+    from = t.from; subject = "[Test] " + renderVars(t.subject || t.name, sample, defs, false); html = renderVars(renderBlocks(t.content, { subject }), sample, defs); text = renderVars(blocksToText(t.content), sample, defs, false);
   } else throw bad("Nothing to test");
   return (await sendEmails(c, [{ from, to, subject, html, text, tags: [{ name: "test", value: "true" }] }], null))[0];
 }));
@@ -1131,7 +1153,8 @@ route("POST", "/dashboard/invite", dash(async (_r, c, _p, _u, b) => {
   if (!EMAIL_RE.test(email)) throw bad("Enter a valid email address");
   const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
   if (me?.role !== "admin") throw forbidden("Only admins can invite people");
-  const { data: inv } = await db.from("team_invites").insert({ team_id: c.teamId, email, role: b?.role === "admin" ? "admin" : "member", invited_by: c.userId }).select().single();
+  const { data: inv, error: invErr } = await db.from("team_invites").insert({ team_id: c.teamId, email, role: b?.role === "admin" ? "admin" : "member", invited_by: c.userId }).select().single();
+  if (invErr || !inv) throw bad(invErr?.code === "23505" ? `${email} already has an invite to this team.` : `Couldn't create the invite: ${invErr?.message || "unknown error"}`);
   const { data: team } = await db.from("teams").select("name").eq("id", c.teamId).single();
   const link = `${APP_URL}/invite/${inv.token}`;
   let emailed = false;

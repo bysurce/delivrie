@@ -96,6 +96,21 @@ export function emailOnly(addr: string) {
   return (m ? m[1] : addr).trim().toLowerCase();
 }
 
+/**
+ * Every row of a query, fetched 1,000 at a time. The database API returns at most 1,000 rows per request, so a
+ * plain .limit(50000) silently stops at 1,000. `build` makes a fresh query each time; give it a stable order.
+ */
+export async function allRows(build: () => Any, max = 100_000): Promise<Any[]> {
+  const out: Any[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error) throw new HttpError(500, "internal_error", error.message);
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 /** Supabase-style pagination helpers for list endpoints. */
 export function pageParams(url: URL) {
   const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") || "50") || 50, 1), 100);

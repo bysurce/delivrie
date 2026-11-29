@@ -257,13 +257,12 @@ async function team(teamId: string) {
   return data as Any;
 }
 async function saveBilling(teamId: string, patch: Record<string, unknown>, plan?: string) {
-  const t = await team(teamId);
-  const billing = { ...(t.billing || {}), ...patch, updated_at: new Date().toISOString() };
-  const update: Any = { billing };
-  if (plan) update.plan_transactional = plan;
-  await db.from("teams").update(update).eq("id", teamId);
+  const t = plan ? await team(teamId) : null;
+  // Merged in the database in one statement, so webhooks arriving together can't overwrite each other's fields.
+  const { error } = await db.rpc("merge_team_billing", { p_team: teamId, p_patch: { ...patch, updated_at: new Date().toISOString() }, p_plan: plan || null });
+  if (error) throw new Error(`Couldn't save billing: ${error.message}`);
   // Plan changes are confirmed by the payment provider, so they're recorded as the system acting.
-  if (plan && plan !== t.plan_transactional) await auditLog(teamId, null, "billing.plan_changed", t.name, { from: t.plan_transactional, to: plan, provider: (billing as Any).provider || null });
+  if (t && plan !== t.plan_transactional) await auditLog(teamId, null, "billing.plan_changed", t.name, { from: t.plan_transactional, to: plan, provider: (patch as Any).provider || t.billing?.provider || null });
 }
 
 // Audit log entries for billing (Enterprise teams can read them in Settings -> Audit log). A user's own action
@@ -296,12 +295,20 @@ async function teamForCustomer(customer: string) {
 }
 
 // ---------------------------------------------------------------- applying payments
+// Returns true when this reference was already recorded as paid. The check and the write are one step each
+// (insert-if-new, then update-only-if-not-yet-paid), so two callers at once (the webhook and /verify) can't both
+// see it as new and add the credits twice.
 async function recordInvoice(row: { team_id: string; reference: string; kind: string; plan: string | null; description: string; amount: number; currency?: string; status: string; card?: string | null; url?: string | null; tax?: number; paid_at?: string }) {
-  const { data: prev } = await db.from("billing_invoices").select("status").eq("reference", row.reference).maybeSingle();
   // Drop fields that weren't given, so they don't wipe the defaults (an undefined paid_at would save an empty date).
   const given = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined));
-  await db.from("billing_invoices").upsert({ currency: "USD", paid_at: new Date().toISOString(), ...given }, { onConflict: "reference" });
-  return prev?.status === "success"; // already applied before
+  const { data: inserted, error } = await db.from("billing_invoices").upsert({ currency: "USD", paid_at: new Date().toISOString(), ...given }, { onConflict: "reference", ignoreDuplicates: true }).select("reference");
+  if (error) throw new Error(`Couldn't record the invoice: ${error.message}`);
+  if (inserted?.length) return false; // new
+  // Already there: a paid invoice is never changed back; anything else takes the new details.
+  const { data: changed } = await db.from("billing_invoices").update(given).eq("reference", row.reference).neq("status", "success").select("reference");
+  if (changed?.length) return false; // this call is the one that moved it on (to paid, if it's a payment)
+  if (row.url) await db.from("billing_invoices").update({ url: row.url }).eq("reference", row.reference);
+  return true;
 }
 
 // Credits are applied once per payment reference, however many times the webhook or /verify sees it.

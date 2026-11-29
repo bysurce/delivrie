@@ -167,7 +167,11 @@ export function renderBlock(b, page, opts = {}) {
  * Replace {{{var}}} (raw) and {{var}} (escaped) with values.
  * definitions: [{name, fallback}] - fallback used when value is missing/empty.
  */
-export function renderVars(str, vars = {}, definitions = []) {
+/**
+ * Fills {{name}} and {{{name}}} placeholders. {{name}} is HTML-escaped for use in HTML; pass html = false for a
+ * subject line or plain text, where an escaped "Tom &amp; Jerry" would show as written.
+ */
+export function renderVars(str, vars = {}, definitions = [], html = true) {
   if (str == null) return str;
   const fb = Object.fromEntries((definitions || []).map((d) => [d.name ?? d.key, d.fallback ?? d.fallback_value]));
   const get = (name) => {
@@ -180,7 +184,7 @@ export function renderVars(str, vars = {}, definitions = []) {
   };
   return String(str)
     .replace(/\{\{\{\s*([^}]+?)\s*\}\}\}/g, (_m, n) => get(n))
-    .replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_m, n) => esc(get(n)));
+    .replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_m, n) => html ? esc(get(n)) : get(n));
 }
 
 /** Variable names used in a string (both {{x}} and {{{x}}}). */

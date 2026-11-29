@@ -344,7 +344,7 @@ export default async function inbox(ctx) {
           } catch (err) { errToast(err); b.disabled = false; }
         });
         d.querySelector("[data-del-inbox]")?.addEventListener("click", async () => {
-          if (!(await confirmModal({ title: `Delete ${i.name}`, desc: `Mail to ${i.address} keeps arriving and its conversations stay in the Inbox under Other mail. The agent settings are removed.`, confirm: "Delete inbox" }))) return;
+          if (!(await confirmModal({ title: `Delete ${esc(i.name)}`, desc: `Mail to ${esc(i.address)} keeps arriving and its conversations stay in the Inbox under Other mail. The agent settings are removed.`, confirm: "Delete inbox" }))) return;
           try { await api("DELETE", `/inboxes/${i.id}`); close(); sel = null; pref.inbox = null; save(); await load(); toast("Inbox deleted"); } catch (err) { errToast(err); }
         });
       } });

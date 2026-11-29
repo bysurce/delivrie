@@ -49,12 +49,13 @@ async function auth(req: Request) {
 
 // ---------------------------------------------------------------- helpers
 const get = (o: Any, path: string) => path.split(".").reduce((v, k) => (v == null ? v : v[k]), o);
-function render(str: string | null, vars: Record<string, unknown>) {
+// {{name}} values are HTML-escaped for HTML; subjects, plain text and contact fields take them as written.
+function render(str: string | null, vars: Record<string, unknown>, html = true) {
   if (!str) return str;
   return str.replace(/\{\{\{?\s*([\w.]+)\s*(?:\|\s*([^}]*?))?\s*\}?\}\}/g, (_m, k, fb) => {
     const v = get(vars, k) ?? vars[k];
     const s = v == null || v === "" ? (fb ?? "").replace(/^["']|["']$/g, "") : String(v);
-    return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+    return html ? s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!)) : s;
   });
 }
 function passes(filter: Any, ctx: Any) {
@@ -71,6 +72,18 @@ function passes(filter: Any, ctx: Any) {
     default: return true;
   }
 }
+// Every row of a query, 1,000 at a time (the database API returns at most 1,000 rows per request).
+async function allRows(build: () => Any, max = 100_000): Promise<Any[]> {
+  const out: Any[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error) throw new Error(error.message);
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+const segmentMembers = (segmentId: string) => allRows(() => db.from("segment_contacts").select("contact_id, contacts(email,unsubscribed)").eq("segment_id", segmentId).order("contact_id"));
 const ms = (amount: number, unit: string) => amount * ({ minutes: 60e3, hours: 3600e3, days: 86400e3, weeks: 7 * 86400e3 }[unit] || 86400e3);
 const typeOf = (v: unknown) => typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : Array.isArray(v) ? "array" : v && typeof v === "object" ? "object" : typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? "date" : "string";
 function flatten(o: Any, prefix = "data", out: Any[] = []) {
@@ -145,7 +158,7 @@ async function processRun(run: Any): Promise<void> {
         else {
           const { data: e, error } = await db.from("emails").insert({
             team_id: a.team_id, template_id: t.id, contact_id: contact?.id || null, from, to: [run.email], reply_to: step.reply_to || t.reply_to ? [step.reply_to || t.reply_to] : null,
-            subject: render(step.subject || t.subject || "", vars), html: render(t.html, vars), text: render(t.text, vars), status: "queued",
+            subject: render(step.subject || t.subject || "", vars, false), html: render(t.html, vars), text: render(t.text, vars, false), status: "queued",
             tags: [{ name: "automation", value: a.id }, { name: "run", value: run.id }], headers: {},
           }).select("id").single();
           if (error) return fail(step, "send_failed", error.message);
@@ -186,8 +199,8 @@ async function processRun(run: Any): Promise<void> {
         if (!contact) return fail(step, "no_contact", "This run has no contact to update.");
         const patch: Any = {};
         if (step.field === "unsubscribed") patch.unsubscribed = step.value === true || step.value === "true";
-        else if (["first_name", "last_name"].includes(step.field)) patch[step.field] = render(String(step.value ?? ""), vars);
-        else if (step.field) patch.properties = { ...(contact.properties || {}), [step.field]: render(String(step.value ?? ""), vars) };
+        else if (["first_name", "last_name"].includes(step.field)) patch[step.field] = render(String(step.value ?? ""), vars, false);
+        else if (step.field) patch.properties = { ...(contact.properties || {}), [step.field]: render(String(step.value ?? ""), vars, false) };
         await db.from("contacts").update(patch).eq("id", contact.id);
         log.push({ step: step.id, type: "update_contact", title: stepTitle(step), at: now(), status: "done" });
       } else if (step.type === "add_segment") {
@@ -242,8 +255,8 @@ async function fireSchedules() {
   for (const a of autos || []) {
     await db.from("automations").update({ next_fire_at: nextFire(a.trigger, new Date(Date.now() + 60e3)) }).eq("id", a.id);
     if (!a.trigger?.segment_id) continue;
-    const { data: members } = await db.from("segment_contacts").select("contacts(email,unsubscribed)").eq("segment_id", a.trigger.segment_id).limit(5000);
-    for (const m of members || []) { const c = (m as Any).contacts; if (c?.email && !c.unsubscribed && await startRun({ ...a, reentry: "always" }, c.email, {}, "schedule")) started++; }
+    const members = await segmentMembers(a.trigger.segment_id);
+    for (const m of members) { const c = (m as Any).contacts; if (c?.email && !c.unsubscribed && await startRun({ ...a, reentry: "always" }, c.email, {}, "schedule")) started++; }
   }
   return started;
 }
@@ -316,8 +329,8 @@ async function handle(req: Request, path: string) {
         const done = new Set<string>();
         for (const e of evs || []) { if (!e.email || done.has(e.email)) continue; done.add(e.email); if (passes(a.trigger.filter, { data: e.data, email: e.email }) && await startRun(live, e.email, e.data, a.trigger.event)) enrolled++; }
       } else if (a.trigger.type === "segment") {
-        const { data: members } = await db.from("segment_contacts").select("contacts(email)").eq("segment_id", a.trigger.segment_id).limit(5000);
-        for (const mm of members || []) { const e = (mm as Any).contacts?.email; if (e && await startRun(live, e, {}, "segment")) enrolled++; }
+        const members = await segmentMembers(a.trigger.segment_id);
+        for (const mm of members) { const e = (mm as Any).contacts?.email; if (e && await startRun(live, e, {}, "segment")) enrolled++; }
       }
       if (enrolled) waitUntil(processDue(c.teamId, 100));
     }
