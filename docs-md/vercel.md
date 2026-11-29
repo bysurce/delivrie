@@ -4,8 +4,10 @@ Add Delivrie to your Vercel projects: the integration creates an API key and set
 
 ## Connect from Vercel
 
+You need a Delivrie account with a [verified domain](/docs/domains) to send from. The integration adds the API key; it doesn't set up a domain.
+
 1. [Add Delivrie to Vercel](https://vercel.com/integrations/delivrie/new) and choose the Vercel team.
-2. Vercel brings you to Delivrie. Sign in, pick the Delivrie team, then choose the Vercel projects that send email.
+2. Vercel brings you to Delivrie. Sign in (or create a free account), pick the Delivrie team, then choose the Vercel projects that send email.
 3. Choose **Sending only** (recommended) or **Full access**, and select **Connect**.
 
 Delivrie creates an API key and adds it to each project as `DELIVRIE_API_KEY`: a sensitive variable (it can't be read back in Vercel) for production and preview, and an encrypted one for development. Redeploy, and your code can read it:
@@ -29,7 +31,9 @@ export async function POST(req: Request) {
 
 ## Disconnect
 
-Remove the integration in Vercel, or in Delivrie under [Settings → Integrations](https://delivrie.io/settings/integrations). Delivrie deletes the API key and removes `DELIVRIE_API_KEY` from the projects.
+Disconnect in Delivrie under [Settings → Integrations](https://delivrie.io/settings/integrations): Delivrie removes `DELIVRIE_API_KEY` from the projects, deletes the API key and removes the integration from Vercel.
+
+If you remove the integration in Vercel instead, Vercel deletes the variable but the API key stays active in Delivrie. Delete it under [API keys](https://delivrie.io/api-keys) (it's named after the Vercel project).
 
 ## Without the integration
 

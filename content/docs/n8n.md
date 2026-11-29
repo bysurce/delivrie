@@ -6,7 +6,9 @@ description: Use Delivrie in n8n workflows with the n8n-nodes-delivrie community
 ---
 ## Install
 
-In n8n, open **Settings → Community nodes → Install**, enter `n8n-nodes-delivrie` and confirm. Then create **Delivrie API** credentials with a key from [API keys](https://delivrie.io/api-keys).
+In n8n, open **Settings → Community nodes → Install**, enter `n8n-nodes-delivrie` and confirm. Then create **Delivrie API** credentials with a key from [API keys](https://delivrie.io/api-keys). A sending key is enough for **Email → Send**; the trigger, contacts, segments, broadcasts and the Inbox need a **Full access** key.
+
+This works on self-hosted n8n. On n8n Cloud, community nodes appear once n8n has verified them; Delivrie's node is in review.
 
 On a self-hosted n8n you can also install it with `npm install n8n-nodes-delivrie` in your n8n custom folder.
 
