@@ -1,7 +1,7 @@
 // Receiving (Figma 12.1 set up receiving, 12.2 received email + forward).
 import { attAttr } from "../lib/attachments.js";
 import { sb, state, api, must } from "../lib/sb.js";
-import { esc, icon, ago, fmtDateTime, toast, errToast, modal, codeBlock, copyText, initials, badge, on, selectHtml, bindSelects } from "../lib/ui.js";
+import { esc, icon, ago, fmtDateTime, toast, errToast, modal, formModal, codeBlock, copyText, initials, badge, on, selectHtml, bindSelects } from "../lib/ui.js";
 
 const host = (d) => d.receiving_subdomain ? `${d.receiving_subdomain}.${d.name}` : d.name;
 
@@ -65,6 +65,8 @@ export async function setup(ctx) {
     const ok = mx?.status === "verified";
     const h = host(d);
     const fwd = d.receiving_forward_to || [];
+    let boxes = [];
+    try { boxes = ((await api("GET", "/inboxes")).data || []).filter((i) => i.domain_id === d.id); } catch {}
     const st = (s) => s === "verified" ? badge("Verified", "green") : s === "optional" ? badge("Optional", "gray") : s === "failed" ? badge("Failed", "red") : badge("Pending", "yellow");
     root.innerHTML = `<div class="page wide">
       <div class="page-head"><div><h1>${ok ? `${esc(h)} is receiving email` : "Add this MX record"}</h1><p class="muted" style="margin:4px 0 0">${ok ? `Every email sent to ${d.receiving_mode === "specific" ? "the addresses below" : `anything@${esc(h)}`} arrives in Emails → Receiving and the Inbox.` : `Add it at your DNS provider for ${esc(h)}. Verification usually takes a few minutes.`}</p></div>
@@ -77,6 +79,7 @@ export async function setup(ctx) {
           <button class="btn btn-ghost btn-sm" data-change style="margin-top:10px">Change</button></div></div>
         <div><h3 class="section-title">Webhook</h3>${listening.length ? listening.map((w) => `<div class="card pm-row"><span class="dim">${icon("webhook", 14)}</span><span class="mono grow ellipsis">${esc(w.endpoint)}</span><span class="badge yellow">email.received</span><a class="btn btn-secondary btn-sm" href="/webhooks/${w.id}">Change</a></div>`).join("") : `<div class="card card-pad"><p class="muted" style="margin:0 0 10px">No webhook is listening for <span class="mono">email.received</span> yet. Received mail still shows in Emails and the Inbox.</p><a class="btn btn-secondary btn-sm" href="/webhooks?new=1&event=email.received">${icon("plus", 12)} Add webhook</a></div>`}</div>
       </div>
+      ${inboxesSection(d, boxes)}
       <h3 class="section-title" style="margin-top:22px">Forward a copy</h3>
       <div class="card card-pad">${fwd.length ? `<div class="row-flex" style="gap:8px;flex-wrap:wrap">${icon("arrow-right", 14)}<span>Every email received at <span class="mono">${esc(h)}</span> is also sent to</span><span class="chip-row">${fwd.map((a) => `<span class="pill mono">${esc(a)}</span>`).join("")}</span></div>${d.status !== "verified" ? `<p class="hint" style="margin:10px 0 0;color:var(--orange)">Forwarding starts once ${esc(d.name)} is verified for sending.</p>` : `<p class="hint" style="margin:10px 0 0">Copies come from the address that received the email. Replying from your mail app goes to the original sender.</p>`}` : `<p class="muted" style="margin:0">Read received mail in Gmail, Outlook or any other inbox: Delivrie sends a copy of each email on to the addresses you choose.</p>`}
         <button class="btn ${fwd.length ? "btn-ghost" : "btn-secondary"} btn-sm" data-fwd style="margin-top:10px">${fwd.length ? "Change" : "Set up forwarding"}</button></div>
@@ -95,7 +98,36 @@ export async function setup(ctx) {
   });
   on(root, "click", "[data-enable]", async () => { try { d = await api("PATCH", `/domains/${d.id}`, { receiving_enabled: true }); await draw(); } catch (e) { errToast(e); } });
   on(root, "click", "[data-change]", () => setupModal(ctx));
+  on(root, "click", "[data-new-inbox]", () => newInboxModal(d, draw));
   on(root, "click", "[data-fwd]", () => forwardingModal(d, async (next) => { d = next; await draw(); }));
+}
+
+// ---------------------------------------------------------------- this domain's inboxes
+// Every inbox on the domain, with its open conversations and agent, and a button to add one here.
+function inboxesSection(d, boxes) {
+  const h = host(d), admin = state.role === "admin";
+  const row = (i) => `<div class="card pm-row"><span class="dim">${icon("inbox", 14)}</span><span class="grow" style="min-width:0"><span style="font-weight:500">${esc(i.name)}</span> <span class="mono dim ellipsis">${esc(i.address)}</span></span>
+    ${i.counts?.needs_reply ? badge(`${i.counts.needs_reply.toLocaleString("en-US")} need a reply`, "yellow") : i.counts?.open ? badge(`${i.counts.open.toLocaleString("en-US")} open`, "gray") : ""}
+    ${i.agent?.enabled ? badge("Agent on", "green") : ""}
+    <a class="btn btn-ghost btn-sm" href="/inbox?inbox_settings=${esc(i.id)}">Settings</a><a class="btn btn-secondary btn-sm" href="/inbox?inbox=${esc(i.id)}">Open</a></div>`;
+  const add = admin && d.receiving_enabled ? `<button class="btn btn-secondary btn-sm" data-new-inbox>${icon("plus", 12)} New inbox</button>` : "";
+  const other = d.receiving_mode === "specific" ? "" : ` Mail to any other address at <span class="mono">${esc(h)}</span> lands in the Inbox under Other mail.`;
+  return `<div class="row-flex" style="margin-top:22px;margin-bottom:10px"><h3 class="section-title grow" style="margin:0">Inboxes</h3>${boxes.length ? add : ""}</div>
+    ${boxes.length ? boxes.map(row).join("") + `<p class="hint" style="margin:8px 0 0">${boxes.length.toLocaleString("en-US")} ${boxes.length === 1 ? "inbox" : "inboxes"} on ${esc(h)}.${other}</p>`
+      : `<div class="card card-pad"><p class="muted" style="margin:0 0 10px">No inboxes on <span class="mono">${esc(h)}</span> yet. An inbox gives one address, like <span class="mono">support@${esc(h)}</span>, its own conversations and its own agent.${other}</p>${add || (admin ? `<p class="hint" style="margin:0">Turn on receiving to add an inbox.</p>` : `<p class="hint" style="margin:0">Only team admins can add inboxes.</p>`)}</div>`}`;
+}
+
+function newInboxModal(d, done) {
+  const h = host(d);
+  return formModal({ title: "New inbox", desc: `An address on <span class="mono">${esc(h)}</span>. Mail to it lands in its own inbox, and it can have its own agent.${d.receiving_mode === "specific" ? " It's added to this domain's allowed addresses." : ""}`,
+    fields: [{ name: "local", label: "Address", placeholder: "support", mono: true, hint: `The part before @${esc(h)}` }, { name: "name", label: "Name", placeholder: "Support", optional: true }],
+    submit: "Create inbox", validate: (v) => /^[a-z0-9._%+-]+$/i.test((v.local || "").trim().replace(/@.*$/, "")),
+    async onSubmit(v) {
+      const local = v.local.trim().replace(/@.*$/, "");
+      const i = await api("POST", "/inboxes", { address: `${local}@${h}`.toLowerCase(), name: v.name || undefined });
+      toast(`Inbox ${i.name} created`);
+      await done();
+    } });
 }
 
 // Automatic forwarding: a copy of everything the domain receives goes to up to 5 other inboxes.

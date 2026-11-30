@@ -399,6 +399,9 @@ export default async function inbox(ctx) {
 
   await Promise.all([load(), loadMembers()]);
   if (pref.inbox && (pref.inbox === "other" || inboxes.some((i) => i.id === pref.inbox))) sel = pref.inbox;
+  // Links from a domain's Receiving page open one inbox (?inbox=id) or its settings (?inbox_settings=id).
+  const asked = ctx.query.inbox || ctx.query.inbox_settings;
+  if (asked && inboxes.some((i) => i.id === asked)) { sel = asked; pref.inbox = asked; save(); }
   drawSide(); drawList();
   if (ctx.query.inbox_settings && inboxes.some((i) => i.id === ctx.query.inbox_settings)) inboxSettings(ctx.query.inbox_settings);
   await openThread(openId || visible()[0]?.id || null, false);
