@@ -9,7 +9,7 @@ import { LIBRARY, DEFAULT_BRAND, applyBrand, canBrand, samples } from "../lib/te
 import { sendingCard } from "../lib/sending.js";
 
 const T = () => state.team.id;
-const TABS = [["usage", "Usage"], ["billing", "Billing"], ["team", "Team"], ["brand", "Brand"], ["brand-voice", "Brand voice"], ["security", "Security"], ["connected-apps", "Connected apps"], ["audit-log", "Audit log"], ["ai-activity", "AI activity"], ["smtp", "SMTP"], ["dedicated-ips", "Dedicated IPs"], ["integrations", "Integrations"], ["unsubscribe", "Unsubscribe page"], ["documents", "Documents"]];
+const TABS = [["usage", "Usage"], ["billing", "Billing"], ["team", "Team"], ["brand", "Brand"], ["brand-voice", "Brand voice"], ["security", "Security"], ["connected-apps", "Connected apps"], ["audit-log", "Audit log"], ["smtp", "SMTP"], ["dedicated-ips", "Dedicated IPs"], ["integrations", "Integrations"], ["unsubscribe", "Unsubscribe page"], ["documents", "Documents"]];
 const isAdmin = () => state.role === "admin";
 
 export default async function settings(ctx) {
@@ -17,11 +17,12 @@ export default async function settings(ctx) {
   if (tab === "unsubscribe") return ctx.navigate("/settings/unsubscribe-page", { replace: true });
   if (tab === "suppressions") return ctx.navigate("/suppressions", { replace: true });
   if (tab === "billing") return ctx.navigate("/billing" + location.search, { replace: true });
+  if (tab === "ai-activity") return ctx.navigate("/ai-activity", { replace: true });
   ctx.crumb("gear", "Settings");
   const root = ctx.root;
   root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Settings</h1></div><div class="ul-tabs" style="margin-bottom:22px">${TABS.map(([k, l]) => `<a class="ul-tab ${k === tab ? "on" : ""}" href="${k === "billing" ? "/billing" : `/settings/${k === "unsubscribe" ? "unsubscribe-page" : k}`}">${l}</a>`).join("")}</div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
-  const fn = { usage, team, brand, suppressions, smtp, integrations, documents, security: sso, "connected-apps": connectedApps, "audit-log": auditLog, "ai-activity": (b) => auditLog(b, "ai"), "dedicated-ips": dedicatedIps, "brand-voice": brandVoice }[tab];
+  const fn = { usage, team, brand, suppressions, smtp, integrations, documents, security: sso, "connected-apps": connectedApps, "audit-log": auditLog, "dedicated-ips": dedicatedIps, "brand-voice": brandVoice }[tab];
   if (!fn) return ctx.navigate("/settings", { replace: true });
   await fn(body, ctx);
 }

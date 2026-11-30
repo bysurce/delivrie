@@ -19,7 +19,7 @@ const ROUTES = [
   ["/templates", "templates", "gallery", "app"], ["/templates/:id", "templates", "editor", "full"],
   ["/contacts", "audience", "contacts", "app"], ["/contacts/import", "audience", "importCsv", "app"], ["/contacts/properties", "audience", "properties", "app"], ["/contacts/topics", "audience", "topics", "app"],
   ["/segments", "audience", "segments", "app"], ["/segments/:id", "audience", "segment", "app"],
-  ["/metrics", "insights", "metrics", "app"], ["/logs", "insights", "logs", "app"], ["/logs/:id", "insights", "log", "app"],
+  ["/metrics", "insights", "metrics", "app"], ["/logs", "insights", "logs", "app"], ["/logs/:id", "insights", "log", "app"], ["/ai-activity", "audit", "aiActivity", "app"],
   ["/domains", "domains", "list", "app"], ["/domains/new", "domains", "add", "app"], ["/domains/:id", "domains", "detail", "app"], ["/domains/:id/receiving", "receiving", "setup", "app"],
   ["/api-keys", "keys", "apiKeys", "app"], ["/webhooks", "keys", "webhooks", "app"], ["/suppressions", "suppressions", "default", "app"], ["/webhooks/:id", "keys", "webhook", "app"],
   ["/billing", "billing", "default", "app"], ["/billing/:tab", "billing", "default", "app"],
@@ -69,7 +69,7 @@ const NAV: NavEntry[] = [
   { href: "/templates", label: "Templates", icon: "template" },
   { href: "/automations", label: "Automations", icon: "zap" },
   { section: "Audience", items: [{ href: "/contacts", label: "Contacts", icon: "users" }, { href: "/segments", label: "Segments", icon: "layers" }] },
-  { section: "Insights", items: [{ href: "/metrics", label: "Metrics", icon: "chart" }, { href: "/logs", label: "Logs", icon: "list" }] },
+  { section: "Insights", items: [{ href: "/metrics", label: "Metrics", icon: "chart" }, { href: "/logs", label: "Logs", icon: "list" }, { href: "/ai-activity", label: "AI activity", icon: "sparkle" }] },
   { section: "Configure", items: [{ href: "/domains", label: "Domains", icon: "globe" }, { href: "/api-keys", label: "API keys", icon: "key" }, { href: "/webhooks", label: "Webhooks", icon: "webhook" }, { href: "/suppressions", label: "Suppressions", icon: "shield" }, { href: "/billing", label: "Billing", icon: "card" }, { href: "/settings", label: "Settings", icon: "gear" }] },
 ];
 function teamAvatar(t, cls = "") {

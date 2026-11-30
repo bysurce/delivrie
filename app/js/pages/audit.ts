@@ -92,7 +92,7 @@ export async function auditLog(body, view = "all") {
   }
 
   function draw() {
-    body.innerHTML = `${tab === "ai" ? `<p class="dim" style="margin:0 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Changes made by AI assistants: apps connected over MCP, and API keys used by an AI client. Emails an agent sent are in <a href="/logs">Logs</a>, filtered by its key. Every change is also in the Audit log tab.</p>` : ""}
+    body.innerHTML = `${tab === "ai" ? `<p class="dim" style="margin:0 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Changes made by AI assistants: apps connected over MCP, and API keys used by an AI client. Emails an agent sent are in <a href="/logs">Logs</a>, filtered by its key. Every change is also in Settings → Audit log.</p>` : ""}
       <div class="row-flex" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <select class="input" data-filter style="width:auto;min-width:180px">${FILTERS.map(([v, l]) => `<option value="${esc(v)}" ${v === filter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <span class="grow"></span>${full ? `<button class="btn btn-secondary btn-sm" data-export ${rows.length ? "" : "disabled"}>${icon("download", 12)} Export CSV</button>` : `<span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">Last 30 days. ${badge("Enterprise", "blue")} keeps the full history and CSV export. <a href="/contact-sales" target="_blank" data-native>Talk to sales</a></span>`}</div>
@@ -119,4 +119,11 @@ export async function auditLog(body, view = "all") {
     download(`delivrie-audit-log-${new Date().toISOString().slice(0, 10)}.csv`, csv(out), "text/csv");
   });
   await load(false);
+}
+
+// Sidebar → Insights → AI activity: the audit log, AI entries only.
+export async function aiActivity(ctx) {
+  ctx.crumb("sparkle", "AI activity");
+  ctx.root.innerHTML = `<div class="page wide"><div class="page-head"><h1>AI activity</h1><div class="actions"><a class="btn btn-ghost" href="/settings/audit-log">${icon("shield", 13)} Full audit log</a><a class="btn btn-ghost" href="/docs/audit-logs#ai-activity">${icon("book", 13)} Docs</a></div></div><div data-body></div></div>`;
+  await auditLog(ctx.root.querySelector("[data-body]"), "ai");
 }
