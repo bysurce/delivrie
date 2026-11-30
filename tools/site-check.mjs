@@ -58,7 +58,9 @@ await check("/changelog.xml", { contains: ["<rss"] });
 for (const p of ["/styles.css", "/site.js", "/site-config.js", "/pricing.js", "/script.js", "/app/js/main.js", "/app/css/app.css", "/app/js/lib/chat.js",
   "/assets/logo.svg", "/assets/mark.svg", "/assets/favicon.svg", "/assets/og-image.jpg", "/assets/delivrie-icon.png", "/assets/compare/resend.png", "/assets/compare/brevo.png", "/site.webmanifest"]) await check(p);
 // internal files must not be downloadable
-for (const p of ["/smtp/fly.toml", "/smtp/server.mjs", "/tools/build_site.py", "/integrations/chatgpt-plugin/plugin.json", "/server.json", "/supabase/functions/delivrie/index.ts", "/.github/workflows/deploy-smtp.yml"]) await check(p, { status: 404 });
+for (const p of ["/smtp/fly.toml", "/smtp/server.mjs", "/tools/build_site.py", "/server.json", "/supabase/functions/delivrie/index.ts", "/.github/workflows/deploy-smtp.yml"]) await check(p, { status: 404 });
+// /integrations/* is a dashboard route, so it answers with the app's HTML (200). What matters is that the file isn't served.
+await check("/integrations/chatgpt-plugin/plugin.json", { status: [200, 404], absent: ["agent-plugins.org/schemas", "\"author\""] });
 // redirects
 await check("/vs/resend", { status: [301, 308] });
 
