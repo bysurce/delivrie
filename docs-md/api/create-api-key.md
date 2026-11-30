@@ -4,7 +4,7 @@
 
 Create a key. The token is returned once, so store it somewhere safe.
 
-Access: Needs a full access key.. MCP tool: `create_api_key`.
+Access: Needs a full access key..
 
 ## Headers
 

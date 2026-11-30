@@ -72,7 +72,7 @@ Remote · OAuth. terminal:
 code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/mcp"}'
 ```
 
-## Tools (94)
+## Tools (96)
 
 | Tool | What it does | Scope |
 | --- | --- | --- |
@@ -169,4 +169,6 @@ code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/
 | `get_log` | One API request with its request and response bodies | read |
 | `get_usage` | Plan, emails sent this month and today, the allowance, and pay-as-you-go credits | read |
 | `list_api_keys` | API keys (tokens are never shown) | read |
-| `create_api_key` | Create an API key | manage |
+| `get_sending_status` | Whether all sending is paused, and how many emails are held | read |
+| `list_held_emails` | Emails waiting for a person to approve them | read |
+| `pause_sending` | Emergency stop: pause all sending until a person resumes it | manage |

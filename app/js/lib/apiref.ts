@@ -148,7 +148,7 @@ export const API = [
     { slug: "delete-domain", m: "DELETE", path: "/domains/:id", title: "Delete domain", scope: FULL, desc: "Remove a domain. Emails can no longer be sent from it.", params: ID("domain"), response: { object: "domain", id: "d91e…", deleted: true } },
   ]},
   { group: "API keys", items: [
-    { slug: "create-api-key", m: "POST", path: "/api-keys", title: "Create API key", tool: "create_api_key", scope: FULL, desc: "Create a key. The token is returned once, so store it somewhere safe.",
+    { slug: "create-api-key", m: "POST", path: "/api-keys", title: "Create API key", scope: FULL, desc: "Create a key. The token is returned once, so store it somewhere safe.",
       body: [["name", "string", true, "A name to recognise the key."], ["permission", "string", false, "full_access or sending_access.", "full_access"], ["domain_id", "string", false, "Limit a sending key to one domain."],
         ["daily_limit", "number", false, "Most emails a day (UTC). Past it: 429 key_limit_reached."], ["monthly_limit", "number", false, "Most emails a calendar month."],
         ["recipient_rule", "string", false, "any, contacts (your contacts and people who've emailed you) or domains.", "any"], ["recipient_domains", "string[]", false, "For recipient_rule domains: the allowed domains."],

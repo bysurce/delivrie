@@ -112,7 +112,7 @@ const TOOLS: Tool[] = [
 
   // webhooks
   T("list_webhooks", "List webhooks", "Webhook endpoints and their events.", s({}), RO, (_a, c) => c("GET", "/webhooks", null)),
-  T("create_webhook", "Create webhook", "Create a webhook endpoint. Returns the signing secret once.", s({ endpoint: str("https URL"), events: arr("Event types, e.g. email.delivered, email.bounced, email.received") }, ["endpoint", "events"]), WRITE, (a, c) => c("POST", "/webhooks", a)),
+  T("create_webhook", "Create webhook", "Create a webhook endpoint. Returns the signing secret once. The signing secret isn't returned here: copy it from the webhook's page in the dashboard.", s({ endpoint: str("https URL"), events: arr("Event types, e.g. email.delivered, email.bounced, email.received") }, ["endpoint", "events"]), EXTERNAL, (a, c) => c("POST", "/webhooks", a)),
   T("update_webhook", "Update webhook", "Change a webhook endpoint's URL, events, or status (enabled or disabled).", s({ id: str("Webhook id"), endpoint: str("New https:// URL"), events: arr("Events to send"), status: { type: "string", enum: ["enabled", "disabled"] } }, ["id"]), EXTERNAL_EDIT, ({ id, ...a }, c) => c("PATCH", `/webhooks/${enc(id)}`, a)),
   T("delete_webhook", "Delete webhook", "Delete a webhook endpoint. Events stop going to it straight away.", s({ id: str("Webhook id") }, ["id"]), DESTROY, (a, c) => c("DELETE", `/webhooks/${enc(a.id)}`, {})),
   T("list_webhook_events", "List webhook deliveries", "Recent delivery attempts for a webhook with status codes.", s({ id: str("Webhook id") }, ["id"]), RO, (a, c) => c("GET", `/webhooks/${enc(a.id)}/events`, null)),
@@ -133,7 +133,7 @@ const TOOLS: Tool[] = [
   T("import_contacts", "Import contacts", "Import up to 50,000 contacts from CSV text (with an email column) or a list, optionally into segments. Runs in the background; check it with get_contact_import.", s({ csv: str("CSV text with a header row"), contacts: { type: "array", items: { type: "object", additionalProperties: true }, description: "{ email, first_name, last_name, properties } objects" }, segment_ids: arr("Add everyone to these segments"), update_existing: bool("Update contacts that already exist (default true)") }), EDIT, (a, c) => c("POST", "/contacts/imports", a)),
   T("get_contact_import", "Get contact import", "An import's progress: created, updated, skipped and errors.", s({ id: str("Import id") }, ["id"]), RO, (a, c) => c("GET", `/contacts/imports/${enc(a.id)}`, null)),
   T("list_attachments", "List attachments", "The files of a sent or received email with download links (valid for an hour).", s({ email_id: str("Email id"), received: bool("true for a received email") }, ["email_id"]), RO, (a, c) => c("GET", `/emails/${a.received ? "received/" : ""}${enc(a.email_id)}/attachments`, null)),
-  T("share_email", "Share email", "Create a public link to an email and its delivery timeline, valid for 1 to 720 hours (default 24).", s({ email_id: str("Email id"), expires_in_hours: num("1-720, default 24") }, ["email_id"]), WRITE, (a, c) => c("POST", `/emails/${enc(a.email_id)}/share`, { expires_in_hours: a.expires_in_hours })),
+  T("share_email", "Share email", "Create a public link to an email and its delivery timeline, valid for 1 to 720 hours (default 24).", s({ email_id: str("Email id"), expires_in_hours: num("1-720, default 24") }, ["email_id"]), EXTERNAL, (a, c) => c("POST", `/emails/${enc(a.email_id)}/share`, { expires_in_hours: a.expires_in_hours })),
   T("get_sending_status", "Get sending status", "Whether the team paused all sending, and how many emails are held (waiting for approval or for sending to resume).", s({}), RO, (_a, c) => c("GET", "/sending", null)),
   T("list_held_emails", "List held emails", "Emails waiting for a person to approve them in the dashboard (an API key's approval limit), or held because sending is paused. An agent can't approve them.", s({}), RO, (_a, c) => c("GET", "/emails/held", null)),
   T("pause_sending", "Pause all sending", "Emergency stop: the API refuses new emails and queued ones are held until a person resumes sending in the dashboard. Use it if something is sending what it shouldn't.", s({}), EDIT, (_a, c) => c("POST", "/sending/pause", {})),
@@ -155,7 +155,6 @@ const TOOLS: Tool[] = [
   T("get_log", "Get API log", "One API request with its request and response bodies.", s({ id: str("Log id") }, ["id"]), RO, (a, c) => c("GET", `/logs/${enc(a.id)}`, null)),
   T("get_usage", "Get usage", "Plan, emails sent this month and today, the allowance, and pay-as-you-go credits.", s({}), RO, (_a, c) => c("GET", "/usage", null)),
   T("list_api_keys", "List API keys", "API keys (tokens are never shown).", s({}), RO, (_a, c) => c("GET", "/api-keys", null)),
-  T("create_api_key", "Create API key", "Create an API key. The token is returned once. Add guardrails for a key an agent will use: daily_limit, monthly_limit, recipient_rule (contacts or domains, with recipient_domains), approval_over (sends to more recipients wait for a person) and expires_at. Only a person in the dashboard can loosen them later.", s({ name: str("Name"), permission: { type: "string", enum: ["full_access", "sending_access"] }, domain_id: str("Optional: only send from this domain"), daily_limit: num("Optional: most emails a day"), monthly_limit: num("Optional: most emails a month"), recipient_rule: { type: "string", enum: ["any", "contacts", "domains"], description: "Optional: who it can email" }, recipient_domains: arr("For recipient_rule domains: allowed domains, like example.com"), approval_over: num("Optional: sends to more recipients than this are held for a person to approve"), expires_at: str("Optional: ISO 8601 time the key stops working") }, ["name"]), WRITE, (a, c) => c("POST", "/api-keys", a)),
 ];
 
 const INSTRUCTIONS = `Delivrie: email API for transactional email, broadcasts, automations and an inbox.
@@ -169,6 +168,20 @@ const INSTRUCTIONS = `Delivrie: email API for transactional email, broadcasts, a
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const rpcErr = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+// Secrets never go back to the assistant: API key tokens, webhook signing secrets and the like are replaced with a
+// pointer to the dashboard, where a person can copy them. (Assistant platforms forbid passing authentication
+// secrets through a conversation, and a secret in a chat log is a leaked secret.)
+const SECRET_KEY = /^(token|secret|signing_secret|api_token|password|client_secret|access_token|refresh_token)$/i;
+const SECRET_VALUE = /^(dlv_|dlvo_|whsec_)[A-Za-z0-9_-]{8,}/;
+export function redactSecrets(v: Any): Any {
+  if (Array.isArray(v)) return v.map(redactSecrets);
+  if (typeof v === "string") return SECRET_VALUE.test(v) ? "[hidden: copy it in the Delivrie dashboard]" : v;
+  if (!v || typeof v !== "object") return v;
+  const out: Any = {};
+  for (const [k, x] of Object.entries(v)) out[k] = SECRET_KEY.test(k) && x != null ? "[hidden: copy it in the Delivrie dashboard]" : redactSecrets(x);
+  return out;
+}
 
 export async function handleMcp(req: Request, call: Call): Promise<Response> {
   const headers = { "content-type": "application/json", ...CORS };
@@ -192,7 +205,7 @@ export async function handleMcp(req: Request, call: Call): Promise<Response> {
         const tool = TOOLS.find((t) => t.name === m.params?.name);
         if (!tool) return rpcErr(m.id, -32602, `Unknown tool ${m.params?.name}`);
         try {
-          const out = await tool.run(m.params?.arguments || {}, call);
+          const out = redactSecrets(await tool.run(m.params?.arguments || {}, call));
           return rpc(m.id, { content: [{ type: "text", text: JSON.stringify(out, null, 2) }], structuredContent: out && typeof out === "object" && !Array.isArray(out) ? out : { result: out } });
         } catch (e) {
           if (e instanceof HttpError && e.status === 401) throw e;

@@ -279,7 +279,7 @@ Show a success state, and an error state using the API's error message.
 
 ## Let the assistant use your account (MCP)
 
-The [MCP server](/docs/mcp) at `https://delivrie.io/api/mcp` gives assistants 97 tools: send email, check delivery, add domains, manage contacts, broadcasts and templates, read logs and reply to inbox threads. You approve which team and scopes it can use, and you can revoke it under Settings → Connected apps.
+The [MCP server](/docs/mcp) at `https://delivrie.io/api/mcp` gives assistants 96 tools: send email, check delivery, add domains, manage contacts, broadcasts and templates, read logs and reply to inbox threads. You approve which team and scopes it can use, and you can revoke it under Settings → Connected apps.
 
 ```bash Claude Code
 claude mcp add --transport http delivrie https://delivrie.io/api/mcp
@@ -6573,7 +6573,7 @@ curl -X DELETE 'https://delivrie.io/api/domains/4ef9a417' \
 
 Create a key. The token is returned once, so store it somewhere safe.
 
-Access: Needs a full access key.. MCP tool: `create_api_key`.
+Access: Needs a full access key..
 
 ## Headers
 
@@ -9697,7 +9697,7 @@ Remote · OAuth. terminal:
 code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/mcp"}'
 ```
 
-## Tools (94)
+## Tools (96)
 
 | Tool | What it does | Scope |
 | --- | --- | --- |
@@ -9794,4 +9794,6 @@ code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/
 | `get_log` | One API request with its request and response bodies | read |
 | `get_usage` | Plan, emails sent this month and today, the allowance, and pay-as-you-go credits | read |
 | `list_api_keys` | API keys (tokens are never shown) | read |
-| `create_api_key` | Create an API key | manage |
+| `get_sending_status` | Whether all sending is paused, and how many emails are held | read |
+| `list_held_emails` | Emails waiting for a person to approve them | read |
+| `pause_sending` | Emergency stop: pause all sending until a person resumes it | manage |
