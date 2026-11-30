@@ -162,7 +162,11 @@ h1, h2, h3, h4 { margin: 0; font-weight: 500; }
 .seg-tab { height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--fg-2); font-weight: 500; font-size: calc(12.5px + var(--fs-up, 0px)); }
 .seg-tab.on { background: var(--active); color: var(--fg); border-color: var(--border-strong); }
 .seg-tab:hover { color: var(--fg); }
-.ul-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+.ul-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+/* Settings has many tabs: keep each label on one line and let the row scroll sideways when it runs out of room. */
+.ul-tabs { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; scrollbar-width: none; }
+.ul-tabs::-webkit-scrollbar { display: none; }
+.ul-tabs .ul-tab { white-space: nowrap; flex: none; }
 .ul-tab { padding: 0 0 9px; color: var(--fg-2); font-size: calc(13px + var(--fs-up, 0px)); position: relative; }
 .ul-tab:hover { color: var(--fg); }
 .ul-tab.on { color: var(--fg); }

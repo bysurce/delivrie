@@ -67,11 +67,12 @@ function details(r) {
   return bits.join(" · ");
 }
 
-export async function auditLog(body) {
+export async function auditLog(body, view = "all") {
   if (state.role !== "admin") { body.innerHTML = `<div class="card">${emptyState({ icon: "lock", title: "Admins only", desc: "Ask a team admin to show you the audit log." })}</div>`; return; }
   // Every plan sees the last 30 days (the database enforces it); Enterprise sees the full history and can export it.
   const full = (state.team?.plan_transactional || "free") === "enterprise";
-  let filter = "", rows = [], done = false, loading = false, tab = "all", lastId = null;
+  let filter = "", rows = [], done = false, loading = false, lastId = null;
+  const tab = view; // "all" (Settings → Audit log) or "ai" (Settings → AI activity)
 
   async function load(more) {
     if (loading) return; loading = true;
@@ -91,8 +92,7 @@ export async function auditLog(body) {
   }
 
   function draw() {
-    body.innerHTML = `<div class="seg-tabs" style="margin-bottom:14px"><button class="seg-tab ${tab === "all" ? "on" : ""}" data-atab="all">All activity</button><button class="seg-tab ${tab === "ai" ? "on" : ""}" data-atab="ai" style="display:inline-flex;align-items:center;gap:5px">${icon("sparkle", 12)} AI activity</button></div>
-      ${tab === "ai" ? `<p class="dim" style="margin:-4px 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Changes made by AI assistants: apps connected over MCP, and API keys used by an AI client. Emails an agent sent are in <a href="/logs">Logs</a>, filtered by its key.</p>` : ""}
+    body.innerHTML = `${tab === "ai" ? `<p class="dim" style="margin:0 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Changes made by AI assistants: apps connected over MCP, and API keys used by an AI client. Emails an agent sent are in <a href="/logs">Logs</a>, filtered by its key. Every change is also in the Audit log tab.</p>` : ""}
       <div class="row-flex" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <select class="input" data-filter style="width:auto;min-width:180px">${FILTERS.map(([v, l]) => `<option value="${esc(v)}" ${v === filter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <span class="grow"></span>${full ? `<button class="btn btn-secondary btn-sm" data-export ${rows.length ? "" : "disabled"}>${icon("download", 12)} Export CSV</button>` : `<span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">Last 30 days. ${badge("Enterprise", "blue")} keeps the full history and CSV export. <a href="/contact-sales" target="_blank" data-native>Talk to sales</a></span>`}</div>
@@ -112,7 +112,6 @@ export async function auditLog(body) {
   }
 
   on(body, "change", "[data-filter]", (_e, s) => { filter = s.value; rows = []; lastId = null; load(false); });
-  on(body, "click", "[data-atab]", (_e, b) => { if (b.dataset.atab === tab) return; tab = b.dataset.atab; rows = []; lastId = null; load(false); });
   on(body, "click", "[data-more]", () => load(true));
   on(body, "click", "[data-export]", () => {
     const out = [["time", "actor_type", "actor", "action", "description", "target_type", "target", "details", "ip", "user_agent"],

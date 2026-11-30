@@ -37,7 +37,7 @@ Sending email isn't a change to your account, so individual sends aren't in the 
 
 ## AI activity
 
-The **AI activity** tab shows only changes made by AI assistants: apps connected over [MCP](/docs/mcp) (Claude, ChatGPT, Cursor and others), and API keys whose requests came from an AI client. Each entry names the assistant and how it connected. Emails an agent sent aren't account changes, so they're in [Logs](https://delivrie.io/logs), filtered by the agent's key.
+**Settings → AI activity** shows only changes made by AI assistants: apps connected over [MCP](/docs/mcp) (Claude, ChatGPT, Cursor and others), and API keys whose requests came from an AI client. Each entry names the assistant and how it connected. Emails an agent sent aren't account changes, so they're in [Logs](https://delivrie.io/logs), filtered by the agent's key.
 
 ## With the API
 
