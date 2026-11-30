@@ -28,12 +28,16 @@ Delivrie records activity for every team, so the full history is there as soon a
 
 Each entry shows:
 
-- **Who** did it: a person, an API key, a connected app, or the system (for changes the payment provider confirmed).
+- **Who** did it: a person, an API key, a connected app, or the system (for changes the payment provider confirmed). When an AI assistant made the change, it shows the assistant's name and logo, like Claude, ChatGPT or Cursor.
 - **What** changed.
 - The **target**, for example the domain name.
 - The IP address, when the change came through the API.
 
 Sending email isn't a change to your account, so individual sends aren't in the audit log; they're in [Logs](https://delivrie.io/logs) and on each email's page. Only the names of the fields that changed are recorded, never secrets or message content.
+
+## AI activity
+
+The **AI activity** tab shows only changes made by AI assistants: apps connected over [MCP](/docs/mcp) (Claude, ChatGPT, Cursor and others), and API keys whose requests came from an AI client. Each entry names the assistant and how it connected. Emails an agent sent aren't account changes, so they're in [Logs](https://delivrie.io/logs), filtered by the agent's key.
 
 ## With the API
 
@@ -51,7 +55,7 @@ curl "https://delivrie.io/api/audit-logs?limit=50&action=api_key." \
 | `action` | Only actions starting with this, e.g. `domain.` or `billing.plan_changed` |
 | `actor` | Only entries by this user id or API key id |
 
-On plans other than Enterprise the response includes `"history_days": 30`, and only entries from the last 30 days are returned.
+Each entry has an `ai` field with the assistant's name (`"Claude"`, `"ChatGPT"`…) when an AI made the change, otherwise `null`. On plans other than Enterprise the response includes `"history_days": 30`, and only entries from the last 30 days are returned.
 
 ```json
 {

@@ -25,9 +25,32 @@ const LABELS = {
   "billing.plan_changed": "Plan changed", "billing.plan_cancelled": "Cancelled the plan", "billing.settings_updated": "Changed billing settings", "billing.spending_cap_set": "Set the spending cap", "billing.details_updated": "Changed billing details",
 };
 const label = (a) => LABELS[a] || a.replace(/[._]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-const FILTERS = [["", "All activity"], ["user.", "Sign-ins"], ["member.|invite.|sso.|connected_app.", "Members & access"], ["api_key.", "API keys"], ["domain.", "Domains"], ["webhook.", "Webhooks"], ["billing.", "Billing"], ["template.|broadcast.|automation.", "Content & sending"]];
+const FILTERS = [["", "All activity"], ["user.", "Sign-ins"], ["member.|invite.|sso.|connected_app.", "Members & access"], ["api_key.", "API keys"], ["domain.", "Domains"], ["webhook.", "Webhooks"], ["billing.", "Billing"], ["template.|broadcast.|automation.", "Content"], ["sending.|email.", "Sending & approvals"]];
 const ACTOR = { user: ["Person", "gray"], api_key: ["API key", "blue"], app: ["Connected app", "yellow"], system: ["System", "gray"] };
 const PAGE = 50;
+
+// Which AI made a change. Connected apps carry the client's name (actor_label); API keys are recognised from the
+// request's user agent or the key's name. Logos are the client marks in /assets/clients (see its README).
+const AI: [RegExp, string, string][] = [
+  [/claude|anthropic/i, "Claude", "claude"],
+  [/codex/i, "Codex", "codex"],
+  [/chatgpt|openai/i, "ChatGPT", "codex"],
+  [/cursor/i, "Cursor", "cursor"],
+  [/windsurf|codeium/i, "Windsurf", "windsurf"],
+  [/\bv0\b/i, "v0", "v0"],
+  [/antigravity|gemini/i, "Gemini", "antigravity"],
+  [/copilot|vscode|visual studio code/i, "GitHub Copilot", "vscode"],
+];
+export function aiOf(r) {
+  if (r.actor_type !== "app" && r.actor_type !== "api_key") return null;
+  const hay = `${r.actor_label || ""} ${r.user_agent || ""}`;
+  for (const [re, name, logo] of AI) if (re.test(hay)) return { name, logo };
+  // A connected app is an assistant signed in over MCP, even one we don't have a logo for.
+  return r.actor_type === "app" ? { name: r.actor_label || "AI assistant", logo: null } : null;
+}
+const aiLogo = (ai, n = 16) => ai.logo
+  ? `<span class="ab ai-logo" style="width:${n + 6}px;height:${n + 6}px;background:#fff"><img src="/assets/clients/${ai.logo}.svg" width="${n}" height="${n}" alt=""></span>`
+  : `<span class="ab ai-logo" style="width:${n + 6}px;height:${n + 6}px">${icon("sparkle", n - 4)}</span>`;
 // Spreadsheet apps run a cell starting with = + - @ as a formula; names and labels come from users, so neutralise it.
 const safeCell = (v) => (typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 
@@ -48,41 +71,52 @@ export async function auditLog(body) {
   if (state.role !== "admin") { body.innerHTML = `<div class="card">${emptyState({ icon: "lock", title: "Admins only", desc: "Ask a team admin to show you the audit log." })}</div>`; return; }
   // Every plan sees the last 30 days (the database enforces it); Enterprise sees the full history and can export it.
   const full = (state.team?.plan_transactional || "free") === "enterprise";
-  let filter = "", rows = [], done = false, loading = false;
+  let filter = "", rows = [], done = false, loading = false, tab = "all", lastId = null;
 
   async function load(more) {
     if (loading) return; loading = true;
     let q = sb.from("audit_logs").select("id,created_at,actor_type,actor_label,action,target_type,target_label,metadata,ip,user_agent").eq("team_id", state.team.id).order("id", { ascending: false }).limit(PAGE);
-    if (more && rows.length) q = q.lt("id", rows[rows.length - 1].id);
+    if (tab === "ai") q = q.in("actor_type", ["app", "api_key"]);
+    if (more && lastId) q = q.lt("id", lastId);
     if (filter) q = q.or(filter.split("|").map((p) => `action.like.${p}*`).join(","));
     const { data, error } = await q;
     loading = false;
     if (error) { toast(error.message, "err"); return; }
-    rows = more ? rows.concat(data) : data;
+    lastId = data.length ? data[data.length - 1].id : lastId;
+    // The AI tab keeps API key entries only when an AI is recognised; connected apps always count.
+    const got = tab === "ai" ? data.filter((r) => aiOf(r)) : data;
+    rows = more ? rows.concat(got) : got;
     done = data.length < PAGE;
     draw();
   }
 
   function draw() {
-    body.innerHTML = `<div class="row-flex" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">
+    body.innerHTML = `<div class="seg-tabs" style="margin-bottom:14px"><button class="seg-tab ${tab === "all" ? "on" : ""}" data-atab="all">All activity</button><button class="seg-tab ${tab === "ai" ? "on" : ""}" data-atab="ai" style="display:inline-flex;align-items:center;gap:5px">${icon("sparkle", 12)} AI activity</button></div>
+      ${tab === "ai" ? `<p class="dim" style="margin:-4px 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Changes made by AI assistants: apps connected over MCP, and API keys used by an AI client. Emails an agent sent are in <a href="/logs">Logs</a>, filtered by its key.</p>` : ""}
+      <div class="row-flex" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <select class="input" data-filter style="width:auto;min-width:180px">${FILTERS.map(([v, l]) => `<option value="${esc(v)}" ${v === filter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <span class="grow"></span>${full ? `<button class="btn btn-secondary btn-sm" data-export ${rows.length ? "" : "disabled"}>${icon("download", 12)} Export CSV</button>` : `<span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">Last 30 days. ${badge("Enterprise", "blue")} keeps the full history and CSV export. <a href="/contact-sales" target="_blank" data-native>Talk to sales</a></span>`}</div>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>${rows.map((r) => {
         const [aName, aColor] = ACTOR[r.actor_type] || ACTOR.system;
+        const ai = aiOf(r);
+        const who = ai
+          ? `<div class="row-flex" style="gap:8px">${aiLogo(ai)}<div><div style="font-weight:500">${esc(ai.name)}</div><div class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${r.actor_type === "app" ? "Connected app" : `API key ${esc(r.actor_label || "")}`}${r.ip ? ` · <span class="mono">${esc(r.ip)}</span>` : ""}</div></div></div>`
+          : `<div>${esc(r.actor_label || aName)}</div><div class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${badge(aName, aColor)}${r.ip ? ` <span class="mono">${esc(r.ip)}</span>` : ""}</div>`;
         return `<tr><td class="muted" title="${esc(fmtDateTime(r.created_at))}" style="white-space:nowrap">${esc(ago(r.created_at))}</td>
-          <td><div>${esc(r.actor_label || aName)}</div><div class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${badge(aName, aColor)}${r.ip ? ` <span class="mono">${esc(r.ip)}</span>` : ""}</div></td>
+          <td>${who}</td>
           <td><div>${esc(label(r.action))}</div>${r.target_label ? `<div class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px));overflow-wrap:anywhere">${esc(r.target_label)}</div>` : ""}</td>
           <td class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">${details(r) || "—"}</td></tr>`;
       }).join("")}</tbody></table></div>
       ${done ? "" : `<div style="text-align:center;margin-top:14px"><button class="btn btn-secondary btn-sm" data-more>Load older</button></div>`}`
-        : `<div class="card">${emptyState({ icon: "shield", title: "Nothing here yet", desc: filter ? "No activity of this kind yet." : "Changes to your team will appear here." })}</div>`}`;
+        : `<div class="card">${emptyState({ icon: tab === "ai" ? "sparkle" : "shield", title: tab === "ai" ? "No AI activity yet" : "Nothing here yet", desc: tab === "ai" ? "When Claude, ChatGPT, Cursor or another assistant changes something in your team, it shows here with the assistant's name." : filter ? "No activity of this kind yet." : "Changes to your team will appear here." })}</div>`}`;
   }
 
-  on(body, "change", "[data-filter]", (_e, s) => { filter = s.value; rows = []; load(false); });
+  on(body, "change", "[data-filter]", (_e, s) => { filter = s.value; rows = []; lastId = null; load(false); });
+  on(body, "click", "[data-atab]", (_e, b) => { if (b.dataset.atab === tab) return; tab = b.dataset.atab; rows = []; lastId = null; load(false); });
   on(body, "click", "[data-more]", () => load(true));
   on(body, "click", "[data-export]", () => {
     const out = [["time", "actor_type", "actor", "action", "description", "target_type", "target", "details", "ip", "user_agent"],
-      ...rows.map((r) => [r.created_at, r.actor_type, r.actor_label || "", r.action, label(r.action), r.target_type || "", r.target_label || "", JSON.stringify(r.metadata || {}), r.ip || "", r.user_agent || ""].map(safeCell))];
+      ...rows.map((r) => [r.created_at, aiOf(r) ? `${r.actor_type} (${aiOf(r).name})` : r.actor_type, r.actor_label || "", r.action, label(r.action), r.target_type || "", r.target_label || "", JSON.stringify(r.metadata || {}), r.ip || "", r.user_agent || ""].map(safeCell))];
     download(`delivrie-audit-log-${new Date().toISOString().slice(0, 10)}.csv`, csv(out), "text/csv");
   });
   await load(false);

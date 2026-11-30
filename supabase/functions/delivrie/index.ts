@@ -983,6 +983,14 @@ route("DELETE", "/domains/:id", async (_r, c, p) => { needFull(c); const d = awa
 // audit log, every plan: newest first, filter by action prefix or actor, cursor with ?before=<id>. Enterprise sees
 // the full history; other plans see the last AUDIT_DAYS days (everything is recorded, so upgrading shows it all).
 const AUDIT_DAYS = 30;
+// The AI behind a change, for the dashboard's AI activity tab (same rules as app/js/pages/audit.ts).
+const AI_CLIENTS: [RegExp, string][] = [[/claude|anthropic/i, "Claude"], [/codex/i, "Codex"], [/chatgpt|openai/i, "ChatGPT"], [/cursor/i, "Cursor"], [/windsurf|codeium/i, "Windsurf"], [/\bv0\b/i, "v0"], [/antigravity|gemini/i, "Gemini"], [/copilot|vscode|visual studio code/i, "GitHub Copilot"]];
+function aiOf(r: Any): string | null {
+  if (r.actor_type !== "app" && r.actor_type !== "api_key") return null;
+  const hay = `${r.actor_label || ""} ${r.user_agent || ""}`;
+  for (const [re, name] of AI_CLIENTS) if (re.test(hay)) return name;
+  return r.actor_type === "app" ? (r.actor_label || "AI assistant") : null;
+}
 route("GET", "/audit-logs", async (_r, c, _p, url) => {
   needFull(c);
   const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).single();
@@ -999,7 +1007,7 @@ route("GET", "/audit-logs", async (_r, c, _p, url) => {
   const { data, error } = await q;
   if (error) throw new HttpError(500, "internal_error", error.message);
   const rows = (data || []).slice(0, limit);
-  return { object: "list", has_more: (data || []).length > limit, history_days: full ? null : AUDIT_DAYS, data: rows.map((r: Any) => ({ object: "audit_log", ...r, id: String(r.id) })) };
+  return { object: "list", has_more: (data || []).length > limit, history_days: full ? null : AUDIT_DAYS, data: rows.map((r: Any) => ({ object: "audit_log", ...r, id: String(r.id), ai: aiOf(r) })) };
 });
 
 // api keys
