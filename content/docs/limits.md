@@ -9,7 +9,7 @@ description: Email allowances, daily limits, domains, webhooks, data retention a
 | Emails a month | 4,000 | 20,000 | 60,000 | 100,000 |
 | Daily limit | 133 | 1,500 | None | None |
 | Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
-| Domains | 1 | 10 | 10 | 1,000 |
+| Domains | 1 | 12 | 250 | 1,000 |
 | Webhook endpoints | 1 | 10 | 10 | Unlimited |
 | Team members | 1 | 5 | 5 | Unlimited |
 | Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days |

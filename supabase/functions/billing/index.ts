@@ -43,7 +43,7 @@ const DEFAULT_CAP = true; // see syncSubscription
 export const PLANS: Record<string, { name: string; emails: number; monthly: Price; yearly: Price; overage: Price }> = {
   starter: { name: "Starter", emails: 20_000, monthly: { USD: 10_00 }, yearly: { USD: 100_00 }, overage: { USD: 45 } },
   pro: { name: "Pro", emails: 60_000, monthly: { USD: 20_00 }, yearly: { USD: 200_00 }, overage: { USD: 45 } },
-  scale: { name: "Scale", emails: 100_000, monthly: { USD: 45_00 }, yearly: { USD: 450_00 }, overage: { USD: 40 } },
+  scale: { name: "Scale", emails: 100_000, monthly: { USD: 80_00 }, yearly: { USD: 800_00 }, overage: { USD: 40 } },
 };
 // Marketing add-on, priced by contacts. "free" (Starter, 1,000 contacts) needs no subscription.
 export const MARKETING: Record<string, { name: string; contacts: number; monthly: Price; yearly: Price; extra?: Price }> = {
@@ -66,8 +66,8 @@ const MAX_TOPUP: Price = { USD: 10_000_00 };
 const DEFAULT_THRESHOLD: Price = { USD: 2_00 };
 const PLAN_LIMITS: Record<string, { domains: number; members: number; retention_days: number; day: number }> = {
   free: { domains: 1, members: 1, retention_days: 30, day: 133 },
-  starter: { domains: 10, members: 5, retention_days: 30, day: 1500 },
-  pro: { domains: 10, members: 5, retention_days: 30, day: 0 },
+  starter: { domains: 12, members: 5, retention_days: 30, day: 1500 },
+  pro: { domains: 250, members: 5, retention_days: 30, day: 0 },
   scale: { domains: 1000, members: 0, retention_days: 30, day: 0 },
 };
 const MARKETING_CONTACTS: Record<string, number> = { free: 1_000, growth: 5_000, pro: 10_000 };
@@ -238,8 +238,8 @@ async function adminName(teamId: string) {
 }
 const RANK: Record<string, number> = { free: 0, starter: 1, pro: 2, scale: 3, enterprise: 4 };
 const FEATURES: Record<string, string[]> = {
-  starter: ["20,000 emails a month (1,500 a day)", "10 custom domains", "Webhooks and batch sending", "Email support"],
-  pro: ["60,000 emails a month, no daily limit", "10 custom domains", "$0.45 per extra 1,000 emails, so sending never stops", "Email support"],
+  starter: ["20,000 emails a month (1,500 a day)", "12 custom domains", "Webhooks and batch sending", "Email support"],
+  pro: ["60,000 emails a month, no daily limit", "250 custom domains", "$0.45 per extra 1,000 emails, so sending never stops", "Email support"],
   scale: ["100,000 emails a month, no daily limit", "1,000 custom domains", "Multiple team members", "Priority support"],
 };
 // Receipts and failed payments, once per invoice and status.
