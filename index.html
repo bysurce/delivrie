@@ -5,13 +5,13 @@
   <script data-theme-boot>try{var t=localStorage.getItem("dlv_theme")||"light";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}document.documentElement.dataset.cur="USD";try{var a=JSON.parse(localStorage.getItem("sb-hnjejflinvaoxbduxeiu-auth-token")||"null");if(a&&(a.refresh_token||a.currentSession)){document.documentElement.dataset.auth="in";var f=function(){document.querySelectorAll('a[href^="/signup"]').forEach(function(a){var h=a.getAttribute("href"),m=/[?&]plan=([a-z]+)/.exec(h);if(m){a.href="/billing?upgrade="+m[1]+(/interval=yearly/.test(h)?"&interval=yearly":"");return}var t=a.textContent.trim();a.href=/^(Emails|Broadcasts|Templates)$/.test(t)?"/"+t.toLowerCase():"/emails";if(a.matches(".btn-signup,.mm-btn"))a.textContent="Dashboard";else if(/^(Start|Get started|Sign up)/i.test(t)){a.textContent="Go to dashboard";a.classList.add("go-dash")}})};document.addEventListener("DOMContentLoaded",function(){f();new MutationObserver(f).observe(document.body,{childList:true,subtree:true})})}}catch(e){}</script><style>html[data-auth=in] .nav-link.keep[href="/login"],html[data-auth=in] .mm-btn.sec[href="/login"]{display:none}a.go-dash{background:#fad600!important;color:#1f1d1e!important;border-color:#fad600!important;box-shadow:none!important}a.go-dash:hover{background:#ffe033!important;border-color:#ffe033!important}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Delivrie | Email API &amp; MCP for Modern Developers</title>
-  <meta name="description" content="A cheaper Resend alternative: email API, SMTP relay and MCP server for transactional email, broadcasts and an inbox. 4,000 free emails a month, paid plans from $10 a month.">
+  <meta name="description" content="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. 4,000 free emails a month, paid plans from $10 a month.">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Delivrie">
   <meta property="og:url" content="https://delivrie.io/">
   <meta property="og:title" content="Delivrie | Email API &amp; MCP for Modern Developers">
-  <meta property="og:description" content="A cheaper Resend alternative: email API, SMTP relay and MCP server for transactional email, broadcasts and an inbox. 4,000 free emails a month, paid plans from $10 a month.">
+  <meta property="og:description" content="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. 4,000 free emails a month, paid plans from $10 a month.">
   <meta property="og:image" content="https://delivrie.io/assets/og-image.jpg?v=5">
   <meta property="og:image:width" content="2400">
   <meta property="og:image:height" content="1260">
@@ -55,7 +55,7 @@
   <section class="hero">
     <div class="wrap">
       <h1 class="reveal-h"><span>Email for people building</span><br><span>with intelligence</span></h1>
-      <p class="hero-lede reveal-sub">Transactional email, broadcasts and an inbox, with an API your agents can use. Simple pricing, built for developers everywhere.</p>
+      <p class="hero-lede reveal-sub">Transactional email, broadcasts and an inbox you can safely hand to an agent: keys limited to what it needs, a log of everything it does, and a spending cap so the bill never surprises you.</p>
       <div class="hero-cta reveal-sub">
         <a class="b-primary pill" href="/signup">Start for free<span class="m-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12H19M13 6L19 12L13 18"/></svg></span></a>
         <a class="b-secondary pill" href="/docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>Read the docs</a>
@@ -260,7 +260,7 @@
       <div class="section-head reveal">
         <div><h2>Let your agents<br> send the email</h2></div>
         <div class="grow"></div>
-        <p class="lede">The Delivrie MCP server gives Claude, Cursor and any MCP client the same API you use: send, schedule, verify domains and read the logs, scoped to a key you control.</p>
+        <p class="lede">The Delivrie MCP server gives Claude, Cursor and any MCP client the same API you use: send, schedule, verify domains and read the logs. Give it a sending-only key for one domain, and the logs show every request it makes.</p>
       </div>
 
       <div class="m-chat m-only"><p class="m-ask">“Send Ada the welcome email and tell me if it bounced.”</p><div class="m-call"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5L11 15L15.5 9.5"/></svg><span>send_email · welcome → ada@gmail.com</span></div><div class="m-call"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5L11 15L15.5 9.5"/></svg><span>get_email · delivered in 1.2s</span></div></div>

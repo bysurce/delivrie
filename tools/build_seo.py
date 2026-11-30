@@ -78,14 +78,14 @@ def marketing():
     pd = pricing_data()
     home = rd("index.html")
     home = set_head(home, title="Delivrie | Email API & MCP for Modern Developers",
-                    desc="A cheaper Resend alternative: email API, SMTP relay and MCP server for transactional email, broadcasts and an inbox. 4,000 free emails a month, paid plans from $10 a month.",
+                    desc="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. 4,000 free emails a month, paid plans from $10 a month.",
                     extra_ld=ld(ORG, {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "publisher": {"@id": f"{SITE}/#org"}}, app_ld(pd)))
     wr("index.html", home)
 
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pd["faq"]]}
     pr = rd("pricing.html")
     pricing = set_head(pr, title="Pricing: free email API, plans from $10 a month · Delivrie",
-                       desc=f"Delivrie pricing: 4,000 free emails a month, Starter ${pd['usd'][0]}, Pro ${pd['usd'][1]} and Scale ${pd['usd'][2]} a month. Half the price of Resend, with API, SMTP and MCP on every plan.",
+                       desc=f"Delivrie pricing: 4,000 free emails a month, Starter ${pd['usd'][0]}, Pro ${pd['usd'][1]} and Scale ${pd['usd'][2]} a month. Prepaid credits, a hard spending cap, and API, SMTP and MCP on every plan.",
                        canonical=f"{SITE}/pricing", extra_ld=ld(app_ld(pd), faq, crumbs(("Home", "/"), ("Pricing", "/pricing"))))
     wr("pricing.html", pricing)
     compare = set_head(pricing, title="Resend vs Brevo vs Delivrie: email API pricing compared (2026)",

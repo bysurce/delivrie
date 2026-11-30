@@ -47,9 +47,9 @@
       '</tbody></table><div class="pg-f"><span>' + check + 'Credits never expire</span><span>' + check + 'No daily limit</span><span>' + check + 'Same API as every plan</span></div></div>';
   }
 
-  // Delivrie vs Resend vs Brevo. Competitor prices are their published US-dollar prices (checked 13 Nov 2026).
+  // Delivrie vs Resend vs Brevo. Competitor prices are their published US-dollar prices (Resend checked 30 Nov 2026, Brevo 13 Nov 2026).
   // Defaults below; Admin → Website → Compare can change the figures, any cell, and the Explain notes.
-  var CMP_DEFAULT = { fx: 1350, date: '13 November 2026', prices: { r20: 20, b20: 32, r100: 65, b100: 82, rOver: 0.9, bBrand: 12 } };
+  var CMP_DEFAULT = { fx: 1350, date: '30 November 2026', prices: { r20: 20, b20: 32, r100: 35, b100: 82, rOver: 0.9, bBrand: 12 } };
   var BRANDS = [['delivrie', 'Delivrie', '/assets/logo.svg', true], ['resend', 'Resend', '/assets/compare/resend.png', true], ['brevo', 'Brevo', '/assets/compare/brevo.png', true]];
   var arrow = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   var escH = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -62,8 +62,8 @@
         'Free plans are where you build and launch. Delivrie gives you a third more than Resend’s monthly allowance. Brevo’s 300 a day adds up to more over a month, but every email carries a “Sent with Brevo” footer.'],
       ['v20', '20,000 emails / month', price(m(p.starter), 'Starter'), price(usd(pr.r20), 'Pro'), price(usd(pr.b20), 'Starter'),
         'A typical early product: sign-ups, receipts, password resets. Resend costs about twice as much and Brevo about three times. Brevo’s Starter is a marketing plan, so it also keeps the Brevo footer unless you pay ' + usd(pr.bBrand) + ' a month more.'],
-      ['v100', '100,000 emails / month', price(m(p.scale), 'Scale'), price(usd(pr.r100), 'Pro + 50,000 extra'), price(usd(pr.b100), 'Starter'),
-        'A product with steady traffic. Resend’s cheapest option here is Pro (50,000 included) plus 50,000 extra emails at ' + usd(pr.rOver) + ' per 1,000. Brevo moves you up a Starter tier. Delivrie Scale includes all 100,000.'],
+      ['v100', '100,000 emails / month', price(m(p.scale), 'Scale'), price(usd(pr.r100), 'Pro'), price(usd(pr.b100), 'Starter'),
+        'A product with steady traffic. Resend is cheaper at exactly this volume: its ' + usd(pr.r100) + ' Pro plan includes 100,000. Past it, Delivrie’s extra emails cost less than half of Resend’s ' + usd(pr.rOver) + ' per 1,000. Brevo moves you up a Starter tier.'],
       ['over', 'Extra emails, per 1,000', m(p.scaleOver, true) + ' – ' + m(p.starterOver, true), usd(pr.rOver), 'Upgrade the plan',
         'What a busy month costs. Delivrie keeps sending past your allowance and bills the extra at month end. Resend charges about twice as much per 1,000. Brevo has no per-email overage: you move to a bigger plan.'],
       ['smtp', 'SMTP relay', Y + ' Ports 587 and 465', Y, Y,
