@@ -1,4 +1,4 @@
-// Settings → Audit log (Enterprise). Who changed what in the team: members and access, API keys, domains, webhooks,
+// Settings → Audit log (every plan: the last 30 days; Enterprise: full history and CSV export). Who changed what in the team: members and access, API keys, domains, webhooks,
 // single sign-on, connected apps, billing and sign-ins. Entries are written by the API, by database triggers for
 // changes the dashboard makes directly, and on every sign-in; nobody can edit or delete them.
 import { sb, state } from "../lib/sb.js";
@@ -8,6 +8,8 @@ const LABELS = {
   "user.signed_in": "Signed in",
   "member.added": "Added a member", "member.removed": "Removed a member", "member.role_changed": "Changed a member's role",
   "invite.sent": "Sent an invite", "invite.revoked": "Revoked an invite", "invite.updated": "Updated an invite", "invite.created": "Sent an invite", "invite.deleted": "Revoked an invite",
+  "sending.pause": "Paused all sending", "sending.resume": "Resumed sending",
+  "email.approve": "Approved held emails", "email.discard": "Discarded held emails",
   "api_key.created": "Created an API key", "api_key.updated": "Updated an API key", "api_key.deleted": "Deleted an API key",
   "domain.created": "Added a domain", "domain.updated": "Changed domain settings", "domain.deleted": "Removed a domain", "domain.verify": "Checked domain DNS", "domain.cloudflare": "Set up DNS on Cloudflare",
   "webhook.created": "Added a webhook", "webhook.updated": "Changed a webhook", "webhook.deleted": "Deleted a webhook", "webhook.test": "Sent a test webhook",
@@ -44,13 +46,8 @@ function details(r) {
 
 export async function auditLog(body) {
   if (state.role !== "admin") { body.innerHTML = `<div class="card">${emptyState({ icon: "lock", title: "Admins only", desc: "Ask a team admin to show you the audit log." })}</div>`; return; }
-  if ((state.team?.plan_transactional || "free") !== "enterprise") {
-    body.innerHTML = `<div class="card card-pad" style="max-width:640px"><div class="row-flex" style="gap:8px">${icon("shield", 15)}<h3 style="margin:0">Audit log</h3>${badge("Enterprise", "blue")}</div>
-      <p class="muted" style="margin:10px 0">See who changed what in your team and when: sign-ins, members and roles, API keys, domains, webhooks, single sign-on, connected apps, billing and published content. Entries can't be edited or deleted, and you can export them for reviews.</p>
-      <p class="dim" style="margin:0 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Your team's activity is already being recorded, so the full history is there when you upgrade.</p>
-      <a class="btn btn-primary btn-sm" href="/contact-sales" target="_blank" data-native>Talk to sales</a></div>`;
-    return;
-  }
+  // Every plan sees the last 30 days (the database enforces it); Enterprise sees the full history and can export it.
+  const full = (state.team?.plan_transactional || "free") === "enterprise";
   let filter = "", rows = [], done = false, loading = false;
 
   async function load(more) {
@@ -69,7 +66,7 @@ export async function auditLog(body) {
   function draw() {
     body.innerHTML = `<div class="row-flex" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <select class="input" data-filter style="width:auto;min-width:180px">${FILTERS.map(([v, l]) => `<option value="${esc(v)}" ${v === filter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-        <span class="grow"></span><button class="btn btn-secondary btn-sm" data-export ${rows.length ? "" : "disabled"}>${icon("download", 12)} Export CSV</button></div>
+        <span class="grow"></span>${full ? `<button class="btn btn-secondary btn-sm" data-export ${rows.length ? "" : "disabled"}>${icon("download", 12)} Export CSV</button>` : `<span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">Last 30 days. ${badge("Enterprise", "blue")} keeps the full history and CSV export. <a href="/contact-sales" target="_blank" data-native>Talk to sales</a></span>`}</div>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>${rows.map((r) => {
         const [aName, aColor] = ACTOR[r.actor_type] || ACTOR.system;
         return `<tr><td class="muted" title="${esc(fmtDateTime(r.created_at))}" style="white-space:nowrap">${esc(ago(r.created_at))}</td>

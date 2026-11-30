@@ -6,6 +6,7 @@ import { type Any, APP_URL, bad, db, HttpError, notFound, waitUntil } from "./ut
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
 import { attachmentLinks } from "./attachments.ts";
+import { KEY_COLUMNS, keyRulesFrom, needPerson } from "./guardrails.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -405,9 +406,20 @@ export function registerMore(route: Route, d: Deps) {
   route("PATCH", "/api-keys/:id", async (_r, c, p, _u, b) => {
     d.needFull(c);
     if (!isUuid(p.id)) throw notFound("API key");
-    const name = String(b?.name || "").trim();
-    if (!name || name.length > 100) throw bad("Pass a new `name` (1 to 100 characters)");
-    const { data } = await db.from("api_keys").update({ name }).eq("team_id", c.teamId).eq("id", p.id).select("id,name,prefix,permission,domain_id,last_used_at,created_at").maybeSingle();
+    const patch: Any = keyRulesFrom(b);
+    // Loosening a key's guardrails is for a person in the dashboard, never a key (an agent could lift its own limits).
+    if (Object.keys(patch).length) needPerson(c);
+    if ("name" in (b || {})) {
+      const name = String(b?.name || "").trim();
+      if (!name || name.length > 100) throw bad("`name` must be 1 to 100 characters");
+      patch.name = name;
+    }
+    if (!Object.keys(patch).length) throw bad("Pass a new `name`, or a guardrail to change: daily_limit, monthly_limit, expires_at, recipient_rule, recipient_domains or approval_over");
+    if (patch.recipient_rule === "domains" && !("recipient_domains" in patch)) {
+      const { data: cur } = await db.from("api_keys").select("recipient_domains").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
+      if (!cur?.recipient_domains?.length) throw bad("Add at least one domain to `recipient_domains`, or choose another `recipient_rule`");
+    }
+    const { data } = await db.from("api_keys").update(patch).eq("team_id", c.teamId).eq("id", p.id).select(KEY_COLUMNS).maybeSingle();
     if (!data) throw notFound("API key");
     return { object: "api_key", ...data };
   });

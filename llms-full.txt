@@ -279,7 +279,7 @@ Show a success state, and an error state using the API's error message.
 
 ## Let the assistant use your account (MCP)
 
-The [MCP server](/docs/mcp) at `https://delivrie.io/api/mcp` gives assistants 94 tools: send email, check delivery, add domains, manage contacts, broadcasts and templates, read logs and reply to inbox threads. You approve which team and scopes it can use, and you can revoke it under Settings → Connected apps.
+The [MCP server](/docs/mcp) at `https://delivrie.io/api/mcp` gives assistants 97 tools: send email, check delivery, add domains, manage contacts, broadcasts and templates, read logs and reply to inbox threads. You approve which team and scopes it can use, and you can revoke it under Settings → Connected apps.
 
 ```bash Claude Code
 claude mcp add --transport http delivrie https://delivrie.io/api/mcp
@@ -433,7 +433,7 @@ Things Delivrie adds: an [SMTP relay](/docs/smtp) on ports 587 and 465, an [inbo
 
 # API keys
 
-Create, scope, store and rotate Delivrie API keys: full access vs sending access, domain-restricted keys, and what to do if a key leaks.
+Create, scope, store and rotate Delivrie API keys: full access vs sending access, domain-restricted keys, guardrails for AI agents (send limits, allowed recipients, approval, expiry), and what to do if a key leaks.
 
 Every API request needs a key in the `Authorization` header:
 
@@ -463,6 +463,54 @@ The response contains the key in `token`. It's shown once: Delivrie stores only 
 
 Add `domain_id` to a sending key to limit it to one domain. Sending from any other domain then fails with `403 restricted_api_key`. Calling an endpoint a sending key can't use also returns `403 restricted_api_key`.
 
+## Guardrails for AI agents
+
+Before you give a key to an AI agent, or to any code you don't fully trust, add guardrails. Each one is optional, and you set them when you create the key or later from its menu in [API keys](https://delivrie.io/api-keys).
+
+| Guardrail | Field | What happens |
+| --- | --- | --- |
+| Emails per day | `daily_limit` | Past it, sends fail with `429 key_limit_reached` until midnight UTC |
+| Emails per month | `monthly_limit` | Past it, sends fail with `429 key_limit_reached` until the 1st |
+| Who it can email | `recipient_rule` | `any` (default); `contacts`: only your contacts and people who've emailed you; `domains`: only addresses at `recipient_domains` (subdomains included). Others fail with `403 restricted_api_key` |
+| Allowed domains | `recipient_domains` | The domains for `recipient_rule: "domains"`, like `["example.com"]` |
+| Hold big sends | `approval_over` | A send to more recipients than this (to, cc and bcc, across a whole batch) is saved as `held` and waits in Emails until a person approves it. A broadcast to more people than this fails with `403 approval_required`; a person sends it from the dashboard |
+| Expiry | `expires_at` | After this time the key stops working: `401 api_key_expired` |
+
+The [test addresses](/docs/test-mode) always work, so you can try an agent out without emailing anyone.
+
+```bash
+curl -X POST https://delivrie.io/api/api-keys \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Support agent",
+    "permission": "sending_access",
+    "daily_limit": 200,
+    "recipient_rule": "contacts",
+    "approval_over": 20,
+    "expires_at": "2027-03-01T00:00:00Z"
+  }'
+```
+
+A held send answers `{ "id": "…", "status": "held" }` instead of `{ "id": "…" }`, so the agent can tell its user that a person needs to approve it.
+
+Guardrails are there so an agent can't lift them:
+
+- Only a person signed in to the dashboard can loosen or remove a key's guardrails, approve held emails, or resume sending. An API key or a connected app can't do any of these, not even with full access.
+- A key with guardrails can't create new keys.
+- Every change to keys, approvals and pauses is in the [audit log](/docs/audit-logs), on every plan.
+
+For a bill that can't run away either, set a [spending cap](/docs/limits) in Billing. New paid plans start with one.
+
+## Pause all sending
+
+If a key or an agent is sending what it shouldn't, pause everything at once. Use **Settings → Team → Pause sending** in the dashboard, or `POST /sending/pause` with any full access key. While it's paused:
+
+- new sends fail with `403 sending_held`;
+- queued emails, scheduled emails, automations and broadcasts wait as `held` instead of going out.
+
+`GET /sending` shows whether sending is paused and how many emails are held. Only a person in the dashboard can resume; the held emails then go out.
+
 ## Store keys safely
 
 - Keep keys in environment variables or your platform's secret store (Vercel, Netlify, Fly, Supabase, Cloudflare and GitHub Actions all have one). Name it `DELIVRIE_API_KEY`; the Node.js SDK reads it automatically.
@@ -481,7 +529,12 @@ Create the new key, deploy it, then delete the old one in [API keys](https://del
 
 ## Keys for AI assistants
 
-You don't need to give an assistant your API key. Connect it to the [MCP server](/docs/mcp) instead: you approve the team and scopes in your browser, and can revoke access under Settings → Connected apps.
+There are two ways to connect an assistant to the [MCP server](/docs/mcp):
+
+- **Sign in with OAuth.** You approve the team and scopes in your browser, and can revoke access under Settings → Connected apps. Good for an assistant you're working with.
+- **An API key with guardrails.** Send it as `Authorization: Bearer dlv_…` in the MCP client's headers. Use this for an agent that runs on its own: the limits, recipient rule and approval above apply to everything it sends.
+
+Pausing all sending stops both.
 
 
 ---
@@ -528,7 +581,9 @@ Check where you are with `GET /usage` or in [Billing](https://delivrie.io/billin
 
 **Starter daily limit.** Starter sends up to 1,500 emails a day. Past that, sends fail with `429 daily_quota_exceeded` until midnight UTC; credits don't lift it. Pro and Scale have no daily limit.
 
-**Paid plans.** Sending never stops at the monthly allowance. Emails over it are billed per 1,000 at the end of the month. To put a ceiling on that, set a spending cap in [Billing](https://delivrie.io/billing); a send that would go past it fails with `429 spending_cap_reached`.
+**Paid plans.** Sending never stops at the monthly allowance. Emails over it are billed per 1,000 at the end of the month. To put a ceiling on that, set a spending cap in [Billing](https://delivrie.io/billing); a send that would go past it fails with `429 spending_cap_reached`. A team that moves from Free to a paid plan starts with a cap of twice the plan's price (Starter $20, Pro $40, Scale $90 of extra emails a month), which you can raise or remove. You get an email when extra emails reach 50%, 80% and 100% of the cap.
+
+To limit one API key rather than the whole team, give it [guardrails](/docs/api-keys#guardrails-for-ai-agents): emails per day or month, who it can email, and approval for big sends.
 
 **Domains and webhooks.** Adding more than your plan allows fails with `403 plan_limit_reached`.
 
@@ -2723,6 +2778,7 @@ Every email has a status (`last_event` in the API) and a history of events. Chec
 | --- | --- | --- |
 | `scheduled` | Waiting for its `scheduled_at` time | No |
 | `queued` | Accepted and about to be handed to the mail servers | No |
+| `held` | Waiting for a person: the API key's [approval limit](/docs/api-keys#guardrails-for-ai-agents) held it, or your team [paused all sending](/docs/api-keys#pause-all-sending). Approving or resuming sends it; discarding cancels it | No |
 | `sent` | Delivrie's mail servers accepted it and are delivering it | No |
 | `delivery_delayed` | The recipient's server is temporarily refusing it; Delivrie keeps retrying | No |
 | `delivered` | The recipient's mail server accepted it | Yes, unless opened or clicked later |
@@ -2731,7 +2787,7 @@ Every email has a status (`last_event` in the API) and a history of events. Chec
 | `bounced` | The recipient's server rejected it | Yes |
 | `complained` | The recipient marked it as spam | Yes |
 | `failed` | It couldn't be sent, for example because the domain stopped being verified. `error` says why | Yes |
-| `canceled` | A scheduled email you canceled | Yes |
+| `canceled` | A scheduled email you canceled, or a held one you discarded | Yes |
 | `suppressed` | Every recipient was on your [suppression list](/docs/suppressions), so nothing was sent | Yes |
 
 `delivered` means the receiving server accepted the message. Whether it lands in the inbox or spam folder is up to the receiving provider; the [Deliverability guide](/docs/deliverability) covers how to stay in the inbox.
@@ -2810,7 +2866,10 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | --- | --- | --- | --- |
 | 401 | `missing_api_key` | No `Authorization` header | Add `Authorization: Bearer dlv_...` |
 | 401 | `invalid_api_key` | The key doesn't exist or was deleted | Check the key; create a new one in [API keys](https://delivrie.io/api-keys) |
-| 403 | `restricted_api_key` | A sending-only key called another endpoint, or sent from a domain it isn't allowed to use | Use a full access key, or send from the key's domain |
+| 401 | `api_key_expired` | The key passed its `expires_at` | Create a new key |
+| 403 | `restricted_api_key` | A sending-only key called another endpoint, sent from a domain it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
+| 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
+| 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
 | 403 | `plan_limit_reached` | You've reached your plan's domain or webhook limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
 | 403 | `sending_paused` | Sending is paused because your bounce or complaint rate went over the limit (see [Deliverability](/docs/deliverability)) | Fix the cause, then email support@delivrie.io to resume |
 | 403 | `insufficient_scope` | An MCP or OAuth connection wasn't granted this scope | Reconnect and approve the scope |
@@ -2821,6 +2880,7 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 429 | `daily_quota_exceeded` | Free plan: 133 emails today. Starter: 1,500 | Wait until midnight UTC, buy credits or upgrade |
 | 429 | `monthly_quota_exceeded` | Free plan: 4,000 emails this month | Buy credits or upgrade |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
+| 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |
 | 503 | `sending_not_configured` | Sending is temporarily unavailable | Retry later; check [status](https://delivrie.io/status) |
 
@@ -4020,11 +4080,16 @@ Templates sent by an automation can use the contact's details and the triggering
 
 # Audit logs
 
-See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Enterprise plan.
+See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Every plan; Enterprise keeps the full history.
 
-The audit log records who changed what in your team, and when. It's part of the **Enterprise** plan. Delivrie records activity for every team, so the full history is there as soon as you upgrade.
+The audit log records who changed what in your team, and when. Every plan includes it:
 
-Team admins open it from **Settings → Audit log**. Entries can't be edited or deleted, by you or by us through the dashboard, and you can export them as CSV for security reviews.
+| Plan | History | CSV export |
+| --- | --- | --- |
+| Free, Starter, Pro, Scale | The last 30 days | No |
+| Enterprise | Everything since the team was created | Yes, for security reviews |
+
+Delivrie records activity for every team, so the full history is there as soon as you upgrade. Team admins open it from **Settings → Audit log**. Entries can't be edited or deleted, by you or by us through the dashboard.
 
 ## What's recorded
 
@@ -4032,7 +4097,8 @@ Team admins open it from **Settings → Audit log**. Entries can't be edited or 
 | --- | --- |
 | Sign-ins | Every sign-in to the dashboard, with the method (password, code, Google, GitHub, SSO) |
 | Members and access | Members added or removed, role changes, invites sent or revoked, single sign-on changes, apps connected or disconnected |
-| API keys | Keys created, renamed or deleted (never the key itself) |
+| API keys | Keys created, renamed or deleted, and guardrail changes (never the key itself) |
+| Sending | Sending paused or resumed, held emails approved or discarded |
 | Domains | Domains added or removed, settings changed, DNS checks, Cloudflare setup |
 | Webhooks | Endpoints added, changed or deleted, test events |
 | Billing | Plan changes, cancellations, spending cap, auto top-up and billing details |
@@ -4062,6 +4128,8 @@ curl "https://delivrie.io/api/audit-logs?limit=50&action=api_key." \
 | `before` | An entry `id`: returns older entries (for paging) |
 | `action` | Only actions starting with this, e.g. `domain.` or `billing.plan_changed` |
 | `actor` | Only entries by this user id or API key id |
+
+On plans other than Enterprise the response includes `"history_days": 30`, and only entries from the last 30 days are returned.
 
 ```json
 {
@@ -6520,6 +6588,12 @@ Access: Needs a full access key.. MCP tool: `create_api_key`.
 | `name` | string | Yes | A name to recognise the key. |
 | `permission` | string | No | full_access or sending_access. Default: `full_access`. |
 | `domain_id` | string | No | Limit a sending key to one domain. |
+| `daily_limit` | number | No | Most emails a day (UTC). Past it: 429 key_limit_reached. |
+| `monthly_limit` | number | No | Most emails a calendar month. |
+| `recipient_rule` | string | No | any, contacts (your contacts and people who've emailed you) or domains. Default: `any`. |
+| `recipient_domains` | string[] | No | For recipient_rule domains: the allowed domains. |
+| `approval_over` | number | No | Sends to more recipients than this are held for a person to approve. |
+| `expires_at` | string | No | ISO 8601 time the key stops working (401 api_key_expired). |
 
 ## Example request
 
@@ -6528,8 +6602,11 @@ curl -X POST 'https://delivrie.io/api/api-keys' \
   -H 'Authorization: Bearer dlv_live_••••' \
   -H 'Content-Type: application/json' \
   -d '{
-    "name": "Production",
-    "permission": "sending_access"
+    "name": "Support agent",
+    "permission": "sending_access",
+    "daily_limit": 200,
+    "recipient_rule": "contacts",
+    "approval_over": 20
   }'
 ```
 
@@ -6556,7 +6633,7 @@ curl -X POST 'https://delivrie.io/api/api-keys' \
 
 `GET https://delivrie.io/api/audit-logs`
 
-Who changed what in the team, newest first. Enterprise plan; other plans get 403 plan_required.
+Who changed what in the team, newest first. Every plan: the last 30 days (history_days: 30); Enterprise: the full history.
 
 Access: Needs a full access key..
 
@@ -6602,6 +6679,144 @@ curl -X GET 'https://delivrie.io/api/audit-logs' \
         "permission": "sending"
       },
       "ip": "102.89.34.10"
+    }
+  ]
+}
+```
+
+## Errors
+
+| Status | Name | When |
+| --- | --- | --- |
+| 401 | `missing_api_key` | No Authorization header was sent. |
+| 404 | `not_found` | Nothing with that id on this team. |
+
+
+---
+
+# Get sending status
+
+`GET https://delivrie.io/api/sending`
+
+Whether your team paused all sending, and how many emails are held.
+
+Access: Any. MCP tool: `get_sending_status`.
+
+## Headers
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `Authorization` | string | Yes | Bearer dlv_your_key |
+
+## Example request
+
+```bash
+curl -X GET 'https://delivrie.io/api/sending' \
+  -H 'Authorization: Bearer dlv_live_••••'
+```
+
+## Response
+
+```json
+{
+  "object": "sending",
+  "paused": false,
+  "paused_at": null,
+  "paused_by": null,
+  "held": 3,
+  "paused_by_delivrie": null
+}
+```
+
+## Errors
+
+| Status | Name | When |
+| --- | --- | --- |
+| 401 | `missing_api_key` | No Authorization header was sent. |
+| 404 | `not_found` | Nothing with that id on this team. |
+
+
+---
+
+# Pause all sending
+
+`POST https://delivrie.io/api/sending/pause`
+
+Emergency stop. New sends fail with 403 sending_held and queued emails wait as held. Only a person in the dashboard can resume (POST /sending/resume).
+
+Access: Needs a full access key.. MCP tool: `pause_sending`.
+
+## Headers
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `Authorization` | string | Yes | Bearer dlv_your_key |
+
+## Example request
+
+```bash
+curl -X POST 'https://delivrie.io/api/sending/pause' \
+  -H 'Authorization: Bearer dlv_live_••••'
+```
+
+## Response
+
+```json
+{
+  "object": "sending",
+  "paused": true,
+  "paused_by": "API key Support agent"
+}
+```
+
+## Errors
+
+| Status | Name | When |
+| --- | --- | --- |
+| 401 | `missing_api_key` | No Authorization header was sent. |
+| 404 | `not_found` | Nothing with that id on this team. |
+
+
+---
+
+# List held emails
+
+`GET https://delivrie.io/api/emails/held`
+
+Emails waiting for approval (a key's approval_over) or for sending to resume. A person approves or discards them in the dashboard.
+
+Access: Needs a full access key.. MCP tool: `list_held_emails`.
+
+## Headers
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `Authorization` | string | Yes | Bearer dlv_your_key |
+
+## Example request
+
+```bash
+curl -X GET 'https://delivrie.io/api/emails/held' \
+  -H 'Authorization: Bearer dlv_live_••••'
+```
+
+## Response
+
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "object": "email",
+      "id": "4ef3…",
+      "to": [
+        "ada@example.com"
+      ],
+      "subject": "Spring sale",
+      "status": "held",
+      "held_reason": "approval",
+      "recipients": 240,
+      "api_key": "Support agent (dlv_a1b2…)"
     }
   ]
 }
@@ -6711,11 +6926,11 @@ curl -X DELETE 'https://delivrie.io/api/api-keys/4ef9a417' \
 
 ---
 
-# Rename API key
+# Update API key
 
 `PATCH https://delivrie.io/api/api-keys/:id`
 
-Rename an API key. Its token, access and domain don't change.
+Rename a key, or change its guardrails. Its token, access and domain don't change. Changing guardrails needs a person signed in to the dashboard (403 approval_required for API keys and connected apps).
 
 Access: Needs a full access key.. MCP tool: `update_api_key`.
 
@@ -6735,7 +6950,13 @@ Access: Needs a full access key.. MCP tool: `update_api_key`.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | Yes | The new name, up to 100 characters. |
+| `name` | string | No | The new name, up to 100 characters. |
+| `daily_limit` | number | No | Most emails a day, or null for no limit. |
+| `monthly_limit` | number | No | Most emails a month, or null. |
+| `recipient_rule` | string | No | any, contacts or domains. |
+| `recipient_domains` | string[] | No | Allowed domains for recipient_rule domains. |
+| `approval_over` | number | No | Hold sends to more recipients than this, or null. |
+| `expires_at` | string | No | When the key stops working, or null. |
 
 ## Example request
 

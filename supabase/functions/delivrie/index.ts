@@ -22,6 +22,7 @@ import { senderFrom } from "../_shared/brand-email.ts";
 import { emailPreviews } from "../_shared/email-previews.ts";
 import { publicStatus, runStatusChecks } from "./status.ts";
 import { runChangelog } from "./changelog.ts";
+import { applyKeyRules, checkBroadcastApproval, hasGuardrails, KEY_COLUMNS, keyRulesFrom, needPerson, releaseHeld, setSendingHeld } from "./guardrails.ts";
 
 interface Ctx { teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string }
 
@@ -120,6 +121,7 @@ async function authenticate(req: Request): Promise<Ctx> {
   if (token.startsWith("dlv_")) {
     const { data: key } = await db.from("api_keys").select("*").eq("key_hash", await sha256(token)).maybeSingle();
     if (!key) throw new HttpError(401, "invalid_api_key", "API key is invalid");
+    if (key.expires_at && new Date(key.expires_at).getTime() <= Date.now()) throw new HttpError(401, "api_key_expired", `This API key expired on ${new Date(key.expires_at).toUTCString()}. Create a new one in API keys.`);
     waitUntil(db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", key.id));
     return { teamId: key.team_id, userId: null, apiKey: key, permission: key.permission, via: "api", userAgent: ua, ip };
   }
@@ -222,7 +224,7 @@ async function checkQuota(c: Ctx, n: number) {
     if (L.day && (await count(day)) + n > L.day) throw new HttpError(429, "daily_quota_exceeded", `You've reached the ${name} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`);
     const cap = Number(t?.billing?.spend_cap || 0);
     if (!cap || !L.month) return;
-    // The cap is in US dollars.
+    // The cap and the overage price are both in US cents.
     const cur = "USD";
     const over = Math.max(0, (await count(month)) + n - L.month);
     const cost = Math.ceil(over / 1000) * L.overage[cur];
@@ -407,6 +409,8 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
   await checkQuota(c, bodies.length);
   const rows = [];
   for (let i = 0; i < bodies.length; i++) rows.push(await prepareEmail(c, bodies[i], keys ? keys[i] : null));
+  // The key's own limits, recipient rule and approval threshold (see guardrails.ts).
+  await applyKeyRules(c.apiKey, c.teamId, rows);
   const { data, error } = await db.from("emails").insert(rows).select("id,status,team_id");
   if (error?.code === "23505" && keys) {
     // The same idempotency key arrived twice at once: the other request won, so return its emails.
@@ -421,10 +425,11 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
     await db.from("emails").delete().in("id", (data || []).map((e: Any) => e.id));
     throw new HttpError(429, "daily_quota_exceeded", over);
   }
-  await db.from("email_events").insert((data || []).filter((e: Any) => e.status === "scheduled").map((e: Any) => ({ email_id: e.id, team_id: c.teamId, type: "scheduled", data: {} })));
+  await db.from("email_events").insert((data || []).filter((e: Any) => e.status === "scheduled" || e.status === "held").map((e: Any) => ({ email_id: e.id, team_id: c.teamId, type: e.status, data: e.status === "held" ? { reason: "approval" } : {} })));
   const queued = (data || []).filter((e: Any) => e.status === "queued");
   if (queued.length) waitUntil((async () => { for (const e of queued) await deliver(e.id); })());
-  return (data || []).map((e: Any) => ({ id: e.id }));
+  // Held emails say so, so the caller (often an agent) knows a person has to approve them.
+  return (data || []).map((e: Any) => (e.status === "held" ? { id: e.id, status: "held" } : { id: e.id }));
 }
 
 async function getEmail(c: Ctx, id: string) {
@@ -529,6 +534,7 @@ async function scheduleBroadcast(c: Ctx, id: string, when?: string | null) {
   // checkFrom only returns no domain for the shared onboarding sender, which may only email the team's own members.
   if (!(await checkFrom(c, b.from, []))) throw bad(`Broadcasts need your own verified domain. ${domainOf(b.from)} can only send test emails to your team.`);
   const { list } = await recipientsFor(c.teamId, b);
+  checkBroadcastApproval(c.apiKey, list.length);
   if (!list.length) throw bad("This segment has no subscribed contacts");
   const { html, text } = await compileBroadcast(b);
   const at = when ? new Date(when) : new Date();
@@ -774,7 +780,8 @@ async function notifyPaused(t: Any, reason: string) {
   await sendBrand(to, Mail.sendingPaused({ name: prof?.full_name, team: t.name, reason, rate: m ? Number(m[1]) / 100 : null, queued: queued ?? undefined, pausedAt: new Date().toISOString() }), "deliverability");
 }
 async function assertNotPaused(c: Ctx) {
-  const { data: t } = await db.from("teams").select("sending_paused_at,sending_paused_reason").eq("id", c.teamId).single();
+  const { data: t } = await db.from("teams").select("sending_paused_at,sending_paused_reason,sending_held_at").eq("id", c.teamId).single();
+  if (t?.sending_held_at) throw new HttpError(403, "sending_held", "Your team paused all sending. A person on the team can resume it in Settings → Sending.");
   if (t?.sending_paused_at) throw new HttpError(403, "sending_paused", `Sending is paused for this account. ${t.sending_paused_reason || ""} Contact support@delivrie.io to resume.`.replace(/\s+/g, " ").trim());
 }
 
@@ -811,6 +818,44 @@ route("GET", "/emails", async (_r, c, _p, url) => {
   const { limit, offset } = pageParams(url);
   const { data } = await db.from("emails").select("id,from,to,subject,status,created_at,scheduled_at").eq("team_id", c.teamId).eq("direction", url.searchParams.get("direction") || "outbound").order("created_at", { ascending: false }).range(offset, offset + limit - 1);
   return list((data || []).map((e: Any) => ({ ...e, last_event: e.status })), { has_more: (data || []).length === limit });
+});
+// Emails held for approval (a key's approval_over), and the team-wide pause. Approving and resuming need a person
+// in the dashboard; any full access key may pause, so a script or an agent can stop sending in an emergency.
+route("GET", "/emails/held", async (_r, c) => {
+  needFull(c);
+  const { data } = await db.from("emails").select("id,from,to,cc,bcc,subject,created_at,scheduled_at,held_reason,api_key_id").eq("team_id", c.teamId).eq("status", "held").order("created_at", { ascending: false }).limit(500);
+  const keyIds = [...new Set((data || []).map((e: Any) => e.api_key_id).filter(Boolean))];
+  const { data: ks } = keyIds.length ? await db.from("api_keys").select("id,name,prefix").in("id", keyIds) : { data: [] };
+  const names = new Map((ks || []).map((k: Any) => [k.id, `${k.name} (${k.prefix}…)`]));
+  return list((data || []).map((e: Any) => ({ object: "email", ...e, status: "held", recipients: (e.to?.length || 0) + (e.cc?.length || 0) + (e.bcc?.length || 0), api_key: e.api_key_id ? names.get(e.api_key_id) || "Deleted key" : null })));
+});
+route("POST", "/emails/held/approve", async (_r, c, _p, _u, b) => {
+  needFull(c); needPerson(c);
+  const r = await releaseHeld(c.teamId, b?.all === true ? "all" : asArray(b?.ids), "approve", c.email || c.userId || "dashboard");
+  for (let i = 0; i < r.ids.length; i += 50) waitUntil(Promise.all(r.ids.slice(i, i + 50).map((id) => deliver(id))));
+  return { object: "list", approved: r.count, ids: r.ids };
+});
+route("POST", "/emails/held/discard", async (_r, c, _p, _u, b) => {
+  needFull(c); needPerson(c);
+  const r = await releaseHeld(c.teamId, b?.all === true ? "all" : asArray(b?.ids), "discard", c.email || c.userId || "dashboard");
+  return { object: "list", discarded: r.count, ids: r.ids };
+});
+route("GET", "/sending", async (_r, c) => {
+  const { data: t } = await db.from("teams").select("sending_held_at,sending_held_by,sending_paused_at,sending_paused_reason").eq("id", c.teamId).single();
+  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).eq("status", "held");
+  return { object: "sending", paused: !!t?.sending_held_at, paused_at: t?.sending_held_at || null, paused_by: t?.sending_held_by || null, held: count || 0, paused_by_delivrie: t?.sending_paused_at ? { at: t.sending_paused_at, reason: t.sending_paused_reason } : null };
+});
+route("POST", "/sending/pause", async (_r, c) => {
+  needFull(c);
+  const by = c.app ? `${c.app} (connected app)` : c.apiKey ? `API key ${c.apiKey.name || c.apiKey.prefix}` : c.email || "A team member";
+  await setSendingHeld(c.teamId, true, by);
+  return { object: "sending", paused: true, paused_by: by };
+});
+route("POST", "/sending/resume", async (_r, c) => {
+  needFull(c); needPerson(c);
+  const r = await setSendingHeld(c.teamId, false, c.email || "dashboard");
+  for (let i = 0; i < (r.ids || []).length; i += 50) waitUntil(Promise.all(r.ids!.slice(i, i + 50).map((id) => deliver(id))));
+  return { object: "sending", paused: false, released: r.released };
 });
 route("GET", "/emails/:id", (_r, c, p) => { needFull(c); return getEmail(c, p.id); });
 route("PATCH", "/emails/:id", async (_r, c, p, _u, b) => {
@@ -935,13 +980,16 @@ route("POST", "/domains/:id/cloudflare", async (_r, c, p, _u, b) => {
 route("PATCH", "/domains/:id", async (_r, c, p, _u, b) => { needFull(c); return domainOut(await updateDomainConfig(await getDomain(c, p.id), b || {})); });
 route("DELETE", "/domains/:id", async (_r, c, p) => { needFull(c); const d = await getDomain(c, p.id); await deleteDomain(d); return { object: "domain", id: d.id, deleted: true }; });
 
-// audit log (Enterprise): newest first, filter by action prefix or actor, cursor with ?before=<id>
+// audit log, every plan: newest first, filter by action prefix or actor, cursor with ?before=<id>. Enterprise sees
+// the full history; other plans see the last AUDIT_DAYS days (everything is recorded, so upgrading shows it all).
+const AUDIT_DAYS = 30;
 route("GET", "/audit-logs", async (_r, c, _p, url) => {
   needFull(c);
   const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).single();
-  if (t?.plan_transactional !== "enterprise") throw new HttpError(403, "plan_required", "Audit logs are part of the Enterprise plan. Talk to sales to upgrade; your history is already being recorded.");
+  const full = t?.plan_transactional === "enterprise";
   const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 200);
   let q = db.from("audit_logs").select("id,created_at,actor_type,actor_id,actor_label,action,target_type,target_id,target_label,metadata,ip,user_agent").eq("team_id", c.teamId).order("id", { ascending: false }).limit(limit + 1);
+  if (!full) q = q.gte("created_at", new Date(Date.now() - AUDIT_DAYS * 86400e3).toISOString());
   const before = Number(url.searchParams.get("before"));
   if (before) q = q.lt("id", before);
   const action = url.searchParams.get("action");
@@ -951,18 +999,22 @@ route("GET", "/audit-logs", async (_r, c, _p, url) => {
   const { data, error } = await q;
   if (error) throw new HttpError(500, "internal_error", error.message);
   const rows = (data || []).slice(0, limit);
-  return { object: "list", has_more: (data || []).length > limit, data: rows.map((r: Any) => ({ object: "audit_log", ...r, id: String(r.id) })) };
+  return { object: "list", has_more: (data || []).length > limit, history_days: full ? null : AUDIT_DAYS, data: rows.map((r: Any) => ({ object: "audit_log", ...r, id: String(r.id) })) };
 });
 
 // api keys
-route("GET", "/api-keys", async (_r, c) => { needFull(c); const { data } = await db.from("api_keys").select("id,name,prefix,permission,domain_id,last_used_at,created_at").eq("team_id", c.teamId).order("created_at", { ascending: false }); return list(data || []); });
+route("GET", "/api-keys", async (_r, c) => { needFull(c); const { data } = await db.from("api_keys").select(KEY_COLUMNS).eq("team_id", c.teamId).order("created_at", { ascending: false }); return list(data || []); });
 route("POST", "/api-keys", async (_r, c, _p, _u, b) => {
   needFull(c);
   const name = String(b?.name || "").trim();
   if (!name) throw bad("Missing `name`");
   const permission = b?.permission === "sending_access" || b?.permission === "sending" ? "sending" : "full";
   const token = "dlv_" + randomToken(24);
-  const { data, error } = await db.from("api_keys").insert({ team_id: c.teamId, name, prefix: token.slice(0, 8), key_hash: await sha256(token), permission, domain_id: b?.domain_id || null, created_by: c.userId }).select("id").single();
+  // A key with guardrails can't mint a key without them.
+  if (hasGuardrails(c.apiKey)) needPerson(c);
+  const rules = keyRulesFrom(b);
+  if (rules.recipient_rule === "domains" && !rules.recipient_domains?.length) throw bad("Add at least one domain to `recipient_domains`, or choose another `recipient_rule`");
+  const { data, error } = await db.from("api_keys").insert({ team_id: c.teamId, name, prefix: token.slice(0, 8), key_hash: await sha256(token), permission, domain_id: b?.domain_id || null, created_by: c.userId, ...rules }).select("id").single();
   if (error) throw bad(error.message);
   waitUntil((async () => {
     const [to, { data: team }, { data: dom }, { data: prof }] = await Promise.all([teamAdminEmails(c.teamId), db.from("teams").select("name").eq("id", c.teamId).single(), b?.domain_id ? db.from("domains").select("name").eq("id", b.domain_id).maybeSingle() : Promise.resolve({ data: null }), c.userId ? db.from("profiles").select("full_name,email").eq("id", c.userId).maybeSingle() : Promise.resolve({ data: null })]);

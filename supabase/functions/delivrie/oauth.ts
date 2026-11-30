@@ -48,6 +48,8 @@ const oauthError = (error: string, description: string, status = 400) => json({ 
 /** What a token's scopes let it call. */
 export function scopeAllows(scopes: string[], method: string, path: string) {
   if (scopes.includes("manage")) return true;
+  // Any connected app may hit the emergency stop. Resuming is for a person in the dashboard.
+  if (method === "POST" && path === "/sending/pause") return true;
   if (method === "GET") return scopes.includes("read");
   if (/^\/emails(\/batch)?$/.test(path) || /^\/emails\/[^/]+\/(cancel|forward)$/.test(path) || (method === "PATCH" && /^\/emails\/[^/]+$/.test(path))) return scopes.includes("send");
   if (/^\/inbox\/threads\/[^/]+\/reply$/.test(path) || path === "/events") return scopes.includes("send");

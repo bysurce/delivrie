@@ -39,6 +39,7 @@ const STRIPE_VERSION = "2024-06-20";
 
 // Prices follow the pricing page, in cents.
 type Price = Record<string, number>;
+const DEFAULT_CAP = true; // see syncSubscription
 export const PLANS: Record<string, { name: string; emails: number; monthly: Price; yearly: Price; overage: Price }> = {
   starter: { name: "Starter", emails: 20_000, monthly: { USD: 10_00 }, yearly: { USD: 100_00 }, overage: { USD: 45 } },
   pro: { name: "Pro", emails: 60_000, monthly: { USD: 20_00 }, yearly: { USD: 200_00 }, overage: { USD: 45 } },
@@ -362,6 +363,10 @@ async function syncSubscription(subOrId: Any) {
   } else {
     const newPlan = state === "canceled" ? "free" : plan;
     fields.plan_since = t.plan_transactional === newPlan && b.plan_since ? b.plan_since : new Date().toISOString();
+    // A team moving from Free to a paid plan starts with a spending cap of twice the plan's price, so overage can't
+    // surprise anyone (alerts go out at 50%, 80% and 100% of it). Raising or removing it in Billing is remembered:
+    // once spend_cap is set, to a value or to null, it's never reset here.
+    if (DEFAULT_CAP && PLANS[newPlan] && (t.plan_transactional || "free") === "free" && !("spend_cap" in b)) fields.spend_cap = 2 * PLANS[newPlan].monthly.USD;
     await saveBilling(teamId, fields, newPlan);
     if ((RANK[newPlan] ?? 0) > (RANK[t.plan_transactional] ?? 0) && FEATURES[newPlan]) {
       await sendBilling(t, Mail.planUpgraded({ name: await adminName(teamId), team: t.name, plan: PLANS[newPlan].name, features: FEATURES[newPlan], nextInvoice: end || null })).catch((e) => console.error("upgrade email", e));
@@ -566,7 +571,7 @@ async function summary(teamId: string, admin: boolean, country?: string | null) 
     customer_since: t.created_at,
     plan_since: b.plan_since || firstPlanInvoice || (plan === "free" ? t.created_at : null),
     auto_topup: { enabled: false, pack: 1, threshold: DEFAULT_THRESHOLD[cur], ...(b.auto_topup || {}) },
-    alerts: { p80: true, p100: true, credits_low: true, ...(b.alerts || {}) },
+    alerts: { p80: true, p100: true, credits_low: true, cap: true, ...(b.alerts || {}) },
     spend_cap: b.spend_cap || null,
     card: stripeReady || (!onStripe && b.authorization_code) || sub?.provider === provider ? (b.card || null) : null,
     can_charge_card: onStripe ? !!(stripeReady && b.stripe_pm) : !!(b.authorization_code && b.email),
@@ -584,6 +589,23 @@ async function summary(teamId: string, admin: boolean, country?: string | null) 
 
 // ---------------------------------------------------------------- crons
 // Every 15 minutes: auto top-ups and usage alerts.
+// The spending-cap alert. Amounts are in cents.
+function capAlert(team: string, name: string | null, pct: number, spent: number, cap: number) {
+  const usd = (c: number) => `$${(c / 100).toFixed(2).replace(/\.00$/, "")}`;
+  const full = pct >= 100;
+  return renderEmail({
+    subject: full ? `${team}: sending stopped at your spending cap` : `${team}: ${pct}% of your Delivrie spending cap used`,
+    preheader: full ? "Raise or remove the cap in Billing to keep sending." : `${usd(spent)} of ${usd(cap)} in extra emails this month.`,
+    link: { text: full ? "Raise the cap" : "Review the cap", href: `${APP_URL}/billing` }, illustration: "gauge",
+    headline: full ? "You’ve reached your spending cap" : `${pct}% of your spending cap`,
+    blocks: [para(`Hi ${name ? name.split(/\s+/)[0] : "there"},`),
+      para(full
+        ? `${team}’s extra emails this month have reached the ${usd(cap)} spending cap you set, so the API is refusing new sends with spending_cap_reached. Emails within your plan’s allowance are unaffected next month.`
+        : `${team} has used ${usd(spent)} of its ${usd(cap)} spending cap on extra emails this month. When it reaches the cap, Delivrie stops sending rather than charging you more.`),
+      para("You can raise or remove the cap in Billing at any time.")],
+  });
+}
+
 async function watchRun() {
   const { data: teams } = await db.from("teams").select("id,name,plan_transactional,credits,billing");
   const out: Any[] = [];
@@ -620,7 +642,7 @@ async function watchRun() {
         catch (e) { out.push({ team: t.id, topup: "error", error: String((e as Error).message) }); }
       }
     }
-    const al = { p80: true, p100: true, credits_low: true, ...(b.alerts || {}) };
+    const al = { p80: true, p100: true, credits_low: true, cap: true, ...(b.alerts || {}) };
     const sent: Any = b.alerts_sent?.month === tag ? b.alerts_sent : { month: tag, kinds: [] };
     const fire: string[] = [];
     const p = PLANS[t.plan_transactional];
@@ -629,6 +651,17 @@ async function watchRun() {
       if (al.p100 && used >= p.emails && !sent.kinds.includes("p100")) fire.push("p100");
       else if (al.p80 && used >= p.emails * 0.8 && !sent.kinds.includes("p80")) fire.push("p80");
       if (fire.length) sent.used = used;
+    }
+    // Spending cap: 50%, 80% and 100% of it used by this month's overage.
+    const cap = Number(b.spend_cap || 0);
+    let capCost = 0;
+    if (p && cap && al.cap !== false) {
+      const used = sent.used ?? await usage(t.id, monthStart());
+      capCost = Math.ceil(Math.max(0, used - p.emails) / 1000) * (p.overage?.USD || 0);
+      const level = capCost >= cap ? "cap100" : capCost >= cap * 0.8 ? "cap80" : capCost >= cap * 0.5 ? "cap50" : null;
+      // One email per level a month, and none for a lower level once a higher one has gone.
+      const order = ["cap50", "cap80", "cap100"];
+      if (level && !sent.kinds.some((k: string) => order.indexOf(k) >= order.indexOf(level))) fire.push(level);
     }
     const lowAt = Number(at.threshold ?? DEFAULT_THRESHOLD[cur]);
     if (al.credits_low && Number(t.credits || 0) > 0 && value < lowAt && !at.enabled && !sent.kinds.includes("credits_low")) fire.push("credits_low");
@@ -640,7 +673,8 @@ async function watchRun() {
       const order = ["free", "starter", "pro", "scale"], next = order[order.indexOf(t.plan_transactional) + 1];
       const name = await adminName(t.id);
       for (const k of fire) {
-        const r = k === "credits_low"
+        const r = k.startsWith("cap") ? capAlert(t.name, name, k === "cap100" ? 100 : k === "cap80" ? 80 : 50, capCost, cap)
+          : k === "credits_low"
           ? renderEmail({ subject: `${t.name}: Delivrie credits are running low`, preheader: "Top up or turn on auto top-up.", link: { text: "Top up", href: `${APP_URL}/billing/credits` }, illustration: "gauge", headline: "Your credits are\nrunning low",
               blocks: [para(`${t.name} has ${fmt(value, cur)} of credit left, about ${Number(t.credits).toLocaleString("en-US")} emails. Credits pay for extra emails first, so top up or turn on auto top-up to keep sending smoothly.`), btn("Top up credits", `${APP_URL}/billing/credits`), small("Want fewer of these? Change usage alerts in Billing.")] })
           : Mail.usageAlert({ name, team: t.name, plan: p!.name, used: Number(sent.used), limit: p!.emails, full: k === "p100", overPer1000: p!.overage?.USD != null ? p!.overage.USD / 100 : null, nextPlan: next && PLANS[next] ? PLANS[next].name : null, resets });
@@ -948,7 +982,7 @@ async function handle(req: Request, path: string): Promise<Response> {
       if (x.enabled && !saved) throw new HttpError(400, "Auto top-up needs a saved card. Top up once with a card first.");
       patch.auto_topup = { ...(b.auto_topup || {}), enabled: !!x.enabled, pack: PACKS[pack] ? pack : 1, threshold: x.threshold != null ? Math.max(0, Math.round(Number(x.threshold) * 100)) : (b.auto_topup?.threshold ?? DEFAULT_THRESHOLD[CUR[provider]]) };
     }
-    if (body.alerts) patch.alerts = { ...(b.alerts || {}), ...Object.fromEntries(["p80", "p100", "credits_low"].filter((k) => k in body.alerts).map((k) => [k, !!body.alerts[k]])) };
+    if (body.alerts) patch.alerts = { ...(b.alerts || {}), ...Object.fromEntries(["p80", "p100", "credits_low", "cap"].filter((k) => k in body.alerts).map((k) => [k, !!body.alerts[k]])) };
     await saveBilling(a.teamId, patch);
     await auditLog(a.teamId, a.user, "billing.settings_updated", t.name, { changed: Object.keys(patch), ...(patch.auto_topup ? { auto_topup: patch.auto_topup.enabled } : {}) }, req);
     return json(await view());

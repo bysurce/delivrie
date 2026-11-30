@@ -63,7 +63,7 @@ export const plural = (n: number, w: string, pw?: string): string => `${num(n)} 
 
 const STATUS: Record<string, [string, string]> = {
   delivered: ["Delivered", "green"], opened: ["Opened", "yellow"], clicked: ["Clicked", "yellow"], bounced: ["Bounced", "red"], complained: ["Complained", "gray"],
-  sent: ["Sent", "gray"], queued: ["Queued", "gray"], scheduled: ["Scheduled", "blue"], delivery_delayed: ["Delayed", "orange"], failed: ["Failed", "red"],
+  sent: ["Sent", "gray"], queued: ["Queued", "gray"], scheduled: ["Scheduled", "blue"], held: ["Held", "orange"], delivery_delayed: ["Delayed", "orange"], failed: ["Failed", "red"],
   canceled: ["Canceled", "gray"], suppressed: ["Suppressed", "gray"], received: ["Received", "green"],
 };
 export function statusCell(s: string): string { const [label] = STATUS[s] || [s]; return `<span class="cell">${statusIcon(s)}<span>${esc(label)}</span></span>`; }

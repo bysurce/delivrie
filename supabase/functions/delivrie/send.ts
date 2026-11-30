@@ -97,7 +97,12 @@ export async function deliver(emailId: string) {
   // A team paused for its bounce or complaint rate can't send (automations and queued mail included); our own
   // notices to it, like the pause email, still go out.
   if (!(e.tags || []).some((t: Any) => t?.name === "system")) {
-    const { data: tm } = await db.from("teams").select("sending_paused_at").eq("id", e.team_id).single();
+    const { data: tm } = await db.from("teams").select("sending_paused_at,sending_held_at").eq("id", e.team_id).single();
+    // The team paused all sending itself: keep the email, held, until someone resumes (see guardrails.ts).
+    if (tm?.sending_held_at && !tm.sending_paused_at) {
+      await db.from("emails").update({ status: "held", held_reason: "paused" }).eq("id", e.id).eq("status", "queued");
+      return;
+    }
     if (tm?.sending_paused_at) {
       await db.from("emails").update({ status: "failed", error: "Sending is paused for this account. Contact support@delivrie.io." }).eq("id", e.id);
       await db.from("email_events").insert({ email_id: e.id, team_id: e.team_id, type: "failed", data: { reason: "sending_paused" } });

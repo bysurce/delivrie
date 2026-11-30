@@ -12,6 +12,7 @@ Every email has a status (`last_event` in the API) and a history of events. Chec
 | --- | --- | --- |
 | `scheduled` | Waiting for its `scheduled_at` time | No |
 | `queued` | Accepted and about to be handed to the mail servers | No |
+| `held` | Waiting for a person: the API key's [approval limit](/docs/api-keys#guardrails-for-ai-agents) held it, or your team [paused all sending](/docs/api-keys#pause-all-sending). Approving or resuming sends it; discarding cancels it | No |
 | `sent` | Delivrie's mail servers accepted it and are delivering it | No |
 | `delivery_delayed` | The recipient's server is temporarily refusing it; Delivrie keeps retrying | No |
 | `delivered` | The recipient's mail server accepted it | Yes, unless opened or clicked later |
@@ -20,7 +21,7 @@ Every email has a status (`last_event` in the API) and a history of events. Chec
 | `bounced` | The recipient's server rejected it | Yes |
 | `complained` | The recipient marked it as spam | Yes |
 | `failed` | It couldn't be sent, for example because the domain stopped being verified. `error` says why | Yes |
-| `canceled` | A scheduled email you canceled | Yes |
+| `canceled` | A scheduled email you canceled, or a held one you discarded | Yes |
 | `suppressed` | Every recipient was on your [suppression list](/docs/suppressions), so nothing was sent | Yes |
 
 `delivered` means the receiving server accepted the message. Whether it lands in the inbox or spam folder is up to the receiving provider; the [Deliverability guide](/docs/deliverability) covers how to stay in the inbox.

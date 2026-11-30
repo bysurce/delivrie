@@ -10,7 +10,7 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [Quickstart](https://delivrie.io/docs/quickstart.md): Send your first email in five minutes: create an account and API key, test with the shared sender, then verify your own domain.
 - [Build with AI](https://delivrie.io/docs/build-with-ai.md): Use Delivrie with Claude, Cursor, Codex, v0, Lovable, Bolt and other AI tools: llms.txt, Markdown docs, a rules file for your repo, prompts to paste and the MCP server.
 - [Migrate from Resend](https://delivrie.io/docs/migrate-from-resend.md): Move from Resend to Delivrie without rewriting your app: same request shapes, point the Resend SDK at Delivrie with one environment variable, or switch to the delivrie package.
-- [API keys](https://delivrie.io/docs/api-keys.md): Create, scope, store and rotate Delivrie API keys: full access vs sending access, domain-restricted keys, and what to do if a key leaks.
+- [API keys](https://delivrie.io/docs/api-keys.md): Create, scope, store and rotate Delivrie API keys: full access vs sending access, domain-restricted keys, guardrails for AI agents (send limits, allowed recipients, approval, expiry), and what to do if a key leaks.
 - [Plans and limits](https://delivrie.io/docs/limits.md): Email allowances, daily limits, domains, webhooks, data retention and team seats on Free, Starter, Pro and Scale, plus what happens when you reach a limit.
 
 ## SDKs and frameworks
@@ -66,7 +66,7 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [Broadcasts](https://delivrie.io/docs/broadcasts.md): Send newsletters and announcements to a segment of contacts with Delivrie broadcasts: personalisation, topics, unsubscribe links, test sends and scheduling, from the dashboard or the API.
 - [Contacts, segments and topics](https://delivrie.io/docs/contacts.md): Store your audience in Delivrie: create and import contacts, custom properties, segments for broadcasts and automations, and topics for granular unsubscribes.
 - [Automations and events](https://delivrie.io/docs/automations.md): Send emails automatically when something happens: record events with POST /events, build automations with waits, conditions and branches, and create simple flows with the API.
-- [Audit logs](https://delivrie.io/docs/audit-logs.md): See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Enterprise plan.
+- [Audit logs](https://delivrie.io/docs/audit-logs.md): See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Every plan; Enterprise keeps the full history.
 
 ## Help
 
@@ -114,10 +114,13 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [List domains](https://delivrie.io/docs/api/list-domains.md): `GET /domains`. List the team's domains.
 - [Delete domain](https://delivrie.io/docs/api/delete-domain.md): `DELETE /domains/:id`. Remove a domain. Emails can no longer be sent from it.
 - [Create API key](https://delivrie.io/docs/api/create-api-key.md): `POST /api-keys`. Create a key. The token is returned once, so store it somewhere safe.
-- [List audit log entries](https://delivrie.io/docs/api/list-audit-logs.md): `GET /audit-logs`. Who changed what in the team, newest first. Enterprise plan; other plans get 403 plan_required.
+- [List audit log entries](https://delivrie.io/docs/api/list-audit-logs.md): `GET /audit-logs`. Who changed what in the team, newest first. Every plan: the last 30 days (history_days: 30); Enterprise: the full history.
+- [Get sending status](https://delivrie.io/docs/api/get-sending.md): `GET /sending`. Whether your team paused all sending, and how many emails are held.
+- [Pause all sending](https://delivrie.io/docs/api/pause-sending.md): `POST /sending/pause`. Emergency stop. New sends fail with 403 sending_held and queued emails wait as held. Only a person in the dashboard can resume (POST /sending/resume).
+- [List held emails](https://delivrie.io/docs/api/list-held-emails.md): `GET /emails/held`. Emails waiting for approval (a key's approval_over) or for sending to resume. A person approves or discards them in the dashboard.
 - [List API keys](https://delivrie.io/docs/api/list-api-keys.md): `GET /api-keys`. List keys. Tokens are never shown again.
 - [Delete API key](https://delivrie.io/docs/api/delete-api-key.md): `DELETE /api-keys/:id`. Revoke a key immediately.
-- [Rename API key](https://delivrie.io/docs/api/update-api-key.md): `PATCH /api-keys/:id`. Rename an API key. Its token, access and domain don't change.
+- [Update API key](https://delivrie.io/docs/api/update-api-key.md): `PATCH /api-keys/:id`. Rename a key, or change its guardrails. Its token, access and domain don't change. Changing guardrails needs a person signed in to the dashboard (403 approval_required for API keys and connected apps).
 - [Create webhook](https://delivrie.io/docs/api/create-webhook.md): `POST /webhooks`. Send events to an HTTPS endpoint. Each payload is signed; failed deliveries are retried with backoff.
 - [List webhooks](https://delivrie.io/docs/api/list-webhooks.md): `GET /webhooks`. List webhook endpoints.
 - [List deliveries](https://delivrie.io/docs/api/webhook-events.md): `GET /webhooks/:id/events`. The last 100 delivery attempts for an endpoint, with status codes.

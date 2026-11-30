@@ -3,6 +3,51 @@ import { esc, icon, ago, fmtDateTime, toast, errToast, menu, modal, formModal, c
 
 const T = () => state.team.id;
 
+// ------------------------------------------------------------ guardrails (see supabase/functions/delivrie/guardrails.ts)
+const KEY_COLS = "id,name,prefix,permission,domain_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
+const n = (v) => Number(v).toLocaleString("en-US");
+function guardBadges(k) {
+  const out = [];
+  if (k.expires_at) out.push(new Date(k.expires_at) <= new Date() ? badge("Expired", "red") : `<span title="${esc(fmtDateTime(k.expires_at))}">${badge("Expires " + ago(k.expires_at).replace(/ ago$/, ""), "gray")}</span>`);
+  if (k.daily_limit) out.push(badge(`${n(k.daily_limit)}/day`, "gray"));
+  if (k.monthly_limit) out.push(badge(`${n(k.monthly_limit)}/month`, "gray"));
+  if (k.recipient_rule === "contacts") out.push(badge("Contacts only", "gray"));
+  if (k.recipient_rule === "domains") out.push(`<span title="${esc((k.recipient_domains || []).join(", "))}">${badge("Set domains only", "gray")}</span>`);
+  if (k.approval_over) out.push(badge(`Approval over ${n(k.approval_over)}`, "gray"));
+  return out.join(" ");
+}
+const toDateInput = (iso) => iso ? new Date(iso).toISOString().slice(0, 10) : "";
+function guardFields(k: any = {}) {
+  const rule = k.recipient_rule || "any";
+  return `<details class="guard" ${k.id ? "open" : ""}><summary style="cursor:pointer;font-weight:500;margin:4px 0 10px">Guardrails <span class="dim" style="font-weight:400">· for keys you give an AI agent</span></summary>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Emails per day</label><input class="input" name="daily_limit" inputmode="numeric" placeholder="No limit" value="${k.daily_limit || ""}"></div>
+      <div class="field"><label>Emails per month</label><input class="input" name="monthly_limit" inputmode="numeric" placeholder="No limit" value="${k.monthly_limit || ""}"></div>
+    </div>
+    <div class="field"><label>Who it can email</label>
+      <label class="radio-card"><input type="radio" name="rule" value="any" ${rule === "any" ? "checked" : ""}><div><div style="font-weight:500">Anyone</div></div></label>
+      <label class="radio-card"><input type="radio" name="rule" value="contacts" ${rule === "contacts" ? "checked" : ""}><div><div style="font-weight:500">Only your contacts</div><div class="hint">And people who’ve emailed you, so an inbox agent can reply.</div></div></label>
+      <label class="radio-card"><input type="radio" name="rule" value="domains" ${rule === "domains" ? "checked" : ""}><div><div style="font-weight:500">Only these domains</div><div class="hint">For example your own company’s domain while you test.</div></div></label>
+      <input class="input ${rule === "domains" ? "" : "hidden"}" name="recipient_domains" placeholder="example.com, example.org" value="${esc((k.recipient_domains || []).join(", "))}" style="margin-top:6px">
+      <div class="hint">The test addresses (like delivered@test.delivrie.io) always work.</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Hold sends to more than</label><input class="input" name="approval_over" inputmode="numeric" placeholder="Never hold" value="${k.approval_over || ""}"><div class="hint">Recipients. Bigger sends wait in Emails for a person to approve.</div></div>
+      <div class="field"><label>Expires</label><input class="input" type="date" name="expires_at" value="${toDateInput(k.expires_at)}" min="${new Date(Date.now() + 86400e3).toISOString().slice(0, 10)}"><div class="hint">Leave empty to never expire.</div></div>
+    </div></details>`;
+}
+function bindGuard(m) {
+  m.querySelectorAll("input[name=rule]").forEach((r) => r.onchange = () => m.querySelector("[name=recipient_domains]").classList.toggle("hidden", m.querySelector("input[name=rule]:checked").value !== "domains"));
+}
+function readGuard(m) {
+  const num = (name) => { const v = m.querySelector(`[name=${name}]`).value.replace(/[,\s]/g, ""); return v ? Number(v) : null; };
+  const rule = m.querySelector("input[name=rule]:checked").value;
+  const exp = m.querySelector("[name=expires_at]").value;
+  return { daily_limit: num("daily_limit"), monthly_limit: num("monthly_limit"), approval_over: num("approval_over"), recipient_rule: rule,
+    recipient_domains: rule === "domains" ? m.querySelector("[name=recipient_domains]").value.split(/[\s,]+/).filter(Boolean) : [],
+    expires_at: exp ? new Date(exp + "T23:59:59Z").toISOString() : null };
+}
+
 // ------------------------------------------------------------ API keys
 export async function apiKeys(ctx) {
   ctx.crumb("key", "API keys");
@@ -14,23 +59,24 @@ export async function apiKeys(ctx) {
   let rows = [];
   async function load() {
     body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(5, 3)}</tbody></table></div>`;
-    const { data, error } = await sb.from("api_keys").select("id,name,prefix,permission,domain_id,last_used_at,created_at").eq("team_id", T()).order("created_at", { ascending: false });
+    const { data, error } = await sb.from("api_keys").select(KEY_COLS).eq("team_id", T()).order("created_at", { ascending: false });
     if (error) throw error; rows = data;
-    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
+    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td>${guardBadges(k) || `<span class="dim">None</span>`}</td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
       : emptyState({ icon: "key", title: "No API keys yet", desc: "Create a key to send email and manage resources from your code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button>` });
   }
   const create = () => {
     modal({ title: "Create API key", body: `<div class="field"><label>Name</label><input class="input" name="name" placeholder="Production"></div>
       <div class="field"><label>Permission</label><label class="radio-card"><input type="radio" name="perm" value="full" checked><div><div style="font-weight:500">Full access</div><div class="hint">Create, read, update and delete everything.</div></div></label><label class="radio-card"><input type="radio" name="perm" value="sending"><div><div style="font-weight:500">Sending access</div><div class="hint">Only send emails. Best for production apps.</div></div></label></div>
-      <div class="field hidden" data-domf><label>Domain</label>${selectHtml("domain", [{ value: "", label: "All domains" }, ...(domains || []).map((d) => ({ value: d.id, label: d.name }))], "")}</div>`,
+      <div class="field hidden" data-domf><label>Domain</label>${selectHtml("domain", [{ value: "", label: "All domains" }, ...(domains || []).map((d) => ({ value: d.id, label: d.name }))], "")}</div>
+      ${guardFields()}`,
       foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-ok>Create</button>`,
       onMount(m, close) {
-        bindSelects(m);
+        bindSelects(m); bindGuard(m);
         m.querySelectorAll("input[name=perm]").forEach((r) => r.onchange = () => m.querySelector("[data-domf]").classList.toggle("hidden", m.querySelector("input[name=perm]:checked").value !== "sending"));
         const go = async () => {
           const name = m.querySelector("[name=name]").value.trim(); if (!name) return toast("Name your key", "err");
           const perm = m.querySelector("input[name=perm]:checked").value;
-          try { const r = await api("POST", "/api-keys", { name, permission: perm, domain_id: perm === "sending" ? m.querySelector("input[name=domain]").value || null : null }); close(true); reveal(name, r.token); load(); }
+          try { const r = await api("POST", "/api-keys", { name, permission: perm, domain_id: perm === "sending" ? m.querySelector("input[name=domain]").value || null : null, ...readGuard(m) }); close(true); reveal(name, r.token); load(); }
           catch (e) { errToast(e); }
         };
         m.querySelector("[data-ok]").onclick = go;
@@ -44,9 +90,21 @@ export async function apiKeys(ctx) {
   on(root, "click", "[data-new]", create);
   on(root, "click", "[data-row]", (_e, b) => { const k = rows.find((x) => x.id === b.dataset.row); menu(b, [
     { label: "Rename", icon: "edit", onClick: () => formModal({ title: "Rename API key", fields: [{ name: "name", label: "Name", value: k.name }], validate: (v) => v.name, async onSubmit(v) { const { error } = await sb.from("api_keys").update({ name: v.name }).eq("id", k.id); if (error) throw error; toast("Renamed"); load(); } }) },
+    { label: "Guardrails", icon: "shield", onClick: () => editGuard(k) },
     { label: "View logs", icon: "list", onClick: () => ctx.navigate(`/logs?key=${k.id}`) },
     { label: "Copy ID", icon: "copy", onClick: () => navigator.clipboard.writeText(k.id).then(() => toast("ID copied")) },
     { sep: true }, { label: "Delete", icon: "trash", danger: true, onClick: async () => { if (!(await confirmModal({ title: "Delete API key", desc: `Requests using <b>${esc(k.name)}</b> will fail immediately. This can’t be undone.`, confirm: "Delete key", typed: k.name }))) return; try { await api("DELETE", `/api-keys/${k.id}`); toast("API key deleted"); load(); } catch (e) { errToast(e); } } }], { align: "right" }); });
+  function editGuard(k) {
+    modal({ title: `Guardrails for ${esc(k.name)}`, body: `<p class="desc">Limits apply from the next request. Only a person signed in here can change them, never an API key.</p>${guardFields(k)}`,
+      foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-ok>Save</button>`,
+      onMount(m, close) {
+        bindGuard(m);
+        m.querySelector("[data-ok]").onclick = async () => {
+          try { await api("PATCH", `/api-keys/${k.id}`, readGuard(m)); close(true); toast("Guardrails saved"); load(); }
+          catch (e) { errToast(e); }
+        };
+      } });
+  }
   if (ctx.query.new) { history.replaceState({}, "", "/api-keys"); create(); }
   await load();
 }

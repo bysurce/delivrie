@@ -2,9 +2,10 @@ import { attAttr } from "../lib/attachments.js";
 import { sb, state, api, must, API_BASE } from "../lib/sb.js";
 import { receivingIntro, setupModal, received } from "./receiving.js";
 import { initials, esc, icon, statusIcon, statusCell, ago, fmtDateTime, num, plural, toast, errToast, menu, modal, drawer, codeBlock, emptyState, skeletonRows, pager, debounce, download, csv, copyText, selectHtml, bindSelects, TZ } from "../lib/ui.js";
+import { sendingBanner } from "../lib/sending.js";
 
 const RANGES = [["1", "Today"], ["2", "Yesterday"], ["3", "Last 3 days"], ["7", "Last 7 days"], ["15", "Last 15 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]];
-const STATUSES = ["delivered", "opened", "clicked", "bounced", "complained", "delivery_delayed", "sent", "queued", "scheduled", "failed", "canceled", "suppressed"];
+const STATUSES = ["delivered", "opened", "clicked", "bounced", "complained", "delivery_delayed", "sent", "queued", "scheduled", "held", "failed", "canceled", "suppressed"];
 const LABEL = { delivered: "Delivered", opened: "Opened", clicked: "Clicked", bounced: "Bounced", complained: "Complained", delivery_delayed: "Delayed", sent: "Sent", queued: "Queued", scheduled: "Scheduled", failed: "Failed", canceled: "Canceled", suppressed: "Suppressed", received: "Received" };
 const PAGE = 20;
 
@@ -33,6 +34,7 @@ export async function list(ctx) {
   const sync = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && !(k === "page" && v === 1) && !(k === "range" && v === "15") && !(k === "tab" && v === "sending"))); history.replaceState({}, "", "/emails" + (p.toString() ? "?" + p : "")); };
   root.innerHTML = `<div class="page wide">
     <div class="page-head"><h1>Emails</h1><div class="actions"><button class="btn btn-secondary btn-sm" data-recv-setup hidden>${icon("inbox", 13)} Receiving setup</button><button class="ibtn boxed" data-apidrawer title="API">${icon("code", 14)}</button><button class="ibtn boxed" data-more>${icon("more", 14)}</button></div></div>
+    <div data-sending></div>
     <div class="seg-tabs"><button class="seg-tab" data-tab="sending">Sending</button><button class="seg-tab" data-tab="receiving">Receiving</button></div>
     <div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search by recipient or subject" value="${esc(f.q)}"></div>
       <div style="width:170px">${selectHtml("range", RANGES.map(([v, l]) => ({ value: v, label: l })), f.range)}</div>
@@ -42,6 +44,8 @@ export async function list(ctx) {
   const tabs = () => { root.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === f.tab)); root.querySelector(".page-head [data-recv-setup]").hidden = f.tab !== "receiving"; };
   tabs();
   const body = root.querySelector("[data-body]");
+  // Paused sending and emails waiting for approval (lib/sending.ts).
+  sendingBanner(root.querySelector("[data-sending]"), () => load());
   let last = { rows: [], count: 0 };
   async function load() {
     sync();

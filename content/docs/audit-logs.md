@@ -2,11 +2,16 @@
 title: Audit logs
 group: Platform
 order: 10
-description: See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Enterprise plan.
+description: See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Every plan; Enterprise keeps the full history.
 ---
-The audit log records who changed what in your team, and when. It's part of the **Enterprise** plan. Delivrie records activity for every team, so the full history is there as soon as you upgrade.
+The audit log records who changed what in your team, and when. Every plan includes it:
 
-Team admins open it from **Settings → Audit log**. Entries can't be edited or deleted, by you or by us through the dashboard, and you can export them as CSV for security reviews.
+| Plan | History | CSV export |
+| --- | --- | --- |
+| Free, Starter, Pro, Scale | The last 30 days | No |
+| Enterprise | Everything since the team was created | Yes, for security reviews |
+
+Delivrie records activity for every team, so the full history is there as soon as you upgrade. Team admins open it from **Settings → Audit log**. Entries can't be edited or deleted, by you or by us through the dashboard.
 
 ## What's recorded
 
@@ -14,7 +19,8 @@ Team admins open it from **Settings → Audit log**. Entries can't be edited or 
 | --- | --- |
 | Sign-ins | Every sign-in to the dashboard, with the method (password, code, Google, GitHub, SSO) |
 | Members and access | Members added or removed, role changes, invites sent or revoked, single sign-on changes, apps connected or disconnected |
-| API keys | Keys created, renamed or deleted (never the key itself) |
+| API keys | Keys created, renamed or deleted, and guardrail changes (never the key itself) |
+| Sending | Sending paused or resumed, held emails approved or discarded |
 | Domains | Domains added or removed, settings changed, DNS checks, Cloudflare setup |
 | Webhooks | Endpoints added, changed or deleted, test events |
 | Billing | Plan changes, cancellations, spending cap, auto top-up and billing details |
@@ -44,6 +50,8 @@ curl "https://delivrie.io/api/audit-logs?limit=50&action=api_key." \
 | `before` | An entry `id`: returns older entries (for paging) |
 | `action` | Only actions starting with this, e.g. `domain.` or `billing.plan_changed` |
 | `actor` | Only entries by this user id or API key id |
+
+On plans other than Enterprise the response includes `"history_days": 30`, and only entries from the last 30 days are returned.
 
 ```json
 {

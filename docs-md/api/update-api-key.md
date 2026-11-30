@@ -1,8 +1,8 @@
-# Rename API key
+# Update API key
 
 `PATCH https://delivrie.io/api/api-keys/:id`
 
-Rename an API key. Its token, access and domain don't change.
+Rename a key, or change its guardrails. Its token, access and domain don't change. Changing guardrails needs a person signed in to the dashboard (403 approval_required for API keys and connected apps).
 
 Access: Needs a full access key.. MCP tool: `update_api_key`.
 
@@ -22,7 +22,13 @@ Access: Needs a full access key.. MCP tool: `update_api_key`.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | Yes | The new name, up to 100 characters. |
+| `name` | string | No | The new name, up to 100 characters. |
+| `daily_limit` | number | No | Most emails a day, or null for no limit. |
+| `monthly_limit` | number | No | Most emails a month, or null. |
+| `recipient_rule` | string | No | any, contacts or domains. |
+| `recipient_domains` | string[] | No | Allowed domains for recipient_rule domains. |
+| `approval_over` | number | No | Hold sends to more recipients than this, or null. |
+| `expires_at` | string | No | When the key stops working, or null. |
 
 ## Example request
 

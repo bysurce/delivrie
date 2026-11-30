@@ -101,7 +101,7 @@ export function statusIcon(status, size = 12) {
     case "clicked": return ring("#E2B400", '<path d="M6.5 3.4A3.1 3.1 0 1 1 3.4 6.5H6.5V3.4Z" fill="#E2B400"/>');
     case "bounced": case "failed": return filled("#E5484D", cross);
     case "complained": case "suppressed": case "canceled": return filled("#8E8E8E", cross);
-    case "delivery_delayed": case "scheduled": return `<svg class="st-ico" width="${s}" height="${s}" viewBox="0 0 13 13" fill="none" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.9" stroke="#F2994A" stroke-width="1.3"/><path d="M6.5 4.2V6.6L8 7.6" stroke="#F2994A" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+    case "delivery_delayed": case "scheduled": case "held": return `<svg class="st-ico" width="${s}" height="${s}" viewBox="0 0 13 13" fill="none" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.9" stroke="#F2994A" stroke-width="1.3"/><path d="M6.5 4.2V6.6L8 7.6" stroke="#F2994A" stroke-width="1.2" stroke-linecap="round"/></svg>`;
     case "sent": case "sending": case "pending": return ring("#8A8F98", '<path d="M6.5 3.4A3.1 3.1 0 0 1 9.6 6.5H6.5V3.4Z" fill="#8A8F98"/>');
     default: return ring("#62666D");
   }

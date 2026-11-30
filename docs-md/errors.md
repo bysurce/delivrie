@@ -20,7 +20,10 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | --- | --- | --- | --- |
 | 401 | `missing_api_key` | No `Authorization` header | Add `Authorization: Bearer dlv_...` |
 | 401 | `invalid_api_key` | The key doesn't exist or was deleted | Check the key; create a new one in [API keys](https://delivrie.io/api-keys) |
-| 403 | `restricted_api_key` | A sending-only key called another endpoint, or sent from a domain it isn't allowed to use | Use a full access key, or send from the key's domain |
+| 401 | `api_key_expired` | The key passed its `expires_at` | Create a new key |
+| 403 | `restricted_api_key` | A sending-only key called another endpoint, sent from a domain it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
+| 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
+| 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
 | 403 | `plan_limit_reached` | You've reached your plan's domain or webhook limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
 | 403 | `sending_paused` | Sending is paused because your bounce or complaint rate went over the limit (see [Deliverability](/docs/deliverability)) | Fix the cause, then email support@delivrie.io to resume |
 | 403 | `insufficient_scope` | An MCP or OAuth connection wasn't granted this scope | Reconnect and approve the scope |
@@ -31,6 +34,7 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 429 | `daily_quota_exceeded` | Free plan: 133 emails today. Starter: 1,500 | Wait until midnight UTC, buy credits or upgrade |
 | 429 | `monthly_quota_exceeded` | Free plan: 4,000 emails this month | Buy credits or upgrade |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
+| 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |
 | 503 | `sending_not_configured` | Sending is temporarily unavailable | Retry later; check [status](https://delivrie.io/status) |
 

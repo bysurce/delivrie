@@ -43,9 +43,12 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [Delete domain](https://delivrie.io/docs/api/delete-domain.md): `DELETE /domains/:id`
 - [Create API key](https://delivrie.io/docs/api/create-api-key.md): `POST /api-keys`
 - [List audit log entries](https://delivrie.io/docs/api/list-audit-logs.md): `GET /audit-logs`
+- [Get sending status](https://delivrie.io/docs/api/get-sending.md): `GET /sending`
+- [Pause all sending](https://delivrie.io/docs/api/pause-sending.md): `POST /sending/pause`
+- [List held emails](https://delivrie.io/docs/api/list-held-emails.md): `GET /emails/held`
 - [List API keys](https://delivrie.io/docs/api/list-api-keys.md): `GET /api-keys`
 - [Delete API key](https://delivrie.io/docs/api/delete-api-key.md): `DELETE /api-keys/:id`
-- [Rename API key](https://delivrie.io/docs/api/update-api-key.md): `PATCH /api-keys/:id`
+- [Update API key](https://delivrie.io/docs/api/update-api-key.md): `PATCH /api-keys/:id`
 - [Create webhook](https://delivrie.io/docs/api/create-webhook.md): `POST /webhooks`
 - [List webhooks](https://delivrie.io/docs/api/list-webhooks.md): `GET /webhooks`
 - [List deliveries](https://delivrie.io/docs/api/webhook-events.md): `GET /webhooks/:id/events`

@@ -42,7 +42,9 @@ Check where you are with `GET /usage` or in [Billing](https://delivrie.io/billin
 
 **Starter daily limit.** Starter sends up to 1,500 emails a day. Past that, sends fail with `429 daily_quota_exceeded` until midnight UTC; credits don't lift it. Pro and Scale have no daily limit.
 
-**Paid plans.** Sending never stops at the monthly allowance. Emails over it are billed per 1,000 at the end of the month. To put a ceiling on that, set a spending cap in [Billing](https://delivrie.io/billing); a send that would go past it fails with `429 spending_cap_reached`.
+**Paid plans.** Sending never stops at the monthly allowance. Emails over it are billed per 1,000 at the end of the month. To put a ceiling on that, set a spending cap in [Billing](https://delivrie.io/billing); a send that would go past it fails with `429 spending_cap_reached`. A team that moves from Free to a paid plan starts with a cap of twice the plan's price (Starter $20, Pro $40, Scale $90 of extra emails a month), which you can raise or remove. You get an email when extra emails reach 50%, 80% and 100% of the cap.
+
+To limit one API key rather than the whole team, give it [guardrails](/docs/api-keys#guardrails-for-ai-agents): emails per day or month, who it can email, and approval for big sends.
 
 **Domains and webhooks.** Adding more than your plan allows fails with `403 plan_limit_reached`.
 

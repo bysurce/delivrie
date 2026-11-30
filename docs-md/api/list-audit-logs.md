@@ -2,7 +2,7 @@
 
 `GET https://delivrie.io/api/audit-logs`
 
-Who changed what in the team, newest first. Enterprise plan; other plans get 403 plan_required.
+Who changed what in the team, newest first. Every plan: the last 30 days (history_days: 30); Enterprise: the full history.
 
 Access: Needs a full access key..
 

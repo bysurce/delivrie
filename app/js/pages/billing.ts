@@ -327,7 +327,7 @@ async function saveSettings(B: BillingView, patch: Record<string, any>, msg?: st
 
 function editCap(B) {
   const s = B.s, cur = s.currency;
-  formModal({ title: "Spending cap", desc: `The most overage you'll pay in a month, in US dollars. When a send would go past it, the API returns spending_cap_reached. Leave empty for no cap.`, fields: [{ name: "amount", label: `Cap (${cur})`, placeholder: "50", value: s.spend_cap ? String(s.spend_cap / 100) : "" }], submit: "Save",
+  formModal({ title: "Spending cap", desc: `The most overage you'll pay in a month, in US dollars. When a send would go past it, the API returns spending_cap_reached, and you get an email at 50%, 80% and 100%. New paid plans start with a cap of twice the plan’s price. Leave empty for no cap.`, fields: [{ name: "amount", label: `Cap (${cur})`, placeholder: "50", value: s.spend_cap ? String(s.spend_cap / 100) : "" }], submit: "Save",
     async onSubmit(v) { await B.refresh(await api("POST", "/billing/cap", { amount: v.amount.trim() })); toast(B.s.spend_cap ? "Spending cap saved" : "Spending cap removed"); } });
 }
 
@@ -337,6 +337,7 @@ function editAlerts(B) {
   modal({ title: "Usage alerts", body: `<p class="desc">Emails go to ${esc(s.details?.email || "the billing email")}, at most once a month each.</p>
       ${s.plan !== "free" ? row("p80", "Email at 80% of plan", `When this month passes ${num(s.usage.included * 0.8)} emails`) + row("p100", "Email at 100% of plan", `When this month passes ${num(s.usage.included)} emails`) : ""}
       ${row("credits_low", `Credits below ${money(s.auto_topup.threshold, cur)}`, "Skipped while auto top-up is on")}
+      ${s.spend_cap ? row("cap", "Email at 50%, 80% and 100% of the spend cap", `As extra emails this month reach ${money(s.spend_cap * 0.5, cur)}, ${money(s.spend_cap * 0.8, cur)} and ${money(s.spend_cap, cur)}`) : ""}
       <div class="alert-opt"><span class="grow"><b>Monthly spend cap</b><span class="dim">${s.spend_cap ? money(s.spend_cap, cur) : "No cap"} · sending pauses past it</span></span><button class="btn btn-secondary btn-sm" data-cap-edit>Edit</button></div>`,
     foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Save</button>`,
     onMount(m, close) {

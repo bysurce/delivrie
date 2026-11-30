@@ -19,6 +19,12 @@ Access: Needs a full access key.. MCP tool: `create_api_key`.
 | `name` | string | Yes | A name to recognise the key. |
 | `permission` | string | No | full_access or sending_access. Default: `full_access`. |
 | `domain_id` | string | No | Limit a sending key to one domain. |
+| `daily_limit` | number | No | Most emails a day (UTC). Past it: 429 key_limit_reached. |
+| `monthly_limit` | number | No | Most emails a calendar month. |
+| `recipient_rule` | string | No | any, contacts (your contacts and people who've emailed you) or domains. Default: `any`. |
+| `recipient_domains` | string[] | No | For recipient_rule domains: the allowed domains. |
+| `approval_over` | number | No | Sends to more recipients than this are held for a person to approve. |
+| `expires_at` | string | No | ISO 8601 time the key stops working (401 api_key_expired). |
 
 ## Example request
 
@@ -27,8 +33,11 @@ curl -X POST 'https://delivrie.io/api/api-keys' \
   -H 'Authorization: Bearer dlv_live_••••' \
   -H 'Content-Type: application/json' \
   -d '{
-    "name": "Production",
-    "permission": "sending_access"
+    "name": "Support agent",
+    "permission": "sending_access",
+    "daily_limit": 200,
+    "recipient_rule": "contacts",
+    "approval_over": 20
   }'
 ```
 
