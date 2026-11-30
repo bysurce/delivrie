@@ -238,10 +238,8 @@ async function teams(body) {
         : { label: "Pause sending", icon: "pause", onClick: () => formModal({ title: "Pause sending", desc: `Stop <b>${esc(t.name)}</b> from sending until you resume it. Their API calls get 403 sending_paused.`, fields: [{ name: "reason", label: "Reason (shown to the team)", placeholder: "High bounce rate from an imported list" }], submit: "Pause sending",
             async onSubmit(v) { await rpc("admin_set_sending_paused", { p_team: t.id, p_paused: true, p_reason: v.reason }); toast("Sending paused"); load(); } }) },
       { sep: true },
-      ...["free", "starter", "pro", "scale", "enterprise"].filter((p) => p !== t.plan).map((p) => ({ label: `Set plan: ${p.replace(/^\w/, (c) => c.toUpperCase())}`, icon: "card", onClick: async () => {
-        if (!(await confirmModal({ title: "Change plan", desc: `Move <b>${esc(t.name)}</b> to <b>${esc(p)}</b> without charging them? Use this for comps and support fixes.`, confirm: "Change plan", danger: false }))) return;
-        try { await rpc("admin_set_plan", { p_team: t.id, p_plan: p }); toast("Plan updated"); load(); } catch (e) { errToast(e); }
-      } })),
+      ...["free", "starter", "pro", "scale", "enterprise"].filter((p) => p !== t.plan).map((p) => ({ label: `Set plan: ${planName(p)}`, icon: "card", onClick: () => setPlanModal(t, p, load) })),
+      ...(t.plan !== "free" ? [{ label: "Record payment", icon: "card", onClick: () => paymentModal(t, load) }] : []),
       { label: "Grant credits", icon: "zap", onClick: () => formModal({ title: "Grant credits", desc: `Add pay-as-you-go email credits to ${esc(t.name)}. Use a negative number to remove.`, fields: [{ name: "n", label: "Emails", placeholder: "10000" }], submit: "Grant", validate: (v) => /^-?\d+$/.test(v.n.trim()),
         async onSubmit(v) { const left = await rpc("admin_grant_credits", { p_team: t.id, p_emails: Number(v.n) }); toast(`${t.name} now has ${num(left)} credits`); load(); } }) },
     ], { align: "right", width: 220 });
@@ -284,6 +282,35 @@ async function admins(body) {
   await load();
 }
 
+// ---------------------------------------------------------------- plans set by hand, and payments taken outside Stripe
+// List prices in dollars (billing/index.ts PLANS). A payment recorded here counts in Revenue and shows in the team's
+// billing history; leave it at 0 for a free comp.
+const PLAN_PRICE = { starter: 10, pro: 20, scale: 80, enterprise: 0 };
+const planName = (p) => p.replace(/^\w/, (c) => c.toUpperCase());
+const AMOUNT_RE = /^\d{1,7}(\.\d{1,2})?$/;
+const cents = (v) => Math.round(Number(String(v).trim()) * 100);
+function setPlanModal(t, p, done) {
+  if (p === "free") return confirmModal({ title: "Change plan", desc: `Move <b>${esc(t.name)}</b> to <b>Free</b>? Any Stripe subscription they have keeps running until it's canceled in Stripe.`, confirm: "Change plan", danger: false })
+    .then(async (ok) => { if (!ok) return; try { await rpc("admin_set_plan", { p_team: t.id, p_plan: p }); toast("Plan updated"); done(); } catch (e) { errToast(e); } });
+  return formModal({ title: `Move ${esc(t.name)} to ${planName(p)}`,
+    desc: `For customers who paid outside Stripe, such as by bank transfer. The amount counts in Revenue and shows in their billing history. Enter 0 to give the plan for free.`,
+    fields: [{ name: "amount", label: "Amount paid (US dollars)", value: String(PLAN_PRICE[p] ?? 0), placeholder: "20", hint: PLAN_PRICE[p] ? `${planName(p)} is $${PLAN_PRICE[p]} a month or $${PLAN_PRICE[p] * 10} a year.` : "Enterprise is priced per customer." },
+      { name: "note", label: "Note", optional: true, placeholder: "Bank transfer, 1 month" }],
+    submit: "Change plan", validate: (v) => AMOUNT_RE.test(String(v.amount).trim()),
+    async onSubmit(v) {
+      const amount = cents(v.amount);
+      await rpc("admin_set_plan", { p_team: t.id, p_plan: p, p_amount: amount, p_note: v.note || null });
+      toast(amount ? `${t.name} is on ${planName(p)}, and $${(amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })} was added to revenue` : `${t.name} is on ${planName(p)} for free`);
+      done();
+    } });
+}
+function paymentModal(t, done) {
+  return formModal({ title: `Record a payment from ${esc(t.name)}`, desc: `Money taken outside Stripe for their ${planName(t.plan)} plan, such as a renewal paid by bank transfer. It counts in Revenue and shows in their billing history.`,
+    fields: [{ name: "amount", label: "Amount paid (US dollars)", value: String(PLAN_PRICE[t.plan] || ""), placeholder: "20" }, { name: "note", label: "Note", optional: true, placeholder: "Bank transfer, December" }],
+    submit: "Record payment", validate: (v) => AMOUNT_RE.test(String(v.amount).trim()) && Number(v.amount) > 0,
+    async onSubmit(v) { await rpc("admin_record_payment", { p_team: t.id, p_amount: cents(v.amount), p_note: v.note || null }); toast("Payment recorded"); done(); } });
+}
+
 // ---------------------------------------------------------------- revenue
 async function revenue(body) {
   const [o, inv] = await Promise.all([rpc("admin_overview"), rpc("admin_invoices", { p_limit: 200 })]);
@@ -302,7 +329,7 @@ async function revenue(body) {
       <div class="stat"><div class="k">Payments</div><div class="v">${num(paidRows.length)}</div><div class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px));margin-top:4px">${num(inv.length - paidRows.length)} failed</div></div>
     </div>
     <h3 class="section-title">Payments <span class="dim" style="font-weight:400">in US dollars</span></h3>
-    ${inv.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Team</th><th>Item</th><th class="r">Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>${inv.map((i) => `<tr><td class="muted">${fmtDateTime(i.created_at)}</td><td>${esc(i.team || "—")}</td><td>${esc(i.kind)}${i.plan ? ` · ${esc(i.plan)}` : ""}</td><td class="r" style="font-variant-numeric:tabular-nums">${amountCell(i)}</td><td>${i.status === "success" ? badge("Paid", "green") : badge("Failed", "red")}</td><td class="mono dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${esc(i.reference)}</td></tr>`).join("")}</tbody></table></div>`
+    ${inv.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Team</th><th>Item</th><th class="r">Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>${inv.map((i) => `<tr><td class="muted">${fmtDateTime(i.created_at)}</td><td>${esc(i.team || "—")}</td><td>${esc(i.kind)}${i.plan ? ` · ${esc(i.plan)}` : ""}</td><td class="r" style="font-variant-numeric:tabular-nums">${amountCell(i)}</td><td>${i.status === "success" ? badge("Paid", "green") : badge("Failed", "red")}</td><td class="mono dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${String(i.reference).startsWith("manual_") ? `<span style="font-family:inherit">${badge("Manual", "gray")}</span>` : esc(i.reference)}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="card">${emptyState({ icon: "card", title: "No payments yet", desc: "Payments show up here as they land." })}</div>`}`;
 }
 
