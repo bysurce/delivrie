@@ -15,7 +15,7 @@ function review(list: Held[], done: () => void) {
     <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.subject || "(no subject)")}</td><td class="dim">${esc(e.api_key || "")}</td><td class="r muted">${esc(ago(e.created_at))}</td></tr>`;
   const total = list.reduce((n, e) => n + (e.recipients || 0), 0);
   modal({ title: "Emails waiting for approval", size: "xl",
-    body: `<p class="desc">An API key with an approval limit tried to send these: ${list.length.toLocaleString("en-US")} emails to ${total.toLocaleString("en-US")} recipients. Nothing has been sent. Approve to send them now (scheduled ones keep their time), or discard them.</p>
+    body: `<p class="desc">An API key with an approval limit tried to send ${list.length === 1 ? "this" : "these"}: ${list.length.toLocaleString("en-US")} ${list.length === 1 ? "email" : "emails"} to ${total.toLocaleString("en-US")} ${total === 1 ? "recipient" : "recipients"}. Nothing has been sent. Approve to send them now (scheduled ones keep their time), or discard them.</p>
       <div class="table-wrap" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>To</th><th>Subject</th><th>API key</th><th class="r">Held</th></tr></thead><tbody>${list.slice(0, 500).map(row).join("")}</tbody></table></div>`,
     foot: `<button class="btn btn-ghost" data-cancel>Close</button><button class="btn btn-secondary" data-discard>${icon("trash", 12)} Discard all</button><button class="btn btn-primary" data-approve>${icon("check", 12)} Approve and send all</button>`,
     onMount(m, close) {

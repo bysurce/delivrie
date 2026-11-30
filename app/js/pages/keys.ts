@@ -20,7 +20,7 @@ const toDateInput = (iso) => iso ? new Date(iso).toISOString().slice(0, 10) : ""
 function guardFields(k: any = {}) {
   const rule = k.recipient_rule || "any";
   return `<details class="guard" ${k.id ? "open" : ""}><summary style="cursor:pointer;font-weight:500;margin:4px 0 10px">Guardrails <span class="dim" style="font-weight:400">· for keys you give an AI agent</span></summary>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
       <div class="field"><label>Emails per day</label><input class="input" name="daily_limit" inputmode="numeric" placeholder="No limit" value="${k.daily_limit || ""}"></div>
       <div class="field"><label>Emails per month</label><input class="input" name="monthly_limit" inputmode="numeric" placeholder="No limit" value="${k.monthly_limit || ""}"></div>
     </div>
@@ -31,7 +31,7 @@ function guardFields(k: any = {}) {
       <input class="input ${rule === "domains" ? "" : "hidden"}" name="recipient_domains" placeholder="example.com, example.org" value="${esc((k.recipient_domains || []).join(", "))}" style="margin-top:6px">
       <div class="hint">The test addresses (like delivered@test.delivrie.io) always work.</div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
       <div class="field"><label>Hold sends to more than</label><input class="input" name="approval_over" inputmode="numeric" placeholder="Never hold" value="${k.approval_over || ""}"><div class="hint">Recipients. Bigger sends wait in Emails for a person to approve.</div></div>
       <div class="field"><label>Expires</label><input class="input" type="date" name="expires_at" value="${toDateInput(k.expires_at)}" min="${new Date(Date.now() + 86400e3).toISOString().slice(0, 10)}"><div class="hint">Leave empty to never expire.</div></div>
     </div></details>`;
@@ -61,7 +61,7 @@ export async function apiKeys(ctx) {
     body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(5, 3)}</tbody></table></div>`;
     const { data, error } = await sb.from("api_keys").select(KEY_COLS).eq("team_id", T()).order("created_at", { ascending: false });
     if (error) throw error; rows = data;
-    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td>${guardBadges(k) || `<span class="dim">None</span>`}</td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
+    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td style="white-space:normal"><div style="display:flex;flex-wrap:wrap;gap:4px">${guardBadges(k) || `<span class="dim">None</span>`}</div></td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
       : emptyState({ icon: "key", title: "No API keys yet", desc: "Create a key to send email and manage resources from your code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button>` });
   }
   const create = () => {
