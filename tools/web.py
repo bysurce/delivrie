@@ -87,8 +87,8 @@ def nav(current=""):
 </header>{MENUS}{sheet()}</div>"""
 
 SHEET = [
-    ("Product", [("mail", "Emails", "Transactional API and SMTP relay", "/product/emails"), ("inbox", "Inbox", "Threads with agent-drafted replies", "/docs/inbox"),
-                 ("send", "Broadcasts", "Newsletters and announcements", "/docs/broadcasts"), ("zap", "Automations", "Journeys that start on an event", "/docs/automations"),
+    ("Product", [("mail", "Emails", "Transactional API and SMTP relay", "/product/emails"), ("inbox", "Inbox", "Threads with agent-drafted replies", "/product/inbox"),
+                 ("send", "Broadcasts", "Newsletters and announcements", "/product/broadcasts"), ("zap", "Automations", "Journeys that start on an event", "/product/automations"),
                  ("sparkle", "Agents", "Claude Code plugin, skills and MCP", "/product/agents")]),
     ("Solutions", [("lock", "Sign-in and security email", "Codes, magic links and alerts", "/docs/send-email"), ("card", "Commerce email", "Receipts, shipping and carts", "/docs/templates"),
                    ("inbox", "Support inbox", "Answer customers with an agent", "/docs/inbox"), ("code", "Developers", "One API, every language", "/docs/quickstart"),
@@ -129,7 +129,7 @@ def cta_band():
   <a class="w-btn primary" href="/signup">Start for free</a><p>No card needed</p></section>"""
 
 FOOT = [  # third item: "d" shows only on desktop, "m" only on the 390px footer (838:7847)
-    ("Product", [("Emails", "/product/emails"), ("Inbox", "/docs/inbox"), ("Broadcasts", "/docs/broadcasts"), ("Templates", "/docs/templates", "d"), ("Automations", "/docs/automations"), ("MCP server", "/docs/mcp", "d"), ("Pricing", "/pricing")]),
+    ("Product", [("Emails", "/product/emails"), ("Inbox", "/product/inbox"), ("Broadcasts", "/product/broadcasts"), ("Templates", "/product/templates", "d"), ("Automations", "/product/automations"), ("MCP server", "/docs/mcp", "d"), ("Pricing", "/pricing")]),
     ("Developers", [("Docs", "/docs"), ("API reference", "/docs/api"), ("SDKs", "/docs/sdks", "d"), ("Claude Code plugin", "/docs/agent-plugins"), ("Status", "/status"), ("Changelog", "/changelog", "d")]),
     ("Resources", [("Guides", "/docs/quickstart"), ("Deliverability", "/docs/deliverability", "d"), ("Blog", "/blog"), ("Customers", "/customers"), ("Changelog", "/changelog", "m"), ("Community", "https://github.com/bysurce/delivrie/discussions", "d")]),
     ("Legal", [("Terms", "/terms"), ("Privacy", "/privacy"), ("DPA", "/dpa", "d"), ("Acceptable use", "/acceptable-use"), ("Security", "/security")]),

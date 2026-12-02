@@ -11,6 +11,7 @@ import web_pricing as PR
 import web_product as PD
 import web_pages as PG
 import web_more as M
+import web_product2 as P2
 
 def landing():
     body = L.hero() + L.works() + L.skills() + L.deliverability() + L.guardrails() + L.stack() + L.teams()
@@ -26,6 +27,14 @@ def pricing():
 def product():
     page("/product/agents", "Delivrie for Claude Code: give your coding agent an email address", "Install the Delivrie plugin once and Claude Code can send, read and fix email for your app, with skills, an MCP server and approvals for anything risky.",
          PD.agents_body(), full_title=False, out="pages/product/agents.html")
+    page("/product/templates", "Email templates with versions and a brand kit", "Design email templates in a visual or HTML editor, publish versions and send them by alias from your code, the API or your coding agent.",
+         P2.templates_body(), out="pages/product/templates.html")
+    page("/product/broadcasts", "Broadcasts: newsletters and announcements", "Send newsletters and announcements to a segment, with personalisation, topics, one-click unsubscribe, test sends and scheduling. Free up to 1,000 contacts.",
+         P2.broadcasts_body(), out="pages/product/broadcasts.html")
+    page("/product/automations", "Automations: emails that start on an event", "Send a welcome series, a trial nudge or a receipt when your app sends an event, with waits, conditions and branches. On every plan.",
+         P2.automations_body(), out="pages/product/automations.html")
+    page("/product/inbox", "Inbox: a shared inbox with an agent that drafts replies", "An inbox per address, an agent that sorts mail and drafts replies for review, labels, notes, assignment and search, from the dashboard, API or MCP.",
+         P2.inbox_body(), out="pages/product/inbox.html")
     page("/product/emails", "Transactional email API that just arrives", "Sign-in codes, receipts and alerts from one API call, an SMTP relay, or your coding agent, in Node.js, Python, Go, PHP or cURL. Tracked from send to inbox.",
          PD.emails_body(), out="pages/product/emails.html")
 

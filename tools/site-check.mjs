@@ -43,7 +43,7 @@ const pages = {
 const redesigned = new Set(["/", "/pricing", "/changelog", "/customers", "/terms", "/privacy", "/dpa", "/acceptable-use", "/cookies", "/subprocessors", "/security",
   "/compare", "/resend-alternative", "/brevo-alternative", "/about", "/careers", "/brand", "/blog", "/status", "/contact-sales", "/support"]);
 for (const [p, txt] of Object.entries(pages)) await check(p, isOff(p) ? { status: 404 } : { contains: [txt, redesigned.has(p) ? "/web.js" : "/site-config.js"] });
-for (const [p, txt] of Object.entries({ "/product/agents": "Give your coding agent", "/product/emails": "Transactional email", "/legal": "Legal and trust" })) await check(p, { contains: [txt, "/web.js"] });
+for (const [p, txt] of Object.entries({ "/product/agents": "Give your coding agent", "/product/emails": "Transactional email", "/product/templates": "Design once", "/product/broadcasts": "Newsletters people", "/product/automations": "Emails that send", "/product/inbox": "An inbox your team", "/legal": "Legal and trust" })) await check(p, { contains: [txt, "/web.js"] });
 const posts = fs.readdirSync(new URL("../pages/blog/", import.meta.url)).filter((f) => f.endsWith(".html")).map((f) => "/blog/" + f.slice(0, -5));
 for (const p of posts) await check(p, isOff(p) ? { status: 404 } : { contains: ['"BlogPosting"'] });
 

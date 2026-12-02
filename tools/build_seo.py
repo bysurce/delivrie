@@ -283,7 +283,7 @@ def routes(doc_paths):
     json.dump(vj, open(os.path.join(ROOT, "vercel.json"), "w"), indent=2); open(os.path.join(ROOT, "vercel.json"), "a").write("\n")
 
 def sitemap(doc_paths):
-    pages = [("/", "1.0", "weekly"), ("/pricing", "0.9", "weekly"), ("/compare", "0.9", "monthly"), ("/product/agents", "0.9", "monthly"), ("/product/emails", "0.9", "monthly"),
+    pages = [("/", "1.0", "weekly"), ("/pricing", "0.9", "weekly"), ("/compare", "0.9", "monthly"), ("/product/agents", "0.9", "monthly"), ("/product/emails", "0.9", "monthly"), ("/product/templates", "0.8", "monthly"), ("/product/broadcasts", "0.8", "monthly"), ("/product/automations", "0.8", "monthly"), ("/product/inbox", "0.8", "monthly"),
              ("/signup", "0.8", "monthly"), ("/login", "0.6", "monthly")]
     hi = ("resend-alternative", "brevo-alternative")
     for f in sorted(os.listdir(os.path.join(ROOT, "pages"))):

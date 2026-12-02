@@ -30,14 +30,14 @@ def _editor_preview():
 def product():
     left = _col("Send", [
         _tile_item("mail", "Emails", "Transactional API and SMTP relay", "/product/emails"),
-        _tile_item("template", "Templates", "Design once, send from code or agents", "/docs/templates"),
-        _tile_item("send", "Broadcasts", "Newsletters and announcements", "/docs/broadcasts"),
-        _tile_item("zap", "Automations", "Journeys that start on an event", "/docs/automations"),
+        _tile_item("template", "Templates", "Design once, send from code or agents", "/product/templates"),
+        _tile_item("send", "Broadcasts", "Newsletters and announcements", "/product/broadcasts"),
+        _tile_item("zap", "Automations", "Journeys that start on an event", "/product/automations"),
     ], "w380")
     feat = f"""<a class="w-mfeat" href="/docs/agent-plugins"><span class="txt"><b>{icon("sparkle")}Delivrie for Claude Code</b>
 <small>Give your coding agent an email address</small></span>{_editor_preview()}</a>"""
     right = _col("Receive and agents", [
-        _tile_item("inbox", "Inbox", "Threads with agent-drafted replies", "/docs/inbox"),
+        _tile_item("inbox", "Inbox", "Threads with agent-drafted replies", "/product/inbox"),
         _tile_item("sparkle", "Agents", "Claude Code plugin, skills and MCP", "/product/agents"),
         '<span class="sp8"></span>', feat,
     ], "w520")

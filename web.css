@@ -1697,3 +1697,47 @@ html.w-site .sc .w-chat-tab .sc-tab-av svg { color: var(--w-ink); }
 }
 .sc-panel.w .sc-input textarea:focus, .sc-panel.w .sc-input textarea:focus-visible { outline: none !important; box-shadow: none; }
 .sc-panel.w .sc-input:focus-within { border-color: #4a4b55; box-shadow: 0 0 0 3px rgba(253,224,80,.1); }
+
+/* ================================================================ product pages: templates, broadcasts, automations, inbox (tools/web_product2.py) */
+.w-tplprev .t code, .w-tplprev .d code { font-family: var(--w-mono); font-size: .82em; font-weight: 500; padding: 1px 5px; border-radius: 4px; background: rgba(253,224,80,.12); color: var(--w-yellow); }
+.w-mailprev .x.dim { color: var(--w-dim); } .w-mailprev .x.dim i { color: #5f626c; }
+.w-bcprev .d b { color: var(--w-text); font-weight: 500; }
+.w-bcprev .bars { width: 100%; display: flex; flex-direction: column; gap: 12px; margin: 4px 0 2px; }
+.w-bcprev .bar { position: relative; display: flex; align-items: center; gap: 8px; padding-bottom: 8px; font-size: 13.5px; color: var(--w-text-2); }
+.w-bcprev .bar .sp { flex: 1 0 0; }
+.w-bcprev .bar b { font-weight: 600; color: var(--w-text); font-variant-numeric: tabular-nums; }
+.w-bcprev .bar i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; border-radius: 2px; background: #1e1f26; }
+.w-bcprev .bar i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: 2px; background: var(--w-yellow); }
+.w-flow { width: 440px; flex: none; display: flex; flex-direction: column; align-items: center; padding: 28px 24px 22px; background: var(--w-surface); border: 1px solid var(--w-border); border-radius: 12px; }
+.w-flow .nd { width: 220px; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; background: #0e0f13; border: 1px solid var(--w-border); border-radius: 10px; }
+.w-flow .nd.y { border-color: #4a4017; }
+.w-flow .nd .hd { display: flex; align-items: center; gap: 6px; font-family: var(--w-mono); font-size: 10.5px; letter-spacing: .5px; text-transform: uppercase; color: var(--w-dim); }
+.w-flow .nd .hd i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #1e1f26; color: var(--w-text-2); font-style: normal; }
+.w-flow .nd.y .hd i { background: rgba(253,224,80,.14); color: var(--w-yellow); }
+.w-flow .nd .hd .w-ic { width: 11px; height: 11px; }
+.w-flow .nd b { font-size: 13.5px; font-weight: 500; }
+.w-flow .nd small { font-size: 12px; color: var(--w-dim); }
+.w-flow .ln { width: 1px; height: 16px; background: var(--w-border); }
+.w-flow .br { position: relative; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; padding-top: 16px; }
+.w-flow .br::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 16px; border: 1px solid var(--w-border); border-bottom: 0; border-radius: 8px 8px 0 0; }
+.w-flow .br::after { content: ""; position: absolute; top: -16px; left: 50%; width: 1px; height: 16px; background: var(--w-border); }
+.w-flow .br > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.w-flow .br .nd { width: 100%; }
+.w-flow .br .lbl { font-size: 11.5px; color: var(--w-dim); }
+.w-flow .runs { margin: 18px 0 0; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--w-text-2); }
+.w-flow .runs i { width: 7px; height: 7px; border-radius: 50%; background: var(--w-green); box-shadow: 0 0 0 3px rgba(94,208,143,.15); animation: w-pulse 2.4s ease-in-out infinite; }
+.w-inprev .h { width: 100%; }
+.w-inprev .h .sp { flex: 1 0 0; }
+.w-inprev .tm { font-family: var(--w-mono); font-size: 11px; color: var(--w-dim); }
+.w-inprev .t { font-size: 19px; }
+.w-inprev .draft { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px dashed #4a4017; border-radius: 10px; background: rgba(253,224,80,.04); }
+.w-inprev .draft .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--w-yellow); }
+.w-inprev .draft .who .w-ic { width: 12px; height: 12px; }
+.w-inprev .draft p { margin: 0; font-size: 14px; line-height: 21px; color: var(--w-text); }
+.w-inprev .draft .acts { display: flex; gap: 8px; }
+.w-flow { transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s; }
+@media (max-width: 1099px) {
+  .w-flow { width: 100%; padding: 22px 16px; }
+  .w-flow .nd { width: 100%; max-width: 260px; }
+  .w-inprev .tm { display: none; }
+}
