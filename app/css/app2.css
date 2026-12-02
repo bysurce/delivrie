@@ -220,3 +220,24 @@
 .shell.v2.admin .adm-env::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .shell.v2.admin .page .card { background: var(--panel); border-color: var(--border); }
 @media (max-width: 900px) { .shell.v2.admin .rail { display: flex; width: 44px; } .shell.v2.admin .pn { display: none; } }
+
+/* ---------------------------------------------------------------- Email detail (Figma Emails 1.4, 1.5) */
+.ed-page > :not(.page-head) { max-width: 880px; }
+.ed-page .page-head { margin-bottom: 10px; }
+.ed-page .page-head h1 { min-width: 0; }
+.ed-sub { margin: 0 0 14px 2px; font-size: 13.5px; color: var(--fg-2); }
+.ed-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 14px; }
+.ed-tabs .seg-tab { height: 30px; border: 0; padding: 0 12px; font-size: 13.5px; color: var(--fg-soft); }
+.ed-tabs .seg-tab.on { background: #1e1f26; color: var(--fg); }
+.ed-stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+.ed-stats > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-left: 1px solid var(--border); }
+.ed-stats > div:first-child { border-left: 0; }
+.ed-stats span { font-size: 12.5px; color: var(--fg-2); }
+.ed-stats b { font-size: 16px; font-weight: 600; }
+.ed-prev { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 12px; margin-bottom: 16px; }
+.ed-prev .preview-frame { width: 100%; max-width: none; height: 380px; border: 0; border-radius: 8px; background: #fff; display: block; }
+.ed-meta { display: grid; grid-template-columns: 110px 1fr; gap: 10px 12px; margin: 0 0 16px; font-size: 14px; }
+.ed-meta dt { color: var(--fg-2); }
+.ed-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ed-meta .mono { font-family: var(--mono); font-size: 12.5px; }
+@media (max-width: 640px) { .ed-stats { grid-template-columns: repeat(2, 1fr); } }

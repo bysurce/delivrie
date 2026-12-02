@@ -239,21 +239,34 @@ export async function detail(ctx) {
   ctx.crumb("mail", title, ["Emails", "/emails" + (inbound ? "?tab=receiving" : "")]);
   let tab = "preview";
   const tlEvents = events.filter((ev) => EVENT_INFO[ev.type]);
-  root.innerHTML = `<div class="page wide">
-    <div class="page-head"><div class="head-ico">${icon("mail", 16)}</div><div style="min-width:0"><div class="eyebrow">Email</div><h1 class="ellipsis">${esc(title)}</h1></div>
-      <div class="actions">${!inbound ? statusCell(e.status) : ""}<button class="btn btn-secondary" data-share>${icon("link", 13)} Share</button><button class="ibtn boxed" data-more>${icon("more")}</button></div></div>
-    <div class="facts"><div><div class="k">From</div><div class="v" title="${esc(e.from)}">${esc(e.from)}</div></div><div><div class="k">Subject</div><div class="v" title="${esc(e.subject)}">${esc(e.subject)}</div></div><div><div class="k">To</div><div class="v" title="${esc((e.to || []).join(", "))}">${esc((e.to || []).join(", "))}</div></div><div><div class="k">ID</div><div class="v mono" style="font-size:calc(12px + var(--fs-up, 0px));cursor:pointer" data-copy="${e.id}" data-copy-msg="Email ID copied">${esc(e.id.slice(0, 23))}</div></div></div>
+  // Figma Emails 1.4 · Email detail, 1.5 · Events and raw source.
+  const at = (t) => events.find((ev) => ev.type === t)?.created_at;
+  const dms = at("delivered") && e.created_at ? new Date(at("delivered")).getTime() - new Date(e.created_at).getTime() : null;
+  const opens = events.filter((ev) => ev.type === "opened").length, clicks = events.filter((ev) => ev.type === "clicked").length;
+  const tagList = (e.tags || []).map((t) => `<span class="badge blue">${esc(t.value || t.name)}</span>`).join(" ");
+  tab = "overview";
+  root.innerHTML = `<div class="page ed-page">
+    <div class="page-head"><a class="ibtn boxed" href="/emails" aria-label="Back to emails">${icon("arrow-left", 14)}</a><span class="badge ${TONE[e.status] || "gray"}">${esc(LABEL[e.status] || e.status)}</span><h1 class="ellipsis">${esc(e.subject || "(no subject)")}</h1>
+      <div class="actions"><button class="ibtn boxed" data-copy="${e.id}" data-copy-msg="Email ID copied" aria-label="Copy ID">${icon("copy", 14)}</button><button class="btn btn-secondary" data-share>${icon("external", 13)} Share link</button><button class="ibtn boxed" data-more aria-label="More">${icon("more")}</button></div></div>
+    <p class="ed-sub">${esc(e.from)} → ${esc((e.to || []).join(", "))} · ${esc(fmtDateTime(e.created_at))}</p>
     ${e.error ? `<div class="banner warn">${icon("alert", 14)} ${esc(e.error)}</div>` : ""}
-    <div class="card" style="margin-bottom:16px"><div class="row-flex card-pad" style="padding-bottom:6px"><h3>Email events</h3><span class="dim" style="margin-left:auto;font-size:calc(12px + var(--fs-up, 0px))">Times in ${esc(TZ)}</span></div>
-      <div class="timeline" style="padding:6px 14px 14px">${tlEvents.length ? tlEvents.map((ev, i) => `<div class="tl-item" data-ev="${i}"><div class="tl-dot">${statusIcon(ev.type === "sent" ? "sent" : ev.type, 13)}</div><div class="n">${EVENT_INFO[ev.type][0]}</div><div class="t">${fmtDateTime(ev.created_at, ev.type === "sent" || ev.type === "delivered")}</div></div>`).join("") : `<div class="dim" style="padding:10px">${e.status === "queued" ? "Queued for sending…" : "No events yet."}</div>`}</div></div>
-    <div class="card"><div class="row-flex" style="padding:10px 12px;gap:4px">${["Preview", "Plain text", "HTML", ...(inbound ? ["Headers"] : ["Insights"])].map((t) => `<button class="seg-tab" data-view="${t.toLowerCase()}">${t}</button>`).join("")}</div><div data-view-body></div></div>
-    ${e.attachments?.length ? `<h3 class="section-title">Attachments</h3><div class="chip-row">${e.attachments.map((a, i) => `<span class="pill" ${attAttr(e.id, a, i, e.direction === "inbound")}>${icon("download", 12)} ${esc(a.filename)} <span class="dim">${a.size ? Math.ceil(a.size / 1024) + " KB" : ""}</span></span>`).join("")}</div>` : ""}
+    <div class="ed-tabs" role="tablist">${[["overview", "Overview"], ["events", "Events"], ["html", "HTML"], ["plain text", "Plain text"], ["insights", "Insights"]].map(([k, l]) => `<button class="seg-tab" data-view="${k}">${l}</button>`).join("")}</div>
+    <div data-view-body></div>
+    <template data-overview><div class="ed-stats"><div><span>Delivery</span><b>${dms != null ? (dms < 1000 ? `${dms} ms` : `${(dms / 1000).toFixed(2)}s`) : "—"}</b></div><div><span>Opens</span><b>${num(opens)}</b></div><div><span>Clicks</span><b>${num(clicks)}</b></div><div><span>Recipients</span><b>${num((e.to || []).length + (e.cc || []).length + (e.bcc || []).length)}</b></div></div>
+      <div class="ed-prev"><iframe class="preview-frame" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+      <dl class="ed-meta">${e.template_id ? `<dt>Template</dt><dd><span class="tagc" data-tpl>Template</span></dd>` : ""}${e.api_key_id ? `<dt>API key</dt><dd data-key>—</dd>` : ""}${tagList ? `<dt>Tags</dt><dd>${tagList}</dd>` : ""}<dt>ID</dt><dd class="mono">${esc(e.id)}</dd></dl>
+      ${e.attachments?.length ? `<h3 class="section-title">Attachments</h3><div class="chip-row">${e.attachments.map((a, i) => `<span class="pill" ${attAttr(e.id, a, i, e.direction === "inbound")}>${icon("download", 12)} ${esc(a.filename)} <span class="dim">${a.size ? Math.ceil(a.size / 1024) + " KB" : ""}</span></span>`).join("")}</div>` : ""}</template>
+    <template data-events><div class="card"><div class="row-flex card-pad" style="padding-bottom:6px"><h3>Email events</h3><span class="dim" style="margin-left:auto;font-size:12px">Times in ${esc(TZ)}</span></div>
+      <div class="timeline" style="padding:6px 14px 14px">${tlEvents.length ? tlEvents.map((ev, i) => `<div class="tl-item" data-ev="${i}"><div class="tl-dot">${statusIcon(ev.type === "sent" ? "sent" : ev.type, 13)}</div><div class="n">${EVENT_INFO[ev.type][0]}</div><div class="t">${fmtDateTime(ev.created_at, ev.type === "sent" || ev.type === "delivered")}</div></div>`).join("") : `<div class="dim" style="padding:10px">${e.status === "queued" ? "Queued for sending…" : "No events yet."}</div>`}</div></div></template>
   </div>`;
+  if (e.template_id) sb.from("templates").select("alias,name").eq("id", e.template_id).maybeSingle().then(({ data }) => { const x = root.querySelector("[data-tpl]"); if (x && data) x.textContent = data.alias || data.name; });
+  if (e.api_key_id) sb.from("api_keys").select("name").eq("id", e.api_key_id).maybeSingle().then(({ data }) => { const x = root.querySelector("[data-key]"); if (x && data) x.textContent = data.name; });
   const vb = root.querySelector("[data-view-body]");
   const drawView = () => {
     root.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === tab));
-    if (tab === "preview") {
-      vb.innerHTML = `<div class="preview-stage"><iframe class="preview-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" style="max-width:680px;height:420px"></iframe></div>`;
+    if (tab === "events") { vb.innerHTML = (root.querySelector("[data-events]") as HTMLTemplateElement).innerHTML; return; }
+    if (tab === "overview") {
+      vb.innerHTML = (root.querySelector("[data-overview]") as HTMLTemplateElement).innerHTML;
       const fr = vb.querySelector("iframe");
       fr.srcdoc = e.html || `<pre style="font:14px/1.6 -apple-system,sans-serif;white-space:pre-wrap;padding:20px;margin:0">${esc(e.text || "(no content)")}</pre>`;
       fr.onload = () => { try { fr.style.height = Math.min(1600, Math.max(240, fr.contentDocument.documentElement.scrollHeight + 4)) + "px"; } catch {} };
