@@ -120,7 +120,7 @@ def hero():
   <div class="w-hero-in">
     <div class="copy">
       <h1>Email API and skills<br>for your agents_</h1>
-      <p class="lede">Send transactional email, broadcasts and automations from your app or your coding agent<span class="w-d">, with an MCP server, SMTP relay and guardrails</span>, all with one API.</p>
+      <p class="lede"><span class="w-d">Send transactional email, broadcasts and automations from your app or your coding agent, with one API.</span><span class="w-m">Send email from your app or your coding agent, with one API.</span></p>
       {install_pill()}
       {agents_row()}
       <a class="w-btn primary w-m wide" href="/signup">Start for free</a><a class="w-btn secondary w-m wide" href="/docs">Read the docs</a>

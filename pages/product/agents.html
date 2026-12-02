@@ -71,17 +71,17 @@
   <div class="l"><h2 class="w-h2">Using another agent? Connect over MCP</h2>
     <p>Cursor, Codex, VS Code and any MCP client get the same tools. Sign in once; scopes are yours to choose.</p>
     <a class="w-link" href="/docs/mcp">MCP docs <span>→</span></a></div>
-  <div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-cursor7526-0">Cursor</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor7526-1">Codex</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor7526-2">VS Code</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor7526-3">Other</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-cursor7526-0" role="tabpanel"><code><span class="c">// ~/.cursor/mcp.json</span>
+  <div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-cursor8977-0">Cursor</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor8977-1">Codex</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor8977-2">VS Code</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor8977-3">Other</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-cursor8977-0" role="tabpanel"><code><span class="c">// ~/.cursor/mcp.json</span>
 {
   <span class="s">&quot;mcpServers&quot;</span>: {
     <span class="s">&quot;delivrie&quot;</span>: {
       <span class="s">&quot;url&quot;</span>: <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>
     }
   }
-}</code></pre><pre id="cb-cursor7526-1" role="tabpanel" hidden><code><span class="c"># ~/.codex/config.toml</span>
+}</code></pre><pre id="cb-cursor8977-1" role="tabpanel" hidden><code><span class="c"># ~/.codex/config.toml</span>
 [mcp_servers.delivrie]
 command = <span class="s">&quot;npx&quot;</span>
-args = [<span class="s">&quot;-y&quot;</span>, <span class="s">&quot;mcp-remote&quot;</span>, <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>]</code></pre><pre id="cb-cursor7526-2" role="tabpanel" hidden><code><span class="c">// .vscode/mcp.json</span>
+args = [<span class="s">&quot;-y&quot;</span>, <span class="s">&quot;mcp-remote&quot;</span>, <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>]</code></pre><pre id="cb-cursor8977-2" role="tabpanel" hidden><code><span class="c">// .vscode/mcp.json</span>
 {
   <span class="s">&quot;servers&quot;</span>: {
     <span class="s">&quot;delivrie&quot;</span>: {
@@ -89,7 +89,7 @@ args = [<span class="s">&quot;-y&quot;</span>, <span class="s">&quot;mcp-remote&
       <span class="s">&quot;url&quot;</span>: <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>
     }
   }
-}</code></pre><pre id="cb-cursor7526-3" role="tabpanel" hidden><code><span class="c"># Any MCP client that supports remote servers</span>
+}</code></pre><pre id="cb-cursor8977-3" role="tabpanel" hidden><code><span class="c"># Any MCP client that supports remote servers</span>
 URL     https://delivrie.io/api/mcp
 Auth    OAuth, or Authorization: Bearer dlv_your_key</code></pre></div></div>
 </section>
