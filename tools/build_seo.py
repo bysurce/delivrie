@@ -79,7 +79,7 @@ def marketing():
     home = rd("index.html")
     home = set_head(home, title="Delivrie | Email API & MCP for Modern Developers",
                     desc="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. 4,000 free emails a month, paid plans from $10 a month.",
-                    extra_ld=ld(ORG, {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "publisher": {"@id": f"{SITE}/#org"}}, app_ld(pd)))
+                    extra_ld=ld(ORG, {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}, app_ld(pd)))
     wr("index.html", home)
 
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pd["faq"]]}
