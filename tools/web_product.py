@@ -86,27 +86,27 @@ def agents_body():
              ("03", "Approve what matters", "Test sends go straight out. Real sends to many people wait for your OK.")]
     st = "".join(f'<div class="s"><span class="n">{n}</span><div><p class="t">{t}</p><p class="d">{E(d)}</p></div></div>' for n, t, d in steps)
     skills = "".join(f'<div class="w-skill"><div class="h">{icon(ic)}<span>{E(n)}</span></div><p>{E(d)}</p></div>' for ic, n, d in AGENT_SKILLS)
-    hero = phero("Delivrie for Claude Code", "Give your coding agent<br class=w-d> an email address_",
+    hero = phero("Delivrie for Claude Code", "Give your coding agent<br class=w-d> an email address",
                  "Install the plugin once. Claude Code can then send, read and fix email for your app, and anything risky waits for you.",
                  install_pill() + agents_row(), (620, 490, 522))
     return hero + f"""
 <section class="w-sec w-steps" id="how">
-  <div class="l"><h2 class="w-h2">From install to first email in one chat_</h2>{st}</div>
+  <div class="l"><h2 class="w-h2">From install to first email in one chat</h2>{st}</div>
   {terminal()}
 </section>
 <section class="w-sec w-askills" id="skills">
-  <h2 class="w-h2">Skills that know email_</h2>
+  <h2 class="w-h2">Skills that know email</h2>
   <p class="w-sub">Each skill is a playbook Claude Code follows, so it does the job the way an email engineer would.</p>
   <div class="grid">{skills}</div>
 </section>
 <section class="w-sec w-mcp" id="mcp">
-  <div class="l"><h2 class="w-h2">Using another agent? Connect over MCP_</h2>
+  <div class="l"><h2 class="w-h2">Using another agent? Connect over MCP</h2>
     <p>Cursor, Codex, VS Code and any MCP client get the same tools. Sign in once; scopes are yours to choose.</p>
     <a class="w-link" href="/docs/mcp">MCP docs <span>→</span></a></div>
   {codebox(MCP_TABS)}
 </section>
 <section class="w-sec w-ctrl" id="control">
-  <h2 class="w-h2">You stay in control_</h2>
+  <h2 class="w-h2">You stay in control</h2>
   {cards([("key", "Scoped keys", "Each agent gets its own key, limited to the domains and actions you pick."),
           ("check", "Approvals", "Broadcasts to many people and new domains wait for a person to approve."),
           ("list", "Audit log", "Every email and change is tied to the agent that made it.")])}
@@ -167,7 +167,7 @@ $delivrie->emails->send([
 
 def emails_body():
     btns = '<div class="cta"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/docs/send-email">Read the docs</a></div>'
-    hero = phero("Emails", "Transactional email<br class=w-d> that just arrives_",
+    hero = phero("Emails", "Transactional email<br class=w-d> that just arrives",
                  "Sign-in codes, receipts and alerts from one API call, an SMTP relay, or your coding agent. Tracked from send to inbox.", btns, (580, 450, 482))
     tl = "".join(f'<p class="x"><i>●</i><span>{a}</span><span class="sp"></span><code>{b}</code></p>' for a, b in
                  [("Accepted", "10:02:11.204"), ("Delivered to gmail.com", "10:02:11.616"), ("Opened", "10:04:52")])
@@ -180,11 +180,11 @@ def emails_body():
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in stats)
     return hero + f"""
 <section class="w-sec w-send" id="send">
-  <h2 class="w-h2">One call. Every language_</h2>
+  <h2 class="w-h2">One call. Every language</h2>
   <div class="row">{codebox(SEND_TABS)}{preview}</div>
 </section>
 <section class="w-sec w-feat" id="features">
-  <h2 class="w-h2">Everything a sending team needs_</h2>
+  <h2 class="w-h2">Everything a sending team needs</h2>
   {cards([("template", "Templates", "Design with variables and fallbacks. Publish versions; roll back in a click."),
           ("clock", "Scheduling", "Send later in plain words: “tomorrow at 9am in their time zone”."),
           ("layers", "Batch", "Up to 100 emails in one request, each with its own data."),

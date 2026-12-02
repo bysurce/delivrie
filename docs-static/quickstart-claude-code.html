@@ -35,16 +35,16 @@
   <script>document.documentElement.classList.add("js-on")</script><style>html.js-on [data-prerender]{visibility:hidden;animation:dlv-pre 0s 2.5s forwards}@keyframes dlv-pre{to{visibility:visible}}</style>
 </head>
 <body>
-  <div id="app"><div data-prerender style="max-width:760px;margin:0 auto;padding:56px 24px;font:15px/1.65 Inter,system-ui,sans-serif;color:#d0d6e0"><nav aria-label="Breadcrumb"><a href="/docs">Docs</a></nav><h1>Quickstart: Claude Code</h1><p>Give Claude Code an email address in about two minutes. Install the plugin, connect your workspace, and send a test email from the chat.</p><h2 id="install-the-plugin">Install the plugin</h2>
+  <div id="app"><div data-prerender style="max-width:760px;margin:0 auto;padding:56px 24px;font:15px/1.65 Inter,system-ui,sans-serif;color:#d0d6e0"><nav aria-label="Breadcrumb"><a href="/docs">Docs</a></nav><h1>Quickstart: Claude Code</h1><p>Give Claude Code an email address in about two minutes. Install the plugin, connect your workspace, and send a test email from the chat.</p><h2 id="1-install-the-plugin">1. Install the plugin</h2>
 <p>In any Claude Code session, add the Delivrie marketplace and install the plugin.</p>
 <pre><code class="language-text">/plugin marketplace add bysurce/delivrie
 /plugin install delivrie@delivrie</code></pre>
 <p>The plugin brings Delivrie&#39;s skills (sending email, webhooks, email content, moving from Resend) and the <a href="/docs/mcp">MCP server</a> together.</p>
-<h2 id="connect-your-workspace">Connect your workspace</h2>
+<h2 id="2-connect-your-workspace">2. Connect your workspace</h2>
 <p>Run setup. A browser window opens so you can sign in and choose what Claude Code may do: <b>send</b>, <b>read</b> and <b>manage</b>.</p>
 <pre><code class="language-text">/delivrie-setup</code></pre>
 <p>Leave out <b>manage</b> if it should only send test emails and read logs. You can revoke access any time in <a href="https://delivrie.io/settings/connected-apps" data-native>Settings → Connected apps</a>.</p>
-<h2 id="send-a-test-email">Send a test email</h2>
+<h2 id="3-send-a-test-email">3. Send a test email</h2>
 <p>Ask in plain words. <a href="/docs/test-mode">Test addresses</a> never reach a real inbox.</p>
 <pre><code class="language-text">&gt; Send a test email to delivered@test.delivrie.io saying hello</code></pre>
 <p>Claude Code calls <code>send_email</code> and tells you when it&#39;s delivered. Try <code>bounced@test.delivrie.io</code> to see how a bounce looks.</p>

@@ -19,7 +19,7 @@ FILTERS = [("all", "All"), ("startups", "Startups"), ("commerce", "Commerce"), (
 def customers_body():
     hero = """<section class="w-chero">
   <div class="w-glow" style="--wash:520px;--sweep:370px;--hz:402px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
-  <div class="in"><h1>Teams that ship email<br class="w-d"> with their agents_</h1><p>What startups, shops and developer tools send with Delivrie.</p></div>
+  <div class="in"><h1>Teams that ship email<br class="w-d"> with their agents</h1><p>What startups, shops and developer tools send with Delivrie.</p></div>
 </section>"""
     facts = [("4,000", "free emails every month"), ("30 days", "of email history on every plan"), ("96", "MCP tools for your agents")]
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in facts)
@@ -46,7 +46,7 @@ def changelog_body():
     more = '<button type="button" class="w-btn secondary" data-more-updates>Load older updates</button>' if len(CHANGELOG) > 8 else ""
     return f"""<section class="w-clhero">
   <div class="w-glow" style="--wash:460px;--sweep:310px;--hz:342px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
-  <div class="in"><h1>Changelog<span class="w-d">_</span></h1><p>New features and fixes, every week.</p>
+  <div class="in"><h1>Changelog</h1><p>New features and fixes, every week.</p>
     <div class="r"><a class="w-btn sm secondary" href="/signup">{icon("mail")}Subscribe</a><a class="w-btn sm ghost" href="/changelog.xml">RSS</a></div></div>
 </section>
 <section class="w-entries">{entries}{more}</section>"""
@@ -80,7 +80,7 @@ def _block(b):
 
 
 def legal_hero(eyebrow, title, lede):
-    return f"""<section class="w-lhero"><div class="wash"></div><div class="in"><p class="w-eyebrow">{E(eyebrow)}</p><h1>{E(title)}<span class="w-d">_</span></h1><p class="lede">{E(lede)}</p></div></section>"""
+    return f"""<section class="w-lhero"><div class="wash"></div><div class="in"><p class="w-eyebrow">{E(eyebrow)}</p><h1>{E(title)}</h1><p class="lede">{E(lede)}</p></div></section>"""
 
 
 def legal_hub_body():

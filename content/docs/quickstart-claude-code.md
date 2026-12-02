@@ -4,7 +4,7 @@ group: Get started
 order: 2.5
 description: Give Claude Code an email address in about two minutes. Install the plugin, connect your workspace, and send a test email from the chat.
 ---
-## Install the plugin
+## 1. Install the plugin
 
 In any Claude Code session, add the Delivrie marketplace and install the plugin.
 
@@ -15,7 +15,7 @@ In any Claude Code session, add the Delivrie marketplace and install the plugin.
 
 The plugin brings Delivrie's skills (sending email, webhooks, email content, moving from Resend) and the [MCP server](/docs/mcp) together.
 
-## Connect your workspace
+## 2. Connect your workspace
 
 Run setup. A browser window opens so you can sign in and choose what Claude Code may do: **send**, **read** and **manage**.
 
@@ -25,7 +25,7 @@ Run setup. A browser window opens so you can sign in and choose what Claude Code
 
 Leave out **manage** if it should only send test emails and read logs. You can revoke access any time in [Settings → Connected apps](https://delivrie.io/settings/connected-apps).
 
-## Send a test email
+## 3. Send a test email
 
 Ask in plain words. [Test addresses](/docs/test-mode) never reach a real inbox.
 

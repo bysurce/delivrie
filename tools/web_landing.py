@@ -173,7 +173,7 @@ def skills():
     return f"""<section class="w-sec w-skills" id="skills">
   <div class="top">
     <div class="l">
-      <h2>Equip your agents with email skills<span class="w-d">_</span></h2>
+      <h2>Equip your agents with email skills</h2>
       <p class="p w-m">Install the plugin once. Your agent can send, read and fix email without leaving your editor.</p>
       <p class="p w-d">Drop the Delivrie plugin into your coding agent: <code class="chip">/plugin install delivrie@delivrie</code> loads skills for sending, email content and webhooks, so it can ship email without leaving your editor. Run <code class="chip">/delivrie-setup</code> to connect your workspace.</p>
       <p class="w-eyebrow w-d">Marketplace</p>
@@ -201,7 +201,7 @@ def deliverability():
     rows = "".join(f'<div class="lr"><span style="color:{c}">{k}</span><span class="d">{E(t)}</span><span class="sp"></span><span class="d">{n}</span></div>' for k, c, t, n in legend)
     signals = "".join(f'<div class="s"><i style="background:{c}"></i>{t}</div>' for c, t in sig)
     return f"""<section class="w-sec w-deliv w-d" id="deliverability">
-  <div class="head"><h2 class="w-h2">Stop guessing where your email lands_</h2>
+  <div class="head"><h2 class="w-h2">Stop guessing where your email lands</h2>
     <p>Delivrie watches every message from send to inbox, so you and your agents see why an email bounced, was blocked or went to spam, and what to change.</p>
     <a class="w-link" href="/docs/deliverability">Explore deliverability <span>→</span></a></div>
   <div class="card">
@@ -227,7 +227,7 @@ def guardrails():
     st = "".join(f'<div class="st"><p class="n">{n}</p><p class="t">{t}</p><p class="d w-d">{d}</p></div>' for n, t, d in steps)
     return f"""<section class="w-sec w-guard" id="guardrails">
   <span class="w-badge-ic w-d">{icon("lock")}</span>
-  <div class="head"><h2 class="w-h2">Safe by design<span class="w-d"> with Guardrails_</span></h2>
+  <div class="head"><h2 class="w-h2">Safe by design<span class="w-d"> with Guardrails</span></h2>
     <p><span class="w-d">Agents send through Delivrie without ever holding your API key</span><span class="w-m">Agents never hold your API key</span>, and anything risky waits for a person.</p>
     <a class="w-link w-d" href="/docs/api-keys#guardrails">Learn about Guardrails <span>→</span></a></div>
   <div class="card">
@@ -260,7 +260,7 @@ def stack():
              ("zap", "#5ed08f", "Automations", "Journeys that start on an event and run steps, waits and branches.", "/docs/automations")]
     c = "".join(f'<a class="c" href="{u}"><span style="color:{col}">{icon(ic)}</span><p class="t">{t}</p><p class="d">{E(d)}</p><span class="x">Explore {t}  →</span></a>' for ic, col, t, d, u in cards)
     return f"""<section class="w-sec w-stack w-d" id="stack">
-  <h2 class="w-h2" style="width:620px">The Delivrie stack: ship email with AI and stay in control_</h2>
+  <h2 class="w-h2" style="width:620px">The Delivrie stack: ship email with AI and stay in control</h2>
   <div class="grid">{c}</div>
   <a class="w-link" href="/product/agents">delivrie.io/agents <span>→</span></a>
 </section>"""
@@ -310,7 +310,7 @@ def insights_screen():
 
 def teams():
     return f"""<section class="w-sec w-teams" id="teams">
-  <h2 class="w-h2">Delivrie for teams<span class="w-d">: email your whole company trusts_</span></h2>
+  <h2 class="w-h2">Delivrie for teams<span class="w-d">: email your whole company trusts</span></h2>
   <p class="w-sub">Roles, SSO, audit logs and approvals.<span class="w-d"> Built for developers, run by everyone.</span></p>
   <a class="w-link w-d" href="/contact-sales" data-sales>Talk to sales <span>→</span></a>
   <div class="frame">{insights_screen()}</div>

@@ -34,7 +34,7 @@ def ask(title, text, action):
 def faq(items, side="Can’t find an answer? Email <a href=\"mailto:support@delivrie.io\">support@delivrie.io</a>.", title="Questions"):
     q = "".join(f'<details{" open" if i == 0 else ""}><summary>{E(a)}<span class="pm" aria-hidden="true"></span></summary><p>{E(b)}</p></details>' for i, (a, b) in enumerate(items))
     return f"""<section class="w-sec w-faq">
-  <div class="l"><h2 class="w-h2">{title}<span class="w-d">_</span></h2><p class="w-d">{side}</p></div>
+  <div class="l"><h2 class="w-h2">{title}</h2><p class="w-d">{side}</p></div>
   <div class="q">{q}</div>
 </section>"""
 
@@ -50,19 +50,19 @@ def linkcards(items):
 
 # ================================================================ About
 def about_body():
-    hero = phero("About", "Email infrastructure,<br class=w-d> built for builders_",
+    hero = phero("About", "Email infrastructure,<br class=w-d> built for builders",
                  "Delivrie is built by Surce Inc, because sending a receipt shouldn’t need a deliverability team. Developers, and their agents, ship email with us.",
                  btns(("Start for free", "/signup", "primary"), ("Read the docs", "/docs", "secondary")), GLOW)
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in
                  [("4,000", "free emails every month"), ("$10", "paid plans from, a month"), ("96", "MCP tools for AI agents"), ("1 call", "to send an email")])
     nums = f'<section class="w-sec w-nums"><p class="w-eyebrow">Delivrie in numbers</p><div class="stats">{st}</div></section>'
     why = """<section class="w-sec w-split">
-  <div class="l"><p class="w-eyebrow">Our story</p><h2 class="w-h2">Why we built it_</h2></div>
+  <div class="l"><p class="w-eyebrow">Our story</p><h2 class="w-h2">Why we built it</h2></div>
   <div class="r"><p>Teams everywhere kept hitting the same wall: emails that never arrived, dashboards that hid the reason, and pricing that punished growth.</p>
   <p>So we built the email platform we wanted. A clean API, honest logs, templates, and an MCP server so coding agents can send and fix email safely, priced simply in US dollars.</p>
   <p>We’re a small team based in Lagos, building for developers everywhere, and we answer support ourselves.</p></div>
 </section>"""
-    values = blk("What we care about_", cards([
+    values = blk("What we care about", cards([
         ("zap", "Fast by default", "We treat latency as a bug, from the API to the dashboard."),
         ("eye", "Nothing hidden", "Every bounce, block and webhook attempt is visible, with the reason."),
         ("code", "Developers first", "Docs and errors written for the person debugging at 2am."),
@@ -74,14 +74,14 @@ def about_body():
 
 # ================================================================ Careers
 def careers_body():
-    hero = phero("Careers", "Help the internet<br class=w-d> reach the inbox_",
+    hero = phero("Careers", "Help the internet<br class=w-d> reach the inbox",
                  "We’re a small, remote-friendly team building email infrastructure for developers and their AI agents.",
                  btns(("See open roles", "#roles", "primary"), ("About Delivrie", "/about", "secondary")), GLOW)
-    how = blk("What working here is like_", cards([
+    how = blk("What working here is like", cards([
         ("globe", "Remote-friendly", "Based in Lagos, working with people wherever they do their best work."),
         ("edit", "Written decisions", "Few meetings, clear docs and real focus time."),
         ("users", "Small team, real ownership", "You ship things customers use the same week.")]))
-    roles = f"""<section class="w-sec w-blk" id="roles"><div class="hd"><h2 class="w-h2">Open roles_</h2></div>
+    roles = f"""<section class="w-sec w-blk" id="roles"><div class="hd"><h2 class="w-h2">Open roles</h2></div>
   {ask("No open roles right now", "We’re not hiring for specific roles at the moment. If you’d love to build email infrastructure, write to us and tell us what you’d build.",
        '<a class="w-btn sm secondary" href="mailto:jobs@delivrie.io">Email jobs@delivrie.io</a>')}</section>"""
     return hero + how + roles
@@ -115,10 +115,10 @@ def brand_body():
   <div class="c do"><b>{icon("check")}Do</b><ul><li>Use the logo on Night or Paper backgrounds</li><li>Keep clear space equal to the height of the mark</li><li>Write the name as Delivrie, capital D</li></ul></div>
   <div class="c dont"><b>{icon("x")}Don’t</b><ul><li>Stretch, rotate, outline or recolour the logo</li><li>Place it on busy photos or low-contrast yellow</li><li>Combine it with another logo into a new mark</li></ul></div></div>"""
     return (legal_hero("Brand", "Brand assets", "Logos, colours and type for press, partners and integrations. Please keep the logo intact and give it room to breathe.")
-            + blk("Logo_", logos, sub="Use the wordmark by default. Use the mark when space is tight, and the app icon for avatars and integrations.")
-            + blk("Colour_", sw, sub="Click a colour to copy its hex value.")
-            + blk("Type_", type_)
-            + blk("Do and don’t_", dos)
+            + blk("Logo", logos, sub="Use the wordmark by default. Use the mark when space is tight, and the app icon for avatars and integrations.")
+            + blk("Colour", sw, sub="Click a colour to copy its hex value.")
+            + blk("Type", type_)
+            + blk("Do and don’t", dos)
             + f'<section class="w-sec w-blk">{ask("Writing about Delivrie?", "For press, interviews and partnership requests, email the team.", PRESS)}</section>')
 
 
@@ -156,7 +156,7 @@ def post_body(p, POSTS):
   <div class="au"><img src="/assets/brand/app-icon.svg" width="32" height="32" alt=""><div><b>Delivrie team</b><span>{E(p["date"])} · {p["mins"]} min read</span></div></div>
 </div></section>
 <article class="w-post">{content}</article>
-<section class="w-sec w-stories w-blog more"><h2 class="w-h2">Keep reading_</h2><div class="grid">{others}</div></section>"""
+<section class="w-sec w-stories w-blog more"><h2 class="w-h2">Keep reading</h2><div class="grid">{others}</div></section>"""
 
 
 def post_ld(p):
@@ -200,7 +200,7 @@ def contact_body():
     return f"""<section class="w-cs">
   <div class="w-glow" style="--wash:720px;--sweep:610px;--hz:642px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
   <div class="in">
-    <div class="l"><p class="w-eyebrow">Contact sales</p><h1>Talk to our team_</h1>
+    <div class="l"><p class="w-eyebrow">Contact sales</p><h1>Talk to our team</h1>
       <p class="lede">High volume, dedicated IPs or a custom contract? Tell us what you’re sending and we’ll reply within one business day.</p>
       <div class="fl">{fl}</div></div>
     <div class="w-dlg inline">
@@ -236,14 +236,14 @@ SUPPORT_FAQ = [("I connected Delivrie to Claude Code, ChatGPT or Cursor. How do 
 
 
 def support_body():
-    hero = phero("Support", "How can we help?_",
+    hero = phero("Support", "How can we help?",
                  "Docs for most questions, and a person for the rest. Email support@delivrie.io and we reply within one business day.",
                  btns(("Email support", "mailto:support@delivrie.io", "primary"), ("Read the docs", "/docs", "secondary")), GLOW)
     lc = linkcards([("book", "Documentation", "Guides for sending, domains, webhooks, the API and the MCP server.", "/docs", "Read the docs"),
                     ("mail", "Email support", "Write to support@delivrie.io. We reply within one business day, Monday to Friday (UTC+1).", "mailto:support@delivrie.io", "Email support"),
                     ("chart", "System status", "Live status of the API, sending, delivery, webhooks and dashboard.", "/status", "View status"),
                     ("shield", "Security", "Report a vulnerability or ask about how we protect your data.", "mailto:security@delivrie.io", "Email security")])
-    return hero + blk("Get help_", lc) + faq(SUPPORT_FAQ, title="Common questions")
+    return hero + blk("Get help", lc) + faq(SUPPORT_FAQ, title="Common questions")
 
 
 # ================================================================ Resend / Brevo alternatives
@@ -265,22 +265,22 @@ US = ("Delivrie", "/assets/brand/wordmark.svg", 18)
 
 def alt_body(key, a):
     n = a["name"]
-    h1 = a["h1"].replace("<br>", "<br class=w-d>").rstrip(".") + "_"
+    h1 = a["h1"].replace("<br>", "<br class=w-d>").rstrip(".")
     hero = phero(f"{n} alternative", h1, E(a["lede"]),
                  btns(("Start free", "/signup", "primary"), ("Compare all three", "/compare", "secondary")), (580, 450, 482))
     rows = [(x[0], E(x[1]), E(x[2])) for x in a["rows"]]
-    table = blk(f"Delivrie vs {E(n)}_", _vs_table([US, (n, f"/assets/compare/{key}.png", 17)], rows),
+    table = blk(f"Delivrie vs {E(n)}", _vs_table([US, (n, f"/assets/compare/{key}.png", 17)], rows),
                 sub=f'Prices in US dollars, from {E(n)}’s website on {a.get("checked", "13 November 2026")}. They can change.')
-    why = blk(f"Why teams move from {E(n)}_", cards(a["why"], "w-cards four"))
+    why = blk(f"Why teams move from {E(n)}", cards(a["why"], "w-cards four"))
     b = a["better"]
     col = lambda title, items, us: (f'<div class="c{" us" if us else ""}"><p class="w-eyebrow">{title}</p><ul>'
                                      + "".join(f"<li>{icon('check')}<div><b>{E(t)}</b><span>{E(d)}</span></div></li>" for t, d, *_ in items) + "</ul></div>")
     cap = lambda s: E(s[0].lower() + s[1:])
-    honest = blk("Where each one is the better call_",
+    honest = blk("Where each one is the better call",
                  f'<div class="w-better">{col("Choose Delivrie for", b["us"], True)}{col(f"Choose {E(n)} for", b["them"], False)}</div>'
                  f'<div class="w-pick"><p><b>Pick Delivrie when</b> {cap(b["pick_us"])}</p><p><b>Pick {E(n)} when</b> {cap(b["pick_them"])}</p></div>',
                  sub=f"Delivrie isn’t the right choice for everyone. Here’s where {E(n)} wins too.")
-    switch = blk("Switch in a few minutes_",
+    switch = blk("Switch in a few minutes",
                  f'<div class="w-switch">{codebox([(f"Before · {n}", a["before"], "sh")])}{codebox([("After · Delivrie", a["after"], "sh")])}</div>',
                  sub=E(a["steps"]))
     return hero + table + why + honest + switch + faq(a["faq"], side=f"Still deciding? <a href=\"/contact-sales\" data-sales>Talk to our team</a> or read the <a href=\"/docs\">docs</a>.")
@@ -315,12 +315,12 @@ COMPARE_FAQ = [("Which is cheapest: Resend, Brevo or Delivrie?", "At 20,000 emai
 
 
 def compare_body():
-    hero = phero("Compare", "Resend vs Brevo<br class=w-d> vs Delivrie_",
+    hero = phero("Compare", "Resend vs Brevo<br class=w-d> vs Delivrie",
                  "Side by side in US dollars: price at 20,000 and 100,000 emails, free plans, overage, SMTP, branding and MCP. Each column shows the cheapest plan that covers the volume.",
                  btns(("Start free", "/signup", "primary"), ("See Delivrie pricing", "/pricing", "secondary")), GLOW)
-    table = blk("Side by side_", _vs_table([US, ("Resend", "/assets/compare/resend.png", 17), ("Brevo", "/assets/compare/brevo.png", 17)], COMPARE_ROWS, explain=True),
+    table = blk("Side by side", _vs_table([US, ("Resend", "/assets/compare/resend.png", 17), ("Brevo", "/assets/compare/brevo.png", 17)], COMPARE_ROWS, explain=True),
                 sub="Resend and Brevo prices are from their websites on 30 November 2026 and can change. Brevo prices are its Starter plan, billed monthly. Open “Explain” on any row for the detail.")
-    more = blk("Read the full comparison_", linkcards([
+    more = blk("Read the full comparison", linkcards([
         ("split", "Delivrie vs Resend", "Same API shape, keys built for agents, and less at most volumes. Where Resend wins too.", "/resend-alternative", "Resend alternative"),
         ("split", "Delivrie vs Brevo", "An email API for developers instead of a marketing suite, at a third of the price.", "/brevo-alternative", "Brevo alternative")]), cls="two")
     return hero + table + more + faq(COMPARE_FAQ)
@@ -329,5 +329,5 @@ def compare_body():
 # ================================================================ 404
 def not_found_body():
     links = "".join(f'<a href="{h}">{t}</a>' for t, h in [("Pricing", "/pricing"), ("Docs", "/docs"), ("Status", "/status"), ("Contact support", "mailto:support@delivrie.io")])
-    return phero("Error 404", "This page bounced_", "The link may be old or mistyped. Even our best deliverability can’t route this one.",
+    return phero("Error 404", "This page bounced", "The link may be old or mistyped. Even our best deliverability can’t route this one.",
                  btns(("Back to home", "/", "primary"), ("Search the docs", "/docs", "secondary")) + f'<nav class="w-nflinks" aria-label="Popular pages">{links}</nav>', GLOW)

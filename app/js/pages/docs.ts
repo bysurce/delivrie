@@ -6,7 +6,6 @@ import { brandIcon } from "../lib/icons.js";
 import { DOCS, GROUPS } from "../lib/docs.js";
 import { CHANGELOG } from "../lib/changelog.js";
 import { renderMarkdown, mdToText } from "../lib/md.js";
-import { themeSwitch } from "../lib/theme.js";
 import { API, ALL_ENDPOINTS, METHOD_COLOR, samples } from "../lib/apiref.js";
 import { WEB_NAV, WEB_FOOTER, WEB_DIALOG } from "../lib/web-shell.js";
 
@@ -143,14 +142,13 @@ export default async function docs(ctx) {
   const seg = path.split("/").slice(2);
   const tab = seg[0] === "api" ? "api" : seg[0] === "mcp" ? "mcp" : seg[0] === "changelog" ? "changelog" : "guides";
   const root = ctx.root;
+  TAB = tab;
   // The docs follow the website, which is dark: dark unless someone picked a theme.
   try { if (!localStorage.getItem("dlv_theme")) document.documentElement.dataset.theme = "dark"; } catch { /* storage blocked */ }
   // The website's nav, menus, footer and Talk to sales dialog (Figma 5.1 · Docs quickstart, 762:489); their behaviour
   // comes from /web.js, which app.html loads.
   root.innerHTML = `<div class="docs w-docs">
     <div class="w-site-chrome">${WEB_NAV}</div>
-    <nav class="d-tabs">${[["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["changelog", "/docs/changelog", "clock", "Changelog"]].map(([k, h, ic, l]) => `<a href="${h}" class="${k === tab ? "on" : ""}">${icon(ic, 13)}${l}</a>`).join("")}
-      <span class="grow"></span><div class="d-search"><span class="lead">${icon("search", 13)}</span><input data-q placeholder="Search docs" autocomplete="off" aria-label="Search docs, API and MCP tools"><kbd>⌘K</kbd><div class="d-results" data-results hidden></div></div></nav>
     <div class="d-body" data-body></div>
     <div class="w-site-chrome">${WEB_FOOTER}${WEB_DIALOG}</div></div>`;
   // Website links are full page loads; only /docs links stay inside the app.
@@ -168,11 +166,17 @@ export default async function docs(ctx) {
 }
 
 // ---------------------------------------------------------------- shared bits
+let TAB = "guides";
+const SECTIONS = [["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["changelog", "/docs/changelog", "clock", "Changelog"]];
+function sideTop() {
+  return `<div class="d-search"><span class="lead">${icon("search", 13)}</span><input data-q placeholder="Search docs" autocomplete="off" aria-label="Search docs, API and MCP tools"><kbd>⌘K</kbd><div class="d-results" data-results hidden></div></div>
+    <nav class="d-sections" aria-label="Docs sections">${SECTIONS.map(([k, h, ic, l]) => `<a href="${h}" class="${k === TAB ? "on" : ""}">${icon(ic, 13)}<span>${l}</span></a>`).join("")}</nav>`;
+}
 function sidebar(groups, active) {
-  return `<aside class="d-side">${groups.map(([g, items]) => `<div class="d-grp">${esc(g)}</div>${items.map((i) => `<a href="${i.href}" class="${i.key === active ? "on" : ""}">${i.pre || ""}<span>${esc(i.label)}</span></a>`).join("")}`).join("")}<div class="d-theme"><span>Theme</span>${themeSwitch()}</div></aside>`;
+  return `<aside class="d-side">${sideTop()}<div class="d-pages">${groups.map(([g, items]) => `<div class="d-grp">${esc(g)}</div>${items.map((i) => `<a href="${i.href}" class="${i.key === active ? "on" : ""}">${i.pre || ""}<span>${esc(i.label)}</span></a>`).join("")}`).join("")}</div></aside>`;
 }
 function toc(items, extra = "") {
-  return `<aside class="d-toc"><div class="d-grp">On this page</div>${items.map(([id, l]) => `<a href="#${id}" data-toc="${id}">${esc(l)}</a>`).join("")}${extra}</aside>`;
+  return `<aside class="d-toc"><div class="d-grp">On this page</div>${items.map(([id, l]) => `<a href="#${id}" data-toc="${id}">${esc(String(l).replace(/^\d+\.\s+/, ""))}</a>`).join("")}${extra}</aside>`;
 }
 function helpful(prev, next) {
   return `<div class="d-helpful"><span class="dim">Was this page helpful?</span><button class="d-chip" data-helpful="yes">${icon("check", 12)} Yes</button><button class="d-chip" data-helpful="no">${icon("x", 12)} No</button><span class="grow"></span><a class="dim" href="mailto:hello@delivrie.io?subject=Docs%20feedback">Suggest an edit</a></div>
@@ -217,6 +221,15 @@ function callout(kind, title, text) {
   return `<div class="d-callout ${kind}">${icon(kind === "warn" ? "alert" : kind === "tip" ? "sparkle" : "info", 14)}<div>${title ? `<b>${esc(title)}</b>` : ""}<p>${text}</p></div></div>`;
 }
 
+// "## 1. Install the plugin" → a numbered step (Figma 762:489): the number in a circle, the content indented under it.
+function steps(html) {
+  const parts = html.split(/(?=<h2 )/);
+  return parts.map((p) => {
+    const m = /^<h2 id="([^"]*)">(\d+)\.\s+([\s\S]*?)<\/h2>([\s\S]*)$/.exec(p);
+    return m ? `<section class="d-step"><h2 id="${m[1]}"><span class="n">${m[2]}</span><span>${m[3]}</span></h2><div class="d-step-b">${m[4]}</div></section>` : p;
+  }).join("");
+}
+
 // ---------------------------------------------------------------- guides
 function guidePage(body, id, ctx) {
   const d = doc(id);
@@ -231,6 +244,7 @@ function guidePage(body, id, ctx) {
     tabs: (items) => codeTabs(Object.fromEntries(items.map((t) => [t.label, { src: t.src, lang: t.lang }]))),
     callout: (kind, t, inner) => callout(kind, t, inner),
   });
+  const stepped = steps(html);
   const cards = id === "getting-started" ? `<h2 id="next">Next steps</h2><div class="d-cards three">${[["/docs/quickstart", "send", "Quickstart", "Send your first email in five minutes."], ["/docs/build-with-ai", "sparkle", "Build with AI", "Prompts, a rules file and MCP for Claude, Cursor, Codex and v0."], ["/docs/migrate-from-resend", "refresh", "Migrate from Resend", "Switch with one environment variable."]].map(([h, ic, t, p]) => `<a class="d-card" href="${h}"><span class="d-ic">${icon(ic, 14)}</span><b>${t}</b><span class="dim">${p}</span></a>`).join("")}</div>` : "";
   const tocItems = [["top", title], ...headings.filter(([, , l]) => l === 2).map(([hid, text]) => [hid, text]), ...(cards ? [["next", "Next steps"]] : [])];
   const ask = encodeURIComponent(`Read ${location.origin}/docs/${id}.md and help me with Delivrie.`);
@@ -241,9 +255,9 @@ function guidePage(body, id, ctx) {
       ${d.description ? `<p class="d-lead">${esc(d.description)}</p>` : ""}
       ${id === "zapier" ? `<p style="margin:4px 0 20px"><a class="btn btn-zapier" href="https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/" target="_blank" rel="noopener" data-native>${icon("zap", 14)} Add to Zapier</a></p>` : ""}
       ${id === "vercel" ? `<p style="margin:4px 0 20px"><a class="btn btn-vercel" href="https://vercel.com/integrations/delivrie/new" target="_blank" rel="noopener" data-native>${brandIcon("vercel", 13)} Add to Vercel</a></p>` : ""}
-      <div class="d-prose d-md">${html}</div>${cards}
+      <div class="d-prose d-md">${stepped}</div>${cards}
       ${helpful(prev, next)}</article></main>
-    ${toc(tocItems, `<div class="d-toc-act"><a href="https://claude.ai/new?q=${ask}" target="_blank" rel="noopener" data-native>${icon("sparkle", 12)} Open in Claude</a><a href="https://chatgpt.com/?q=${ask}" target="_blank" rel="noopener" data-native>${icon("sparkle", 12)} Open in ChatGPT</a><a href="/docs/${id}.md" target="_blank" rel="noopener" data-native>${icon("code", 12)} View as Markdown</a></div>`)}`;
+    ${toc(tocItems, `<div class="d-toc-act"><a href="https://github.com/bysurce/delivrie/edit/main/content/docs/${id}.md" target="_blank" rel="noopener" data-native>Edit this page</a><a href="https://claude.ai/new?q=${ask}" target="_blank" rel="noopener" data-native>Ask Claude about this page</a><a href="/docs/${id}.md" target="_blank" rel="noopener" data-native>View as Markdown</a></div>`)}`;
   body.querySelector(".d-art").id = "top";
   const side = body.querySelector(".d-side"), on = side?.querySelector("a.on");
   if (side && on && on.offsetTop > side.clientHeight - 120) side.scrollTop = on.offsetTop - side.clientHeight / 2;
@@ -318,7 +332,7 @@ function mcpPage(body) {
 
 // ---------------------------------------------------------------- changelog
 function changelogPage(body) {
-  body.innerHTML = `<main class="d-main solo"><article class="d-art"><h1>Changelog</h1><p class="d-lead">New features and fixes in Delivrie.</p>
+  body.innerHTML = `${sidebar(GUIDES.map(([g, items]) => [g, items.map(([k, l]) => ({ key: k, label: l, href: `/docs/${k}` }))]), "")}<main class="d-main"><article class="d-art"><div class="d-crumb">Docs ${icon("chevron-right", 11)} <span>Changelog</span></div><div class="d-h1"><h1>Changelog</h1></div><p class="d-lead">New features and fixes in Delivrie.</p>
     <div class="d-log">${CHANGELOG.map((c) => `<section><div class="dt dim mono">${c.date}</div><div><h2>${esc(c.title)}</h2><ul class="d-list">${c.items.map((i) => `<li>${inline(i)}</li>`).join("")}</ul></div></section>`).join("")}</div></article></main>`;
   body.dataset.md = CHANGELOG.map((c) => `## ${c.title} (${c.date})\n\n${c.items.map((i) => `- ${i}`).join("\n")}`).join("\n\n");
 }

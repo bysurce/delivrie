@@ -53,7 +53,7 @@ def hero():
     return f"""<section class="w-phero">
   <div class="w-glow" style="--wash:520px;--sweep:370px;--hz:402px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
   <div class="in">
-    <h1>Pricing that scales<br class="w-d"> with your agents<span class="w-d">_</span></h1>
+    <h1>Pricing that scales<br class="w-d"> with your agents</h1>
     <p>Start free with 4,000 emails a month. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.</p>
     <div class="w-seg" role="radiogroup" aria-label="Billing period" data-billing>
       <button type="button" role="radio" aria-checked="true" data-period="m">Monthly</button>
@@ -92,7 +92,7 @@ def compare():
         for label, vals in rows:
             body += f"<tr><th scope=row>{E(label)}</th>" + "".join(f"<td>{v}</td>" for v in vals) + "</tr>"
     return f"""<section class="w-sec w-compare w-d" id="compare">
-  <h2 class="w-h2">Compare plans_</h2>
+  <h2 class="w-h2">Compare plans</h2>
   <table><thead><tr><td></td>{head}</tr></thead><tbody>{body}</tbody></table>
 </section>"""
 
@@ -100,7 +100,7 @@ def compare():
 def faq():
     items = "".join(f'<details{" open" if i == 0 else ""}><summary>{E(q)}<span class="pm" aria-hidden="true"></span></summary><p>{E(a)}</p></details>' for i, (q, a) in enumerate(FAQ))
     return f"""<section class="w-sec w-faq" id="faq">
-  <div class="l"><h2 class="w-h2">Questions<span class="w-d">_</span></h2><p class="w-d">Can’t find an answer? Ask us in the dashboard or email <a href="mailto:support@delivrie.io">support</a>.</p></div>
+  <div class="l"><h2 class="w-h2">Questions</h2><p class="w-d">Can’t find an answer? Ask us in the dashboard or email <a href="mailto:support@delivrie.io">support</a>.</p></div>
   <div class="q">{items}</div>
 </section>"""
 

@@ -45,11 +45,11 @@
 <main>
 <section class="w-xhero">
   <div class="w-glow" style="--wash:580px;--sweep:450px;--hz:482px;--h:532px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
-  <div class="in"><p class="w-eyebrow">Emails</p><h1>Transactional email<br class=w-d> that just arrives_</h1><p class="lede">Sign-in codes, receipts and alerts from one API call, an SMTP relay, or your coding agent. Tracked from send to inbox.</p><div class="cta"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/docs/send-email">Read the docs</a></div></div>
+  <div class="in"><p class="w-eyebrow">Emails</p><h1>Transactional email<br class=w-d> that just arrives</h1><p class="lede">Sign-in codes, receipts and alerts from one API call, an SMTP relay, or your coding agent. Tracked from send to inbox.</p><div class="cta"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/docs/send-email">Read the docs</a></div></div>
 </section>
 <section class="w-sec w-send" id="send">
-  <h2 class="w-h2">One call. Every language_</h2>
-  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-nodejs6306-0">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6306-1">Python</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6306-2">Go</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6306-3">PHP</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6306-4">cURL</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-nodejs6306-0" role="tabpanel"><code><span class="k">import</span> { Delivrie } <span class="k">from</span> <span class="s">&#x27;delivrie&#x27;</span>;
+  <h2 class="w-h2">One call. Every language</h2>
+  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-nodejs236-0">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs236-1">Python</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs236-2">Go</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs236-3">PHP</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs236-4">cURL</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-nodejs236-0" role="tabpanel"><code><span class="k">import</span> { Delivrie } <span class="k">from</span> <span class="s">&#x27;delivrie&#x27;</span>;
 
 <span class="k">const</span> delivrie = <span class="k">new</span> Delivrie(process.env.DELIVRIE_API_KEY);
 
@@ -60,7 +60,7 @@
     id: <span class="s">&#x27;order-confirmation&#x27;</span>,
     variables: { order_id: <span class="s">&#x27;KR-20931&#x27;</span>, total: <span class="s">&#x27;$84.00&#x27;</span> },
   },
-});</code></pre><pre id="cb-nodejs6306-1" role="tabpanel" hidden><code><span class="k">from</span> delivrie <span class="k">import</span> Delivrie
+});</code></pre><pre id="cb-nodejs236-1" role="tabpanel" hidden><code><span class="k">from</span> delivrie <span class="k">import</span> Delivrie
 
 client = Delivrie()  <span class="c"># reads DELIVRIE_API_KEY</span>
 
@@ -71,14 +71,14 @@ client.emails.send(
         <span class="s">&quot;id&quot;</span>: <span class="s">&quot;order-confirmation&quot;</span>,
         <span class="s">&quot;variables&quot;</span>: {<span class="s">&quot;order_id&quot;</span>: <span class="s">&quot;KR-20931&quot;</span>, <span class="s">&quot;total&quot;</span>: <span class="s">&quot;$84.00&quot;</span>},
     },
-)</code></pre><pre id="cb-nodejs6306-2" role="tabpanel" hidden><code>client := delivrie.New(os.Getenv(<span class="s">&quot;DELIVRIE_API_KEY&quot;</span>))
+)</code></pre><pre id="cb-nodejs236-2" role="tabpanel" hidden><code>client := delivrie.New(os.Getenv(<span class="s">&quot;DELIVRIE_API_KEY&quot;</span>))
 
 client.Emails.Send(ctx, &amp;delivrie.SendEmailRequest{
 	From: <span class="s">&quot;Haven &lt;orders@haven.app&gt;&quot;</span>,
 	To:   []string{<span class="s">&quot;ada@northwind.io&quot;</span>},
 	Template: &amp;delivrie.TemplateRef{ID: <span class="s">&quot;order-confirmation&quot;</span>,
 		Variables: map[string]any{<span class="s">&quot;order_id&quot;</span>: <span class="s">&quot;KR-20931&quot;</span>, <span class="s">&quot;total&quot;</span>: <span class="s">&quot;$84.00&quot;</span>}},
-})</code></pre><pre id="cb-nodejs6306-3" role="tabpanel" hidden><code>$delivrie = <span class="k">new</span> \Delivrie\Delivrie(getenv(<span class="s">&#x27;DELIVRIE_API_KEY&#x27;</span>));
+})</code></pre><pre id="cb-nodejs236-3" role="tabpanel" hidden><code>$delivrie = <span class="k">new</span> \Delivrie\Delivrie(getenv(<span class="s">&#x27;DELIVRIE_API_KEY&#x27;</span>));
 
 $delivrie-&gt;emails-&gt;send([
     <span class="s">&#x27;from&#x27;</span> =&gt; <span class="s">&#x27;Haven &lt;orders@haven.app&gt;&#x27;</span>,
@@ -87,7 +87,7 @@ $delivrie-&gt;emails-&gt;send([
         <span class="s">&#x27;id&#x27;</span> =&gt; <span class="s">&#x27;order-confirmation&#x27;</span>,
         <span class="s">&#x27;variables&#x27;</span> =&gt; [<span class="s">&#x27;order_id&#x27;</span> =&gt; <span class="s">&#x27;KR-20931&#x27;</span>, <span class="s">&#x27;total&#x27;</span> =&gt; <span class="s">&#x27;$84.00&#x27;</span>],
     ],
-]);</code></pre><pre id="cb-nodejs6306-4" role="tabpanel" hidden><code>curl https://delivrie.io/api/emails \
+]);</code></pre><pre id="cb-nodejs236-4" role="tabpanel" hidden><code>curl https://delivrie.io/api/emails \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
   -H <span class="s">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="s">&#x27;{&quot;from&quot;: &quot;Haven &lt;orders@haven.app&gt;&quot;, &quot;to&quot;: &quot;ada@northwind.io&quot;,
@@ -97,7 +97,7 @@ $delivrie-&gt;emails-&gt;send([
   <span class="w-btn primary">Track your order</span><div class="tl"><p class="x"><i>●</i><span>Accepted</span><span class="sp"></span><code>10:02:11.204</code></p><p class="x"><i>●</i><span>Delivered to gmail.com</span><span class="sp"></span><code>10:02:11.616</code></p><p class="x"><i>●</i><span>Opened</span><span class="sp"></span><code>10:04:52</code></p></div></div></div>
 </section>
 <section class="w-sec w-feat" id="features">
-  <h2 class="w-h2">Everything a sending team needs_</h2>
+  <h2 class="w-h2">Everything a sending team needs</h2>
   <div class="w-cards"><div class="c"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3.5H5.5C4.39543 3.5 3.5 4.39543 3.5 5.5V18.5C3.5 19.6046 4.39543 20.5 5.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V5.5C20.5 4.39543 19.6046 3.5 18.5 3.5Z"/><path d="M3.5 9H20.5M9 9V20.5"/></svg><p class="t">Templates</p><p class="d">Design with variables and fallbacks. Publish versions; roll back in a click.</p></div><div class="c"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z"/><path d="M12 7V12L15.5 14"/></svg><p class="t">Scheduling</p><p class="d">Send later in plain words: “tomorrow at 9am in their time zone”.</p></div><div class="c"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L21 8L12 13L3 8L12 3Z"/><path d="M3 13L12 18L21 13"/></svg><p class="t">Batch</p><p class="d">Up to 100 emails in one request, each with its own data.</p></div><div class="c"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19.5C10.4853 19.5 12.5 17.4853 12.5 15C12.5 12.5147 10.4853 10.5 8 10.5C5.51472 10.5 3.5 12.5147 3.5 15C3.5 17.4853 5.51472 19.5 8 19.5Z"/><path d="M11.2 11.8L20 3M16.5 6.5L19 9M14.5 8.5L16.5 10.5"/></svg><p class="t">Idempotency</p><p class="d">Retries never send twice. Pass a key; we do the rest.</p></div><div class="c"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12L8.5 17M15.5 7L20.5 12L15.5 17"/></svg><p class="t">Webhooks</p><p class="d">Delivered, bounced, opened and clicked, signed and replayable.</p></div><div class="c"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10.5 13.5M10.5 13.5L3 9.5L21 3L14.5 21L10.5 13.5Z"/></svg><p class="t">SMTP relay</p><p class="d">Point any app at smtp.delivrie.io. Same logs, same guardrails.</p></div></div>
 </section>
 <section class="w-sec w-nums" id="numbers">
