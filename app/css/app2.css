@@ -6,3 +6,38 @@
   --yellow: #fde050; --yellow-ink: #141414; --green: #5ed08f; --green-2: #5ed08f; --red: #f2777b; --blue: #7aa7f5; --purple: #d68cf0; --orange: #f0b34a; --amber: #f0b34a;
   --code-bg: #0b0c0f; --code-fg: #c4c6ce; --glass: rgba(18,19,24,.92);
 }
+
+/* Sidebar icons come alive on hover: each one moves in its own way, and turns yellow. */
+.nav-item .ico { transition: color .15s; transform-origin: 50% 50%; transform-box: fill-box; }
+.nav-item:hover .ico { color: var(--yellow); }
+@media (prefers-reduced-motion: no-preference) {
+  .nav-item:hover .ico { animation: nv-pop .45s cubic-bezier(.3, 1.5, .5, 1); }
+  .nav-item[data-ic="mail"]:hover .ico { animation: nv-tilt .5s ease; }
+  .nav-item[data-ic="inbox"]:hover .ico { animation: nv-drop .5s cubic-bezier(.3, 1.4, .5, 1); }
+  .nav-item[data-ic="send"]:hover .ico { animation: nv-fly .6s ease; }
+  .nav-item[data-ic="template"]:hover .ico, .nav-item[data-ic="layers"]:hover .ico { animation: nv-lift .5s cubic-bezier(.3, 1.4, .5, 1); }
+  .nav-item[data-ic="zap"]:hover .ico { animation: nv-flash .5s ease; }
+  .nav-item[data-ic="users"]:hover .ico { animation: nv-pop .45s cubic-bezier(.3, 1.5, .5, 1); }
+  .nav-item[data-ic="chart"]:hover .ico { animation: nv-grow .5s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 50% 100%; }
+  .nav-item[data-ic="list"]:hover .ico { animation: nv-nudge .45s ease; }
+  .nav-item[data-ic="sparkle"]:hover .ico { animation: nv-twinkle .6s ease; }
+  .nav-item[data-ic="globe"]:hover .ico { animation: nv-spin .7s cubic-bezier(.4, 0, .2, 1); }
+  .nav-item[data-ic="key"]:hover .ico { animation: nv-turn .55s ease; }
+  .nav-item[data-ic="webhook"]:hover .ico { animation: nv-wobble .55s ease; }
+  .nav-item[data-ic="shield"]:hover .ico { animation: nv-pop .45s cubic-bezier(.3, 1.5, .5, 1); }
+  .nav-item[data-ic="card"]:hover .ico { animation: nv-swipe .5s ease; }
+  .nav-item[data-ic="gear"]:hover .ico { animation: nv-spin .8s cubic-bezier(.4, 0, .2, 1); }
+}
+@keyframes nv-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes nv-tilt { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } }
+@keyframes nv-drop { 0% { transform: translateY(0); } 35% { transform: translateY(2.5px) scaleY(.9); } 100% { transform: translateY(0); } }
+@keyframes nv-fly { 0% { transform: translate(0, 0); opacity: 1; } 45% { transform: translate(7px, -7px); opacity: 0; } 46% { transform: translate(-7px, 7px); opacity: 0; } 100% { transform: translate(0, 0); opacity: 1; } }
+@keyframes nv-lift { 0% { transform: translateY(0); } 40% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+@keyframes nv-flash { 0%, 100% { transform: scale(1); filter: none; } 30% { transform: scale(1.2) rotate(-8deg); filter: drop-shadow(0 0 4px rgba(253, 224, 80, .7)); } }
+@keyframes nv-grow { 0% { transform: scaleY(1); } 35% { transform: scaleY(.7); } 70% { transform: scaleY(1.12); } 100% { transform: scaleY(1); } }
+@keyframes nv-nudge { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(3px); } }
+@keyframes nv-twinkle { 0% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(90deg); } 100% { transform: scale(1) rotate(180deg); } }
+@keyframes nv-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes nv-turn { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-35deg); } }
+@keyframes nv-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg); } 55% { transform: rotate(-10deg); } 80% { transform: rotate(4deg); } }
+@keyframes nv-swipe { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(4px) skewX(-8deg); } }

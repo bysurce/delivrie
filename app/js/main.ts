@@ -75,7 +75,7 @@ const NAV: NavEntry[] = [
 function teamAvatar(t, cls = "") {
   return t?.avatar_url ? `<span class="avatar sq ${cls}"><img src="${esc(t.avatar_url)}" alt=""></span>` : `<span class="avatar sq yellow ${cls}">${esc((t?.name || "?")[0].toUpperCase())}</span>`;
 }
-function navLink(i) { return `<a class="nav-item" href="${i.href}" data-nav="${i.href}">${icon(i.icon, 15)}<span>${i.label}</span></a>`; }
+function navLink(i) { return `<a class="nav-item" href="${i.href}" data-nav="${i.href}" data-ic="${i.icon}">${icon(i.icon, 15)}<span>${i.label}</span></a>`; }
 // Setup checklist in the sidebar until the team has a key, a first email and a verified domain.
 let setupBusy = false;
 async function setupCard() {
