@@ -153,7 +153,7 @@ function panelHtml(s: Section) {
   const row = (i: PanelItem) => `<a class="pn-i ${i === best ? "on" : ""}" href="${i.href}"${i.href.startsWith("/docs") ? " data-native" : ""}>${icon(i.icon, 15)}<span class="t">${esc(i.label)}</span>${i.count ? `<span class="n" data-count="${i.count}">${countCache[i.count] ?? ""}</span>` : ""}${i.chevron ? icon("chevron-right", 13, "cv") : ""}</a>`;
   void cur;
   const all = `<nav class="pn-secs" aria-label="Sections">${ALL_SECTIONS.map((x) => `<a href="${x.groups[0][1][0].href}" class="${x.id === s.id ? "on" : ""}" aria-label="${x.label}">${icon(x.icon, 15)}</a>`).join("")}</nav>`;
-  return `${all}<div class="pn-h"><b>${esc(s.label)}</b>${s.action ? `<a class="pn-act" href="${s.action.href}" aria-label="${esc(s.action.title)}" title="${esc(s.action.title)}"${s.action.href.startsWith("/docs") ? " data-native" : ""}>${icon(s.action.icon, 13)}</a>` : ""}</div>
+  return `${all}<div class="pn-h"><b>${esc(s.label)}</b>${s.action ? `<a class="pn-act" href="${s.action.href}" aria-label="${esc(s.action.title)}" title="${esc(s.action.title)}"${s.action.href.startsWith("/docs") ? " data-native" : ""}>${icon(s.action.icon, 13)}</a>` : ""}<button class="pn-col" data-pn-toggle aria-label="Collapse sidebar" data-tip="Collapse sidebar (⌘\\)">${icon("sidebar", 15)}</button></div>
     ${s.groups.map(([g, items]) => `<p class="pn-l">${esc(g)}</p>${items.map(row).join("")}`).join("")}
     <span class="pn-sp"></span><div data-setup></div>`;
 }
@@ -177,12 +177,31 @@ function shellHtml() {
     <div class="main"><section class="panel">
       <aside class="pn" id="pn" aria-label="Section"></aside>
       <div class="pg">
+        <button class="pn-open" data-pn-toggle aria-label="Open sidebar" data-tip="Open sidebar (⌘\\)">${icon("sidebar", 15)}</button>
         <header class="topbar"><button class="ibtn mobile-only" id="side-toggle">${icon("sidebar", 15)}</button><div class="crumbs" id="crumbs"></div></header>
         <div class="content" id="content"></div>
       </div>
     </section></div></div>`;
 }
+const PN_KEY = "dlv.pn.off";
+function setPanelOff(off: boolean) {
+  document.querySelector(".shell.v2")?.classList.toggle("pn-off", off);
+  try { localStorage.setItem(PN_KEY, off ? "1" : "0"); } catch {}
+}
 function bindShell(root) {
+  // Desktop: the section panel collapses to give the page full width, and reopens from the button, ⌘\ or the current rail icon.
+  let off = false; try { off = localStorage.getItem(PN_KEY) === "1"; } catch {}
+  root.querySelector(".shell.v2")?.classList.toggle("pn-off", off);
+  const isOff = () => !!document.querySelector(".shell.v2.pn-off");
+  root.addEventListener("click", (e) => {
+    const t = (e.target as Element);
+    if (t.closest("[data-pn-toggle]")) { e.preventDefault(); setPanelOff(!isOff()); return; }
+    const r = t.closest("a.rail-i.on") as HTMLElement | null;
+    if (r && isOff() && innerWidth > 900) { setPanelOff(false); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "\\" && innerWidth > 900) { e.preventDefault(); setPanelOff(!isOff()); }
+  });
   root.querySelector("#ws-btn").addEventListener("click", (e) => accountMenu(e.currentTarget));
   root.querySelector("#nav-search").addEventListener("click", () => palette());
   root.querySelector("#who-btn")?.addEventListener("click", (e) => accountMenu(e.currentTarget));

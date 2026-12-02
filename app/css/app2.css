@@ -260,3 +260,16 @@
 .shell.v2 .flow .plus { width: 22px; height: 22px; border-radius: 50%; background: var(--panel); border: 1px solid var(--border-strong); color: var(--fg-2); }
 .shell.v2 .flow .plus:hover, .shell.v2 .flow .plus.on { color: var(--yellow-ink); background: var(--yellow); border-color: var(--yellow); }
 @media (max-width: 1100px) { .shell.v2 .auto-main { grid-template-columns: minmax(0, 1fr); } }
+/* Collapsible section panel (desktop) */
+.pn-h b { margin-right: auto; }
+.pn-h .pn-col { width: 27px; height: 27px; border-radius: 7px; display: grid; place-items: center; color: var(--fg-3); background: none; border: 0; cursor: pointer; transition: color .12s, background .12s; }
+.pn-h .pn-col:hover, .pg > .pn-open:hover { color: var(--fg); background: rgba(255,255,255,.06); }
+.pg { position: relative; }
+.pg > .pn-open { display: none; position: absolute; top: 13px; left: 12px; z-index: 6; width: 34px; height: 34px; border-radius: 8px; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border); cursor: pointer; }
+.shell.v2 .pn { transition: margin-left .2s var(--ease), opacity .15s; }
+@media (min-width: 901px) {
+  .shell.v2.pn-off .panel > .pn { margin-left: -220px; opacity: 0; pointer-events: none; }
+  .shell.v2.pn-off .pg > .pn-open { display: grid; }
+  .shell.v2.pn-off .page-head { padding-left: 58px; }
+}
+@media (max-width: 900px) { .pn-h .pn-col { display: none; } }
