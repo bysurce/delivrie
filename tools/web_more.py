@@ -163,7 +163,7 @@ def post_ld(p):
     iso = datetime.strptime(p["date"], "%b %d, %Y").strftime("%Y-%m-%d")
     url = f"{SITE}/blog/{p['slug']}"
     return [{"@type": "BlogPosting", "headline": p["title"], "description": p["lede"], "datePublished": iso, "dateModified": iso,
-             "author": {"@id": f"{SITE}/#org"}, "publisher": ORG, "image": f"{SITE}/assets/og-image.jpg?v=5",
+             "author": {"@id": f"{SITE}/#org"}, "publisher": ORG, "image": f"{SITE}/assets/og-image.jpg?v=6",
              "mainEntityOfPage": url, "articleSection": p["cat"], "timeRequired": f"PT{p['mins']}M"},
             crumbs(("Home", "/"), ("Blog", "/blog"), (p["title"], f"/blog/{p['slug']}"))]
 

@@ -65,6 +65,8 @@ const S: typeof S_INIT & ChatExtras = S_INIT;
 /** How the chat is mounted: in the dashboard (default) or on the marketing site for visitors. */
 export interface ChatOptions { site?: boolean; root?: El; open?: boolean }
 let root, tab, panel, nudgeEl, previewEl;
+/** On the website the chat follows the website design (Figma 7.1–7.7 and 8.5); in the dashboard it keeps its own. */
+let SITE = false;
 
 export function mountChat(opts: ChatOptions = {}): void {
   if (mounted) return;
@@ -73,6 +75,7 @@ export function mountChat(opts: ChatOptions = {}): void {
     T = { api: (m, p, b) => appApi(m, p, b), guest: false, name: state.profile?.full_name || "", email: state.user.email };
   }
   mounted = true;
+  SITE = !!opts.site;
   root = opts.root || document.createElement("div");
   root.className = opts.site ? "sc site" : "sc";
   root.innerHTML = `<div class="sc-nudge" hidden role="status"></div><div class="sc-preview" hidden role="status"></div>
@@ -143,6 +146,12 @@ async function setOpen(v) {
   schedule();
 }
 function drawTab() {
+  if (SITE) {
+    tab.className = `sc-tab w-chat-tab${S.open ? " open" : ""}`;
+    tab.setAttribute("aria-label", S.open ? "Close chat" : S.unread ? `Chat with us, ${S.unread} unread` : "Chat with us");
+    tab.innerHTML = S.open ? icon("x", 18) : `<span class="sc-tab-av">${icon("inbox", 18)}</span><span class="lbl">Chat with us</span>${S.unread ? `<span class="sc-badge">${S.unread > 9 ? "9+" : S.unread}</span>` : ""}`;
+    return;
+  }
   if (S.open) { tab.className = "sc-tab open"; tab.innerHTML = icon("x", 20); tab.setAttribute("aria-label", "Close support"); return; }
   tab.className = "sc-tab";
   tab.setAttribute("aria-label", S.unread ? `Contact support, ${S.unread} unread` : "Contact support");
@@ -288,6 +297,7 @@ async function onClick(e) {
   if (act === "pv-open") { ls.set("dlv_chat_preview", S.preview?.at || ""); previewEl.hidden = true; S.view = "thread"; S.threadId = S.preview?.thread_id; return setOpen(true); }
   if (act === "pv-x") { ls.set("dlv_chat_preview", S.preview?.at || ""); previewEl.hidden = true; return; }
   if (act === "tab") { S.view = b.dataset.v; S.menu = false; if (S.view === "home") loadHome(); else if (S.view === "messages") { S.list = S.list || null; draw(); loadList(); } else { draw(); panel.querySelector("[data-help-q]")?.focus(); } schedule(); return; }
+  if (act === "back" && SITE && S.view === "messages") { S.view = "home"; loadHome(); schedule(); return; }
   if (act === "back") { S.view = S.thread && S.thread.status !== "bot" ? "messages" : "home"; S.threadId = null; S.thread = null; if (S.view === "home") loadHome(); else loadList(); schedule(); return; }
   if (act === "menu") { S.menu = !S.menu; draw(); return; }
   if (act === "suggest") return ask(b.dataset.q);
@@ -312,6 +322,13 @@ async function onClick(e) {
     try { const r = await api("POST", `/support/threads/${S.thread.id}/action`, { action: b.dataset.id, domain_id: b.dataset.domain }); S.msgs = [...S.msgs, ...r.messages]; } catch (err) { errToast(err); }
     S.sending = false; draw(); return;
   }
+  if (act === "rate" && SITE) {
+    S.rating = b.dataset.r; draw();
+    try { const r = await api("POST", `/support/threads/${S.thread.id}/rate`, { rating: S.rating }); S.thread = r.thread; S.rating = null; draw(); } catch (err) { S.rating = null; draw(); errToast(err); }
+    return;
+  }
+  if (act === "ask-focus") { focusInput(); return; }
+  if (act === "messages") { S.menu = false; S.view = "messages"; S.list = S.list || null; draw(); loadList(); schedule(); return; }
   if (act === "rate") { S.rating = b.dataset.r; draw(); panel.querySelector("[data-rate-comment]")?.focus(); return; }
   if (act === "send-rating") {
     if (!S.rating) return toast("Pick Bad, Okay or Great", "err");
@@ -342,7 +359,15 @@ function focusInput() { if (!finePointer()) return; requestAnimationFrame(() => 
 function draw(opt = {}) {
   if (!S.open) return;
   const v = S.view;
-  panel.className = `sc-panel v-${v}`;
+  panel.className = `sc-panel v-${v}${SITE ? " w" : ""}`;
+  if (SITE) {
+    if (v === "messages") panel.innerHTML = siteHead({ back: true, title: "Your conversations", plain: true }) + listHtml().replace(/^<header[\s\S]*?<\/header>/, "");
+    else if (v === "thread") panel.innerHTML = siteThreadHtml(opt);
+    else panel.innerHTML = siteHomeHtml();
+    const sc = panel.querySelector(".sc-scroll.bottom");
+    if (sc) sc.scrollTop = sc.scrollHeight;
+    return;
+  }
   if (v === "home") panel.innerHTML = homeHtml() + tabsHtml();
   else if (v === "messages") panel.innerHTML = listHtml() + tabsHtml();
   else if (v === "help") { panel.innerHTML = helpHtml() + tabsHtml(); drawHelpResults(); }
@@ -500,4 +525,127 @@ function ratingHtml() {
   return `<div class="sc-card sc-rate"><b>How was your support?</b><div class="sc-row">${opt("bad", "x-circle", "Bad")}${opt("okay", "info", "Okay")}${opt("great", "check-circle", "Great")}</div>
     <textarea data-rate-comment rows="1" maxlength="1000" placeholder="Anything to add? (optional)" aria-label="Comment"></textarea><button class="sc-btn dark" data-act="send-rating">Send rating</button></div>
     <div class="sc-center"><button class="sc-btn" data-act="new">${icon("plus", 15)} Start a new conversation</button></div>`;
+}
+
+
+// ------------------------------------------------------------ the website version (Figma 7.2–7.7, mobile 8.5)
+const dot = (c) => `<i class="sc-live ${c}"></i>`;
+const markTile = (s = 34) => `<span class="sc-mk" style="width:${s}px;height:${s}px">${mark(s * 0.44)}</span>`;
+function siteMenu() {
+  if (!S.menu) return "";
+  const bot = !S.thread || S.thread.status === "bot";
+  return `<div class="sc-menu" role="menu">${bot ? `<button data-act="person" role="menuitem">${icon("users", 14)} Talk to a person</button>` : ""}<button data-act="new" role="menuitem">${icon("plus", 14)} New conversation</button><button data-act="messages" role="menuitem">${icon("inbox", 14)} Your conversations</button><a href="/docs" role="menuitem">${icon("book", 14)} Docs</a><a href="/status" target="_blank" rel="noopener" role="menuitem">${icon("arrow-up-right", 14)} System status</a></div>`;
+}
+function siteHead({ back = false, av = "", title = "Delivrie support", sub = "", live = "", plain = false } = {}) {
+  return `<header class="sc-wh">${back ? ib("back", "chevron-left", "Back") : ""}${plain ? "" : av || markTile()}<div class="sc-title"><b>${esc(title)}</b>${sub ? `<span class="${live === "green" && av && !av.includes("sc-mk") ? "on" : ""}">${live ? dot(live) : ""}${esc(sub)}</span>` : ""}</div>
+    <div class="sc-acts">${ib("menu", "more", "More")}${ib("close", "x", "Close")}</div>${siteMenu()}</header>`;
+}
+function siteComposer(placeholder, { hide = false } = {}) {
+  if (hide) return "";
+  return `<form class="sc-composer w"><div class="sc-input"><textarea rows="1" maxlength="5000" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea><button class="sc-send" aria-label="Send">${icon("send", 15)}</button></div><p>AI answers first. A person joins when needed.</p></form>`;
+}
+const onShift = () => (S.home?.on_shift ?? null);
+function siteHomeHtml() {
+  const h = S.home || {};
+  const name = h.name || (T.name || "").split(" ")[0];
+  const away = onShift() === 0;
+  const opts = [
+    ["ask-focus", "inbox", "Ask a question", "Get an answer right away", ""],
+    ["suggest", "globe", "Domain or DNS help", "Verify a domain, fix a record", "I need help verifying my domain or fixing a DNS record."],
+    ["suggest", "alert", "Emails not arriving", "Check bounces and spam", "My emails aren’t arriving. Can you help me check bounces and spam?"],
+    ["suggest", "card", "Billing and plans", "Invoices, limits, upgrades", "I have a question about billing, limits or my plan."],
+  ];
+  const r = h.recent;
+  const n = onShift();
+  return `${siteHead({ sub: away ? "Team is away · the AI assistant can help" : n ? "Usually replies in a few minutes" : "AI answers now · a person can join", live: away ? "grey" : "green" })}
+    <div class="sc-scroll sc-whome">
+      <h2>${name ? `Hi ${esc(name)} 👋` : "Hi there 👋"}<br>How can we help?</h2>
+      ${r ? `<button class="sc-opt-w recent" data-act="open-thread" data-id="${r.id}"><span class="i">${r.assignee ? personAv(r.assignee, 31) : icon("reply", 15)}</span><span class="t"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></span>${r.unread ? '<i class="sc-dot"></i>' : icon("chevron-right", 14)}</button>` : ""}
+      ${opts.map(([act, ic, t, d, q]) => `<button class="sc-opt-w" data-act="${act}"${q ? ` data-q="${esc(q)}"` : ""}><span class="i">${icon(ic, 15)}</span><span class="t"><b>${esc(t)}</b><span>${esc(d)}</span></span>${icon("info", 14)}</button>`).join("")}
+      ${S.statusOk === null ? "" : `<a class="sc-wstatus" href="/status" target="_blank" rel="noopener"><i class="${S.statusOk ? "ok" : "warn"}"></i><span>${S.statusOk ? "All systems normal" : "Some systems are degraded"}</span><span class="r">Status →</span></a>`}
+    </div>
+    ${siteComposer("Ask a question…")}`;
+}
+function siteThreadHtml(opt) {
+  const t = S.thread || { status: "bot" };
+  const bot = t.status === "bot", closed = t.status === "closed";
+  const pending = handoffPending();
+  const person = t.assignee;
+  let head;
+  if (bot) head = siteHead({ back: true, sub: pending ? (onShift() === 0 ? "Team is away · leave a message" : "Connecting you to the team") : "AI assistant · a person can join", live: pending ? (onShift() === 0 ? "grey" : "amber") : "green" });
+  else if (person) head = siteHead({ back: true, av: personAv(person.initials, 34), title: person.name, sub: closed ? "Support" : S.typing ? "typing…" : "Support · online", live: closed ? "" : "green" });
+  else head = siteHead({ back: true, sub: closed ? "Conversation resolved" : "The team will reply here and by email", live: closed ? "" : "amber" });
+  const placeholder = pending ? "Describe the problem…" : bot ? (S.msgs.length ? "Ask a follow-up…" : "Ask a question…") : person ? "Reply…" : "Add more detail…";
+  return `${head}
+    <div class="sc-scroll bottom sc-wmsgs" aria-live="polite">${!S.thread || (S.thread.id && !S.msgs.length && !opt.thinking) ? '<div class="sc-skel"></div><div class="sc-skel"></div>' : siteMessages(opt)}</div>
+    ${siteComposer(placeholder, { hide: closed })}`;
+}
+function siteMessages(opt) {
+  const t = S.thread, msgs = S.msgs;
+  const lastBot = [...msgs].reverse().find((m) => m.author === "bot");
+  const out = [];
+  let prevAuthor = "";
+  msgs.forEach((m, i) => {
+    const next = msgs[i + 1];
+    if (m.author === "system") {
+      out.push(`<p class="sc-wsys">${esc(m.body)}${m.meta?.kind === "joined" ? ` · ${time(m.created_at)}` : ""}</p>`);
+      if (m.meta?.kind === "opened" && S.promise && t.status !== "bot") out.push(promiseHtml());
+      prevAuthor = "system"; return;
+    }
+    if (m.author === "customer") {
+      out.push(`<div class="sc-wme${m.pending ? " pending" : ""}"><div class="b">${richText(m.body)}</div></div>`);
+      prevAuthor = "customer"; return;
+    }
+    // the assistant or a person: the avatar sits on the last bubble of a run, the name on the first
+    const key = m.author === "support" ? `p:${m.author_name}` : "bot";
+    const nextKey = next ? (next.author === "support" ? `p:${next.author_name}` : next.author) : "";
+    const lastOfRun = nextKey !== key;
+    const firstOfRun = prevAuthor !== key;
+    prevAuthor = key;
+    const av = m.author === "support" ? personAv(m.meta?.initials || initials(m.author_name), 28) : markTile(28);
+    const label = firstOfRun ? `<span class="who">${esc(m.author === "support" ? (m.author_name || "Delivrie").split(" ")[0] : "Delivrie AI")}</span>` : "";
+    if (m.author === "support") { out.push(`<div class="sc-wthem"><span class="av">${lastOfRun ? av : ""}</span><div class="b">${label}${richText(m.body)}${codeActions(m)}</div></div>`); return; }
+    const meta = m.meta || {};
+    const live = m === lastBot && t.status === "bot";
+    const chips = (meta.sources || []).map((x) => `<a class="sc-wsrc" href="${esc(x.href)}" data-act="link">${icon("info", 12)}${esc(x.label)}</a>`).join("");
+    const acts = (meta.actions || []).map((a) => a.href ? `<a class="sc-wbtn y" href="${esc(a.href)}" data-act="link">${esc(a.label)}</a>` : `<button class="sc-wbtn y" data-act="action" data-id="${esc(a.id)}" data-domain="${esc(a.domain_id || "")}">${esc(a.label)}</button>`).join("");
+    const hasCode = /```/.test(m.body);
+    out.push(`<div class="sc-wthem"><span class="av">${lastOfRun || meta.kind === "topics" ? av : ""}</span><div class="b">${label}${richText(m.body)}${chips || acts || hasCode ? `<div class="sc-wrow">${chips}${hasCode ? copyBtn(m) : ""}${acts}</div>` : ""}</div></div>`);
+    if (meta.kind === "topics") out.push(siteHandoff(m, live));
+    else if (meta.feedback && live && meta.helpful === undefined) out.push(`<p class="sc-wq">Did that solve it?</p><div class="sc-wrow"><button class="sc-wbtn" data-act="helpful" data-id="${m.id}">${icon("check", 14)} Yes, solved</button><button class="sc-wbtn" data-act="person">${icon("users", 14)} Talk to a person</button></div>`);
+    else if (meta.feedback && live && meta.helpful) out.push(`<p class="sc-wq">Glad that helped.</p><div class="sc-wrow"><button class="sc-wbtn" data-act="new">${icon("plus", 14)} New question</button><button class="sc-wbtn" data-act="person">${icon("users", 14)} Talk to a person</button></div>`);
+  });
+  if (opt.thinking || (S.typing && t.status !== "bot")) {
+    const who = t.status === "bot" || !t.assignee ? markTile(28) : personAv(t.assignee.initials, 28);
+    out.push(`<div class="sc-wthem"><span class="av">${who}</span><div class="b dots"><i></i><i></i><i></i></div></div>`);
+  }
+  if (t.status === "closed") out.push(siteRating());
+  return out.join("");
+}
+// "Talk to a person" (Figma 7.4) and "We're away" (7.7): who's on shift, what it's about, and where to reply.
+function siteHandoff(m, live) {
+  const meta = m.meta || {};
+  const team = S.home?.team || [];
+  const n = onShift();
+  const away = n === 0;
+  const names = team.map((p) => p.name?.split(" ")[0]).filter(Boolean);
+  const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "The team";
+  const head = away ? "We’re away right now" : n ? `${who} ${names.length > 1 ? "are" : "is"} online` : "A person will pick this up";
+  const sub = away ? "The AI assistant can still help. Or leave a message and we’ll email you when the team is back." : "We’ve shared this conversation, so you won’t need to repeat yourself.";
+  const ics = { deliverability: "mail", domains: "globe", billing: "card", api: "code" };
+  const topics = (meta.topics || []).map((x) => `<button class="sc-wchip ${S.topic === x.id && live ? "on" : ""}" data-act="topic" data-id="${x.id}" ${live ? "" : "disabled"}>${ics[x.id] ? icon(ics[x.id], 13) : ""}${esc(x.label)}</button>`).join("");
+  const atts = (meta.attachments || []).filter((a) => !live || S.keep?.has(`${a.type}:${a.id}`));
+  return `<div class="sc-whand">${!away && team.length ? `<div class="stack">${team.map((p) => personAv(p.initials, 30)).join("")}</div>` : ""}
+    <b>${esc(head)}</b><p>${esc(sub)}</p>
+    ${topics ? `<span class="lbl">What’s it about?</span><div class="sc-wrow">${topics}</div>` : ""}
+    ${live && meta.ask_email ? `<label class="lbl" for="sc-ge">Also send replies to my email</label><input id="sc-ge" type="email" data-guest-email placeholder="you@company.com" value="${esc(S.guestEmail || "")}" autocomplete="email"><input data-guest-name placeholder="Your name (optional)" value="${esc(S.guestName || "")}" autocomplete="name" aria-label="Your name">` : ""}
+    ${live && atts.length ? `<span class="lbl">Shared with the team</span>${atts.map((a) => attHtml(a, live)).join("")}` : ""}
+    ${live ? `<p class="hint">Now describe the problem below and press Enter.</p>${away ? `<button class="sc-wlink" data-act="new">Ask the AI assistant instead</button>` : ""}` : ""}</div>`;
+}
+function siteRating() {
+  const t = S.thread;
+  const again = `<button class="sc-wbtn" data-act="new">Start a new conversation</button>`;
+  if (t.rated_at) return `<div class="sc-wrate"><b>Thanks for the rating</b><p>Reply by email any time and the conversation reopens.</p><div class="sc-wrow">${again}</div></div>`;
+  const face = (r, e, label) => `<button class="face ${S.rating === r ? "on" : ""}" data-act="rate" data-r="${r}" aria-label="${label}" aria-pressed="${S.rating === r}">${e}</button>`;
+  return `<div class="sc-wrate"><b>How did we do?</b><div class="faces">${face("bad", "😞", "Bad")}${face("okay", "😐", "Okay")}${face("great", "😍", "Great")}</div><div class="sc-wrow">${again}</div></div>`;
 }
