@@ -58,7 +58,7 @@ export default async function inbox(ctx) {
   const hostFor = (d) => d.receiving_subdomain ? `${d.receiving_subdomain}.${d.name}` : d.name;
 
   root.innerHTML = `<div class="inbox">
-    <aside class="ib-side"><button class="ib-mbox" data-mbox>${icon("inbox", 14)}<span class="grow ellipsis" data-mbox-name>All inboxes</span>${icon("chevron-down", 12, "dim")}</button>
+    <aside class="ib-side"><div class="pn-h"><b>Inbox</b></div><button class="ib-mbox" data-mbox>${icon("inbox", 14)}<span class="grow ellipsis" data-mbox-name>All inboxes</span>${icon("chevron-down", 12, "dim")}</button>
       <nav data-folders></nav><div class="ib-h"><span>Labels</span><button class="ibtn" data-new-label title="New label">${icon("plus", 12)}</button></div><nav data-labels></nav></aside>
     <section class="ib-list"><div class="ib-search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search · from: label: is:unread has:attachment" title="Words, &quot;phrases&quot;, from: to: subject: label: is:unread|read|assigned|unassigned|needs-reply in:archive|spam|trash|anywhere has:attachment|draft before: after:"><button class="ibtn" data-refresh title="Refresh">${icon("refresh", 13)}</button></div><div data-threads class="ib-threads"></div></section>
     <section class="ib-view" data-view></section></div>`;

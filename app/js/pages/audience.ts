@@ -283,7 +283,7 @@ export async function segments(ctx) {
     const [r, { data: st }] = await Promise.all([sb.from("segments").select("*").eq("team_id", T()).order("created_at"), sb.rpc("segment_stats", { p_team: T() })]);
     if (r.error) throw r.error; data = r.data;
     const stats = Object.fromEntries((st || []).map((s) => [s.segment_id, s]));
-    root.innerHTML = `<div class="page wide">${head("Audience", `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create segment</button>`)}${tabs("/segments")}
+    root.innerHTML = `<div class="page wide">${head("Segments", `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create segment</button>`)}${tabs("/segments")}
       ${data.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th class="r">Contacts</th><th class="r">Unsubscribed</th><th class="r">Created</th><th></th></tr></thead><tbody>${data.map((s) => `<tr class="clickable" data-id="${s.id}"><td><div class="cell">${icon("layers", 13, "dim")}${esc(s.name)}</div></td><td class="r">${num(stats[s.id]?.contacts)}</td><td class="r muted">${num(stats[s.id]?.unsubscribed)}</td><td class="r muted">${ago(s.created_at)}</td><td class="act"><button class="ibtn" data-row="${s.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
         : emptyState({ icon: "layers", title: "No segments yet", desc: "Segments are lists of contacts you send broadcasts to.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create segment</button>` })}</div>`;
   }

@@ -150,3 +150,27 @@
 .sc:not(.site) .sc-tab .sc-badge { position: absolute; top: -4px; right: -4px; }
 .em-row .nm { font-weight: 500; }
 .shell.v2 .nav-dup { display: none !important; }
+
+/* ---------------------------------------------------------------- Inbox (Figma Inbox 1.1): the inbox's own folders,
+   inboxes and labels take the section panel's place, then the thread list, the conversation and its details */
+.shell.v2 .panel:has(.inbox) > .pn { display: none; }
+.shell.v2 .content:has(.inbox) { overflow: hidden; }
+.shell.v2 .inbox { grid-template-columns: 220px 300px minmax(0, 1fr); min-height: 0; height: 100%; }
+.shell.v2 .ib-side { padding: 14px 12px 12px; border-right: 1px solid var(--line); gap: 1px; }
+.shell.v2 .ib-side .pn-h { padding: 2px 4px 10px 8px; }
+.shell.v2 .ib-mbox { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px; }
+.shell.v2 .ib-f { height: 30px; padding: 0 8px; border-radius: 7px; font-size: 14px; color: var(--fg); border: 1px solid transparent; }
+.shell.v2 .ib-f svg { color: var(--fg-2); }
+.shell.v2 .ib-f.on { background: #17181e; border-color: var(--border); }
+.shell.v2 .ib-f .dim, .shell.v2 .ib-f .ib-n { font-size: 11.5px; padding: 1px 6px; border-radius: 5px; background: #1e1f26; color: var(--fg-soft); }
+.shell.v2 .ib-h { padding: 12px 8px 4px; font-size: 12px; color: var(--fg-2); }
+.shell.v2 .ib-list { border-right: 1px solid var(--line); }
+@media (max-width: 1100px) { .shell.v2 .inbox { grid-template-columns: 190px 260px minmax(0, 1fr); } }
+@media (max-width: 900px) { .shell.v2 .panel:has(.inbox) > .pn { display: flex; } .shell.v2 .inbox { grid-template-columns: 1fr; } }
+.shell.v2 .ib-t { padding: 12px 14px 12px 16px; border-bottom: 1px solid var(--line); }
+.shell.v2 .ib-t.on { background: #17181e; }
+.shell.v2 .ib-head { padding: 14px 18px; border-bottom: 1px solid var(--line); min-height: 60px; }
+.shell.v2 .ib-m { max-width: 82%; border: 0; border-radius: 14px; background: #1a1b21; padding: 12px 14px; }
+.shell.v2 .ib-m.out { align-self: flex-end; background: rgba(253,224,80,.06); border: 1px solid #4a4017; }
+.shell.v2 .ib-reply { margin: 0 16px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 10px 14px 12px; }
+.shell.v2 .ib-reply .textarea { background: transparent; border: 0; box-shadow: none; padding-left: 0; }
