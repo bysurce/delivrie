@@ -212,3 +212,11 @@
 .tg-card .r2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tg-card code { font-family: var(--mono); font-size: 11.5px; color: var(--fg-2); }
 .shell.v2 .tpl-layout { grid-template-columns: 190px minmax(0, 1fr); }
+
+/* ---------------------------------------------------------------- Admin (Figma Admin): the same rail and panel, a red lock for staff */
+.shell.v2.admin { min-height: 0; }
+.rail-ws.adm { background: #f2777b; color: #2a0e10; }
+.shell.v2.admin .pn-h .badge { font-size: 11px; height: 20px; }
+.shell.v2.admin .adm-env::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.shell.v2.admin .page .card { background: var(--panel); border-color: var(--border); }
+@media (max-width: 900px) { .shell.v2.admin .rail { display: flex; width: 44px; } .shell.v2.admin .pn { display: none; } }

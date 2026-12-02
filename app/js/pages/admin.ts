@@ -27,16 +27,31 @@ export default async function admin(ctx) {
   const root = ctx.root;
   ROLE = await rpc("platform_role").catch(() => null);
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
-  root.innerHTML = `<div class="admin">
-    <header class="admin-top"><a href="/emails" class="row-flex" style="gap:10px"><img src="/assets/logo.svg" width="122" height="22" alt="Delivrie"></a>${badge(ROLE_LABEL[ROLE] || "Admin", "yellow")}<span class="grow"></span><span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">${esc(state.user?.email || "")}</span><a class="btn btn-ghost btn-sm" href="/emails">Back to app ${icon("arrow-right", 12)}</a></header>
-    <div class="page wide"><div class="ul-tabs">${TABS.filter((t) => can(t[2])).map(([k, l]) => `<a class="ul-tab ${k === tab ? "on" : ""}" href="/admin/${k === "overview" ? "" : k}">${l}${k === "support" ? '<span data-support-count></span>' : ""}</a>`).join("")}</div><div data-body><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div></div></div></div>`;
+  // Figma Admin (1.3 · Overview, 2.1 · Workspaces …): the dashboard's rail and panel, for staff.
+  const ICON = { overview: "chart", teams: "layers", users: "users", revenue: "card", leaderboard: "zap", support: "inbox", inbox: "mail", blocked: "alert", "dedicated-ips": "send", website: "globe", admins: "lock" };
+  const LABEL = { teams: "Workspaces" };
+  const GROUPS = [["Platform", ["overview", "revenue", "leaderboard"]], ["Customers", ["teams", "users"]], ["Trust", ["support", "inbox", "blocked"]], ["Infrastructure", ["dedicated-ips", "website"]], ["Staff", ["admins"]]];
+  const allowed = TABS.filter((t) => can(t[2]));
+  const lab = (k) => LABEL[k] || TABS.find((t) => t[0] === k)?.[1] || k;
+  const href = (k) => `/admin/${k === "overview" ? "" : k}`;
+  const me = (state.user?.email || "?").slice(0, 2).toUpperCase();
+  root.innerHTML = `<div class="shell v2 admin">
+    <nav class="rail" aria-label="Admin sections"><a class="rail-ws adm" href="/admin" aria-label="Delivrie admin" data-tip="Delivrie admin">${icon("lock", 15)}</a><span class="rail-gap"></span>
+      ${allowed.map(([k]) => `<a class="rail-i ${k === tab ? "on" : ""}" href="${href(k)}" aria-label="${esc(lab(k))}" data-tip="${esc(lab(k))}">${icon(ICON[k] || "list", 17)}</a>`).join("")}
+      <span class="rail-sp"></span><a class="rail-i" href="/emails" aria-label="Back to the app" data-tip="Back to the app">${icon("arrow-left", 17)}</a><span class="rail-me" title="${esc(state.user?.email || "")}">${esc(me)}</span></nav>
+    <div class="main"><section class="panel">
+      <aside class="pn" aria-label="Admin"><div class="pn-h"><b>Admin</b>${badge(ROLE_LABEL[ROLE] || "Admin", "yellow")}</div>
+        ${GROUPS.map(([g, ks]) => { const items = (ks as string[]).filter((k) => allowed.some((t) => t[0] === k)); return items.length ? `<p class="pn-l">${g}</p>${items.map((k) => `<a class="pn-i ${k === tab ? "on" : ""}" href="${href(k)}">${icon(ICON[k] || "list", 15)}<span class="t">${esc(lab(k))}</span>${k === "support" ? '<span class="n" data-support-count></span>' : ""}</a>`).join("")}` : ""; }).join("")}</aside>
+      <div class="pg"><div class="content"><div class="page wide"><div class="page-head"><h1>${esc(lab(tab))}</h1><span class="badge red adm-env">Production</span><div class="actions"><span class="dim" style="font-size:13px">${esc(state.user?.email || "")}</span></div></div>
+        <div data-body><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div></div></div></div></div>
+    </section></div></div>`;
   const body = root.querySelector("[data-body]");
 
   if (!ROLE) {
     body.innerHTML = `<div class="card">${emptyState({ icon: "shield", title: "Admins only", desc: "This account isn't a Delivrie platform admin. Ask an existing admin to add you." })}</div>`;
     return;
   }
-  if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
+  if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) { a.textContent = String(n); a.title = r.waiting ? `${r.waiting} waiting to be accepted` : "unread"; } }).catch(() => {});
   const fn = { overview, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
   if (!fn || !need || !can(need)) return ctx.navigate(ROLE === "support" ? "/admin/support" : "/admin", { replace: true });
