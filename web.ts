@@ -31,6 +31,10 @@
     $$<HTMLAnchorElement>('.w-nav-r a[href="/login"], .w-sheet a[href="/login"]').forEach((a) => { a.hidden = true; });
   }
 
+  // ---------------------------------------------------------------- nav: fixed on scroll, glassy once the page has moved
+  const bar = $(".w-nav-bar");
+  if (bar) { const sync = () => bar.classList.toggle("scrolled", scrollY > 4); sync(); addEventListener("scroll", sync, { passive: true }); }
+
   // ---------------------------------------------------------------- copy buttons
   on("click", async (e: MouseEvent) => {
     const b = closest(e, "[data-copy], [data-copy-pane]");

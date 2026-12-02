@@ -13,7 +13,7 @@ const loadDocs = () => (docsMod ||= import("./docs.js").catch((e) => { docsMod =
 // Phones: don't pop the keyboard the moment the panel opens.
 const finePointer = () => { try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch { return true; } };
 
-const MARK_PATHS = '<g transform="translate(7.000 -2.8709) scale(0.229730)"><path d="M0 90.85L37 16.85H74C93.626 16.85 112.448 24.6464 126.326 38.5241C140.204 52.4018 148 71.224 148 90.85C148 110.476 140.204 129.298 126.326 143.176C112.448 157.054 93.626 164.85 74 164.85H0L37 90.85H74L55.5 127.85H74C83.813 127.85 93.2241 123.952 100.163 117.013C107.102 110.074 111 100.663 111 90.85C111 81.037 107.102 71.6259 100.163 64.687C93.2241 57.7482 83.813 53.85 74 53.85H55.5L37 90.85H0Z" fill="#FAD600"/></g>';
+const MARK_PATHS = '<g transform="translate(7.000 -2.8709) scale(0.229730)"><path d="M0 90.85L37 16.85H74C93.626 16.85 112.448 24.6464 126.326 38.5241C140.204 52.4018 148 71.224 148 90.85C148 110.476 140.204 129.298 126.326 143.176C112.448 157.054 93.626 164.85 74 164.85H0L37 90.85H74L55.5 127.85H74C83.813 127.85 93.2241 123.952 100.163 117.013C107.102 110.074 111 100.663 111 90.85C111 81.037 107.102 71.6259 100.163 64.687C93.2241 57.7482 83.813 53.85 74 53.85H55.5L37 90.85H0Z" style="fill:var(--sc-mark,#FAD600)"/></g>';
 const mark = (w) => `<svg width="${w}" height="${(w * 0.75).toFixed(2)}" viewBox="0 0 48 36" fill="none" aria-hidden="true">${MARK_PATHS}</svg>`;
 const botAv = (s = 24) => `<span class="sc-av-d" style="width:${s}px;height:${s}px">${mark(s * 0.58)}</span>`;
 const TINTS = ["#e8e4de", "#fff7d1", "#e4f5ea", "#e5edfb", "#f6e6f0"];
