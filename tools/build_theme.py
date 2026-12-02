@@ -13,8 +13,8 @@ except Exception:
     LATEST = ""
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BOOT = ('<script data-theme-boot>try{var t=localStorage.getItem("dlv_theme")||"light";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";'
-        'document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}'
+BOOT = ('<script data-theme-boot>document.documentElement.dataset.theme="dark";'
+        ''
     # Prices are in US dollars for everyone.
     'document.documentElement.dataset.cur="USD";'
         # Signed in already (a Supabase session is stored on this origin): the nav offers Dashboard instead of

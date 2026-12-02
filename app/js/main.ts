@@ -1,7 +1,7 @@
 import { sb, state, loadSession, loadTeams, setTeam, api } from "./lib/sb.js";
 import { $, $$, esc, icon, menu, popover, toast, errToast, initials, on, modal } from "./lib/ui.js";
 import { MARK } from "./lib/icons.js";
-import { applyTheme, themeSwitch } from "./lib/theme.js";
+import { applyTheme } from "./lib/theme.js";
 import { intentFrom, rememberNext, nextAfterAuth } from "./lib/intent.js";
 applyTheme();
 
@@ -215,7 +215,6 @@ function accountMenu(anchor) {
     { sep: true },
     { label: "My profile", icon: "users", kbd: "G P", onClick: () => navigate("/profile") },
     { label: "Team settings", icon: "gear", kbd: "G S", onClick: () => navigate("/settings/team") },
-    { html: `<span class="row-flex" style="width:100%"><span class="grow">Theme</span>${themeSwitch()}</span>`, onClick: () => {} },
     { header: "Teams" },
     ...state.teams.map((t) => ({ html: `<span class="row-flex">${teamAvatar(t)}<span>${esc(t.name)}</span></span>`, checked: t.id === state.team?.id, onClick: () => { setTeam(t.id); navigate("/emails"); render(true); } })),
     { label: "Create team", icon: "plus", onClick: () => createTeamModal() },

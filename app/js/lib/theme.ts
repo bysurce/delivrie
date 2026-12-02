@@ -1,16 +1,17 @@
 // System / Light / Dark theme. Stored per browser; "system" follows the OS.
 const KEY = "dlv_theme";
 const mq = matchMedia("(prefers-color-scheme: light)");
-export function getTheme() { try { return localStorage.getItem(KEY) || "light"; } catch { return "light"; } }
-export function resolved(t = getTheme()) { return t === "system" ? (mq.matches ? "light" : "dark") : t; }
+// The app is dark only (the new design); a saved "light" or "system" choice no longer applies.
+export function getTheme() { return "dark"; }
+export function resolved(_t?: string) { return "dark"; }
 export function applyTheme(t = getTheme(), animate = false) {
   const el = document.documentElement;
   if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) { el.classList.add("theme-anim"); setTimeout(() => el.classList.remove("theme-anim"), 400); }
   (el as HTMLElement).dataset.theme = resolved(t);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved(t) === "light" ? "#ffffff" : "#1f1d1e");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0b0c0f");
   document.querySelectorAll<HTMLElement>("[data-theme-set]").forEach((b) => b.classList.toggle("on", b.dataset.themeSet === t));
 }
-export function setTheme(t) { try { localStorage.setItem(KEY, t); } catch {} applyTheme(t, true); window.dispatchEvent(new CustomEvent("themechange")); }
+export function setTheme(t) { try { localStorage.setItem(KEY, "dark"); } catch {} applyTheme("dark", true); window.dispatchEvent(new CustomEvent("themechange")); }
 mq.addEventListener?.("change", () => { if (getTheme() === "system") { applyTheme("system", true); window.dispatchEvent(new CustomEvent("themechange")); } });
 export const THEME_ICONS = {
   system: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
