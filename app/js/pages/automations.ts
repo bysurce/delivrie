@@ -41,10 +41,9 @@ export async function list(ctx) {
   if (error) throw error;
   const count = {}; (runs || []).forEach((r) => count[r.automation_id] = (count[r.automation_id] || 0) + 1);
   let rows = autos || [], q = "", st = "all";
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Automations<span class="cnt" data-count></span></h1><div class="actions"><button class="btn btn-primary" data-new>${icon("plus", 12)} New automation</button></div></div><div data-body></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><div><h1>Automations</h1><p class="muted" style="margin-top:4px">Send emails automatically when something happens in your product.</p></div><div class="actions"><a class="btn btn-secondary" href="/events">${icon("bolt", 13)} Events</a><button class="btn btn-primary" data-new>${icon("plus", 12)} Create automation</button></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   const draw = () => {
-    root.querySelector("[data-count]").textContent = rows.length ? `(${rows.length})` : "";
     if (!rows.length) {
       body.innerHTML = `<div class="card auto-empty"><div class="ae-top">${emptyState({ icon: "zap", title: "Build your first automation", desc: "Trigger emails from events you send with the API, a schedule, or contacts joining a segment. Add waits, conditions and branches without writing code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 12)} Start from scratch</button>` })}</div>
         <div class="ae-h">Start from a template</div><div class="grid-4">${STARTERS.map((s) => `<button class="pick-card" data-starter="${s.key}"><b>${esc(s.name)}</b><span class="muted">${esc(s.desc)}</span><span class="row-flex" style="gap:6px;margin-top:auto"><span class="mono dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${esc(s.trig)}</span><span class="grow"></span><span class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${Object.keys(s.build().steps).length} steps</span></span></button>`).join("")}</div></div>`;
@@ -222,12 +221,7 @@ export async function editor(ctx) {
   drawCanvas(); drawInsp();
 
   on(root, "click", "[data-node]", (_e, b) => { sel = b.dataset.node; drawCanvas(); drawInsp(); });
-  // Figma Automations 1.4 · Add step: the + on the canvas opens the list of steps.
-  on(root, "click", "[data-slot]", (_e, b) => {
-    sel = b.dataset.slot; drawCanvas(); drawInsp();
-    const at = root.querySelector(`[data-slot="${CSS.escape(sel)}"]`) || b;
-    menu(at, [{ header: "Add step" }, ...STEP_TYPES.map(([t, l, i]) => ({ label: l, icon: i, onClick: () => insertAt(t) }))], { width: 220 });
-  });
+  on(root, "click", "[data-slot]", (_e, b) => { sel = b.dataset.slot.includes(":") ? b.dataset.slot : b.dataset.slot; drawCanvas(); drawInsp(); });
   on(root, "click", "[data-add]", (_e, b) => insertAt(b.dataset.add));
   $("[data-name]").addEventListener("input", (e) => { e.target.size = Math.max(10, e.target.value.length); a.name = e.target.value || "Untitled automation"; saved.textContent = "Editing…"; persist(); });
   const flushNow = async () => { await sb.from("automations").update({ name: a.name, trigger: a.trigger, steps: a.steps, start_step: a.start_step, reentry: a.reentry, updated_at: new Date().toISOString() }).eq("id", a.id); };

@@ -60,9 +60,22 @@ export interface PageContext {
   root?: HTMLElement;
 }
 
+/** A sidebar entry: a link, or a section that groups more links. */
+interface NavEntry { href?: string; label?: string; icon?: string; section?: string; items?: NavEntry[] }
+const NAV: NavEntry[] = [
+  { href: "/emails", label: "Emails", icon: "mail" },
+  { href: "/inbox", label: "Inbox", icon: "inbox" },
+  { href: "/broadcasts", label: "Broadcasts", icon: "send" },
+  { href: "/templates", label: "Templates", icon: "template" },
+  { href: "/automations", label: "Automations", icon: "zap" },
+  { section: "Audience", items: [{ href: "/contacts", label: "Contacts", icon: "users" }, { href: "/segments", label: "Segments", icon: "layers" }] },
+  { section: "Insights", items: [{ href: "/metrics", label: "Metrics", icon: "chart" }, { href: "/logs", label: "Logs", icon: "list" }, { href: "/ai-activity", label: "AI activity", icon: "sparkle" }] },
+  { section: "Configure", items: [{ href: "/domains", label: "Domains", icon: "globe" }, { href: "/api-keys", label: "API keys", icon: "key" }, { href: "/webhooks", label: "Webhooks", icon: "webhook" }, { href: "/suppressions", label: "Suppressions", icon: "shield" }, { href: "/billing", label: "Billing", icon: "card" }, { href: "/settings", label: "Settings", icon: "gear" }] },
+];
 function teamAvatar(t, cls = "") {
   return t?.avatar_url ? `<span class="avatar sq ${cls}"><img src="${esc(t.avatar_url)}" alt=""></span>` : `<span class="avatar sq yellow ${cls}">${esc((t?.name || "?")[0].toUpperCase())}</span>`;
 }
+function navLink(i) { return `<a class="nav-item" href="${i.href}" data-nav="${i.href}">${icon(i.icon, 15)}<span>${i.label}</span></a>`; }
 // Setup checklist in the sidebar until the team has a key, a first email and a verified domain.
 let setupBusy = false;
 async function setupCard() {
@@ -79,144 +92,52 @@ async function setupCard() {
   } catch { box.innerHTML = ""; } finally { setupBusy = false; }
 }
 
-// ---------------------------------------------------------------- the dashboard shell (Figma: every app page, e.g. Emails 1.1 · All emails)
-// An icon rail on the left (one icon per section), a panel with that section's pages and filters, and the page itself.
-interface PanelItem { label: string; icon: string; href: string; count?: string; chevron?: boolean; dot?: string }
-interface Section { id: string; label: string; icon: string; paths: RegExp; action?: { icon: string; href: string; title: string }; groups: [string, PanelItem[]][] }
-const SECTIONS: Section[] = [
-  { id: "emails", label: "Emails", icon: "mail", paths: /^\/(emails|onboarding)(\/|$)/, action: { icon: "send", href: "/docs/send-email", title: "Send an email" }, groups: [
-    ["Statuses", [{ label: "All emails", icon: "mail", href: "/emails", count: "emails" }, { label: "Delivered", icon: "check-circle", href: "/emails?status=delivered" }, { label: "Opened", icon: "eye", href: "/emails?status=opened" }, { label: "Held for approval", icon: "pause", href: "/emails?status=held", count: "held" }, { label: "Bounced", icon: "x-circle", href: "/emails?status=bounced" }, { label: "Suppressed", icon: "x-circle", href: "/emails?status=suppressed" }]],
-    ["Quick Filters", [{ label: "API keys", icon: "key", href: "/api-keys", chevron: true }, { label: "Domains", icon: "globe", href: "/domains", chevron: true }, { label: "Suppressions", icon: "shield", href: "/suppressions", chevron: true }]],
-    ["More", [{ label: "AI Tools", icon: "sparkle", href: "/ai-activity", chevron: true }, { label: "Receiving", icon: "inbox", href: "/emails?tab=receiving" }, { label: "Analytics", icon: "chart", href: "/metrics" }]]] },
-  { id: "inbox", label: "Inbox", icon: "inbox", paths: /^\/inbox(\/|$)/, groups: [
-    ["Inbox", [{ label: "All messages", icon: "inbox", href: "/inbox" }, { label: "Needs reply", icon: "reply", href: "/inbox?folder=needs" }, { label: "Assigned to me", icon: "users", href: "/inbox?folder=mine" }]],
-    ["Views", [{ label: "Drafts", icon: "edit", href: "/inbox?folder=drafts" }, { label: "Spam", icon: "alert", href: "/inbox?folder=spam" }, { label: "Archived", icon: "archive", href: "/inbox?folder=archived" }]]] },
-  { id: "broadcasts", label: "Broadcasts", icon: "send", paths: /^\/broadcasts(\/|$)/, action: { icon: "plus", href: "/broadcasts?new=1", title: "New broadcast" }, groups: [
-    ["Status", [{ label: "All broadcasts", icon: "send", href: "/broadcasts" }, { label: "Drafts", icon: "edit", href: "/broadcasts?status=draft" }, { label: "Scheduled", icon: "clock", href: "/broadcasts?status=scheduled" }, { label: "Sent", icon: "check-circle", href: "/broadcasts?status=sent" }]],
-    ["Audience", [{ label: "Segments", icon: "layers", href: "/segments", chevron: true }, { label: "Topics", icon: "tag", href: "/contacts/topics", chevron: true }]],
-    ["More", [{ label: "AI Tools", icon: "sparkle", href: "/ai-activity", chevron: true }, { label: "Analytics", icon: "chart", href: "/metrics" }]]] },
-  { id: "templates", label: "Templates", icon: "template", paths: /^\/templates(\/|$)/, action: { icon: "plus", href: "/templates?new=1", title: "Create template" }, groups: [
-    ["Templates", [{ label: "All templates", icon: "template", href: "/templates" }]],
-    ["More", [{ label: "Brand kit", icon: "layers", href: "/settings/brand" }, { label: "AI Tools", icon: "sparkle", href: "/ai-activity", chevron: true }]]] },
-  { id: "automations", label: "Automations", icon: "split", paths: /^\/(automations|events)(\/|$)/, action: { icon: "plus", href: "/automations?new=1", title: "New automation" }, groups: [
-    ["Views", [{ label: "All automations", icon: "zap", href: "/automations" }]],
-    ["More", [{ label: "Events", icon: "code", href: "/events" }, { label: "AI Tools", icon: "sparkle", href: "/ai-activity", chevron: true }]]] },
-  { id: "audience", label: "Audience", icon: "users", paths: /^\/(contacts|segments|suppressions)(\/|$)/, action: { icon: "plus", href: "/contacts?add=1", title: "Add contact" }, groups: [
-    ["Audience", [{ label: "Contacts", icon: "users", href: "/contacts", count: "contacts" }, { label: "Segments", icon: "layers", href: "/segments" }, { label: "Topics", icon: "tag", href: "/contacts/topics" }, { label: "Properties", icon: "list", href: "/contacts/properties" }]],
-    ["Deliverability", [{ label: "Suppressions", icon: "x", href: "/suppressions" }, { label: "Imports", icon: "upload", href: "/contacts/import" }]],
-    ["More", [{ label: "AI Tools", icon: "sparkle", href: "/ai-activity", chevron: true }]]] },
-  { id: "insights", label: "Insights", icon: "chart", paths: /^\/(metrics|logs|ai-activity)(\/|$)/, groups: [
-    ["Reports", [{ label: "Overview", icon: "chart", href: "/metrics" }, { label: "Logs", icon: "list", href: "/logs" }]],
-    ["More", [{ label: "AI activity", icon: "sparkle", href: "/ai-activity" }]]] },
-  { id: "domains", label: "Domains", icon: "globe", paths: /^\/domains(\/|$)/, action: { icon: "plus", href: "/domains/new", title: "Add domain" }, groups: [
-    ["Domains", [{ label: "All domains", icon: "globe", href: "/domains", count: "domains" }]],
-    ["More", [{ label: "Dedicated IPs", icon: "inbox", href: "/settings/dedicated-ips" }, { label: "AI Tools", icon: "sparkle", href: "/ai-activity", chevron: true }]]] },
-  { id: "developers", label: "Developers", icon: "code", paths: /^\/(api-keys|webhooks)(\/|$)/, groups: [
-    ["Build", [{ label: "API keys", icon: "key", href: "/api-keys", count: "keys" }, { label: "Webhooks", icon: "code", href: "/webhooks", count: "webhooks" }, { label: "Logs", icon: "list", href: "/logs" }]],
-    ["Agents", [{ label: "MCP", icon: "sparkle", href: "/docs/mcp" }, { label: "Connected apps", icon: "layers", href: "/settings/connected-apps" }]],
-    ["More", [{ label: "Docs", icon: "book", href: "/docs" }]]] },
-];
-const SETTINGS: Section = { id: "settings", label: "Settings", icon: "gear", paths: /^\/(settings|billing|profile|help)(\/|$)/, groups: [
-  ["Workspace", [{ label: "Team", icon: "users", href: "/settings/team" }, { label: "Billing", icon: "card", href: "/billing" }, { label: "Usage", icon: "chart", href: "/settings/usage" }, { label: "Brand", icon: "layers", href: "/settings/brand" }, { label: "Brand voice", icon: "edit", href: "/settings/brand-voice" }, { label: "SMTP", icon: "mail", href: "/settings/smtp" }, { label: "Integrations", icon: "zap", href: "/settings/integrations" }, { label: "Unsubscribe page", icon: "x-circle", href: "/settings/unsubscribe-page" }, { label: "Documents", icon: "folder", href: "/settings/documents" }]],
-  ["Security", [{ label: "Security", icon: "lock", href: "/settings/security" }, { label: "Connected apps", icon: "key", href: "/settings/connected-apps" }, { label: "Audit log", icon: "list", href: "/settings/audit-log" }]],
-  ["Account", [{ label: "Profile", icon: "users", href: "/profile" }, { label: "Help", icon: "help", href: "/help" }]]] };
-const ALL_SECTIONS = [...SECTIONS, SETTINGS];
-const sectionFor = (p) => ALL_SECTIONS.find((s) => s.paths.test(p)) || SECTIONS[0];
-// What a panel link counts. Each is one quick request, run once per visit to the section.
-const COUNTS: Record<string, () => Promise<number | null>> = {
-  emails: async () => (await sb.from("emails").select("id", { count: "estimated", head: true }).eq("team_id", state.team.id)).count ?? null,
-  held: async () => (await sb.from("emails").select("id", { count: "exact", head: true }).eq("team_id", state.team.id).eq("status", "held")).count ?? null,
-  contacts: async () => (await sb.from("contacts").select("id", { count: "estimated", head: true }).eq("team_id", state.team.id)).count ?? null,
-  domains: async () => (await sb.from("domains").select("id", { count: "exact", head: true }).eq("team_id", state.team.id)).count ?? null,
-  keys: async () => (await sb.from("api_keys").select("id", { count: "exact", head: true }).eq("team_id", state.team.id)).count ?? null,
-  webhooks: async () => (await sb.from("webhooks").select("id", { count: "exact", head: true }).eq("team_id", state.team.id)).count ?? null,
-};
-const countCache: Record<string, string> = {};
-const short = (n) => n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? n.toLocaleString("en-US") : String(n);
-
-function railHtml() {
-  const item = (s: Section) => `<a class="rail-i" href="${s.groups[0][1][0].href}" data-rail="${s.id}" aria-label="${s.label}" data-tip="${s.label}">${icon(s.icon, 17)}<span class="rl">${s.label}</span>${s.id === "inbox" ? '<i class="rail-b" data-inbox-badge hidden></i>' : ""}</a>`;
-  const me = initials(state.profile?.full_name || state.user?.email || "?");
-  return `<nav class="rail" aria-label="Sections">
-    <button class="rail-ws" id="ws-btn" aria-label="Team: ${esc(state.team?.name || "")}" data-tip="${esc(state.team?.name || "")}">${state.team?.avatar_url ? `<img src="${esc(state.team.avatar_url)}" alt="">` : esc((state.team?.name || "?")[0].toUpperCase())}</button>
-    <span class="rail-gap"></span>${SECTIONS.map(item).join("")}<span class="rail-sp"></span>
-    <button class="rail-i" data-rail-toggle aria-label="Expand navigation" data-tip="Expand (⌘\\)">${icon("sidebar", 17)}<span class="rl">Collapse</span></button>
-    <button class="rail-i" id="nav-search" aria-label="Search" data-tip="Search (⌘K)">${icon("search", 17)}<span class="rl">Search</span></button>
-    <a class="rail-i" href="/settings/team" data-rail="settings" aria-label="Settings" data-tip="Settings">${icon("gear", 17)}<span class="rl">Settings</span></a>
-    <button class="rail-ai" id="rail-ai" aria-label="Ask Delivrie" data-tip="Ask Delivrie">${icon("sparkle", 17)}<span class="rl">Ask Delivrie</span></button>
-    <button class="rail-me" id="who-btn" aria-label="Account" data-tip="${esc(state.user?.email || "")}">${esc(me)}</button>
-  </nav>`;
-}
-function panelHtml(s: Section) {
-  const cur = location.pathname + location.search;
-  const best = s.groups.flatMap((g) => g[1]).filter((i) => { const [p, q] = i.href.split("?"); return (location.pathname === p || location.pathname.startsWith(p + "/")) && (!q || location.search.includes(q)); })
-    .sort((a, b) => b.href.length - a.href.length)[0];
-  const row = (i: PanelItem) => `<a class="pn-i ${i === best ? "on" : ""}" href="${i.href}"${i.href.startsWith("/docs") ? " data-native" : ""}>${icon(i.icon, 15)}<span class="t">${esc(i.label)}</span>${i.count ? `<span class="n" data-count="${i.count}">${countCache[i.count] ?? ""}</span>` : ""}${i.chevron ? icon("chevron-right", 13, "cv") : ""}</a>`;
-  void cur;
-  const all = `<nav class="pn-secs" aria-label="Sections">${ALL_SECTIONS.map((x) => `<a href="${x.groups[0][1][0].href}" class="${x.id === s.id ? "on" : ""}" aria-label="${x.label}">${icon(x.icon, 15)}</a>`).join("")}</nav>`;
-  return `${all}<div class="pn-h"><b>${esc(s.label)}</b>${s.action ? `<a class="pn-act" href="${s.action.href}" aria-label="${esc(s.action.title)}" title="${esc(s.action.title)}"${s.action.href.startsWith("/docs") ? " data-native" : ""}>${icon(s.action.icon, 13)}</a>` : ""}</div>
-    ${s.groups.map(([g, items]) => `<p class="pn-l">${esc(g)}</p>${items.map(row).join("")}`).join("")}
-    <span class="pn-sp"></span><div data-setup></div>`;
-}
-let panelSection = "";
-function drawPanel() {
-  const s = sectionFor(location.pathname);
-  const el = $("#pn"); if (!el) return;
-  el.innerHTML = panelHtml(s);
-  $$("[data-rail]").forEach((a) => a.classList.toggle("on", a.dataset.rail === s.id));
-  if (panelSection !== s.id) {
-    panelSection = s.id;
-    for (const k of s.groups.flatMap((g) => g[1]).map((i) => i.count).filter(Boolean)) {
-      COUNTS[k]?.().then((n) => { if (n == null) return; countCache[k] = short(n); $$(`[data-count="${k}"]`).forEach((x) => { x.textContent = countCache[k]; }); }).catch(() => {});
-    }
-  }
-}
-
 function shellHtml() {
-  return `<div class="shell v2">
-    ${railHtml()}
-    <div class="main"><section class="panel">
-      <aside class="pn" id="pn" aria-label="Section"></aside>
-      <div class="pg">
-        <header class="topbar"><button class="ibtn mobile-only" id="side-toggle">${icon("sidebar", 15)}</button><div class="crumbs" id="crumbs"></div></header>
-        <div class="content" id="content"></div>
+  const closed = JSON.parse(localStorage.getItem("dlv_nav_closed") || "{}");
+  return `<div class="shell">
+    <nav class="side" id="side">
+      <div class="ws">
+        <button class="ws-btn grow" id="ws-btn">${teamAvatar(state.team)}<span class="n">${esc(state.team?.name || "")}</span>${icon("chevron-down", 12, "dim")}</button>
+        <button class="ibtn" id="nav-search" title="Search (⌘K)">${icon("search", 15)}</button>
+        <a class="ibtn boxed" href="/broadcasts?new=1" title="New broadcast" style="border-radius:14px">${icon("edit", 14)}</a>
       </div>
+      ${NAV.map((n) => n.section ? `<div class="nav-sec ${closed[n.section] ? "closed" : ""}" data-sec="${n.section}">${n.section}<span class="caret"></span></div><div class="nav-group ${closed[n.section] ? "closed" : ""}" data-group="${n.section}">${n.items.map(navLink).join("")}</div>` : navLink(n)).join("")}
+      <div class="side-spacer"></div>
+      <div data-setup></div>
+      <a class="whatsnew" href="/changelog" data-native><span class="k">What’s new</span><span class="v">Automations and Inbox are live</span></a>
+      <div class="side-foot"><button class="who" id="who-btn"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>${esc(state.user?.email || "")}</small></span></button></div>
+    </nav>
+    <div class="main"><section class="panel">
+      <header class="topbar"><button class="ibtn mobile-only" id="side-toggle">${icon("sidebar", 15)}</button><div class="crumbs" id="crumbs"></div>
+        <div class="top-links"><button class="btn btn-ghost" id="feedback-btn">${icon("edit", 13)}<span class="tl-label">Feedback</span></button><a class="btn btn-ghost" href="/help">Help</a><a class="btn btn-ghost" href="/docs">Docs</a></div>
+      </header>
+      <div class="content" id="content"></div>
     </section></div></div>`;
 }
-const RAIL_KEY = "dlv.rail.open";
-function setRailOpen(open: boolean) {
-  document.querySelector(".shell.v2")?.classList.toggle("rail-open", open);
-  const t = document.querySelector("[data-rail-toggle]");
-  t?.setAttribute("aria-label", open ? "Collapse navigation" : "Expand navigation");
-  t?.setAttribute("data-tip", open ? "Collapse (⌘\\)" : "Expand (⌘\\)");
-  try { localStorage.setItem(RAIL_KEY, open ? "1" : "0"); } catch {}
-}
 function bindShell(root) {
-  // Desktop: the icon rail expands to show section names, and collapses back to icons. The choice is remembered.
-  let open = false; try { open = localStorage.getItem(RAIL_KEY) === "1"; } catch {}
-  setRailOpen(open);
-  const isOpen = () => !!document.querySelector(".shell.v2.rail-open");
-  root.querySelector("[data-rail-toggle]")?.addEventListener("click", () => setRailOpen(!isOpen()));
-  document.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "\\" && innerWidth > 900) { e.preventDefault(); setRailOpen(!isOpen()); }
-  });
   root.querySelector("#ws-btn").addEventListener("click", (e) => accountMenu(e.currentTarget));
   root.querySelector("#nav-search").addEventListener("click", () => palette());
   root.querySelector("#who-btn")?.addEventListener("click", (e) => accountMenu(e.currentTarget));
-  root.querySelector("#rail-ai")?.addEventListener("click", () => import("./lib/chat.js").then((m) => m.openChat()).catch(() => {}));
-  // Phones: the section panel slides in over the page; tap outside, pick a page or press Escape to close it.
-  const side = root.querySelector("#pn");
+  root.querySelector("#feedback-btn").addEventListener("click", (e) => feedback(e.currentTarget));
+  // Phones: the sidebar slides in over the page; tap outside, pick a page or press Escape to close it.
+  const side = root.querySelector("#side");
   let scrim = root.querySelector(".side-scrim");
   if (!scrim) { scrim = document.createElement("div"); scrim.className = "side-scrim"; side.after(scrim); }
   const setSide = (open) => { side.classList.toggle("open", open); scrim.classList.toggle("on", open); };
   root.querySelector("#side-toggle").addEventListener("click", () => setSide(!side.classList.contains("open")));
   scrim.addEventListener("click", () => setSide(false));
-  side.addEventListener("click", (e) => { if ((e.target as Element).closest<HTMLElement>("a.pn-i")) setSide(false); });
+  side.addEventListener("click", (e) => { if ((e.target as Element).closest<HTMLElement>("a.nav-item")) setSide(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open")) setSide(false); });
+  on(root, "click", "[data-sec]", (_e, s) => {
+    const name = s.dataset.sec; const closed = JSON.parse(localStorage.getItem("dlv_nav_closed") || "{}");
+    closed[name] = !closed[name]; localStorage.setItem("dlv_nav_closed", JSON.stringify(closed));
+    s.classList.toggle("closed", closed[name]); root.querySelector(`[data-group="${name}"]`).classList.toggle("closed", closed[name]);
+  });
 }
 function markNav() {
-  drawPanel();
-  $("#pn")?.classList.remove("open");
+  const p = location.pathname;
+  $$("[data-nav]").forEach((a) => a.classList.toggle("on", p === a.dataset.nav || p.startsWith(a.dataset.nav + "/") || (a.dataset.nav === "/contacts" && p.startsWith("/contacts"))));
+  $("#side")?.classList.remove("open");
 }
 export function crumbs(html) { const c = $("#crumbs"); if (c) c.innerHTML = html; }
 export function crumb(ic, label, parent) {
@@ -272,7 +193,7 @@ function feedback(anchor) {
 
 function palette() {
   const items = [
-    ...ALL_SECTIONS.flatMap((x) => x.groups.flatMap((g) => g[1])).filter((i, n, a) => a.findIndex((y) => y.href === i.href) === n).map((i) => ({ label: i.label, icon: i.icon, href: i.href })),
+    ...NAV.flatMap((n) => n.items || [n]).map((i) => ({ label: i.label, icon: i.icon, href: i.href })),
     { label: "Create broadcast", icon: "plus", href: "/broadcasts?new=1" }, { label: "Add domain", icon: "plus", href: "/domains/new" }, { label: "Create API key", icon: "plus", href: "/api-keys?new=1" },
     { label: "Add contacts", icon: "plus", href: "/contacts?add=1" }, { label: "Import CSV", icon: "upload", href: "/contacts/import" }, { label: "Profile", icon: "users", href: "/profile" },
     { label: "Help", icon: "help", href: "/help" }, { label: "Docs", icon: "book", href: "/docs" }, { label: "Get started", icon: "terminal", href: "/onboarding" },

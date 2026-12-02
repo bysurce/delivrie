@@ -155,7 +155,7 @@ function drawTab() {
   if (S.open) { tab.className = "sc-tab open"; tab.innerHTML = icon("x", 20); tab.setAttribute("aria-label", "Close support"); return; }
   tab.className = "sc-tab";
   tab.setAttribute("aria-label", S.unread ? `Contact support, ${S.unread} unread` : "Contact support");
-  tab.innerHTML = `<span class="sc-tab-av">${icon("mail", 18)}</span><span class="lbl">Contact support</span>${S.unread ? `<span class="sc-badge">${S.unread > 9 ? "9+" : S.unread}</span>` : ""}`;
+  tab.innerHTML = `<span class="sc-tab-av">${mark(19.84)}</span><span>Contact support</span>${S.unread ? `<span class="sc-badge">${S.unread > 9 ? "9+" : S.unread}</span>` : ""}`;
 }
 function showNudge() {
   if (S.open || S.nudged || root.hidden) return;

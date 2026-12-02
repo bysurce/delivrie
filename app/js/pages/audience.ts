@@ -4,7 +4,7 @@ import { esc, icon, ago, fmtDateTime, num, plural, toast, errToast, menu, modal,
 const PAGE = 25;
 const T = () => state.team.id;
 function tabs(active) {
-  return `<div class="ul-tabs nav-dup" style="margin-bottom:18px">${[["/contacts", "Contacts"], ["/segments", "Segments"], ["/contacts/topics", "Topics"], ["/contacts/properties", "Properties"]].map(([h, l]) => `<a class="ul-tab ${h === active ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
+  return `<div class="ul-tabs" style="margin-bottom:18px">${[["/contacts", "Contacts"], ["/segments", "Segments"], ["/contacts/topics", "Topics"], ["/contacts/properties", "Properties"]].map(([h, l]) => `<a class="ul-tab ${h === active ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
 }
 const head = (title, actions = "") => `<div class="page-head"><h1>${title}</h1><div class="actions">${actions}</div></div>`;
 
@@ -22,7 +22,7 @@ export async function contacts(ctx) {
     ]),
   ]);
   const [total, unsub, recent] = stats.map((r) => r.count || 0);
-  root.innerHTML = `<div class="page wide">${head("Contacts", `<button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-secondary" data-export>${icon("download", 13)} Export</button><button class="btn btn-primary" data-add>${icon("plus", 13)} Add contacts</button>`)}${tabs("/contacts")}
+  root.innerHTML = `<div class="page wide">${head("Audience", `<button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-secondary" data-export>${icon("download", 13)} Export</button><button class="btn btn-primary" data-add>${icon("plus", 13)} Add contacts</button>`)}${tabs("/contacts")}
     <div class="stat-grid" style="margin-bottom:18px"><div class="stat"><div class="k">All contacts</div><div class="v">${num(total)}</div></div><div class="stat"><div class="k">Subscribed</div><div class="v">${num(total - unsub)}</div></div><div class="stat"><div class="k">Unsubscribed</div><div class="v">${num(unsub)}</div></div><div class="stat"><div class="k">New, last 30 days</div><div class="v">${num(recent)}</div></div></div>
     <div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search by email or name" value="${esc(f.q)}"></div>
       <div style="width:160px">${selectHtml("status", [{ value: "", label: "All statuses" }, { value: "subscribed", label: "Subscribed" }, { value: "unsubscribed", label: "Unsubscribed" }], f.status)}</div>
@@ -229,7 +229,7 @@ export async function properties(ctx) {
   let data = [];
   async function load() {
     const r = await sb.from("contact_properties").select("*").eq("team_id", T()).order("key"); if (r.error) throw r.error; data = r.data;
-    root.innerHTML = `<div class="page wide">${head("Properties", `<button class="btn btn-primary" data-new>${icon("plus", 13)} Add property</button>`)}${tabs("/contacts/properties")}
+    root.innerHTML = `<div class="page wide">${head("Audience", `<button class="btn btn-primary" data-new>${icon("plus", 13)} Add property</button>`)}${tabs("/contacts/properties")}
       <p class="muted" style="margin-bottom:14px">Custom fields stored on each contact. Use them as variables in broadcasts, like <span class="mono">{{{company}}}</span>.</p>
       <div class="table-wrap"><table class="t"><thead><tr><th>Key</th><th>Type</th><th>Fallback</th><th class="r">Created</th><th></th></tr></thead><tbody>
       <tr><td class="mono">email</td><td class="muted">string</td><td class="dim">—</td><td class="r dim">Built in</td><td></td></tr><tr><td class="mono">first_name</td><td class="muted">string</td><td class="dim">—</td><td class="r dim">Built in</td><td></td></tr><tr><td class="mono">last_name</td><td class="muted">string</td><td class="dim">—</td><td class="r dim">Built in</td><td></td></tr>
@@ -250,7 +250,7 @@ export async function topics(ctx) {
   let data = [];
   async function load() {
     const r = await sb.from("topics").select("*").eq("team_id", T()).order("created_at"); if (r.error) throw r.error; data = r.data;
-    root.innerHTML = `<div class="page wide">${head("Topics", `<button class="btn btn-secondary" href="/settings/unsubscribe-page" data-page>${icon("edit", 13)} Customize page</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create topic</button>`)}${tabs("/contacts/topics")}
+    root.innerHTML = `<div class="page wide">${head("Audience", `<button class="btn btn-secondary" href="/settings/unsubscribe-page" data-page>${icon("edit", 13)} Customize page</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create topic</button>`)}${tabs("/contacts/topics")}
       <p class="muted" style="margin-bottom:14px">Topics let people choose what they hear about instead of unsubscribing from everything. Pick a topic when you send a broadcast.</p>
       <div style="display:grid;grid-template-columns:1fr 360px;gap:20px" class="two-col"><div>${data.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Default</th><th>Visibility</th><th></th></tr></thead><tbody>${data.map((t) => `<tr><td><div style="font-weight:500">${esc(t.name)}</div><div class="dim ellipsis" style="font-size:calc(12px + var(--fs-up, 0px));max-width:260px">${esc(t.description || "")}</div></td><td>${t.default_subscription === "opt_in" ? badge("Opt-in", "green") : badge("Opt-out", "gray")}</td><td class="muted">${t.visibility === "public" ? "Public" : "Private"}</td><td class="act"><button class="ibtn" data-row="${t.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>` : emptyState({ icon: "list", title: "No topics yet", desc: "Create topics like Product updates or Weekly digest.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create topic</button>` })}</div>
       <div><div class="label" style="margin-bottom:8px">Preference page preview</div><div class="card" style="background:#fff;color:#111;padding:22px;border-radius:12px"><div style="font-weight:600;font-size:16px">${esc(state.team.name)}</div><div style="color:#666;font-size:calc(13px + var(--fs-up, 0px));margin:4px 0 14px">Choose what you’d like to hear about.</div>${data.filter((t) => t.visibility === "public").map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #eee"><input type="checkbox" ${t.default_subscription === "opt_in" ? "checked" : ""}><span><b style="font-weight:500">${esc(t.name)}</b><br><span style="color:#777;font-size:calc(12px + var(--fs-up, 0px))">${esc(t.description || "")}</span></span></label>`).join("") || '<div style="color:#999;font-size:calc(13px + var(--fs-up, 0px))">Public topics show here.</div>'}<div style="border-top:1px solid #eee;padding-top:12px;margin-top:4px;font-size:calc(12px + var(--fs-up, 0px));color:#777">Unsubscribe from everything</div></div></div></div></div>`;
@@ -283,7 +283,7 @@ export async function segments(ctx) {
     const [r, { data: st }] = await Promise.all([sb.from("segments").select("*").eq("team_id", T()).order("created_at"), sb.rpc("segment_stats", { p_team: T() })]);
     if (r.error) throw r.error; data = r.data;
     const stats = Object.fromEntries((st || []).map((s) => [s.segment_id, s]));
-    root.innerHTML = `<div class="page wide">${head("Segments", `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create segment</button>`)}${tabs("/segments")}
+    root.innerHTML = `<div class="page wide">${head("Audience", `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create segment</button>`)}${tabs("/segments")}
       ${data.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th class="r">Contacts</th><th class="r">Unsubscribed</th><th class="r">Created</th><th></th></tr></thead><tbody>${data.map((s) => `<tr class="clickable" data-id="${s.id}"><td><div class="cell">${icon("layers", 13, "dim")}${esc(s.name)}</div></td><td class="r">${num(stats[s.id]?.contacts)}</td><td class="r muted">${num(stats[s.id]?.unsubscribed)}</td><td class="r muted">${ago(s.created_at)}</td><td class="act"><button class="ibtn" data-row="${s.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
         : emptyState({ icon: "layers", title: "No segments yet", desc: "Segments are lists of contacts you send broadcasts to.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create segment</button>` })}</div>`;
   }

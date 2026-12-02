@@ -7,11 +7,10 @@ const FLAG = { "us-east-1": "🇺🇸", "us-east-2": "🇺🇸", "us-west-2": "�
 export async function list(ctx) {
   ctx.crumb("globe", "Domains");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Domains<span class="cnt" data-count></span></h1><div class="actions"><a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a></div></div><div data-body><div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 3)}</tbody></table></div></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Domains</h1><div class="actions"><a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a></div></div><div data-body><div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 3)}</tbody></table></div></div></div>`;
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [{ data, error }, { data: vol }] = await Promise.all([sb.from("domains").select("*").eq("team_id", T()).order("created_at", { ascending: false }), sb.rpc("domain_volume", { p_team: T(), p_since: since })]);
   if (error) throw error;
-  root.querySelector("[data-count]").textContent = data.length ? `(${data.length})` : "";
   const v = Object.fromEntries((vol || []).map((r) => [r.domain_id, r]));
   const body = root.querySelector("[data-body]");
   if (!data.length) { body.innerHTML = emptyState({ icon: "globe", title: "No domains yet", desc: "Add a domain you own to send from your own address with full DKIM, SPF and DMARC alignment.", action: `<a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a>` }); return; }
@@ -118,13 +117,12 @@ export async function detail(ctx) {
   let onCloudflare = false;
   if (d.status !== "verified") cloudflareNs(d.name).then((yes) => { if (yes) { onCloudflare = true; draw(); } });
   function draw() {
-    root.innerHTML = `<div class="page wide"><div class="page-head"><a class="ibtn boxed" href="/domains" aria-label="Back to domains">${icon("arrow-left", 14)}</a><h1>${esc(d.name)}</h1>${statusBadge(d.status)}<span class="dm-region">${esc(d.region || "")}</span>
-      <div class="actions"><button class="btn ${d.status === "verified" ? "btn-secondary" : "btn-primary"}" data-verify>${icon("refresh", 13)} Verify DNS</button><button class="ibtn boxed" data-more>${icon("more")}</button></div></div>
+    root.innerHTML = `<div class="page wide"><div class="page-head"><div><div class="eyebrow">${statusBadge(d.status)}<span class="dim" style="margin-left:8px">${FLAG[d.region] || ""} ${esc(d.region_label || d.region)}</span></div><h1 style="margin-top:6px">${esc(d.name)}</h1></div>
+      <div class="actions"><button class="btn btn-secondary" data-verify>${icon("refresh", 13)} Verify DNS</button><button class="ibtn boxed" data-more>${icon("more")}</button></div></div>
       ${ctx.query.new && d.status !== "verified" ? `<div class="banner">${icon("info", 14)} <span>Add these records at your DNS provider (Cloudflare, Route 53, GoDaddy…). Names are relative to <b>${esc(d.name)}</b>; some providers want the full name, e.g. <span class="mono">${esc(d.records?.[0]?.name || "")}.${esc(d.name)}</span>.</span></div>` : ""}
       ${d.status === "failed" ? `<div class="banner warn">${icon("alert", 14)} We couldn’t find your records within 72 hours. Double-check them, then click Verify DNS to start again.<a class="btn btn-secondary btn-sm" href="/docs#domain-not-verifying">Troubleshoot</a></div>` : ""}
       <div class="card card-pad" style="margin-bottom:18px"><div class="timeline">${tl.map(([n, t, ok]) => `<div class="tl-item"><div class="tl-dot" style="${ok ? "border-color:#2e5b45;background:rgba(63,166,114,.12);color:var(--green-2)" : "color:var(--fg-3)"}">${icon(ok ? "check" : "clock", 13)}</div><div class="n">${n}</div><div class="t">${t ? fmtDateTime(t) : d.status === "pending" ? "Checking…" : "—"}</div></div>`).join("")}</div></div>
-      ${d.status !== "verified" && !ctx.query.new ? `<div class="dm-info">${icon("info", 14)}<div><b>Add these ${(d.records || []).length ? (d.records || []).length + " " : ""}records at your DNS provider</b><span>Changes usually show up in a few minutes, sometimes up to 48 hours.</span></div></div>` : ""}
-      <div class="ed-tabs"><button class="seg-tab ${tab === "records" ? "on" : ""}" data-tab="records">DNS records</button><button class="seg-tab ${tab === "configuration" ? "on" : ""}" data-tab="configuration">Settings</button></div>
+      <div class="ul-tabs"><button class="ul-tab ${tab === "records" ? "on" : ""}" data-tab="records">DNS records</button><button class="ul-tab ${tab === "configuration" ? "on" : ""}" data-tab="configuration">Configuration</button></div>
       <div style="margin-top:18px">${tab === "records" ? `
         ${d.status !== "verified" ? `<div class="card card-pad cf-card" style="margin-bottom:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div style="font-weight:500">${onCloudflare ? "Your DNS is on Cloudflare" : "DNS on Cloudflare?"}</div><div class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px))">Add all of these records automatically instead of copying them one by one.</div></div><button class="btn ${onCloudflare ? "btn-primary" : "btn-secondary"} btn-sm" data-cloudflare><img src="/assets/cloudflare.png" width="24" height="11" alt="" style="display:block"> Set up with Cloudflare</button></div>` : ""}
         <h3 class="section-title" style="margin-top:0">Domain verification <span class="badge gray">DKIM</span></h3>${recordsTable(d, ["dkim"])}

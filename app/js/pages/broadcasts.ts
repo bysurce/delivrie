@@ -24,58 +24,35 @@ export async function list(ctx) {
   if (ctx.query.new) { history.replaceState({}, "", "/broadcasts"); return createDraft(ctx.navigate); }
   const root = ctx.root;
   let tab = ctx.query.status || "";
-  const TITLE = { "": "Broadcasts", draft: "Drafts", scheduled: "Scheduled", sent: "Sent" };
-  root.innerHTML = `<div class="page em-page"><div class="page-head"><h1>${TITLE[tab] || "Broadcasts"}<span class="cnt" data-count></span></h1><div class="actions">
-      <div class="em-search" data-search hidden><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search broadcasts"></div>
-      <button class="ibtn boxed" data-search-btn aria-label="Search">${icon("search", 14)}</button>
-      <button class="btn btn-secondary" data-sort>${icon("clock", 13)} <span data-sort-l>Recent</span> ${icon("chevron-down", 12)}</button>
-      <button class="btn btn-primary" data-new>${icon("plus", 13)} New broadcast</button>
-      <button class="ibtn boxed" data-apidrawer aria-label="API">${icon("code", 14)}</button></div></div><div data-body></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Broadcasts</h1><div class="actions"><button class="ibtn boxed" data-apidrawer title="API">${icon("code", 14)}</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create broadcast</button></div></div>
+    <div class="seg-tabs">${[["", "All"], ["draft", "Drafts"], ["scheduled", "Scheduled"], ["sent", "Sent"]].map(([v, l]) => `<button class="seg-tab" data-tab="${v}">${l}</button>`).join("")}</div>
+    <div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search broadcasts"></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   const { data: segs } = await sb.from("segments").select("id,name").eq("team_id", state.team.id);
   const segName = Object.fromEntries((segs || []).map((s) => [s.id, s.name]));
-  let rows = [], sort = "recent";
-  const opened: Record<string, string> = {};
+  let rows = [];
   async function load() {
-    body.innerHTML = `<div class="em-list">${Array.from({ length: 5 }, () => '<div class="em-row sk"><i></i><i></i><i></i></div>').join("")}</div>`;
+    root.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 5)}</tbody></table></div>`;
     let q = sb.from("broadcasts").select("id,name,subject,status,segment_id,scheduled_at,sent_at,created_at,updated_at,recipients").eq("team_id", state.team.id).order("updated_at", { ascending: false });
     if (tab === "sent") q = q.in("status", ["sent", "sending"]); else if (tab) q = q.eq("status", tab);
     const { data, error } = await q; if (error) throw error;
     rows = data; draw();
-    // Open rates for sent broadcasts (Figma 1.1 shows them in the row).
-    for (const b of rows.filter((x) => (x.status === "sent" || x.status === "sending") && opened[x.id] === undefined).slice(0, 30)) {
-      sb.rpc("broadcast_stats", { p_broadcast: b.id }).then(({ data: st }) => {
-        const del = st?.delivered || st?.sent || 0;
-        opened[b.id] = del && st?.opened != null ? `${(st.opened / del * 100).toFixed(1)}% opened` : "";
-        const el = body.querySelector(`[data-open="${b.id}"]`); if (el) el.textContent = opened[b.id];
-      }, () => {});
-    }
   }
-  const when = (b) => b.status === "scheduled" && b.scheduled_at ? fmtDateTime(b.scheduled_at) : "";
-  const day = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
   function draw() {
     const s = root.querySelector("[data-q]").value.toLowerCase();
-    let r = rows.filter((b) => !s || (b.name + " " + (b.subject || "")).toLowerCase().includes(s));
-    if (sort === "name") r = [...r].sort((x, y) => (x.name || "").localeCompare(y.name || ""));
-    root.querySelector("[data-count]").textContent = rows.length ? `(${num(rows.length)})` : "";
-    if (!rows.length && !tab) { body.innerHTML = emptyState({ icon: "send", title: "No broadcasts yet", desc: "Write a newsletter or announcement and send it to a segment of your contacts.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} New broadcast</button>` }); return; }
+    const r = rows.filter((b) => !s || (b.name + " " + (b.subject || "")).toLowerCase().includes(s));
+    if (!rows.length && !tab) { body.innerHTML = emptyState({ icon: "send", title: "No broadcasts yet", desc: "Write a newsletter or announcement and send it to a segment of your contacts.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create broadcast</button>` }); return; }
     if (!r.length) { body.innerHTML = emptyState({ icon: "search", title: "Nothing here", desc: "No broadcasts match this view." }); return; }
-    const tone = { draft: "gray", scheduled: "purple", sending: "blue", sent: "blue", canceled: "gray", failed: "red" };
-    body.innerHTML = `<div class="em-list" role="list">${r.map((b) => `<a class="em-row" role="listitem" href="${b.status === "draft" ? `/broadcasts/${b.id}/edit` : b.status === "scheduled" ? `/broadcasts/${b.id}/scheduled` : `/broadcasts/${b.id}`}" data-id="${b.id}">
-        <span class="subj ellipsis"><b class="nm">${esc(b.name || "Untitled")}</b></span>
-        ${b.segment_id ? `<span class="tagc">${esc(segName[b.segment_id] || "Segment")}${b.recipients ? ` · ${num(b.recipients)}` : ""}</span>` : ""}
-        <span class="when" data-open="${b.id}">${b.status === "scheduled" ? esc(when(b)) : opened[b.id] ?? (b.status === "draft" ? "—" : "")}</span>
-        <span class="when">${day(b.sent_at || b.updated_at || b.created_at)}</span>
-        <span class="badge ${tone[b.status] || "gray"}">${esc((STATUS[b.status] || [b.status])[0])}</span>
-        <button class="ibtn em-more" data-row="${b.id}" aria-label="Actions">${icon("more")}</button></a>`).join("")}</div>`;
+    body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Status</th><th>Audience</th><th class="r">Updated</th><th></th></tr></thead><tbody>${r.map((b) => `<tr class="clickable" data-id="${b.id}" data-status="${b.status}"><td><div class="cell">${icon("send", 13, "dim")}<span class="ellipsis" style="max-width:380px">${esc(b.name || "Untitled")}</span></div></td><td>${sBadge(b.status)}${b.status === "scheduled" ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${fmtDateTime(b.scheduled_at)}</span>` : ""}</td><td class="muted">${esc(segName[b.segment_id] || "—")}${b.recipients ? ` · ${num(b.recipients)}` : ""}</td><td class="r muted">${ago(b.updated_at || b.created_at)}</td><td class="act"><button class="ibtn" data-row="${b.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`;
   }
-  on(root, "click", "[data-search-btn]", () => { const x = root.querySelector("[data-search]") as HTMLElement; x.hidden = !x.hidden; if (!x.hidden) x.querySelector("input").focus(); });
-  on(root, "click", "[data-sort]", (_e, b) => menu(b, [{ label: "Recent", checked: sort === "recent", onClick: () => { sort = "recent"; root.querySelector("[data-sort-l]").textContent = "Recent"; draw(); } }, { label: "Name", checked: sort === "name", onClick: () => { sort = "name"; root.querySelector("[data-sort-l]").textContent = "Name"; draw(); } }], { align: "right" }));
   root.querySelector("[data-q]").addEventListener("input", draw);
+  on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; load(); });
   on(root, "click", "[data-new]", () => createDraft(ctx.navigate).catch(errToast));
   on(root, "click", "[data-apidrawer]", () => drawer({ title: "Broadcasts API", wide: true, body: `<p class="muted">Create and send broadcasts from your code.</p>${codeBlock(`curl -X POST ${location.origin}/api/broadcasts \\\n  -H "Authorization: Bearer dlv_xxxxxxxxx" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "segment_id": "<segment id>",\n    "from": "Acme <news@acme.com>",\n    "subject": "Hello world",\n    "html": "<p>Hi {{{first_name|there}}}</p><p><a href=\\"{{{unsubscribe_url}}}\\">Unsubscribe</a></p>"\n  }'\n\ncurl -X POST ${location.origin}/api/broadcasts/<id>/send \\\n  -H "Authorization: Bearer dlv_xxxxxxxxx" \\\n  -d '{ "scheduled_at": "2026-12-01T09:00:00Z" }'`, { lang: "sh" })}` }));
+  on(root, "click", "tr[data-id]", (e, tr) => { if ((e.target as Element).closest<HTMLElement>("[data-row]")) return; ctx.navigate(["draft"].includes(tr.dataset.status) ? `/broadcasts/${tr.dataset.id}/edit` : tr.dataset.status === "scheduled" ? `/broadcasts/${tr.dataset.id}/scheduled` : `/broadcasts/${tr.dataset.id}`); });
   on(root, "click", "[data-row]", (e, btn) => {
-    e.preventDefault(); e.stopPropagation();
+    e.stopPropagation();
     const b = rows.find((x) => x.id === btn.dataset.row);
     menu(btn, [
       b.status === "draft" ? { label: "Edit", icon: "edit", onClick: () => ctx.navigate(`/broadcasts/${b.id}/edit`) } : { label: "View report", icon: "chart", onClick: () => ctx.navigate(`/broadcasts/${b.id}`) },

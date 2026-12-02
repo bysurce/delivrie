@@ -54,14 +54,13 @@ export async function apiKeys(ctx) {
   const root = ctx.root;
   const { data: domains } = await sb.from("domains").select("id,name").eq("team_id", T());
   const dn = Object.fromEntries((domains || []).map((d) => [d.id, d.name]));
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>API keys<span class="cnt" data-count></span></h1><div class="actions"><a class="btn btn-ghost" href="/docs/api-keys" data-native>${icon("book", 13)} Docs</a><button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button></div></div><div data-body></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>API keys</h1><div class="actions"><a class="btn btn-ghost" href="/docs#api-keys">${icon("book", 13)} Docs</a><button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   let rows = [];
   async function load() {
     body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(5, 3)}</tbody></table></div>`;
     const { data, error } = await sb.from("api_keys").select(KEY_COLS).eq("team_id", T()).order("created_at", { ascending: false });
     if (error) throw error; rows = data;
-    root.querySelector("[data-count]").textContent = rows.length ? `(${rows.length})` : "";
     body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td style="white-space:normal"><div style="display:flex;flex-wrap:wrap;gap:4px">${guardBadges(k) || `<span class="dim">None</span>`}</div></td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
       : emptyState({ icon: "key", title: "No API keys yet", desc: "Create a key to send email and manage resources from your code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button>` });
   }
