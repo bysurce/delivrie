@@ -6,7 +6,7 @@ import { sendingBanner } from "../lib/sending.js";
 
 const RANGES = [["1", "Today"], ["2", "Yesterday"], ["3", "Last 3 days"], ["7", "Last 7 days"], ["15", "Last 15 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]];
 const STATUSES = ["delivered", "opened", "clicked", "bounced", "complained", "delivery_delayed", "sent", "queued", "scheduled", "held", "failed", "canceled", "suppressed"];
-const LABEL = { delivered: "Delivered", opened: "Opened", clicked: "Clicked", bounced: "Bounced", complained: "Complained", delivery_delayed: "Delayed", sent: "Sent", queued: "Queued", scheduled: "Scheduled", failed: "Failed", canceled: "Canceled", suppressed: "Suppressed", received: "Received" };
+const LABEL = { delivered: "Delivered", opened: "Opened", clicked: "Clicked", bounced: "Bounced", complained: "Complained", delivery_delayed: "Delayed", sent: "Sent", queued: "Queued", scheduled: "Scheduled", held: "Held", failed: "Failed", canceled: "Canceled", suppressed: "Suppressed", received: "Received" };
 const PAGE = 20;
 
 function rangeBounds(r) {
@@ -26,35 +26,42 @@ function buildQuery(f, select = "*", count = true) {
   return q.order("created_at", { ascending: false });
 }
 
+// Figma Emails 1.1 · All emails, 1.2 · Filter menu, 1.3 · Filtered: bounced. Statuses and receiving are in the section
+// panel (main.ts); the header has search, Filters, the date range and Send email.
+const TONE = { delivered: "green", opened: "green", clicked: "green", bounced: "red", complained: "red", failed: "red", held: "yellow", delivery_delayed: "yellow", scheduled: "blue", suppressed: "purple", received: "green" };
+const tagOf = (e) => { const t = (e.tags || []).find((x) => x?.name === "category") || (e.tags || [])[0]; return t ? String(t.value || t.name || "") : ""; };
 export async function list(ctx) {
   ctx.crumb("mail", "Emails");
-  const f = { tab: ctx.query.tab || "sending", q: ctx.query.q || "", range: ctx.query.range || "15", status: ctx.query.status || "", key: ctx.query.key || "", page: +ctx.query.page || 1 };
+  const f = { tab: ctx.query.tab || "sending", q: ctx.query.q || "", range: ctx.query.range || "30", status: ctx.query.status || "", key: ctx.query.key || "", page: +ctx.query.page || 1 };
   const { data: keys } = await sb.from("api_keys").select("id,name").eq("team_id", state.team.id);
   const root = ctx.root;
-  const sync = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && !(k === "page" && v === 1) && !(k === "range" && v === "15") && !(k === "tab" && v === "sending"))); history.replaceState({}, "", "/emails" + (p.toString() ? "?" + p : "")); };
-  root.innerHTML = `<div class="page wide">
-    <div class="page-head"><h1>Emails</h1><div class="actions"><button class="btn btn-secondary btn-sm" data-recv-setup hidden>${icon("inbox", 13)} Receiving setup</button><button class="ibtn boxed" data-apidrawer title="API">${icon("code", 14)}</button><button class="ibtn boxed" data-more>${icon("more", 14)}</button></div></div>
+  const sync = () => { const p = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && !(k === "page" && v === 1) && !(k === "range" && v === "30") && !(k === "tab" && v === "sending"))); history.replaceState({}, "", "/emails" + (p.toString() ? "?" + p : "")); };
+  const inbound = f.tab === "receiving";
+  const title = inbound ? "Received" : f.status ? LABEL[f.status] || "Emails" : "Emails";
+  root.innerHTML = `<div class="page em-page">
+    <div class="page-head"><h1>${esc(title)}<span class="cnt" data-count></span></h1>
+      <div class="actions"><div class="em-search" data-search hidden><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="${inbound ? "Search by sender or subject" : "Search by recipient or subject"}" value="${esc(f.q)}"></div>
+        <button class="ibtn boxed" data-search-btn aria-label="Search">${icon("search", 14)}</button>
+        <button class="btn btn-secondary" data-filters>${icon("filter", 13)} Filters<span class="em-fn" data-fn></span></button>
+        <div class="em-range">${selectHtml("range", RANGES.map(([v, l]) => ({ value: v, label: l })), f.range)}</div>
+        ${inbound ? `<button class="btn btn-secondary" data-recv-setup>${icon("inbox", 13)} Receiving setup</button>` : `<button class="btn btn-primary" data-compose>${icon("plus", 13)} Send email</button>`}
+        <button class="ibtn boxed" data-more aria-label="More">${icon("more", 14)}</button></div></div>
     <div data-sending></div>
-    <div class="seg-tabs"><button class="seg-tab" data-tab="sending">Sending</button><button class="seg-tab" data-tab="receiving">Receiving</button></div>
-    <div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search by recipient or subject" value="${esc(f.q)}"></div>
-      <div style="width:170px">${selectHtml("range", RANGES.map(([v, l]) => ({ value: v, label: l })), f.range)}</div>
-      <div style="width:150px">${selectHtml("status", [{ value: "", label: "All statuses" }, ...STATUSES.map((s) => ({ value: s, label: LABEL[s] }))], f.status)}</div>
-      <div style="width:170px">${selectHtml("key", [{ value: "", label: "All API keys" }, ...(keys || []).map((k) => ({ value: k.id, label: k.name }))], f.key)}</div></div>
     <div data-body></div></div>`;
-  const tabs = () => { root.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === f.tab)); root.querySelector(".page-head [data-recv-setup]").hidden = f.tab !== "receiving"; };
-  tabs();
+  if (f.q) { root.querySelector("[data-search]").hidden = false; }
   const body = root.querySelector("[data-body]");
+  const fn = () => { const n = [f.status, f.key, f.q].filter(Boolean).length; root.querySelector("[data-fn]").textContent = n ? ` · ${n}` : ""; };
+  fn();
   // Paused sending and emails waiting for approval (lib/sending.ts).
   sendingBanner(root.querySelector("[data-sending]"), () => load());
   let last = { rows: [], count: 0 };
   async function load() {
-    sync();
-    const inbound = f.tab === "receiving";
-    root.querySelector("[data-q]").placeholder = inbound ? "Search by sender or subject" : "Search by recipient or subject";
-    body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 6)}</tbody></table></div>`;
-    const { data, count, error } = await buildQuery(f, "id,from,to,subject,status,created_at,scheduled_at" + (inbound ? ",attachments" : "")).range((f.page - 1) * PAGE, f.page * PAGE - 1);
+    sync(); fn();
+    body.innerHTML = `<div class="em-list">${Array.from({ length: 6 }, () => '<div class="em-row sk"><i></i><i></i><i></i></div>').join("")}</div>`;
+    const { data, count, error } = await buildQuery(f, "id,from,to,subject,status,created_at,scheduled_at,tags" + (inbound ? ",attachments" : "")).range((f.page - 1) * PAGE, f.page * PAGE - 1);
     if (error) throw error;
     last = { rows: data, count };
+    root.querySelector("[data-count]").textContent = count ? `(${num(count)})` : "";
     if (!count) {
       const filtered = f.q || f.status || f.key;
       if (inbound && !filtered) {
@@ -65,32 +72,88 @@ export async function list(ctx) {
         return;
       }
       body.innerHTML = filtered ? emptyState({ icon: "search", title: "No emails match", desc: "Try a different search or widen the date range." })
-        : emptyState({ icon: "mail", title: inbound ? "No received emails yet" : "No sent emails yet", desc: inbound ? "Turn on receiving for a domain and emails sent to it show up here." : "Send your first email with the API or SMTP and it shows up here with live status.", action: `<a class="btn btn-secondary" href="${inbound ? "/domains" : "/docs#send-email"}">${inbound ? "Go to domains" : "Go to docs"}</a>` });
+        : emptyState({ icon: "mail", title: inbound ? "No received emails yet" : "No emails yet", desc: inbound ? "Turn on receiving for a domain and emails sent to it show up here." : "Send your first email from the API, SMTP or your coding agent and it shows up here with live status.", action: inbound ? `<a class="btn btn-secondary" href="/domains">Go to domains</a>` : `<button class="btn btn-primary" data-compose>${icon("plus", 13)} Send email</button> <a class="btn btn-secondary" href="/docs/send-email">Read the docs</a>` });
       return;
     }
-    body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr>${inbound ? "<th>From</th><th>To</th>" : "<th>To</th><th>Status</th>"}<th>Subject</th><th class="r">${inbound ? "Received" : "Sent"}</th><th></th></tr></thead><tbody>
-      ${data.map((e) => `<tr class="clickable" data-id="${e.id}">${inbound ? `<td><div class="cell"><span class="avatar xs">${esc(initials((e.from || "").replace(/<.*>/, "").replace(/"/g, "").trim() || e.from))}</span><span class="ellipsis">${esc((e.from || "").replace(/\s*<.*>/, "").replace(/"/g, "") || e.from)}</span></div></td><td class="muted mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc((e.to?.[0] || "").replace(/.*<|>.*/g, ""))}</td>` : `<td><div class="cell">${icon("mail", 13, "dim")}<span class="ellipsis">${esc(e.to?.[0] || "")}${e.to?.length > 1 ? ` <span class="dim">+${e.to.length - 1}</span>` : ""}</span></div></td><td>${statusCell(e.status)}</td>`}<td class="ellipsis" style="max-width:420px">${esc(e.subject)}${inbound && e.attachments?.length ? ` <span class="dim" style="margin-left:6px">${icon("paperclip", 11)} ${e.attachments.length}</span>` : ""}</td><td class="r muted" title="${esc(fmtDateTime(e.created_at, true))}">${e.status === "scheduled" ? "Scheduled · " + fmtDateTime(e.scheduled_at) : ago(e.created_at)}</td><td class="act"><button class="ibtn" data-row="${e.id}">${icon("more")}</button></td></tr>`).join("")}
-      </tbody></table></div>${pager(f.page, count, PAGE, "email")}`;
+    const who = (e) => inbound ? (e.from || "").replace(/\s*<.*>/, "").replace(/"/g, "") || e.from : `${e.to?.[0] || ""}${e.to?.length > 1 ? ` +${e.to.length - 1}` : ""}`;
+    body.innerHTML = `<div class="em-list" role="list">${data.map((e) => { const tag = tagOf(e); return `<a class="em-row" role="listitem" href="/emails/${e.id}" data-id="${e.id}">
+        <span class="to ellipsis">${esc(who(e))}</span><span class="subj ellipsis">${esc(e.subject || "(no subject)")}${inbound && e.attachments?.length ? ` <span class="dim">${icon("paperclip", 11)} ${e.attachments.length}</span>` : ""}</span>
+        ${tag ? `<span class="tagc">${esc(tag)}</span>` : ""}<span class="when" title="${esc(fmtDateTime(e.created_at, true))}">${e.status === "scheduled" ? "Scheduled · " + fmtDateTime(e.scheduled_at) : ago(e.created_at)}</span>
+        <span class="badge ${TONE[e.status] || "gray"}">${esc(LABEL[e.status] || e.status)}</span>
+        <button class="ibtn em-more" data-row="${e.id}" aria-label="Actions">${icon("more")}</button></a>`; }).join("")}</div>${pager(f.page, count, PAGE, "email")}`;
   }
+  const filtersMenu = (anchor) => menu(anchor, [
+    { header: "Filter by" },
+    { label: "Status", icon: "check-circle", right: f.status ? LABEL[f.status] : "Any", onClick: () => setTimeout(() => menu(anchor, [{ label: "Any status", checked: !f.status, onClick: () => { f.status = ""; f.page = 1; ctx.navigate("/emails?" + new URLSearchParams({ ...(f.range !== "30" ? { range: f.range } : {}) })); } },
+      ...["delivered", "opened", "clicked", "bounced", "complained", "held", "delivery_delayed", "suppressed", "scheduled", "failed"].map((s) => ({ label: LABEL[s], checked: f.status === s, onClick: () => ctx.navigate(`/emails?status=${s}${f.range !== "30" ? `&range=${f.range}` : ""}`) }))], { align: "right" })) },
+    { label: "API key", icon: "key", right: f.key ? (keys || []).find((k) => k.id === f.key)?.name || "One" : "All", onClick: () => setTimeout(() => menu(anchor, [{ label: "All API keys", checked: !f.key, onClick: () => { f.key = ""; f.page = 1; load(); } }, ...(keys || []).map((k) => ({ label: k.name, checked: f.key === k.id, onClick: () => { f.key = k.id; f.page = 1; load(); } }))], { align: "right" })) },
+    { label: inbound ? "Sender or subject contains…" : "Recipient contains…", icon: "search", onClick: () => openSearch() },
+    ...(f.status || f.key || f.q ? [{ sep: true }, { label: "Clear filters", icon: "x", onClick: () => ctx.navigate("/emails" + (inbound ? "?tab=receiving" : "")) }] : []),
+  ], { align: "right", width: 250 });
+  const openSearch = () => { const s = root.querySelector("[data-search]"); s.hidden = false; s.querySelector("input").focus(); };
   root.addEventListener("click", (e) => {
-    if ((e.target as Element).closest<HTMLElement>("[data-recv-setup]")) { setupModal(ctx); return; }
-    const tab = (e.target as Element).closest<HTMLElement>("[data-tab]"); if (tab) { f.tab = tab.dataset.tab; f.page = 1; tabs(); load(); return; }
-    const pg = (e.target as Element).closest<HTMLButtonElement>("[data-page]"); if (pg && !pg.disabled) { f.page = +pg.dataset.page; load(); return; }
-    const rowBtn = (e.target as Element).closest<HTMLElement>("[data-row]");
-    if (rowBtn) { e.stopPropagation(); const em = last.rows.find((r) => r.id === rowBtn.dataset.row); menu(rowBtn, [
+    const t = e.target as any;
+    if (t.closest("[data-recv-setup]")) { setupModal(ctx); return; }
+    if (t.closest("[data-compose]")) { compose(() => load()); return; }
+    if (t.closest("[data-search-btn]")) { const s = root.querySelector("[data-search]"); if (s.hidden) openSearch(); else if (!f.q) s.hidden = true; return; }
+    const fb = t.closest("[data-filters]"); if (fb) { filtersMenu(fb); return; }
+    const pg = t.closest("[data-page]"); if (pg && !pg.disabled) { f.page = +pg.dataset.page; load(); return; }
+    const rowBtn = t.closest("[data-row]");
+    if (rowBtn) { e.preventDefault(); e.stopPropagation(); const em = last.rows.find((r) => r.id === rowBtn.dataset.row); menu(rowBtn, [
       { label: "View email", icon: "mail", onClick: () => ctx.navigate(`/emails/${em.id}`) },
       { label: "Copy ID", icon: "copy", onClick: () => copyText(em.id, "Email ID copied") },
       ...(em.status === "scheduled" ? [{ sep: true }, { label: "Cancel send", icon: "x-circle", danger: true, onClick: async () => { try { await api("POST", `/emails/${em.id}/cancel`); toast("Scheduled email canceled"); load(); } catch (err) { errToast(err); } } }] : []),
     ], { align: "right" }); return; }
-    const tr = (e.target as Element).closest<HTMLElement>("tr[data-id]"); if (tr) ctx.navigate(`/emails/${tr.dataset.id}`);
-    if ((e.target as Element).closest<HTMLElement>("[data-apidrawer]")) apiDrawer();
-    const more = (e.target as Element).closest<HTMLElement>("[data-more]");
-    if (more) menu(more, [{ label: "Export", icon: "download", onClick: () => exportEmails(f, last.count) }], { align: "right" });
+    const more = t.closest("[data-more]");
+    if (more) menu(more, [{ label: "Export", icon: "download", onClick: () => exportEmails(f, last.count) }, { label: "Send with the API", icon: "code", onClick: () => apiDrawer() }], { align: "right" });
   });
   root.querySelector("[data-q]").addEventListener("input", debounce((e) => { f.q = e.target.value; f.page = 1; load(); }, 300));
   bindSelects(root, (name, value) => { f[name] = value; f.page = 1; load(); });
   await load();
   if (ctx.query.setup) setupModal(ctx);
+  if (ctx.query.compose) compose(() => load());
+}
+
+// Figma Emails 2.1 · Compose, 2.2 · Filled in, 2.3 · Invalid address, 2.4 · Sent: send one email from the dashboard.
+async function compose(onSent: () => void) {
+  const [{ data: doms }, { data: tpls }] = await Promise.all([
+    sb.from("domains").select("name,status").eq("team_id", state.team.id).eq("status", "verified").order("name"),
+    sb.from("templates").select("id,name,alias,status").eq("team_id", state.team.id).not("published_version", "is", null).order("name"),
+  ]);
+  const senders = (doms || []).map((d) => `${state.team.name || "Team"} <hello@${d.name}>`);
+  drawer({
+    title: "Send email",
+    body: `<form class="em-compose" novalidate>
+      <label class="fl">From${senders.length ? `<input class="input" name="from" list="em-from" value="${esc(senders[0])}" autocomplete="off"><datalist id="em-from">${senders.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>` : `<div class="em-nosender">${icon("alert", 13)}<span>Verify a domain to send from it. <a href="/domains">Add a domain</a></span></div><input class="input" name="from" placeholder="Name <you@yourdomain.com>">`}</label>
+      <label class="fl">To<input class="input" name="to" type="email" placeholder="you@company.com" autocomplete="off"><span class="err" data-err-to hidden>Enter a valid email address</span></label>
+      <label class="fl">Subject<input class="input" name="subject" placeholder="Enter a subject"></label>
+      <label class="fl" data-msg>Message<textarea class="textarea" name="text" rows="8" placeholder="Write your message…"></textarea></label>
+      <div class="em-row2"><span class="dim">Template</span><div style="width:180px">${selectHtml("template", [{ value: "", label: "None" }, ...(tpls || []).map((t) => ({ value: t.alias || t.id, label: t.name }))], "")}</div>
+        <label class="em-chk"><input type="checkbox" name="schedule"> Schedule</label><input class="input" type="datetime-local" name="at" hidden style="width:210px"></div>
+      <p class="err" data-err hidden></p>
+      <div class="em-foot"><button type="button" class="btn btn-ghost" data-x-cancel>Cancel</button><button class="btn btn-primary" type="submit">${icon("send", 13)} Send email</button></div></form>`,
+    onMount(d, close) {
+      const form = d.querySelector("form");
+      bindSelects(d, (name, value) => { if (name === "template") (d.querySelector("[data-msg]") as HTMLElement).hidden = !!value; });
+      d.querySelector("[name=schedule]").addEventListener("change", (e) => { (d.querySelector("[name=at]") as HTMLElement).hidden = !(e.target as HTMLInputElement).checked; });
+      d.querySelector("[data-x-cancel]").addEventListener("click", () => close());
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const v = Object.fromEntries(new FormData(form)) as Record<string, string>;
+        const err = d.querySelector("[data-err]"), errTo = d.querySelector("[data-err-to]");
+        const okTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v.to || "").trim());
+        errTo.hidden = okTo; form.querySelector("[name=to]").classList.toggle("error", !okTo);
+        if (!okTo) return;
+        const body: Record<string, unknown> = { from: v.from, to: v.to.trim(), subject: v.subject };
+        if (v.template) body.template = { id: v.template }; else body.text = v.text;
+        if (v.schedule && v.at) body.scheduled_at = new Date(v.at).toISOString();
+        const btn = form.querySelector("[type=submit]"); btn.disabled = true;
+        try { await api("POST", "/emails", body); close(); toast(body.scheduled_at ? "Email scheduled" : `Email sent to ${v.to.trim()}`); onSent(); }
+        catch (x) { err.textContent = (x as Error).message; err.hidden = false; btn.disabled = false; }
+      });
+      (form.querySelector(senders.length ? "[name=to]" : "[name=from]") as HTMLInputElement).focus();
+    },
+  });
 }
 
 function apiDrawer() {
