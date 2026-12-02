@@ -135,14 +135,15 @@ const countCache: Record<string, string> = {};
 const short = (n) => n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? n.toLocaleString("en-US") : String(n);
 
 function railHtml() {
-  const item = (s: Section) => `<a class="rail-i" href="${s.groups[0][1][0].href}" data-rail="${s.id}" aria-label="${s.label}" data-tip="${s.label}">${icon(s.icon, 17)}${s.id === "inbox" ? '<i class="rail-b" data-inbox-badge hidden></i>' : ""}</a>`;
+  const item = (s: Section) => `<a class="rail-i" href="${s.groups[0][1][0].href}" data-rail="${s.id}" aria-label="${s.label}" data-tip="${s.label}">${icon(s.icon, 17)}<span class="rl">${s.label}</span>${s.id === "inbox" ? '<i class="rail-b" data-inbox-badge hidden></i>' : ""}</a>`;
   const me = initials(state.profile?.full_name || state.user?.email || "?");
   return `<nav class="rail" aria-label="Sections">
     <button class="rail-ws" id="ws-btn" aria-label="Team: ${esc(state.team?.name || "")}" data-tip="${esc(state.team?.name || "")}">${state.team?.avatar_url ? `<img src="${esc(state.team.avatar_url)}" alt="">` : esc((state.team?.name || "?")[0].toUpperCase())}</button>
     <span class="rail-gap"></span>${SECTIONS.map(item).join("")}<span class="rail-sp"></span>
-    <button class="rail-i" id="nav-search" aria-label="Search" data-tip="Search (⌘K)">${icon("search", 17)}</button>
-    <a class="rail-i" href="/settings/team" data-rail="settings" aria-label="Settings" data-tip="Settings">${icon("gear", 17)}</a>
-    <button class="rail-ai" id="rail-ai" aria-label="Ask Delivrie" data-tip="Ask Delivrie">${icon("sparkle", 17)}</button>
+    <button class="rail-i" data-rail-toggle aria-label="Expand navigation" data-tip="Expand (⌘\\)">${icon("sidebar", 17)}<span class="rl">Collapse</span></button>
+    <button class="rail-i" id="nav-search" aria-label="Search" data-tip="Search (⌘K)">${icon("search", 17)}<span class="rl">Search</span></button>
+    <a class="rail-i" href="/settings/team" data-rail="settings" aria-label="Settings" data-tip="Settings">${icon("gear", 17)}<span class="rl">Settings</span></a>
+    <button class="rail-ai" id="rail-ai" aria-label="Ask Delivrie" data-tip="Ask Delivrie">${icon("sparkle", 17)}<span class="rl">Ask Delivrie</span></button>
     <button class="rail-me" id="who-btn" aria-label="Account" data-tip="${esc(state.user?.email || "")}">${esc(me)}</button>
   </nav>`;
 }
@@ -153,7 +154,7 @@ function panelHtml(s: Section) {
   const row = (i: PanelItem) => `<a class="pn-i ${i === best ? "on" : ""}" href="${i.href}"${i.href.startsWith("/docs") ? " data-native" : ""}>${icon(i.icon, 15)}<span class="t">${esc(i.label)}</span>${i.count ? `<span class="n" data-count="${i.count}">${countCache[i.count] ?? ""}</span>` : ""}${i.chevron ? icon("chevron-right", 13, "cv") : ""}</a>`;
   void cur;
   const all = `<nav class="pn-secs" aria-label="Sections">${ALL_SECTIONS.map((x) => `<a href="${x.groups[0][1][0].href}" class="${x.id === s.id ? "on" : ""}" aria-label="${x.label}">${icon(x.icon, 15)}</a>`).join("")}</nav>`;
-  return `${all}<div class="pn-h"><b>${esc(s.label)}</b>${s.action ? `<a class="pn-act" href="${s.action.href}" aria-label="${esc(s.action.title)}" title="${esc(s.action.title)}"${s.action.href.startsWith("/docs") ? " data-native" : ""}>${icon(s.action.icon, 13)}</a>` : ""}<button class="pn-col" data-pn-toggle aria-label="Collapse sidebar" data-tip="Collapse sidebar (⌘\\)">${icon("sidebar", 15)}</button></div>
+  return `${all}<div class="pn-h"><b>${esc(s.label)}</b>${s.action ? `<a class="pn-act" href="${s.action.href}" aria-label="${esc(s.action.title)}" title="${esc(s.action.title)}"${s.action.href.startsWith("/docs") ? " data-native" : ""}>${icon(s.action.icon, 13)}</a>` : ""}</div>
     ${s.groups.map(([g, items]) => `<p class="pn-l">${esc(g)}</p>${items.map(row).join("")}`).join("")}
     <span class="pn-sp"></span><div data-setup></div>`;
 }
@@ -177,30 +178,27 @@ function shellHtml() {
     <div class="main"><section class="panel">
       <aside class="pn" id="pn" aria-label="Section"></aside>
       <div class="pg">
-        <button class="pn-open" data-pn-toggle aria-label="Open sidebar" data-tip="Open sidebar (⌘\\)">${icon("sidebar", 15)}</button>
         <header class="topbar"><button class="ibtn mobile-only" id="side-toggle">${icon("sidebar", 15)}</button><div class="crumbs" id="crumbs"></div></header>
         <div class="content" id="content"></div>
       </div>
     </section></div></div>`;
 }
-const PN_KEY = "dlv.pn.off";
-function setPanelOff(off: boolean) {
-  document.querySelector(".shell.v2")?.classList.toggle("pn-off", off);
-  try { localStorage.setItem(PN_KEY, off ? "1" : "0"); } catch {}
+const RAIL_KEY = "dlv.rail.open";
+function setRailOpen(open: boolean) {
+  document.querySelector(".shell.v2")?.classList.toggle("rail-open", open);
+  const t = document.querySelector("[data-rail-toggle]");
+  t?.setAttribute("aria-label", open ? "Collapse navigation" : "Expand navigation");
+  t?.setAttribute("data-tip", open ? "Collapse (⌘\\)" : "Expand (⌘\\)");
+  try { localStorage.setItem(RAIL_KEY, open ? "1" : "0"); } catch {}
 }
 function bindShell(root) {
-  // Desktop: the section panel collapses to give the page full width, and reopens from the button, ⌘\ or the current rail icon.
-  let off = false; try { off = localStorage.getItem(PN_KEY) === "1"; } catch {}
-  root.querySelector(".shell.v2")?.classList.toggle("pn-off", off);
-  const isOff = () => !!document.querySelector(".shell.v2.pn-off");
-  root.addEventListener("click", (e) => {
-    const t = (e.target as Element);
-    if (t.closest("[data-pn-toggle]")) { e.preventDefault(); setPanelOff(!isOff()); return; }
-    const r = t.closest("a.rail-i.on") as HTMLElement | null;
-    if (r && isOff() && innerWidth > 900) { setPanelOff(false); }
-  });
+  // Desktop: the icon rail expands to show section names, and collapses back to icons. The choice is remembered.
+  let open = false; try { open = localStorage.getItem(RAIL_KEY) === "1"; } catch {}
+  setRailOpen(open);
+  const isOpen = () => !!document.querySelector(".shell.v2.rail-open");
+  root.querySelector("[data-rail-toggle]")?.addEventListener("click", () => setRailOpen(!isOpen()));
   document.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "\\" && innerWidth > 900) { e.preventDefault(); setPanelOff(!isOff()); }
+    if ((e.metaKey || e.ctrlKey) && e.key === "\\" && innerWidth > 900) { e.preventDefault(); setRailOpen(!isOpen()); }
   });
   root.querySelector("#ws-btn").addEventListener("click", (e) => accountMenu(e.currentTarget));
   root.querySelector("#nav-search").addEventListener("click", () => palette());
