@@ -13,18 +13,18 @@ const when = (d: string | Date) => `${new Date(d).toLocaleString("en-GB", { day:
 // ------------------------------------------------------------ Account
 /** Supabase Auth templates. `token` etc. are Go template placeholders ({{ .Token }}), filled in by Supabase. */
 export const authEmails = {
-  confirmation: () => renderEmail({ subject: "Verify your email address", preheader: "Your Delivrie confirmation code is inside.", illustration: "envelope", headline: "Verify your\nemail address",
-    blocks: [p("You’re one step from sending your first email. Enter this code on the Delivrie sign-up page so we know it’s really you."), digits("{{ .Token }}"), small("Didn’t sign up for Delivrie with {{ .Email }}? You can safely ignore this email.")] }),
-  magic_link: () => renderEmail({ subject: "Your Delivrie sign-in code", preheader: "Enter this code to sign in.", label: "SIGN IN", illustration: "key", headline: "Your sign-in code",
-    blocks: [p("Enter this code on the Delivrie sign-in page. It expires in 10 minutes."), digits("{{ .Token }}"), small("Wasn’t you? Ignore this email. No one can sign in without the code.")] }),
-  recovery: () => renderEmail({ subject: "Reset your Delivrie password", preheader: "Your password reset code is inside.", label: "ACCOUNT", illustration: "key", headline: "Reset your password",
-    blocks: [p("We got a request to reset the password for {{ .Email }}. Enter this code on the reset page, then choose a new password. It expires in 10 minutes."), digits("{{ .Token }}"), small("Didn’t ask for this? Your password hasn’t changed and you can ignore this email.")] }),
-  email_change: () => renderEmail({ subject: "Confirm your new email address", preheader: "Your email change code is inside.", label: "ACCOUNT", illustration: "envelope", headline: "Confirm your\nnew email address",
-    blocks: [p("You asked to change your Delivrie email from {{ .Email }} to {{ .NewEmail }}. Enter this code to confirm it."), digits("{{ .Token }}"), small("Didn’t ask for this? Ignore this email and your address stays the same.")] }),
-  reauthentication: () => renderEmail({ subject: "Your Delivrie verification code", preheader: "Confirm it’s you.", label: "SECURITY", illustration: "shield", headline: "Confirm it’s you",
-    blocks: [p("Enter this code to finish the change you’re making to your Delivrie account."), digits("{{ .Token }}"), small("Didn’t do this? Change your password from Profile and reply to this email.")] }),
-  invite: () => renderEmail({ subject: "You’ve been invited to Delivrie", preheader: "Accept your invite to Delivrie.", label: "TEAM", illustration: "team", headline: "You’re invited\nto Delivrie",
-    blocks: [p("You’ve been invited to a Delivrie workspace with {{ .Email }}. Accept to set your password and get started."), button("Accept invite", "{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=invite"), small("Not expecting it? You can ignore this email.")] }),
+  confirmation: () => renderEmail({ subject: "Your Delivrie code is {{ .Token }}", preheader: "Enter it in Delivrie to finish signing up.", illustration: "envelope", headline: "Your verification code",
+    blocks: [digits("{{ .Token }}"), p("Enter this code in Delivrie to finish signing up. It expires in <b style=\"color:#ffffff;font-weight:600\">10 minutes</b>. If you didn’t sign up, you can ignore this email.", { html: true })] }),
+  magic_link: () => renderEmail({ subject: "Sign in to Delivrie", preheader: "Your sign-in code is inside.", illustration: "key", headline: "Sign in to Delivrie",
+    blocks: [digits("{{ .Token }}"), p("Enter this code to sign in as {{ .Email }}. It works once and expires in 10 minutes. If you didn’t try to sign in, you can ignore this email.")] }),
+  recovery: () => renderEmail({ subject: "Reset your Delivrie password", preheader: "Your password reset code is inside.", illustration: "key", headline: "Reset your password",
+    blocks: [digits("{{ .Token }}"), p("Enter this code to choose a new password for {{ .Email }}. It expires in 10 minutes. If you didn’t ask for this, ignore this email.")] }),
+  email_change: () => renderEmail({ subject: "Confirm your new email address", preheader: "Your email change code is inside.", illustration: "envelope", headline: "Confirm your new email",
+    blocks: [digits("{{ .Token }}"), p("Enter this code to change your Delivrie email from {{ .Email }} to {{ .NewEmail }}. If you didn’t ask for this, ignore this email and your address stays the same.")] }),
+  reauthentication: () => renderEmail({ subject: "Your Delivrie verification code", preheader: "Confirm it’s you.", illustration: "shield", headline: "Confirm it’s you",
+    blocks: [digits("{{ .Token }}"), p("Enter this code to finish the change you’re making to your Delivrie account. If this wasn’t you, change your password and contact support@delivrie.io.")] }),
+  invite: () => renderEmail({ subject: "You’re invited to Delivrie", preheader: "Accept your invite to Delivrie.", illustration: "team", headline: "You’re invited to Delivrie",
+    blocks: [p("You’ve been invited to a Delivrie workspace as {{ .Email }}. Accept to set your password and get started."), button("Accept invite", "{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=invite")] }),
 };
 
 export const welcome = (o: { name?: string | null; domain?: string | null; plan?: string }) => renderEmail({
@@ -35,18 +35,14 @@ export const welcome = (o: { name?: string | null; domain?: string | null; plan?
 });
 
 export const teamInvite = (o: { inviter: string; inviterEmail?: string | null; team: string; role: string; link: string }) => renderEmail({
-  subject: `${first(o.inviter) || "Someone"} invited you to ${o.team} on Delivrie`, preheader: `Join ${o.team} on Delivrie.`, label: `TEAM · ${o.team}`, illustration: "team", headline: `${first(o.inviter) || "You’re"} invited you\nto ${o.team} on Delivrie`.replace("You’re invited you", "You’re invited"),
-  blocks: [p(`${o.inviter || "A teammate"} added you to the ${o.team} workspace. You’ll be able to ${o.role === "admin" ? "manage the workspace, send email, read logs and edit templates" : "send email, read logs and edit templates"}.`),
-    rows([["Workspace", o.team], ["Role", o.role === "admin" ? "Admin" : "Member"], ...(o.inviterEmail ? [["Invited by", o.inviterEmail] as [string, string]] : [])]),
-    button("Accept invite", o.link), small("This invite expires in 7 days. Not expecting it? You can ignore this email.")],
+  subject: `${o.inviter || "Someone"} invited you to ${o.team}`, preheader: `Join ${o.team} on Delivrie.`, illustration: "team", headline: `You’re invited to ${o.team}`,
+  blocks: [p(`${o.inviter || "A teammate"} invited you to the ${o.team} workspace on Delivrie as ${o.role === "admin" ? "an Admin" : "a Member"}. The invite expires in 7 days.`), button("Accept invite", o.link)],
 });
 
 // ------------------------------------------------------------ Security
 export const newSignIn = (o: { name?: string | null; device: string; location?: string | null; time: string; ip: string }) => renderEmail({
-  subject: "New sign-in to your Delivrie account", preheader: `${o.device}${o.location ? ` in ${o.location}` : ""}.`, link: { text: "Review activity", href: `${SITE}/profile` }, illustration: "shield", headline: "New sign-in to\nyour Delivrie account",
-  blocks: [greet(o.name), p("Someone just signed in to your account from a new device or network. If this was you, there’s nothing to do."),
-    rows([["Device", o.device], ...(o.location ? [["Location", o.location] as [string, string]] : []), ["Time", when(o.time)], ["IP address", o.ip]]),
-    button("This wasn’t me", `${SITE}/profile?security=1`, { dark: true }), small("Change your password straight away, then reply to this email and we’ll help lock the account down.")],
+  subject: "New sign-in to your Delivrie account", preheader: `${o.device}${o.location ? ` in ${o.location}` : ""}.`, illustration: "shield", headline: "New sign-in",
+  blocks: [p(`Your account was signed in from ${o.device}${o.location ? ` in ${o.location}` : ""} at ${when(o.time)} (IP ${o.ip}). If this wasn’t you, reset your password now.`), button("Reset password", `${SITE}/reset`)],
 });
 
 export const apiKeyCreated = (o: { team: string; name: string; access: string; domain?: string | null; prefix: string; by: string }) => renderEmail({
@@ -66,10 +62,8 @@ export const twoFactorOn = (o: { name?: string | null }) => renderEmail({
 // ------------------------------------------------------------ Domains & sending
 type Rec = { name: string; host: string; ok: boolean; status?: string };
 export const domainVerified = (o: { domain: string; records: Rec[]; domainId: string }) => renderEmail({
-  subject: `${o.domain} is verified. You’re ready to send.`, preheader: "All records checked out.", label: "DOMAINS", illustration: "globe", headline: `${o.domain} is verified.\nYou’re ready to send.`,
-  blocks: [p(`All the records checked out. Mail from ${o.domain} is now signed and authenticated.`), records(o.records),
-    code(`await delivrie.emails.send({\n  from: 'hello@${o.domain}',\n  to: 'you@example.com',\n  subject: 'It works',\n  html: '<p>Hello from Delivrie</p>',\n});`),
-    button("Send a test email", `${SITE}/domains/${o.domainId}`)],
+  subject: `${o.domain} is verified`, preheader: `You can now send from any @${o.domain} address.`, illustration: "globe", headline: "Domain verified",
+  blocks: [p(`${o.domain} is verified. You can now send from any @${o.domain} address.`), button("Send a test email", `${SITE}/domains/${o.domainId}`)],
 });
 
 export const dnsCheckFailed = (o: { name?: string | null; domain: string; domainId: string; records: Rec[]; missing?: { host: string; type: string; value: string } | null }) => {
@@ -84,11 +78,8 @@ export const dnsCheckFailed = (o: { name?: string | null; domain: string; domain
 };
 
 export const bounceWarning = (o: { team: string; rate: number; complaintRate: number; sent: number; bounced: number; source?: string | null; pauseAt: number }) => renderEmail({
-  subject: `Your bounce rate hit ${(o.rate * 100).toFixed(1)}%`, preheader: `Sending pauses at ${(o.pauseAt * 100).toFixed(0)}%.`, label: "DELIVERABILITY · WARNING", illustration: "envelope", headline: `Your bounce rate\nhit ${(o.rate * 100).toFixed(1)}%`,
-  blocks: [p(`Over the last 7 days, ${(o.rate * 100).toFixed(1)}% of emails from ${o.team} hard-bounced. Inbox providers start filtering senders whose bounces climb, and we pause sending at ${(o.pauseAt * 100).toFixed(0)}% to protect your domain.`),
-    rows([["Bounce rate", `${(o.rate * 100).toFixed(1)}%`, { red: true }], ["Complaint rate", `${(o.complaintRate * 100).toFixed(2)}%`], ["Sent (7 days)", n(o.sent)], ["Hard bounces", n(o.bounced)]]),
-    ...(o.source ? [p(`Most bounces came from ${o.source}. Remove invalid addresses before your next send.`)] : [p("Remove invalid addresses before your next send, and only email people who asked to hear from you.")]),
-    button("Review bounces", `${SITE}/emails?status=bounced`), small(`If the rate passes ${(o.pauseAt * 100).toFixed(0)}%, we’ll pause sending until it’s reviewed.`)],
+  subject: `Bounce rate reached ${(o.rate * 100).toFixed(1)}%`, preheader: `Sending pauses at ${(o.pauseAt * 100).toFixed(0)}%.`, illustration: "envelope", headline: "Bounce rate increased",
+  blocks: [p(`${(o.rate * 100).toFixed(1)}% of emails from ${o.team} hard-bounced over the last 7 days (${n(o.bounced)} of ${n(o.sent)})${o.source ? `, mostly from ${o.source}` : ""}. If it reaches ${(o.pauseAt * 100).toFixed(0)}%, sending pauses until it’s reviewed.`), button("View bounces", `${SITE}/emails?status=bounced`)],
 });
 
 export const sendingPaused = (o: { name?: string | null; team: string; reason: string; rate?: number | null; queued?: number; pausedAt: string }) => renderEmail({
@@ -101,26 +92,19 @@ export const sendingPaused = (o: { name?: string | null; team: string; reason: s
 
 // ------------------------------------------------------------ Billing
 export const receipt = (o: { number: string; lines: [string, number][]; total: number; paidAt: string; method?: string | null; next?: string | null; invoiceUrl?: string | null }) => renderEmail({
-  subject: `Your Delivrie receipt ${o.number}`, preheader: `${usd(o.total)} paid. Thank you.`, label: `RECEIPT · ${o.number}`, illustration: "receipt", headline: "Thanks, your\npayment went through",
-  blocks: [rows(o.lines.map(([k, v]) => [k, usd(v)] as [string, string]), { total: ["Total paid", usd(o.total)] }),
-    rows([["Paid on", day(o.paidAt)], ...(o.method ? [["Method", o.method] as [string, string]] : []), ...(o.next ? [["Next payment", day(o.next)] as [string, string]] : [])]),
-    ...(o.invoiceUrl ? [button("Download invoice (PDF)", o.invoiceUrl)] : []), small("Need your company name or tax ID on invoices? Add them in Billing.")],
+  subject: `Your Delivrie receipt for ${usd(o.total)}`, preheader: `${usd(o.total)} paid. Thank you.`, illustration: "receipt", headline: `Receipt for ${usd(o.total)}`,
+  blocks: [p(`${o.lines.filter(([, v]) => v > 0).map(([k]) => k).join(", ")}. Paid on ${day(o.paidAt)}${o.method ? ` with ${o.method}` : ""}. Receipt ${o.number}.${o.next ? ` Next payment on ${day(o.next)}.` : ""}`), ...(o.invoiceUrl ? [button("Download receipt", o.invoiceUrl)] : [button("Open billing", `${SITE}/billing`)])],
 });
 
 export const paymentFailed = (o: { amount: number; method?: string | null; plan: string; nextRetry?: string | null; graceUntil?: string | null }) => renderEmail({
-  subject: "Your Delivrie payment didn’t go through", preheader: "Update your card to keep your plan.", label: "BILLING · ACTION NEEDED", illustration: "card", headline: "Your payment\ndidn’t go through",
-  blocks: [p(`We couldn’t charge ${usd(o.amount)}${o.method ? ` to your ${o.method}` : ""} for the ${o.plan} plan. Your bank declined the payment.`),
-    rows([["Amount", usd(o.amount)], ...(o.method ? [["Card", o.method] as [string, string]] : []), ...(o.nextRetry ? [["Next retry", day(o.nextRetry)] as [string, string]] : []), ...(o.graceUntil ? [["Sending continues until", day(o.graceUntil), { red: true }] as [string, string, { red: boolean }]] : [])]),
-    button("Update payment method", `${SITE}/billing`), small("Already sorted it with your bank? You can ignore this. We’ll retry automatically.")],
+  subject: "Your Delivrie payment didn’t go through", preheader: "Update your card to keep sending.", illustration: "card", headline: "Payment failed",
+  blocks: [p(`We couldn’t charge ${usd(o.amount)}${o.method ? ` to your ${o.method}` : ""} for the ${o.plan} plan.${o.nextRetry ? ` We’ll retry on ${day(o.nextRetry)}.` : ""}${o.graceUntil ? ` Update your card by ${day(o.graceUntil)} to keep sending.` : " Update your card to keep sending."}`), button("Update payment", `${SITE}/billing`)],
 });
 
 export const usageAlert = (o: { name?: string | null; team: string; plan: string; used: number; limit: number; full: boolean; overPer1000?: number | null; nextPlan?: string | null; resets: string }) => renderEmail({
-  subject: o.full ? `${o.team} has used all of this month’s emails` : `You’ve used 80% of your monthly emails`, preheader: `${n(o.used)} of ${n(o.limit)} emails sent this month.`, link: { text: "See usage", href: `${SITE}/billing` }, illustration: "gauge",
-  headline: o.full ? "You’ve used all of\nyour monthly emails" : "You’ve used 80% of\nyour monthly emails",
-  blocks: [greet(o.name), p(`${o.team} has sent ${n(o.used)} of ${n(o.limit)} emails this month. Your quota resets on ${day(o.resets)}.`),
-    bar(`${n(o.used)} sent`, n(o.limit), o.used / o.limit),
-    callout(o.full ? "What happens now" : "What happens at 100%", o.plan === "free" ? "On the Free plan, sending stops until the month resets. Upgrade to keep sending." : `On ${o.plan}, extra emails cost ${o.overPer1000 != null ? `$${o.overPer1000.toFixed(2)}` : "a small fee"} per 1,000 and keep sending. Nothing stops. You can set a spending cap in Billing.`),
-    ...(o.nextPlan ? [button(`Upgrade to ${o.nextPlan}`, `${SITE}/billing`)] : []), small("Want fewer of these? Change usage alerts in Billing.")],
+  subject: o.full ? `${o.team} has used all of this month’s emails` : "You’ve used 80% of this month’s emails", preheader: `${n(o.used)} of ${n(o.limit)} emails sent this month.`, illustration: "gauge",
+  headline: o.full ? "Monthly emails used up" : "80% of monthly emails used",
+  blocks: [p(`You’ve sent ${n(o.used)} of ${n(o.limit)} emails this month. ${o.plan === "free" ? (o.full ? "On the Free plan, sending stops until" : "On the Free plan, sending stops at the limit until") + ` the month resets on ${day(o.resets)}.` : `After the limit, emails keep sending at ${o.overPer1000 != null ? `$${o.overPer1000.toFixed(2)}` : "a small fee"} per 1,000. Your quota resets on ${day(o.resets)}.`}`), button("Manage plan", `${SITE}/billing`)],
 });
 
 export const planUpgraded = (o: { name?: string | null; team: string; plan: string; features: string[]; nextInvoice?: string | null }) => renderEmail({
