@@ -40,7 +40,8 @@ const pages = {
   "/security": "Security", "/customers": "Customers",
 };
 // Pages in the redesign (tools/build_web.py) load /web.js; the rest still load /site-config.js.
-const redesigned = new Set(["/", "/pricing", "/changelog", "/customers", "/terms", "/privacy", "/dpa", "/acceptable-use", "/cookies", "/subprocessors", "/security"]);
+const redesigned = new Set(["/", "/pricing", "/changelog", "/customers", "/terms", "/privacy", "/dpa", "/acceptable-use", "/cookies", "/subprocessors", "/security",
+  "/compare", "/resend-alternative", "/brevo-alternative", "/about", "/careers", "/brand", "/blog", "/status", "/contact-sales", "/support"]);
 for (const [p, txt] of Object.entries(pages)) await check(p, isOff(p) ? { status: 404 } : { contains: [txt, redesigned.has(p) ? "/web.js" : "/site-config.js"] });
 for (const [p, txt] of Object.entries({ "/product/agents": "Give your coding agent", "/product/emails": "Transactional email", "/legal": "Legal and trust" })) await check(p, { contains: [txt, "/web.js"] });
 const posts = fs.readdirSync(new URL("../pages/blog/", import.meta.url)).filter((f) => f.endsWith(".html")).map((f) => "/blog/" + f.slice(0, -5));

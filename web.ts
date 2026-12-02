@@ -192,13 +192,13 @@
     const form = closest<HTMLFormElement>(e, "[data-sales-form]");
     if (!form) return;
     e.preventDefault();
-    const dlg = form.closest("dialog")!, done = $<HTMLElement>(".done", dlg)!, err = $<HTMLElement>(".err", form)!;
+    const dlg = form.closest("dialog, .w-dlg")!, done = $<HTMLElement>(".done", dlg)!, err = $<HTMLElement>(".err", form)!;
     const fd = new FormData(form), name = String(fd.get("name") || "").trim(), email = String(fd.get("email") || "").trim();
     if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "Please add your name and work email."; err.hidden = false; return; }
-    const btn = $<HTMLButtonElement>("button[type=submit]", form)!; btn.disabled = true; btn.textContent = "Sending…";
+    const btn = $<HTMLButtonElement>("button[type=submit]", form)!, label = btn.dataset.label || "Send"; btn.disabled = true; btn.textContent = "Sending…";
     try {
       const r = await fetch("/api/public/sales-lead", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, volume: fd.get("volume"), message: fd.get("message"), website: fd.get("website") }) });
+        body: JSON.stringify({ name, email, company: fd.get("company") || undefined, country: fd.get("country") || undefined, volume: fd.get("volume"), message: fd.get("message"), website: fd.get("website") }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Couldn't send your message. Email sales@delivrie.io.");
       $<HTMLElement>("[data-thanks]", done)!.textContent = `Thanks, ${name.split(/\s+/)[0]}`;
@@ -207,8 +207,66 @@
       $<HTMLElement>(".w-btn", done)?.focus();
     } catch (x) {
       err.textContent = (x as Error).message; err.hidden = false;
-    } finally { btn.disabled = false; btn.textContent = "Send"; }
+    } finally { btn.disabled = false; btn.textContent = label; }
   });
+
+  // ---------------------------------------------------------------- compare tables: "Explain" rows
+  on("click", (e: MouseEvent) => {
+    const b = closest(e, "[data-explain]");
+    if (!b) return;
+    const row = document.getElementById(b.getAttribute("aria-controls") || "");
+    if (!row) return;
+    const open = row.hidden; row.hidden = !open; b.setAttribute("aria-expanded", String(open));
+  });
+
+  // ---------------------------------------------------------------- status page (/status), from /api/public/status
+  const stRoot = $(".w-status[data-status]");
+  if (stRoot && window.fetch) {
+    const LABEL: Record<string, string> = { operational: "Operational", degraded: "Degraded", down: "Outage" };
+    const esc = (t: unknown) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as Record<string, string>)[c]);
+    const ago = (iso: string) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+    const when = (iso: string) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const dur = (a: string, b?: string) => { const m = Math.max(1, Math.round((new Date(b || Date.now()).getTime() - new Date(a).getTime()) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
+    const banner = $("#st-banner")!;
+    const render = (s: any) => {
+      const overall = s.status === "operational" ? "ok" : s.status === "degraded" ? "warn" : "bad";
+      banner.className = `banner ${overall}`;
+      $("b", banner)!.textContent = overall === "ok" ? "All systems operational" : overall === "warn" ? "Some systems are degraded" : "We’re having a service disruption";
+      $("#st-time")!.textContent = `${s.checked_at ? `Last checked ${ago(s.checked_at)}` : "Waiting for the first check"} · refreshes every minute`;
+      const comps: any[] = s.components || [], incs: any[] = s.incidents || [];
+      const ups = comps.map((c) => c.uptime_90d).filter((u) => u != null);
+      const avg = ups.length ? ups.reduce((a, b) => a + b, 0) / ups.length : null;
+      const api = comps.find((c) => c.id === "api");
+      $("#st-stats")!.innerHTML = [
+        ["Uptime, last 90 days", avg == null ? "—" : `${(Math.floor(avg * 100) / 100).toFixed(2)}%`],
+        ["API response time", api && api.latency_ms != null ? `${api.latency_ms} ms` : "—"],
+        ["Components monitored", comps.length || "—"],
+        ["Open incidents", incs.filter((i) => !i.resolved_at).length],
+      ].map(([k, v]) => `<div class="s"><span>${k}</span><b>${v}</b></div>`).join("");
+      const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+      $("#st-list")!.innerHTML = comps.map((c) => {
+        const byDay: Record<string, any> = {}; (c.days || []).forEach((d: any) => { byDay[String(d.day).slice(0, 10)] = d; });
+        let bars = "";
+        for (let i = 89; i >= 0; i--) {
+          const d = new Date(today.getTime() - i * 86400000), v = byDay[d.toISOString().slice(0, 10)];
+          const cls = !v ? "none" : v.worst === "operational" ? "ok" : v.worst;
+          const tip = `${d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}: ${v ? `${v.uptime}% uptime${v.worst !== "operational" ? `, ${(LABEL[v.worst] || "").toLowerCase()} at times` : ""}` : "no data"}`;
+          bars += `<i class="b ${cls}" title="${esc(tip)}"></i>`;
+        }
+        return `<div class="row"><div class="top"><div class="nm"><b>${esc(c.name)}</b><span>${esc(c.about)}</span></div><span class="pill ${esc(c.state)}">${LABEL[c.state] || "No data"}</span></div>`
+          + (c.detail ? `<p class="detail">${esc(c.detail)}</p>` : "")
+          + `<div class="bars" aria-label="Daily status for the last 90 days">${bars}</div>`
+          + `<div class="axis"><span>90 days ago</span><span>${c.uptime_90d == null ? "No data yet" : `${c.uptime_90d.toFixed(2)}% uptime`}</span><span>Today</span></div></div>`;
+      }).join("") || '<div class="row"><span class="dim">No checks yet. The first one runs within five minutes.</span></div>';
+      $("#st-inc")!.innerHTML = incs.length ? incs.map((i) => `<div class="i"><span class="pill ${esc(i.severity)}">${i.resolved_at ? "Resolved" : LABEL[i.severity]}</span><div><b>${esc(i.component_name)}${i.detail ? `: ${esc(i.detail)}` : ""}</b>`
+        + `<span class="dim">${when(i.started_at)}${i.resolved_at ? ` · lasted ${dur(i.started_at, i.resolved_at)}` : ` · ongoing for ${dur(i.started_at)}`}</span></div></div>`).join("")
+        : '<p class="dim">No incidents in the last 90 days.</p>';
+    };
+    const load = () => fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).then(render).catch(() => {
+      banner.className = "banner warn"; $("b", banner)!.textContent = "We couldn’t load the status right now"; $("#st-time")!.textContent = "Trying again shortly";
+    });
+    load(); setInterval(load, 60000);
+  }
 
   // ---------------------------------------------------------------- customers: filter chips
   on("click", (e: MouseEvent) => {
@@ -346,7 +404,8 @@
       ".w-skill", ".w-skills .prompts", ".w-deliv .card", ".w-guard .card", ".w-guard .st", ".w-stack .c", ".w-teams .frame", ".w-cards .c", ".w-askills .w-skill",
       ".w-term", ".w-code", ".w-mailprev", ".w-nums .s", ".w-plan", ".w-ent", ".w-compare table", ".w-faq .l", ".w-faq details", ".w-feat-story .story",
       ".w-stories .chips", ".w-stories .c", ".w-entries .e", ".w-lhub .c", ".w-lhub .ask", ".w-legal .art > *", ".w-cta h2", ".w-cta .logos", ".w-cta .l", ".w-cta .r",
-      ".w-mtrust > *", ".w-mcta > *", ".w-foot .cols > *"].join(",");
+      ".w-mtrust > *", ".w-mcta > *", ".w-foot .cols > *", ".w-blk > .hd", ".w-split .r", ".w-ask", ".w-lcards .c", ".w-assets .a", ".w-swatches .sw", ".w-type .c",
+      ".w-dodont .c", ".w-vs", ".w-better .c", ".w-pick", ".w-switch > *", ".w-blog .feat", ".w-post > *", ".w-status > *"].join(",");
     const els = $$<HTMLElement>(sel).filter((el) => el.getBoundingClientRect().top > innerHeight * 0.9);
     const seen = new Map<Element, number>();
     els.forEach((el) => { const k = seen.get(el.parentElement!) || 0; seen.set(el.parentElement!, k + 1); el.style.setProperty("--d", `${Math.min(k, 6) * 70}ms`); el.classList.add("w-rv"); });

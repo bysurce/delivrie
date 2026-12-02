@@ -10,6 +10,7 @@ import web_landing as L
 import web_pricing as PR
 import web_product as PD
 import web_pages as PG
+import web_more as M
 
 def landing():
     body = L.hero() + L.works() + L.skills() + L.deliverability() + L.guardrails() + L.stack() + L.teams()
@@ -43,6 +44,32 @@ def legal():
     for doc in LEGAL:
         page("/" + doc["slug"], doc["title"], doc["lede"], PG.legal_doc_body(doc), out=f"pages/{doc['slug']}.html")
 
+def more():
+    from site_content import POSTS
+    from build_site import ALTS
+    page("/about", "About", "Delivrie is an email API, SMTP relay and MCP server for developers and AI agents, built by Surce Inc for developers everywhere.",
+         M.about_body(), jsonld=[M.ORG, M.crumbs(("Home", "/"), ("About", "/about"))])
+    page("/careers", "Careers", "Join Delivrie and work on email infrastructure for developers and AI agents: APIs, deliverability and MCP.", M.careers_body())
+    page("/brand", "Brand", "Delivrie logos, colours and typography for press and partners.", M.brand_body())
+    page("/blog", "Blog: email deliverability, DMARC and AI agents", "Guides and notes from the Delivrie team on email deliverability, DMARC, pricing and letting AI agents send email safely.",
+         M.blog_body(POSTS), current="/blog")
+    for p in POSTS:
+        page(f"/blog/{p['slug']}", p["title"], p["lede"], M.post_body(p, POSTS), jsonld=M.post_ld(p), current="/blog")
+    page("/status", "System status", "Live status of Delivrie: email API, sending, delivery, SMTP relay, webhooks, scheduled sends and the dashboard, with 90 days of uptime.",
+         M.status_body(), cta=False)
+    page("/contact-sales", "Contact sales", "Talk to Delivrie about high-volume email pricing, dedicated IPs, custom contracts and security reviews.", M.contact_body(), cta=False)
+    page("/support", "Support", "Get help with Delivrie: documentation, email support, system status and security contacts.", M.support_body(),
+         jsonld=[M.crumbs(("Home", "/"), ("Support", "/support")), M.faq_ld(M.SUPPORT_FAQ)])
+    for key, a in ALTS.items():
+        path = "/" + a["slug"]
+        page(path, a["title"], a["desc"], M.alt_body(key, a), full_title=True,
+             jsonld=[M.faq_ld(a["faq"]), M.crumbs(("Home", "/"), ("Compare", "/compare"), (f"{a['name']} alternative", path))])
+    page("/compare", "Resend vs Brevo vs Delivrie: email API pricing compared (2026)",
+         "Resend vs Brevo vs Delivrie side by side in US dollars: price at 20,000 and 100,000 emails, free plans, overage, SMTP, branding and MCP. Find the cheapest Resend alternative.",
+         M.compare_body(), full_title=True, out="compare.html",
+         jsonld=[M.faq_ld(M.COMPARE_FAQ), M.crumbs(("Home", "/"), ("Pricing", "/pricing"), ("Compare", "/compare"))])
+    page("/404", "Page not found", "This page doesn’t exist.", M.not_found_body(), noindex=True, cta=False, out="404.html")
+
 def docs_shell():
     """The website nav (with its menus and the mobile sheet), footer and sales dialog for the docs, which the dashboard
     app renders (app/js/pages/docs.ts). Written as a TypeScript module so the app can import it."""
@@ -61,5 +88,6 @@ if __name__ == "__main__":
     customers()
     changelog()
     legal()
+    more()
     docs_shell()
     print("web: built")
