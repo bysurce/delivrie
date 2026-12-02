@@ -136,11 +136,18 @@ FOOT = [  # third item: "d" shows only on desktop, "m" only on the 390px footer 
     ("Company", [("About", "/about"), ("Careers", "/careers"), ("Contact", "/contact-sales"), ("Press", "/brand")], "d"),
 ]
 
+SOCIAL = [  # Delivrie's accounts (the same links the older site used)
+    ("X", "https://x.com/delivrie", '<path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.78L17.75 3Zm-1.08 16.2h1.7L7.4 4.73H5.58l11.09 14.47Z" fill="currentColor"/>'),
+    ("YouTube", "https://www.youtube.com/@Delivrie", '<path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.29 5 12 5 12 5s-6.29 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.71 19 12 19 12 19s6.29 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15V9l5.2 3L10 15Z" fill="currentColor"/>'),
+    ("LinkedIn", "https://www.linkedin.com/company/delivrie", '<path d="M4.98 3.5a2.48 2.48 0 1 1 0 4.96 2.48 2.48 0 0 1 0-4.96ZM3 9.75h3.96V21H3V9.75Zm6.46 0h3.8v1.54h.05c.53-1 1.82-2.05 3.74-2.05 4 0 4.74 2.63 4.74 6.05V21h-3.96v-5.04c0-1.2-.02-2.75-1.67-2.75-1.68 0-1.94 1.31-1.94 2.66V21H9.46V9.75Z" fill="currentColor"/>'),
+]
+
 def footer():
     vis = lambda x: f' class="w-{x}"' if x else ""
     cols = "".join(f'<div class="col{(" w-" + c[2]) if len(c) > 2 else ""}"><h3>{c[0]}</h3>' + "".join(f'<a href="{l[1]}"{vis(l[2] if len(l) > 2 else "")}>{E(l[0])}</a>' for l in c[1]) + "</div>" for c in FOOT)
     return f"""<footer class="w-foot">
-  <div class="cols"><div class="brand"><a href="/" aria-label="Delivrie, a product of Surce"><img src="/assets/web/footer-logo.svg" alt="Delivrie · Surce" width="195" height="30"></a></div>{cols}</div>
+  <div class="cols"><div class="brand"><a href="/" aria-label="Delivrie, a product of Surce"><img src="/assets/web/footer-logo.svg" alt="Delivrie · Surce" width="195" height="30"></a>
+    <div class="social">{"".join(f'<a href="{h}" target="_blank" rel="noopener me" aria-label="Delivrie on {n}" title="{n}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">{p}</svg></a>' for n, h, p in SOCIAL)}</div></div>{cols}</div>
   <div class="bottom"><a class="status" href="/status" data-status>All systems normal</a><span class="sp"></span><span class="w-d"><button type="button" data-cookie-prefs>Cookie preferences</button> · <a href="/privacy">Privacy</a></span><span class="sp"></span><span class="w-d">© 2026 Surce Inc. Delivrie is a product of Surce Inc.</span><span class="w-m">© 2026 Surce Inc.</span></div>
 </footer>"""
 

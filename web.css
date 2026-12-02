@@ -1741,3 +1741,8 @@ html.w-site .sc .w-chat-tab .sc-tab-av svg { color: var(--w-ink); }
   .w-flow .nd { width: 100%; max-width: 260px; }
   .w-inprev .tm { display: none; }
 }
+/* footer: social links under the logo */
+.w-foot .brand { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+.w-foot .social { display: flex; gap: 8px; }
+.w-foot .social a { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--w-border); background: var(--w-surface); color: var(--w-dim); transition: color .15s, border-color .15s, transform .2s; }
+.w-foot .social a:hover { color: var(--w-text); border-color: #3a3b46; transform: translateY(-1px); }
