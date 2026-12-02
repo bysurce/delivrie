@@ -1,0 +1,330 @@
+// Delivrie website behaviour (pages built by tools/build_web.py): copy buttons, the coding-agent pickers, tabs, the nav
+// menus and mobile sheet, the pricing period switch and the Talk to sales dialog.
+// Plain script (no modules), loaded with defer on every website page and on the docs (app.html). Everything is
+// delegated from the document, so markup the docs app renders later works without setting anything up again.
+(function () {
+  if ((window as any).__dlvWeb) return;
+  (window as any).__dlvWeb = true;
+  const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+  const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
+  const closest = <T extends Element = HTMLElement>(e: Event, s: string) => ((e.target as Element)?.closest?.(s) as T | null) || null;
+  const store = {
+    get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  };
+  const on = (type: string, fn: (e: any) => void) => document.addEventListener(type, fn);
+
+  // ---------------------------------------------------------------- signed in already: sign-up links lead to the dashboard
+  const signedIn = (() => { try { const a = JSON.parse(localStorage.getItem("sb-hnjejflinvaoxbduxeiu-auth-token") || "null"); return !!(a && (a.refresh_token || a.currentSession)); } catch { return false; } })();
+  if (signedIn && !(window as any).DLV_V) {
+    document.documentElement.dataset.auth = "in";
+    $$<HTMLAnchorElement>('a[href^="/signup"]').forEach((a) => {
+      const h = a.getAttribute("href")!, m = /[?&]plan=([a-z]+)/.exec(h);
+      if (m) {
+        a.href = `/billing?upgrade=${m[1]}${/interval=yearly/.test(h) ? "&interval=yearly" : ""}`;
+        if (a.dataset.hrefM) { a.dataset.hrefM = `/billing?upgrade=${m[1]}`; a.dataset.hrefY = `/billing?upgrade=${m[1]}&interval=yearly`; }
+        return;
+      }
+      a.href = "/emails";
+      if (a.closest(".w-nav-r, .w-sheet .acts")) a.textContent = "Dashboard";
+    });
+    $$<HTMLAnchorElement>('.w-nav-r a[href="/login"], .w-sheet a[href="/login"]').forEach((a) => { a.hidden = true; });
+  }
+
+  // ---------------------------------------------------------------- copy buttons
+  on("click", async (e: MouseEvent) => {
+    const b = closest(e, "[data-copy], [data-copy-pane]");
+    if (!b) return;
+    // A code box's copy button copies whichever tab is open.
+    const pane = b.hasAttribute("data-copy-pane") ? b.closest(".w-code")?.querySelector<HTMLElement>("pre:not([hidden])") : null;
+    const text = pane ? pane.innerText : b.dataset.copy || "";
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch { /* ignore */ } t.remove();
+    }
+    b.classList.add("done");
+    setTimeout(() => b.classList.remove("done"), 1400);
+  });
+
+  // ---------------------------------------------------------------- small popover menus (install pill, plugin picker)
+  const closePops = (except?: Element | null) => $$<HTMLElement>(".w-install-menu").forEach((m) => {
+    if (m === except || m.hidden) return;
+    m.hidden = true; m.parentElement?.querySelector("[aria-haspopup=menu]")?.setAttribute("aria-expanded", "false");
+  });
+  // Every install pill follows the same choice, and it's remembered.
+  const applyAgent = (agent: string) => {
+    for (const p of $$<HTMLElement>("[data-install]")) {
+      const it = $<HTMLElement>(`[data-agent="${agent}"]`, p);
+      if (!it) continue;
+      $$<HTMLElement>("[role=menuitemradio]", p).forEach((x) => x.setAttribute("aria-checked", String(x === it)));
+      $<HTMLElement>("[data-name]", p)!.textContent = it.dataset.name || "";
+      $<HTMLElement>("[data-cmd]", p)!.textContent = it.dataset.cmd || "";
+      $<HTMLElement>(".cmd [data-copy]", p)!.dataset.copy = it.dataset.cmd || "";
+    }
+  };
+  on("click", (e: MouseEvent) => {
+    const btn = closest(e, "[data-install] .pick, [data-plugin-picker] .sel");
+    if (btn) {
+      const menu = btn.parentElement!.querySelector<HTMLElement>(".w-install-menu") || btn.closest("[data-install]")?.querySelector<HTMLElement>(".w-install-menu");
+      if (!menu) return;
+      const open = menu.hidden; closePops(menu);
+      menu.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+      return;
+    }
+    const it = closest(e, ".w-install-menu [role=menuitemradio]");
+    if (it) {
+      const menu = it.closest<HTMLElement>(".w-install-menu")!;
+      $$<HTMLElement>("[role=menuitemradio]", menu).forEach((x) => x.setAttribute("aria-checked", String(x === it)));
+      if (it.dataset.agent) { applyAgent(it.dataset.agent); store.set("dlv_agent", it.dataset.agent); }
+      const w = it.closest<HTMLElement>("[data-plugin-picker]");
+      if (w && it.dataset.plugin) {
+        $<HTMLElement>("[data-plugin-name]", w)!.textContent = it.dataset.plugin;
+        $$<HTMLElement>("[data-plugin-pane]", w).forEach((p) => { p.hidden = p.dataset.pluginPane !== it.dataset.plugin; });
+      }
+      closePops(); (menu.parentElement?.querySelector("[aria-haspopup=menu]") as HTMLElement | null)?.focus();
+      return;
+    }
+    if (!closest(e, ".w-install-menu")) closePops();
+  });
+  const saved = store.get("dlv_agent");
+  if (saved && saved !== "claude") {
+    applyAgent(saved);
+    let n = $$("[data-install]").length; // pills the docs app renders later pick up the choice too
+    new MutationObserver(() => { const k = $$("[data-install]").length; if (k !== n) { n = k; applyAgent(saved); } }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  // ---------------------------------------------------------------- nav menus: open on hover (with a short grace period) or click,
+  // close on Escape, an outside click or leaving both the trigger and the panel.
+  let openId = "", hideT = 0, openedAt = 0;
+  const panel = (id: string) => document.getElementById(`w-menu-${id}`);
+  const closeMenus = () => {
+    openId = "";
+    $$("[data-menu]").forEach((t) => t.setAttribute("aria-expanded", "false"));
+    $$<HTMLElement>("[data-menu-panel]").forEach((p) => { p.hidden = true; });
+  };
+  const openMenu = (id: string) => {
+    clearTimeout(hideT);
+    if (openId === id) return;
+    closeMenus(); openId = id; openedAt = Date.now();
+    const p = panel(id); if (p) p.hidden = false;
+    $$<HTMLElement>("[data-menu]").forEach((t) => t.setAttribute("aria-expanded", String(t.dataset.menu === id)));
+  };
+  const later = () => { clearTimeout(hideT); hideT = window.setTimeout(closeMenus, 160); };
+  const hover = matchMedia("(hover: hover) and (pointer: fine)");
+  const zone = (el: Element | null) => el?.closest?.("[data-menu], [data-menu-panel]") as HTMLElement | null;
+  on("click", (e: MouseEvent) => {
+    const t = closest(e, "[data-menu]");
+    if (t) { e.preventDefault(); const id = t.dataset.menu!; if (openId === id && Date.now() - openedAt > 400) closeMenus(); else openMenu(id); return; }
+    if (openId && !panel(openId)?.contains(e.target as Node)) closeMenus();
+  });
+  on("pointerover", (e: PointerEvent) => {
+    if (!hover.matches || e.pointerType !== "mouse") return;
+    const z = zone(e.target as Element);
+    if (!z) return;
+    if (z.dataset.menu) openMenu(z.dataset.menu); else clearTimeout(hideT);
+  });
+  on("pointerout", (e: PointerEvent) => {
+    if (!hover.matches || e.pointerType !== "mouse" || !openId) return;
+    const from = zone(e.target as Element), to = zone(e.relatedTarget as Element);
+    if (from && from !== to) later(); else if (from && to) clearTimeout(hideT);
+  });
+  on("keydown", (e: KeyboardEvent) => {
+    const t = closest(e, "[data-menu]");
+    if (t && e.key === "ArrowDown") { e.preventDefault(); openMenu(t.dataset.menu!); $<HTMLElement>("a", panel(t.dataset.menu!)!)?.focus(); return; }
+    if (e.key === "Escape") {
+      if (openId) { const tr = $<HTMLElement>(`[data-menu="${openId}"]`); closeMenus(); tr?.focus(); }
+      const m = $$<HTMLElement>(".w-install-menu").find((x) => !x.hidden);
+      if (m) { closePops(); (m.parentElement?.querySelector("[aria-haspopup=menu]") as HTMLElement | null)?.focus(); }
+    }
+  });
+  on("focusout", (e: FocusEvent) => {
+    if (!openId) return;
+    const p = panel(openId), to = e.relatedTarget as Node | null;
+    if (p?.contains(e.target as Node) && to && !p.contains(to) && !zone(to as Element)) closeMenus();
+  });
+
+  // ---------------------------------------------------------------- mobile sheet (838:7914)
+  const setSheet = (show: boolean) => {
+    const sheet = document.getElementById("w-sheet"), burger = $<HTMLButtonElement>(".w-burger");
+    if (!sheet) return;
+    sheet.hidden = !show; burger?.setAttribute("aria-expanded", String(show));
+    document.documentElement.classList.toggle("w-lock", show);
+    if (show) $<HTMLElement>("a,button", sheet)?.focus(); else burger?.focus();
+  };
+  on("click", (e: MouseEvent) => {
+    if (closest(e, ".w-burger")) { setSheet(!!document.getElementById("w-sheet")?.hidden); return; }
+    if (closest(e, "#w-sheet a")) { setSheet(false); return; }
+    const g = closest(e, "[data-sheet-group]");
+    if (g) { const l = document.getElementById(g.getAttribute("aria-controls")!); if (!l) return; const show = l.hidden; l.hidden = !show; g.setAttribute("aria-expanded", String(show)); }
+  });
+  on("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && document.getElementById("w-sheet")?.hidden === false) setSheet(false); });
+
+  // ---------------------------------------------------------------- pricing: Monthly / Yearly
+  const setPeriod = (y: boolean) => {
+    $$<HTMLButtonElement>("[data-billing] [data-period]").forEach((b) => b.setAttribute("aria-checked", String((b.dataset.period === "y") === y)));
+    $$<HTMLElement>("[data-m][data-y]").forEach((el) => { el.textContent = (y ? el.dataset.y : el.dataset.m) || ""; });
+    $$<HTMLAnchorElement>("[data-href-m]").forEach((a) => { a.href = (y ? a.dataset.hrefY : a.dataset.hrefM) || a.href; });
+    try { history.replaceState(null, "", y ? "#yearly" : location.pathname + location.search); } catch { /* ignore */ }
+  };
+  on("click", (e: MouseEvent) => { const b = closest(e, "[data-billing] [data-period]"); if (b) setPeriod(b.dataset.period === "y"); });
+  on("keydown", (e: KeyboardEvent) => {
+    if (!closest(e, "[data-billing]") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    const y = e.key === "ArrowRight"; setPeriod(y); $<HTMLElement>(`[data-billing] [data-period="${y ? "y" : "m"}"]`)?.focus();
+  });
+  if (/yearly/.test(location.hash) && $("[data-billing]")) setPeriod(true);
+
+  // ---------------------------------------------------------------- Talk to sales dialog (748:380, 748:528)
+  on("click", (e: MouseEvent) => {
+    const a = closest(e, "[data-sales]");
+    const dlg = document.getElementById("w-sales") as HTMLDialogElement | null;
+    if (!a || !dlg || typeof dlg.showModal !== "function" || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); closeMenus(); setSheet(false);
+    const form = $<HTMLFormElement>("[data-sales-form]", dlg)!;
+    form.hidden = false; $<HTMLElement>(".done", dlg)!.hidden = true; $<HTMLElement>(".err", form)!.hidden = true;
+    dlg.showModal(); $<HTMLInputElement>("input[name=name]", form)?.focus();
+  });
+  on("click", (e: MouseEvent) => {
+    const dlg = closest<HTMLDialogElement>(e, "dialog.w-dlg");
+    if (!dlg) return;
+    if (e.target === dlg || closest(e, "[data-close]")) dlg.close(); // backdrop or close button
+  });
+  on("submit", async (e: SubmitEvent) => {
+    const form = closest<HTMLFormElement>(e, "[data-sales-form]");
+    if (!form) return;
+    e.preventDefault();
+    const dlg = form.closest("dialog")!, done = $<HTMLElement>(".done", dlg)!, err = $<HTMLElement>(".err", form)!;
+    const fd = new FormData(form), name = String(fd.get("name") || "").trim(), email = String(fd.get("email") || "").trim();
+    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "Please add your name and work email."; err.hidden = false; return; }
+    const btn = $<HTMLButtonElement>("button[type=submit]", form)!; btn.disabled = true; btn.textContent = "Sending…";
+    try {
+      const r = await fetch("/api/public/sales-lead", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, email, volume: fd.get("volume"), message: fd.get("message"), website: fd.get("website") }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't send your message. Email sales@delivrie.io.");
+      $<HTMLElement>("[data-thanks]", done)!.textContent = `Thanks, ${name.split(/\s+/)[0]}`;
+      $<HTMLElement>("[data-thanks-line]", done)!.textContent = `We’ll email ${email} within one working day. Meanwhile, you can start free and upgrade later.`;
+      form.reset(); form.hidden = true; done.hidden = false;
+      $<HTMLElement>(".w-btn", done)?.focus();
+    } catch (x) {
+      err.textContent = (x as Error).message; err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = "Send"; }
+  });
+
+  // ---------------------------------------------------------------- customers: filter chips
+  on("click", (e: MouseEvent) => {
+    const c = closest(e, "[data-filter]");
+    if (!c) return;
+    const k = c.dataset.filter!, wrap = c.closest("section")!;
+    $$<HTMLElement>("[data-filter]", wrap).forEach((x) => { const sel = x === c; x.classList.toggle("on", sel); x.setAttribute("aria-pressed", String(sel)); });
+    $$<HTMLElement>("[data-kind]", wrap).forEach((x) => { x.hidden = k !== "all" && x.dataset.kind !== k; });
+  });
+
+  // ---------------------------------------------------------------- changelog: older entries
+  on("click", (e: MouseEvent) => {
+    const b = closest(e, "[data-more-updates]");
+    if (!b) return;
+    const first = $<HTMLElement>("[data-older][hidden]");
+    $$<HTMLElement>("[data-older]").forEach((x) => { x.hidden = false; });
+    b.remove(); first?.querySelector("h2")?.setAttribute("tabindex", "-1"); (first?.querySelector("h2") as HTMLElement | null)?.focus();
+  });
+
+  // ---------------------------------------------------------------- legal pages: highlight the section in view
+  const toc = $$<HTMLAnchorElement>(".w-legal .toc nav a");
+  if (toc.length && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => {
+      for (const en of es) if (en.isIntersecting) toc.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+    }, { rootMargin: "0px 0px -70% 0px" });
+    $$(".w-legal section[id]").forEach((s) => io.observe(s));
+  }
+
+  // ---------------------------------------------------------------- tabs (hero product tabs, code boxes)
+  const selectTab = (t: HTMLElement) => {
+    const list = t.closest("[role=tablist]")!;
+    $$<HTMLElement>("[role=tab]", list).forEach((x) => {
+      const sel = x === t; x.classList.toggle("on", sel); x.setAttribute("aria-selected", String(sel)); x.tabIndex = sel ? 0 : -1;
+      const id = x.getAttribute("aria-controls"); if (id) { const p = document.getElementById(id); if (p) p.hidden = !sel; }
+    });
+  };
+  on("click", (e: MouseEvent) => { const t = closest(e, ".w-site [role=tab], .w-docs [role=tab]"); if (t && t.closest("[role=tablist]")) selectTab(t); });
+  on("keydown", (e: KeyboardEvent) => {
+    const t = closest(e, ".w-site [role=tab], .w-docs [role=tab]");
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!t || !d) return;
+    const tabs = $$<HTMLElement>("[role=tab]", t.closest("[role=tablist]")!), i = tabs.indexOf(t);
+    e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; selectTab(n); n.focus();
+  });
+  $$<HTMLElement>("[role=tablist] [role=tab]").forEach((t) => { t.tabIndex = t.classList.contains("on") ? 0 : -1; });
+
+  // ---------------------------------------------------------------- What's new (834:4304) for returning visitors
+  // Shown once per release, only to people who have been here before (or are signed in). Under 480px it's a slim
+  // banner instead of a dialog. "Maybe later" leaves a short toast (834:5569) pointing at the Changelog.
+  const RELEASE = "ux-2026-12";
+  const seenBefore = !!store.get("dlv_seen") || (() => { try { return Object.keys(localStorage).some((k) => /-auth-token$/.test(k)); } catch { return false; } })();
+  store.set("dlv_seen", "1");
+  const toastNew = () => {
+    const t = document.createElement("div"); t.className = "w-wn-toast"; t.setAttribute("role", "status");
+    t.innerHTML = `<svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2L12 3Z"/></svg><span>See what’s new any time in the Changelog</span><a href="/changelog">Open</a>`;
+    document.body.appendChild(t); setTimeout(() => t.classList.add("out"), 5200); setTimeout(() => t.remove(), 5600);
+  };
+  const showWhatsNew = () => {
+    const tpl = document.getElementById("w-whatsnew") as HTMLTemplateElement | null;
+    if (!tpl) return;
+    store.set("dlv_whatsnew", RELEASE);
+    const node = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const slim = matchMedia("(max-width: 480px)").matches;
+    if (slim) node.classList.add("slim");
+    document.body.appendChild(node);
+    const card = $<HTMLElement>(".card", node)!, before = document.activeElement as HTMLElement | null;
+    const close = (later: boolean) => { node.remove(); document.removeEventListener("keydown", key, true); before?.focus?.(); if (later) toastNew(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); close(true); return; }
+      if (e.key !== "Tab" || slim) return; // focus stays inside the dialog
+      const f = $$<HTMLElement>("a[href], button", card), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", key, true);
+    node.addEventListener("click", (e) => {
+      if (e.target === node || closest(e, "[data-wn-later]") || closest(e, "[data-wn-close]")) close(!!closest(e, "[data-wn-later]") || e.target === node);
+    });
+    if (!slim) $<HTMLElement>("[data-wn-go]", card)?.focus();
+  };
+  if (seenBefore && store.get("dlv_whatsnew") !== RELEASE && !/^\/(login|signup)/.test(location.pathname)) setTimeout(showWhatsNew, 1200);
+
+  // ---------------------------------------------------------------- support chat launcher (837:5476): "Chat with us" opens the support
+  // chat (/app/js/lib/chat.js, the same widget as the dashboard), which loads on the first click.
+  (function chat() {
+    if ((window as any).__dlvSupport || (window as any).DLV_V) return; // the dashboard and docs app have their own
+    (window as any).__dlvSupport = 1;
+    const INBOX = '<svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13H8L9.5 15.5H14.5L16 13H21"/><path d="M5.5 5.5H18.5L21 13V18.5H3V13L5.5 5.5Z"/></svg>';
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/app/css/chat.css"; document.head.appendChild(css);
+    document.documentElement.classList.add("sc-site");
+    const root = document.createElement("div"); root.className = "sc site";
+    root.innerHTML = `<button class="sc-tab w-chat-tab" aria-label="Chat with us" aria-expanded="false"><span class="sc-tab-av">${INBOX}</span><span class="lbl">Chat with us</span></button>`;
+    const tab = root.querySelector<HTMLButtonElement>(".sc-tab")!;
+    let loading: Promise<any> | null = null, want = false;
+    const shell = (show: boolean) => {
+      let p = root.querySelector(".sc-shell");
+      if (show && !p) {
+        p = document.createElement("section"); p.className = "sc-panel v-home sc-shell"; p.setAttribute("aria-label", "Delivrie support"); p.setAttribute("aria-busy", "true");
+        p.innerHTML = '<header class="sc-hero"><div class="sc-hero-top"><div class="sc-brand"><b>Delivrie support</b></div><div class="sc-acts"><button class="sc-ib" aria-label="Close">×</button></div></div><h2></h2></header><div class="sc-scroll"><div class="sc-skel"></div><div class="sc-skel"></div></div>';
+        p.querySelector("button")!.addEventListener("click", () => { want = false; shell(false); });
+        root.insertBefore(p, tab);
+      } else if (!show && p) p.remove();
+      root.classList.toggle("on", show); document.documentElement.classList.toggle("sc-open", show);
+      tab.setAttribute("aria-expanded", String(show));
+    };
+    const load = (open?: boolean | "force") => {
+      if (open) { want = !want || open === "force"; shell(want); }
+      if (loading) return;
+      loading = import("/app/js/lib/chat.js" as any).then((m: any) => m.mountSite({ root, open: want }));
+      loading.catch(() => { loading = null; const w = want; shell(false); want = false; if (w) location.href = "mailto:support@delivrie.io"; });
+    };
+    tab.addEventListener("click", () => load(true));
+    const start = () => {
+      document.body.appendChild(root);
+      if (/[?&]support=/.test(location.search)) load("force");
+      else if (store.get("dlv_support_active")) (window.requestIdleCallback || ((f: any) => setTimeout(f, 2500)))(() => load(false));
+    };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  })();
+})();

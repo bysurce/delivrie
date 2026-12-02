@@ -29,7 +29,7 @@
       "destination": "/docs-static/api/:slug.html"
     },
     {
-      "source": "/docs/:slug(agent-plugins|ai-writing|api-keys|audit-logs|auth0|automations|broadcasts|build-with-ai|cli|cloudflare-workers|contacts|cors|dedicated-ips|deliverability|dmarc|domain-not-verifying|domains|dotnet|email-status|errors|express|getting-started|go|idempotency|inbox|java|limits|mcp|migrate-from-resend|n8n|nextjs|php|python|quickstart|receiving|ruby|rust|sdks|send-email|smtp|supabase|suppressions|templates|test-mode|troubleshooting|vercel|webhooks|zapier)",
+      "source": "/docs/:slug(agent-plugins|ai-writing|api-keys|audit-logs|auth0|automations|broadcasts|build-with-ai|cli|cloudflare-workers|contacts|cors|dedicated-ips|deliverability|dmarc|domain-not-verifying|domains|dotnet|email-status|errors|express|getting-started|go|idempotency|inbox|java|limits|mcp|migrate-from-resend|n8n|nextjs|php|python|quickstart|quickstart-claude-code|receiving|ruby|rust|sdks|send-email|smtp|supabase|suppressions|templates|test-mode|troubleshooting|vercel|webhooks|zapier)",
       "destination": "/docs-static/:slug.html"
     },
     {
@@ -69,7 +69,11 @@
       "destination": "/pricing.html"
     },
     {
-      "source": "/:page(terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|resend-alternative|brevo-alternative)",
+      "source": "/product/:page(agents|emails)",
+      "destination": "/pages/product/:page.html"
+    },
+    {
+      "source": "/:page(terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative)",
       "destination": "/pages/:page.html"
     },
     {

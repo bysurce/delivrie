@@ -1322,7 +1322,12 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     let b: Any = {};
     try { b = await req.json(); } catch { /* empty body */ }
     const s = (k: string, n: number) => String(b?.[k] ?? "").trim().slice(0, n);
-    const lead = { first_name: s("first_name", 80), last_name: s("last_name", 80), email: s("email", 254).toLowerCase(), company: s("company", 120), volume: s("volume", 40) || null, country: s("country", 60) || null, message: s("message", 4000) || null };
+    // The website's Talk to sales dialog sends one "name" field and no company: split the name, and use the email's
+    // domain as the company.
+    const full = s("name", 160).split(/\s+/).filter(Boolean);
+    const email = s("email", 254).toLowerCase();
+    const lead = { first_name: s("first_name", 80) || (full[0] || "").slice(0, 80), last_name: s("last_name", 80) || full.slice(1).join(" ").slice(0, 80) || (b?.name ? "—" : ""),
+      email, company: s("company", 120) || (b?.name ? email.split("@")[1] || "" : ""), volume: s("volume", 40) || null, country: s("country", 60) || null, message: s("message", 4000) || null };
     if (b?.website || !lead.first_name || !lead.last_name || !lead.company || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lead.email)) return json({ error: "Please fill in your name, work email and company." }, 400);
     const { error } = await db.from("sales_leads").insert(lead);
     if (error) { console.error("sales lead", error); return json({ error: "Couldn't save your message. Email sales@delivrie.io." }, 500); }

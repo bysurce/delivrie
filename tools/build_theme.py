@@ -170,6 +170,8 @@ def main():
     n = 0
     for p in files():
         s = open(p, encoding="utf-8").read()
+        if 'class="w-site"' in s or os.path.basename(p) == "pricing-classic.html":
+            continue  # the redesigned website (tools/build_web.py) is dark-only and has its own nav
         t = apply(s)
         if t != s:
             open(p, "w", encoding="utf-8").write(t); n += 1

@@ -4,12 +4,14 @@ import { MARK, brandIcon } from "../lib/icons.js";
 import { nextAfterAuth, takeNext } from "../lib/intent.js";
 
 const LOGO = `<a href="/" data-native><img src="/assets/logo.svg" width="100" height="18" alt="Delivrie"></a>`;
-function layout(root, inner) {
-  root.innerHTML = `<div class="auth"><header class="auth-head">${LOGO}</header><main class="auth-body"><div class="auth-card">${inner}</div></main>
-    <footer class="auth-foot"><span>© ${new Date().getFullYear()} Delivrie</span><a href="/help" data-native>Status</a><a href="/docs">Privacy</a><a href="/docs">Terms</a></footer></div>`;
+// Sign-in and sign-up screens in the website's look (Figma 1.3 · Sign up 748:101, 1.4 · Your goal 748:118): a centred
+// column on the dark page with the warm horizon underneath.
+function layout(root, inner, step = "") {
+  root.innerHTML = `<div class="auth w-auth"><div class="w-auth-glow" aria-hidden="true"><i></i><b></b></div><main class="auth-body"><div class="auth-card">${inner}</div></main>
+    ${step ? `<p class="w-auth-step">${step}</p>` : ""}</div>`;
   return root.querySelector(".auth-card");
 }
-const mark = `<div class="mark">${MARK.replace('width="26" height="19"', 'width="34" height="25"')}</div>`;
+const mark = `<a class="mark" href="/" data-native aria-label="Delivrie home">${MARK.replace('width="26" height="19"', 'width="36" height="27"')}</a>`;
 function setBusy(btn, busy: boolean, label?: string) { btn.disabled = busy; btn.innerHTML = busy ? `<span class="spinner"></span>` : label; }
 const pwField = (name, label, ph = "••••••••", hint = "") => `<div class="field"><label for="${name}">${label}</label><div class="input-wrap"><input class="input" id="${name}" name="${name}" type="password" placeholder="${ph}" autocomplete="${name === "password" ? "current-password" : "new-password"}" required><button type="button" class="ibtn trail" data-eye title="Show password">${icon("eye", 14)}</button></div>${hint}</div>`;
 function bindEye(card) { card.querySelectorAll("[data-eye]").forEach((b) => b.addEventListener("click", () => { const i = b.parentElement.querySelector("input"); i.type = i.type === "password" ? "text" : "password"; b.innerHTML = icon(i.type === "password" ? "eye" : "eye-off", 14); })); }
@@ -20,7 +22,7 @@ async function oauth(provider) {
 }
 function sso(last?: string) {
   const lu = (p) => last === p ? '<span class="last-used">Last used</span>' : "";
-  return `<div class="sso"><button class="btn btn-secondary" style="position:relative" data-oauth="google">${brandIcon("google", 16)} Continue with Google${lu("google")}</button><button class="btn btn-secondary" style="position:relative" data-oauth="github">${brandIcon("github", 16)} Continue with GitHub${lu("github")}</button></div><div class="or">or</div>`;
+  return `<div class="sso"><button class="btn btn-white" style="position:relative" data-oauth="google">${brandIcon("google", 14)} Continue with Google${lu("google")}</button><button class="btn btn-secondary" style="position:relative" data-oauth="github">${brandIcon("github", 14)} Continue with GitHub${lu("github")}</button></div><div class="or">or</div>`;
 }
 function bindSso(card) { card.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => oauth(b.dataset.oauth))); }
 
@@ -34,12 +36,17 @@ async function afterLogin(ctx) {
 }
 
 export async function signup(ctx) {
-  document.title = "Create a Delivrie account";
-  const card = layout(ctx.root, `${mark}<h1>Create a Delivrie account</h1><p class="sub">Already have an account? <a href="/login${location.search}">Log in</a></p>${sso()}
-    <form novalidate><div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
+  document.title = "Sign up to Delivrie";
+  const card = layout(ctx.root, `${mark}<h1>Sign up to Delivrie</h1><p class="sub">Free for 4,000 emails a month. No card needed.</p>${sso()}
+    <button type="button" class="btn btn-secondary btn-lg btn-block" data-email-open>${icon("mail", 14)} Continue with email</button>
+    <form novalidate hidden><div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
     ${pwField("password_new", "Password", "••••••••", '<div class="hint">At least 10 characters.</div>')}
     <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button></form>
-    <p class="legal">By signing up, you agree to our <a href="/docs">Terms of Service</a> and <a href="/docs">Privacy Policy</a>.</p>`);
+    <p class="alt">Have an account? <a href="/login${location.search}">Sign in</a></p>
+    <p class="legal">By signing up, you agree to our <a href="/terms" data-native>Terms of Service</a> and <a href="/privacy" data-native>Privacy Policy</a>.</p>`);
+  card.querySelector("[data-email-open]").addEventListener("click", (e) => {
+    const f = card.querySelector("form"); f.hidden = false; (e.currentTarget as HTMLElement).remove(); card.querySelector("#email").focus();
+  });
   bindEye(card); bindSso(card);
   card.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -167,12 +174,12 @@ export async function confirm(ctx) {
 export async function login(ctx) {
   document.title = "Log in · Delivrie";
   const last = localStorage.getItem("dlv_last_method");
-  const card = layout(ctx.root, `${mark}<h1>Log in to Delivrie</h1><p class="sub">Don’t have an account? <a href="/signup${location.search}">Sign up</a></p>${sso(last)}
+  const card = layout(ctx.root, `${mark}<h1>Sign in to Delivrie</h1><p class="sub">Don’t have an account? <a href="/signup${location.search}">Sign up</a></p>${sso(last)}
     <form novalidate style="position:relative">${last === "email" ? '<span class="last-used" style="top:-8px">Last used</span>' : ""}<div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
     <div class="field"><div class="row-flex" style="justify-content:space-between"><label for="password" class="label">Password</label><a href="/reset" class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">Forgot password?</a></div><div class="input-wrap"><input class="input" id="password" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="ibtn trail" data-eye>${icon("eye", 14)}</button></div></div>
     <button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button></form>
     <p class="sub" style="font-size:calc(12.5px + var(--fs-up, 0px));margin-top:-4px"><a href="#" data-code>Email me a sign-in code instead</a> · <a href="#" data-sso>Use single sign-on</a></p>
-    <p class="legal">By signing up, you agree to our <a href="/docs">Terms of Service</a> and <a href="/docs">Privacy Policy</a>.</p>`);
+    <p class="legal">By signing in, you agree to our <a href="/terms" data-native>Terms of Service</a> and <a href="/privacy" data-native>Privacy Policy</a>.</p>`);
   bindEye(card); bindSso(card);
   if (ctx.query.deleted) toast("Your account has been deleted");
   card.querySelector("[data-code]").addEventListener("click", async (e) => {
@@ -288,10 +295,31 @@ export async function resetNew(ctx) {
   });
 }
 
+const GOALS = [["send", "send", "Send transactional email"], ["broadcasts", "users", "Send broadcasts and newsletters"], ["agents", "sparkle", "Give my AI agents email"],
+  ["inbox", "inbox", "Receive and reply to email"], ["automations", "zap", "Run automations"]];
+// Where each first goal leads once the team exists.
+const GOAL_NEXT = { agents: "/docs/quickstart-claude-code", broadcasts: "/broadcasts", inbox: "/domains", automations: "/automations" };
+
 export async function newTeam(ctx) {
+  // Step 1 of 3: what they want to do first. Remembered on the account, and used to pick where to go after the team.
+  let goals: string[] = [];
+  try { goals = JSON.parse(localStorage.getItem("dlv_goals") || "[]"); } catch { /* none yet */ }
+  if (!ctx.query.team && !goals.length) {
+    const g = layout(ctx.root, `${mark}<h1>What do you want to do first?</h1><p class="sub">Pick all that apply. We’ll set things up for you.</p>
+      <div class="goals" role="group" aria-label="Goals">${GOALS.map(([k, ic, t]) => `<button type="button" class="goal" aria-pressed="false" data-goal="${k}">${icon(ic, 15)}<span>${t}</span><span class="grow"></span><span class="tick">${icon("check", 14)}</span></button>`).join("")}</div>
+      <button class="btn btn-primary btn-lg btn-block" data-go>Continue</button>`, "Step 1 of 3");
+    g.querySelectorAll("[data-goal]").forEach((b) => b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
+    g.querySelector("[data-go]").addEventListener("click", () => {
+      const picked = [...g.querySelectorAll('[data-goal][aria-pressed="true"]')].map((b) => (b as HTMLElement).dataset.goal);
+      try { localStorage.setItem("dlv_goals", JSON.stringify(picked.length ? picked : ["send"])); } catch { /* ignore */ }
+      sb.auth.updateUser({ data: { goals: picked } }).catch(() => {});
+      ctx.navigate("/new-team?team=1" + (ctx.query.welcome ? "&welcome=1" : ""), { replace: true });
+    });
+    return;
+  }
   const card = layout(ctx.root, `${mark}<h1>Create a new team</h1><p class="sub">Your account isn’t part of a team yet. Create one to start sending, or delete the account for good.</p>
     <form novalidate><div class="field"><label for="tn">Team name</label><input class="input" id="tn" placeholder="Acme" autocomplete="organization"></div><button class="btn btn-primary btn-lg btn-block" type="submit">Create team</button></form>
-    <button class="btn btn-secondary btn-lg btn-block" data-del>Delete account</button><p class="sub"><a href="#" data-out>Back to log in</a></p>`);
+    <button class="btn btn-secondary btn-lg btn-block" data-del>Delete account</button><p class="sub"><a href="#" data-out>Back to log in</a></p>`, "Step 2 of 3");
   card.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = card.querySelector("#tn").value.trim();
@@ -301,7 +329,8 @@ export async function newTeam(ctx) {
     if (error) { setBusy(btn, false, "Create team"); return errToast(error); }
     await loadTeams(); setTeam(data);
     toast(ctx.query.welcome ? "Account confirmed. Welcome to Delivrie" : "Team created");
-    ctx.navigate(takeNext() || "/onboarding");
+    const first = (goals.length ? goals : (() => { try { return JSON.parse(localStorage.getItem("dlv_goals") || "[]"); } catch { return []; } })()).find((k) => GOAL_NEXT[k]);
+    ctx.navigate(takeNext() || (first && first !== "send" && !goals.includes("send") ? GOAL_NEXT[first] : "/onboarding"));
   });
   card.querySelector("[data-del]").addEventListener("click", async () => {
     const ok = await confirmModal({ title: "Delete account", desc: "This is permanent. Your profile, sessions and connected logins are removed and can’t be recovered.", confirm: "Delete account", typed: "DELETE" });

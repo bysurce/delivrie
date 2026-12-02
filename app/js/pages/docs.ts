@@ -8,6 +8,7 @@ import { CHANGELOG } from "../lib/changelog.js";
 import { renderMarkdown, mdToText } from "../lib/md.js";
 import { themeSwitch } from "../lib/theme.js";
 import { API, ALL_ENDPOINTS, METHOD_COLOR, samples } from "../lib/apiref.js";
+import { WEB_NAV, WEB_FOOTER, WEB_DIALOG } from "../lib/web-shell.js";
 
 const BASE = "https://delivrie.io/api";
 const MCP_URL = "https://delivrie.io/api/mcp";
@@ -142,12 +143,18 @@ export default async function docs(ctx) {
   const seg = path.split("/").slice(2);
   const tab = seg[0] === "api" ? "api" : seg[0] === "mcp" ? "mcp" : seg[0] === "changelog" ? "changelog" : "guides";
   const root = ctx.root;
-  root.innerHTML = `<div class="docs">
-    <header class="d-top"><a href="/" data-native class="d-logo"><img src="/assets/logo.svg" width="122" height="22" alt="Delivrie"></a><span class="d-badge">Docs</span>
-      <div class="d-search"><span class="lead">${icon("search", 13)}</span><input data-q placeholder="Search docs, API and MCP tools…" autocomplete="off"><kbd>⌘K</kbd><div class="d-results" data-results hidden></div></div>
-      <nav class="d-links"><a href="/status" data-native class="hide-sm">API status</a><a href="/help" class="hide-sm">Support</a><span class="d-theme-top">${themeSwitch()}</span><a class="d-dash" href="${state.user ? "/emails" : "/login"}">${state.user ? "Dashboard" : "Log in"}</a></nav></header>
-    <nav class="d-tabs">${[["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["changelog", "/docs/changelog", "clock", "Changelog"]].map(([k, h, ic, l]) => `<a href="${h}" class="${k === tab ? "on" : ""}">${icon(ic, 13)}${l}</a>`).join("")}</nav>
-    <div class="d-body" data-body></div></div>`;
+  // The docs follow the website, which is dark: dark unless someone picked a theme.
+  try { if (!localStorage.getItem("dlv_theme")) document.documentElement.dataset.theme = "dark"; } catch { /* storage blocked */ }
+  // The website's nav, menus, footer and Talk to sales dialog (Figma 5.1 · Docs quickstart, 762:489); their behaviour
+  // comes from /web.js, which app.html loads.
+  root.innerHTML = `<div class="docs w-docs">
+    <div class="w-site-chrome">${WEB_NAV}</div>
+    <nav class="d-tabs">${[["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["changelog", "/docs/changelog", "clock", "Changelog"]].map(([k, h, ic, l]) => `<a href="${h}" class="${k === tab ? "on" : ""}">${icon(ic, 13)}${l}</a>`).join("")}
+      <span class="grow"></span><div class="d-search"><span class="lead">${icon("search", 13)}</span><input data-q placeholder="Search docs" autocomplete="off" aria-label="Search docs, API and MCP tools"><kbd>⌘K</kbd><div class="d-results" data-results hidden></div></div></nav>
+    <div class="d-body" data-body></div>
+    <div class="w-site-chrome">${WEB_FOOTER}${WEB_DIALOG}</div></div>`;
+  // Website links are full page loads; only /docs links stay inside the app.
+  (root.querySelectorAll(".w-site-chrome a[href]") as NodeListOf<HTMLAnchorElement>).forEach((a) => { if (!a.getAttribute("href").startsWith("/docs")) a.dataset.native = ""; });
   const body = root.querySelector("[data-body]");
   if (tab === "api") apiPage(body, seg[1] || "send-email", ctx);
   else if (tab === "mcp") mcpPage(body);

@@ -39,7 +39,10 @@ const pages = {
   "/privacy": "Privacy", "/dpa": "Data Processing", "/acceptable-use": "Acceptable Use", "/cookies": "Cookie", "/subprocessors": "Subprocessors",
   "/security": "Security", "/customers": "Customers",
 };
-for (const [p, txt] of Object.entries(pages)) await check(p, isOff(p) ? { status: 404 } : { contains: [txt, "/site-config.js"] });
+// Pages in the redesign (tools/build_web.py) load /web.js; the rest still load /site-config.js.
+const redesigned = new Set(["/", "/pricing", "/changelog", "/customers", "/terms", "/privacy", "/dpa", "/acceptable-use", "/cookies", "/subprocessors", "/security"]);
+for (const [p, txt] of Object.entries(pages)) await check(p, isOff(p) ? { status: 404 } : { contains: [txt, redesigned.has(p) ? "/web.js" : "/site-config.js"] });
+for (const [p, txt] of Object.entries({ "/product/agents": "Give your coding agent", "/product/emails": "Transactional email", "/legal": "Legal and trust" })) await check(p, { contains: [txt, "/web.js"] });
 const posts = fs.readdirSync(new URL("../pages/blog/", import.meta.url)).filter((f) => f.endsWith(".html")).map((f) => "/blog/" + f.slice(0, -5));
 for (const p of posts) await check(p, isOff(p) ? { status: 404 } : { contains: ['"BlogPosting"'] });
 

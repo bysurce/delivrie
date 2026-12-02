@@ -8,6 +8,7 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 
 - [Introduction](https://delivrie.io/docs/getting-started.md): What Delivrie is, how the API works, and where to start: base URL, authentication, SDKs, SMTP and the MCP server.
 - [Quickstart](https://delivrie.io/docs/quickstart.md): Send your first email in five minutes: create an account and API key, test with the shared sender, then verify your own domain.
+- [Quickstart: Claude Code](https://delivrie.io/docs/quickstart-claude-code.md): Give Claude Code an email address in about two minutes. Install the plugin, connect your workspace, and send a test email from the chat.
 - [Build with AI](https://delivrie.io/docs/build-with-ai.md): Use Delivrie with Claude, Cursor, Codex, v0, Lovable, Bolt and other AI tools: llms.txt, Markdown docs, a rules file for your repo, prompts to paste and the MCP server.
 - [Migrate from Resend](https://delivrie.io/docs/migrate-from-resend.md): Move from Resend to Delivrie without rewriting your app: same request shapes, point the Resend SDK at Delivrie with one environment variable, or switch to the delivrie package.
 - [API keys](https://delivrie.io/docs/api-keys.md): Create, scope, store and rotate Delivrie API keys: full access vs sending access, domain-restricted keys, guardrails for AI agents (send limits, allowed recipients, approval, expiry), and what to do if a key leaks.

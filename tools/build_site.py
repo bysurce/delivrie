@@ -447,6 +447,7 @@ def alternative(key):
 
 def refresh_shell(fname):
     p = os.path.join(ROOT, fname); s = open(p).read()
+    if 'class="w-site"' in s: return  # redesigned page (tools/build_web.py) with its own nav and footer
     s = re.sub(r'<header class="nav">.*?</header>', lambda m: NAV, s, count=1, flags=re.S)
     s = re.sub(r'<footer class="footer">.*?</footer>', lambda m: FOOTER, s, count=1, flags=re.S)
     s = s.replace('href="mailto:sales@delivrie.io?subject=Delivrie%20for%20our%20team"', 'href="/contact-sales"')
@@ -456,5 +457,5 @@ if __name__ == "__main__":
     for d in LEGAL: legal(d)
     about(); customers(); careers(); brand(); changelog(); blog(); status(); contact_sales(); support(); not_found()
     alternative("resend"); alternative("brevo")
-    for f in ("index.html", "pricing.html"): refresh_shell(f)
+    for f in ("index.html", "pricing.html", "pricing-classic.html"): refresh_shell(f)
     print("built", sum(len(fs) for _, _, fs in os.walk(os.path.join(ROOT, "pages"))), "pages")

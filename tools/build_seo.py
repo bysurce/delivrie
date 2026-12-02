@@ -77,17 +77,20 @@ def crumbs(*pairs):
 def marketing():
     pd = pricing_data()
     home = rd("index.html")
-    home = set_head(home, title="Delivrie | Email API & MCP for Modern Developers",
+    # The redesigned home and pricing pages (tools/build_web.py) write their own titles and structured data. The
+    # Resend / Brevo comparison still comes from the classic pricing page (pricing-classic.html).
+    redesigned = 'class="w-site"' in home
+    home = home if redesigned else set_head(home, title="Delivrie | Email API & MCP for Modern Developers",
                     desc="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. 4,000 free emails a month, paid plans from $10 a month.",
                     extra_ld=ld(ORG, {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}, app_ld(pd)))
     wr("index.html", home)
 
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pd["faq"]]}
-    pr = rd("pricing.html")
+    pr = rd("pricing-classic.html" if redesigned else "pricing.html")
     pricing = set_head(pr, title="Pricing: free email API, plans from $10 a month · Delivrie",
                        desc=f"Delivrie pricing: 4,000 free emails a month, Starter ${pd['usd'][0]}, Pro ${pd['usd'][1]} and Scale ${pd['usd'][2]} a month. Prepaid credits, a hard spending cap, and API, SMTP and MCP on every plan.",
                        canonical=f"{SITE}/pricing", extra_ld=ld(app_ld(pd), faq, crumbs(("Home", "/"), ("Pricing", "/pricing"))))
-    wr("pricing.html", pricing)
+    if not redesigned: wr("pricing.html", pricing)
     compare = set_head(pricing, title="Resend vs Brevo vs Delivrie: email API pricing compared (2026)",
                        desc="Resend vs Brevo vs Delivrie side by side in US dollars: price at 20,000 and 100,000 emails, free plans, overage, SMTP, branding and MCP. Find the cheapest Resend alternative.",
                        canonical=f"{SITE}/compare", extra_ld=ld(crumbs(("Home", "/"), ("Pricing", "/pricing"), ("Compare", "/compare"))))
@@ -280,7 +283,8 @@ def routes(doc_paths):
     json.dump(vj, open(os.path.join(ROOT, "vercel.json"), "w"), indent=2); open(os.path.join(ROOT, "vercel.json"), "a").write("\n")
 
 def sitemap(doc_paths):
-    pages = [("/", "1.0", "weekly"), ("/pricing", "0.9", "weekly"), ("/compare", "0.9", "monthly"), ("/signup", "0.8", "monthly"), ("/login", "0.6", "monthly")]
+    pages = [("/", "1.0", "weekly"), ("/pricing", "0.9", "weekly"), ("/compare", "0.9", "monthly"), ("/product/agents", "0.9", "monthly"), ("/product/emails", "0.9", "monthly"),
+             ("/signup", "0.8", "monthly"), ("/login", "0.6", "monthly")]
     hi = ("resend-alternative", "brevo-alternative")
     for f in sorted(os.listdir(os.path.join(ROOT, "pages"))):
         if f.endswith(".html"): pages.append(("/" + f[:-5], "0.9" if f[:-5] in hi else "0.5" if f[:-5] in ("terms", "privacy", "dpa", "cookies", "subprocessors", "acceptable-use") else "0.7", "monthly"))
