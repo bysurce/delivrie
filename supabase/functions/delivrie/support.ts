@@ -6,7 +6,7 @@ import { type Any, APP_URL, bad, db, domainOf, forbidden, HttpError, hmacUrl, js
 import { hasAws } from "./ses.ts";
 import { deliver } from "./send.ts";
 import { searchDocs } from "./docs.js";
-import { senderFrom, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
+import { senderFor, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
 import { type Rendered, supportNewRequest, supportReply, supportResolved } from "../_shared/emails.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -53,7 +53,7 @@ export async function notify(to: string[], subject: string, html: string, text: 
   const team = await systemTeam();
   if (!team) return false;
   try {
-    const { data: row } = await db.from("emails").insert({ team_id: team, from: senderFrom(SYSTEM_FROM), reply_to: [SUPPORT_ADDRESS], to, subject, html, text, tags: [{ name: "category", value: category }, { name: "system", value: "true" }] }).select("id").single();
+    const { data: row } = await db.from("emails").insert({ team_id: team, from: senderFor(category, SYSTEM_FROM), reply_to: [SUPPORT_ADDRESS], to, subject, html, text, tags: [{ name: "category", value: category }, { name: "system", value: "true" }] }).select("id").single();
     if (row) await deliver(row.id);
     return true;
   } catch (e) { console.error("support notify", e); return false; }

@@ -9,7 +9,7 @@
 //   they do for customers. Someone who unsubscribes stays unsubscribed: the sync never resubscribes a contact.
 // - To pause it, set system_settings changelog_emails = off.
 import { type Any, db, domainOf, SYSTEM_FROM } from "./util.ts";
-import { senderFrom, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
+import { senderFor, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
 import { changelog as changelogEmail } from "../_shared/emails.ts";
 import { CHANGELOG } from "./changelog-data.ts";
 
@@ -98,7 +98,7 @@ export async function runChangelog(now = new Date()): Promise<Any | null> {
     const r = changelogEmail({ name: "{{first_name}}", date: label, entries, link: "https://delivrie.io/changelog", unsubscribe: "{{{unsubscribe_url}}}" });
     const { data: b, error } = await db.from("broadcasts").insert({
       team_id: teamId, name: `Changelog · ${label}`, status: "scheduled", scheduled_at: now.toISOString(),
-      from: senderFrom(SYSTEM_FROM), reply_to: SUPPORT_ADDRESS, segment_id: segmentId,
+      from: senderFor("updates", SYSTEM_FROM), reply_to: SUPPORT_ADDRESS, segment_id: segmentId,
       subject: r.subject, preview_text: entries.map((e) => e.title).join(" · "), html: r.html, text: r.text,
     }).select("*").single();
     if (error || !b) throw new Error(error?.message || "Couldn't create the changelog broadcast");

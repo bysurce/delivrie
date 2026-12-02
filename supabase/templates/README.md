@@ -14,6 +14,6 @@ Paste each file into **Supabase → Authentication → Emails → Templates**, w
 | Reset password | Reset your Delivrie password | `recovery.html` |
 | Reauthentication | Your Delivrie verification code | `reauthentication.html` |
 
-Sender: in **Supabase → Authentication → Emails → SMTP settings**, set the sender name to **Matthew from Delivrie**.
+Sender: in **Supabase → Authentication → Emails → SMTP settings**, set the sender email to **onboarding@delivrie.io** and the sender name to **Delivrie Onboarding**. Supabase uses one sender for all of these; every other Delivrie email picks its own sender by kind (see `senderFor` in `supabase/functions/_shared/brand-email.ts`).
 
 Images are PNGs on delivrie.io (`assets/email-logo.png`, `assets/email/*.png`) because Gmail and Outlook don't display SVG.

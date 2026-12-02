@@ -8,6 +8,29 @@ export const SUPPORT_ADDRESS = "support@delivrie.io";
 const SITE = "https://delivrie.io";
 const IMG = `${SITE}/assets/email`;
 
+/**
+ * Each kind of email has its own sender on the system domain (the domain of SYSTEM_FROM), so people can tell at a
+ * glance what an email is about and filter it: sign-up and invites from onboarding@, account security from
+ * security@, sending health from status@, domains and webhooks from notifications@, money from billing@, support
+ * from support@, and product news from updates@. Replies always go to the support inbox.
+ */
+const SENDERS: Record<string, [string, string]> = {
+  onboarding: ["Delivrie Onboarding", "onboarding"], welcome: ["Delivrie Onboarding", "onboarding"], invite: ["Delivrie Onboarding", "onboarding"],
+  security: ["Delivrie Security", "security"], account: ["Delivrie Security", "security"],
+  deliverability: ["Delivrie Status", "status"], status: ["Delivrie Status", "status"],
+  domains: ["Delivrie Notifications", "notifications"], developers: ["Delivrie Notifications", "notifications"], dedicated_ips: ["Delivrie Notifications", "notifications"], preview: ["Delivrie Notifications", "notifications"],
+  billing: ["Delivrie Billing", "billing"],
+  support: ["Delivrie Support", "support"],
+  changelog: [SENDER_NAME, "updates"], updates: [SENDER_NAME, "updates"],
+};
+/** The sender for one kind of email, e.g. senderFor("welcome", SYSTEM_FROM) → "Delivrie Onboarding <onboarding@delivrie.io>". */
+export function senderFor(category: string, systemFrom: string) {
+  const m = String(systemFrom || "").match(/@([^>\s]+)>?\s*$/);
+  if (!m) return senderFrom(systemFrom);
+  const [name, local] = SENDERS[category] || ["Delivrie Notifications", "notifications"];
+  return `${name} <${local}@${m[1].toLowerCase()}>`;
+}
+
 /** "Matthew from Delivrie <address>" from SYSTEM_FROM, whatever display name it has. */
 export function senderFrom(systemFrom: string) {
   const m = String(systemFrom || "").match(/<([^>]+)>/);

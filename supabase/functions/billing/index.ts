@@ -24,7 +24,7 @@
 // see countryOf).
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { cardLabel, formEncode, periodEnd, priceKey, subState, trialEndFor, verifyStripeSignature } from "./stripe.ts";
-import { renderEmail, p as para, small, button as btn, type Rendered, senderFrom, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
+import { renderEmail, p as para, small, button as btn, type Rendered, senderFor, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
 import * as Mail from "../_shared/emails.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -224,7 +224,7 @@ async function billingRecipients(t: Any): Promise<string[]> {
   return out;
 }
 async function sendBilling(t: Any, r: Rendered) {
-  const from = senderFrom(env("SYSTEM_FROM")), sys = await systemTeamId(), to = await billingRecipients(t);
+  const from = senderFor("billing", env("SYSTEM_FROM")), sys = await systemTeamId(), to = await billingRecipients(t);
   if (!from || !sys || !to.length) return false;
   const { error } = await db.from("emails").insert({ team_id: sys, from, reply_to: [SUPPORT_ADDRESS], to, subject: r.subject, html: r.html, text: r.text, status: "queued", direction: "outbound", tags: [{ name: "category", value: "billing" }, { name: "system", value: "true" }] });
   if (error) console.error("billing email", error.message);
