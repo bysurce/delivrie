@@ -32,9 +32,11 @@ export async function gallery(ctx) {
     const r = rows.filter((t) => (folder === "all" || (folder === "none" ? !t.folder_id : t.folder_id === folder)) && (!q || `${t.name} ${t.alias || ""}`.toLowerCase().includes(q)));
     if (!rows.length) { body.innerHTML = emptyState({ icon: "template", title: "No templates yet", desc: "Design transactional emails once, then send them from your code with variables.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create template</button>` }); return; }
     if (!r.length) { body.innerHTML = emptyState({ icon: folder === "all" ? "search" : "folder", title: folder !== "all" && !root.querySelector("[data-q]").value ? "This folder is empty" : "No templates match", desc: folder !== "all" ? "Move templates here from their ⋯ menu." : "Try a different search." }); return; }
-    body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px">${r.map((t) => `<div class="card clickable tpl-card" data-id="${t.id}" style="overflow:hidden;cursor:pointer">
-      <div style="height:170px;overflow:hidden;background:#fff;position:relative;pointer-events:none"><iframe sandbox data-thumb="${t.id}" style="width:640px;height:720px;border:0;transform:scale(.4);transform-origin:0 0;position:absolute;left:calc(50% - 128px);top:0"></iframe></div>
-      <div style="padding:12px 14px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--border)"><div class="grow"><div class="ellipsis" style="font-weight:500">${esc(t.name)}</div><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${t.status === "published" ? `v${t.published_version} · ` : "Draft · "}${ago(t.updated_at)}</div></div><button class="ibtn" data-row="${t.id}">${icon("more")}</button></div></div>`).join("")}</div>`;
+    // Figma Templates 1.1 · Gallery: a preview, then the name, the alias and whether it's published.
+    body.innerHTML = `<div class="tg-grid">${r.map((t) => `<div class="tg-card" data-id="${t.id}" title="${esc(t.published_version ? `v${t.published_version} · ` : "")}Edited ${esc(ago(t.updated_at))}">
+      <div class="pv"><div class="fr"><iframe sandbox data-thumb="${t.id}" tabindex="-1" aria-hidden="true"></iframe></div></div>
+      <div class="ft"><div class="r1"><b class="ellipsis">${esc(t.name)}</b><button class="ibtn" data-row="${t.id}" aria-label="Actions">${icon("more")}</button></div>
+        <div class="r2">${t.alias ? `<code class="ellipsis">${esc(t.alias)}</code>` : ""}${t.status === "published" || t.published_version ? `<span class="badge green">Published</span>` : `<span class="badge gray">Draft</span>`}</div></div></div>`).join("")}</div>`;
     r.forEach((t) => { const f = body.querySelector(`[data-thumb="${t.id}"]`); if (f) f.srcdoc = renderVars(renderBlocks(t.content || { blocks: [] }, { subject: t.subject }), Object.fromEntries((t.variables || []).map((v) => [v.name, v.sample || v.fallback || ""])), t.variables || []); });
   }
   root.querySelector("[data-q]").addEventListener("input", draw);
@@ -55,7 +57,7 @@ export async function gallery(ctx) {
   });
   on(root, "click", "[data-new]", () => createModal(ctx.navigate));
   on(root, "click", "[data-api]", () => drawer({ title: "Send with a template", wide: true, body: `<p class="muted">Publish a template, then reference it by ID or alias. Variables fill <span class="mono">{{{name}}}</span> placeholders.</p>${codeBlock(`curl -X POST ${location.origin}/api/emails \\\n  -H "Authorization: Bearer dlv_xxxxxxxxx" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "from": "Acme <hello@acme.com>",\n    "to": ["ada@example.com"],\n    "template": {\n      "id": "welcome",\n      "variables": { "first_name": "Ada" }\n    }\n  }'`, { lang: "sh" })}` }));
-  on(root, "click", ".tpl-card", (e, c) => { if (!(e.target as Element).closest<HTMLElement>("[data-row]")) ctx.navigate(`/templates/${c.dataset.id}`); });
+  on(root, "click", ".tg-card", (e, c) => { if (!(e.target as Element).closest<HTMLElement>("[data-row]")) ctx.navigate(`/templates/${c.dataset.id}`); });
   on(root, "click", "[data-row]", (e, btn) => {
     e.stopPropagation(); const t = rows.find((x) => x.id === btn.dataset.row);
     menu(btn, [
