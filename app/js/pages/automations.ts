@@ -222,7 +222,12 @@ export async function editor(ctx) {
   drawCanvas(); drawInsp();
 
   on(root, "click", "[data-node]", (_e, b) => { sel = b.dataset.node; drawCanvas(); drawInsp(); });
-  on(root, "click", "[data-slot]", (_e, b) => { sel = b.dataset.slot.includes(":") ? b.dataset.slot : b.dataset.slot; drawCanvas(); drawInsp(); });
+  // Figma Automations 1.4 · Add step: the + on the canvas opens the list of steps.
+  on(root, "click", "[data-slot]", (_e, b) => {
+    sel = b.dataset.slot; drawCanvas(); drawInsp();
+    const at = root.querySelector(`[data-slot="${CSS.escape(sel)}"]`) || b;
+    menu(at, [{ header: "Add step" }, ...STEP_TYPES.map(([t, l, i]) => ({ label: l, icon: i, onClick: () => insertAt(t) }))], { width: 220 });
+  });
   on(root, "click", "[data-add]", (_e, b) => insertAt(b.dataset.add));
   $("[data-name]").addEventListener("input", (e) => { e.target.size = Math.max(10, e.target.value.length); a.name = e.target.value || "Untitled automation"; saved.textContent = "Editing…"; persist(); });
   const flushNow = async () => { await sb.from("automations").update({ name: a.name, trigger: a.trigger, steps: a.steps, start_step: a.start_step, reentry: a.reentry, updated_at: new Date().toISOString() }).eq("id", a.id); };
