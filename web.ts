@@ -327,4 +327,63 @@
     };
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
   })();
+
+  // ---------------------------------------------------------------- motion
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Headings that end in "_" get a blinking caret.
+  $$<HTMLElement>(".w-site h1, .w-site h2").forEach((h) => {
+    const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    let last: Text | null = null;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n.nodeValue || "").trim()) last = n as Text;
+    if (!last || !/_\s*$/.test(last.nodeValue!)) return;
+    last.nodeValue = last.nodeValue!.replace(/_\s*$/, "");
+    const c = document.createElement("span"); c.className = "w-caret"; c.textContent = "_"; c.setAttribute("aria-hidden", "true");
+    last.parentNode!.insertBefore(c, last.nextSibling);
+  });
+  if (!calm && "IntersectionObserver" in window) {
+    // Sections rise in as they scroll into view; siblings follow each other by a beat.
+    const sel = [".w-works .w-eyebrow", ".w-works .row", ".w-sec > h2", ".w-sec > .head", ".w-sec > .top", ".w-sec > .l", ".w-sec > .w-sub", ".w-sec > .w-link",
+      ".w-skill", ".w-skills .prompts", ".w-deliv .card", ".w-guard .card", ".w-guard .st", ".w-stack .c", ".w-teams .frame", ".w-cards .c", ".w-askills .w-skill",
+      ".w-term", ".w-code", ".w-mailprev", ".w-nums .s", ".w-plan", ".w-ent", ".w-compare table", ".w-faq .l", ".w-faq details", ".w-feat-story .story",
+      ".w-stories .chips", ".w-stories .c", ".w-entries .e", ".w-lhub .c", ".w-lhub .ask", ".w-legal .art > *", ".w-cta h2", ".w-cta .logos", ".w-cta .l", ".w-cta .r",
+      ".w-mtrust > *", ".w-mcta > *", ".w-foot .cols > *"].join(",");
+    const els = $$<HTMLElement>(sel).filter((el) => el.getBoundingClientRect().top > innerHeight * 0.9);
+    const seen = new Map<Element, number>();
+    els.forEach((el) => { const k = seen.get(el.parentElement!) || 0; seen.set(el.parentElement!, k + 1); el.style.setProperty("--d", `${Math.min(k, 6) * 70}ms`); el.classList.add("w-rv"); });
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in"); io.unobserve(e.target);
+      if (e.target.classList.contains("w-term")) playTerm(e.target as HTMLElement);
+    }), { rootMargin: "0px 0px -8% 0px" });
+    els.forEach((el) => io.observe(el));
+    // The terminal types itself out, line by line.
+    const playTerm = (t: HTMLElement) => {
+      t.classList.add("play");
+      $$<HTMLElement>(".ln, .tool", t).forEach((x, i) => { x.style.animationDelay = `${0.25 + i * 0.45}s`; });
+    };
+    $$<HTMLElement>(".w-term").forEach((t) => { if (!t.classList.contains("w-rv")) playTerm(t); });
+  }
+  // The hero's email list is live: every few seconds a new email arrives at the top.
+  const rows = $<HTMLElement>(".w-shot .rows");
+  if (rows && !calm) {
+    const NEW = [["maya@lumen.dev", "Your sign-in code is 482 913", "auth", "Delivered", "green"], ["olu@paystack.co", "Invoice INV-0043 is ready", "billing", "Opened", "green"],
+      ["sam@quill.app", "Welcome to Haven", "onboarding", "Delivered", "green"], ["ines@atlas.io", "Reset your password", "auth", "Clicked", "green"],
+      ["1,204 recipients", "December product updates", "broadcast", "Held", "amber"], ["kai@orbit.so", "Your order KR-20947 is confirmed", "order", "Delivered", "green"]];
+    let i = 0;
+    const tick = () => {
+      if (document.hidden || rows.getBoundingClientRect().bottom < 0) return;
+      const [to, subj, tag, st, c] = NEW[i++ % NEW.length];
+      const first = rows.firstElementChild as HTMLElement | null;
+      if (!first) return;
+      const r = first.cloneNode(true) as HTMLElement;
+      r.classList.add("new"); r.style.animationDelay = "0s";
+      $<HTMLElement>(".to", r)!.textContent = to; $<HTMLElement>(".subj", r)!.textContent = subj;
+      $<HTMLElement>(".tag", r)!.lastChild!.textContent = tag; $<HTMLElement>(".when", r)!.textContent = "just now";
+      const s = $<HTMLElement>(".st", r)!; s.textContent = st; s.className = `st ${c}`;
+      rows.insertBefore(r, first);
+      $$<HTMLElement>(".when", rows).slice(1).forEach((w) => { if (w.textContent === "just now") w.textContent = "1 min ago"; });
+      rows.lastElementChild?.remove();
+    };
+    setInterval(tick, 3800);
+  }
 })();

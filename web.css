@@ -59,7 +59,8 @@ body.w-site { margin: 0; background: var(--w-bg); color: var(--w-text); font-fam
 
 /* ---------------------------------------------------------------- nav (768:2016) */
 .w-nav { position: relative; z-index: 30; height: 68px; border-bottom: 1px solid var(--w-line); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; max-width: 1440px; margin: 0 auto; }
-.w-nav-bar { position: relative; z-index: 30; }
+.w-nav-bar { position: relative; z-index: 30; border-bottom: 1px solid var(--w-line); }
+.w-nav-bar .w-nav { border-bottom: 0; }
 .w-nav-l, .w-nav-r { width: 360px; height: 40px; display: flex; align-items: center; }
 .w-nav-r { justify-content: flex-end; gap: 12px; }
 .w-nav-logo img { width: 117.284px; height: 22px; }
@@ -136,8 +137,8 @@ body.w-site { margin: 0; background: var(--w-bg); color: var(--w-text); font-fam
 .w-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .w-glow .wash { position: absolute; left: 0; right: 0; top: 0; height: var(--wash, 900px); background: linear-gradient(180deg, #0a0b0d 0%, #2e2408 55%, #6e5412 100%); }
 .w-glow .sweep, .w-glow .horizon { position: absolute; left: 50%; border-radius: 50%; }
-.w-glow .sweep { width: 2400px; height: 1300px; margin-left: -1200px; top: var(--sweep, 510px); background: conic-gradient(from 180deg, #f28c28 0%, #f7a531 18%, #fbc53e 34%, #fde050 45%, #fde050 55%, #fbc53e 66%, #f7a531 82%, #f28c28 100%); filter: blur(60px); }
-.w-glow .horizon { width: 2440px; height: 1340px; margin-left: -1220px; top: var(--hz, 542px); background: var(--w-bg); filter: blur(6px); }
+.w-glow .sweep { width: max(2400px, 170vw); height: 1300px; translate: -50% 0; top: var(--sweep, 510px); background: conic-gradient(from calc(180deg + var(--w-a)), #f28c28 0%, #f7a531 18%, #fbc53e 34%, #fde050 45%, #fde050 55%, #fbc53e 66%, #f7a531 82%, #f28c28 100%); filter: blur(60px); }
+.w-glow .horizon { width: max(2440px, calc(170vw + 40px)); height: 1340px; translate: -50% 0; top: var(--hz, 542px); background: var(--w-bg); filter: blur(6px); }
 
 /* ---------------------------------------------------------------- install pill (750:268) */
 .w-install { display: inline-flex; align-items: center; background: var(--w-surface); border: 1px solid var(--w-border); border-radius: 999px; position: relative; }
@@ -484,8 +485,8 @@ html.w-lock, html.w-lock body { overflow: hidden; }
   .w-hero h1 { font-size: 38px; line-height: 42px; letter-spacing: -.76px; white-space: normal; }
   .w-hero .lede { width: auto; font-size: 16px; line-height: 25px; }
   .w-glow .wash { height: var(--m-wash, 540px); }
-  .w-glow .sweep { width: 900px; height: 520px; margin-left: -450px; top: var(--m-sweep, 521px); filter: blur(30px); }
-  .w-glow .horizon { width: 920px; height: 540px; margin-left: -460px; top: calc(var(--m-sweep, 521px) + 18px); filter: blur(4px); }
+  .w-glow .sweep { width: 900px; height: 520px; top: var(--m-sweep, 521px); filter: blur(30px); }
+  .w-glow .horizon { width: 920px; height: 540px; top: calc(var(--m-sweep, 521px) + 18px); filter: blur(4px); }
   .w-hero .tabs { position: relative; top: auto; padding: 40px 20px 0; gap: 18px; justify-content: flex-start; }
   .w-hero .tab { flex: none; padding-bottom: 8px; border-bottom: 2px solid transparent; font-size: 15px; }
   .w-hero .tab .w-ic { display: none; }
@@ -1049,3 +1050,83 @@ html.w-site .sc .sc-panel { border-color: #2a2b33; border-radius: 18px; }
   .w-chat-tab .lbl { display: none; }
 }
 .w-site a[hidden] { display: none !important; }
+
+
+/* ================================================================ motion
+   The horizon glow drifts and breathes, headings end in a blinking caret, sections rise in as they scroll into view,
+   and cards lift on hover. Everything stops for people who ask for reduced motion. */
+@property --w-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.w-glow .sweep { animation: w-sweep 14s ease-in-out infinite alternate, w-breathe 7s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.w-glow .horizon { animation: w-rise 11s ease-in-out infinite alternate; }
+.w-glow .wash { animation: w-wash 9s ease-in-out infinite alternate; }
+@keyframes w-sweep { 0% { --w-a: -28deg; } 100% { --w-a: 28deg; } }
+@keyframes w-breathe { 0% { opacity: .82; scale: 1 1; } 100% { opacity: 1; scale: 1.035 1.06; } }
+@keyframes w-rise { 0% { translate: -50% 0; } 100% { translate: -50% -14px; } }
+@keyframes w-wash { 0% { opacity: .85; } 100% { opacity: 1; } }
+.w-auth-glow i { animation: w-sweep 14s ease-in-out infinite alternate, w-breathe 7s ease-in-out infinite alternate; background: conic-gradient(from calc(180deg + var(--w-a)), #f28c28 0%, #f7a531 18%, #fbc53e 34%, #fde050 45%, #fde050 55%, #fbc53e 66%, #f7a531 82%, #f28c28 100%); transform-origin: 50% 0; }
+.w-auth-glow b { animation: w-rise2 11s ease-in-out infinite alternate; }
+@keyframes w-rise2 { 0% { translate: 0 0; } 100% { translate: 0 -14px; } }
+.w-cta::before { background-size: 200% 100%; animation: w-band 16s ease-in-out infinite alternate; }
+@keyframes w-band { 0% { background-position: 0% 0; opacity: .85; } 100% { background-position: 100% 0; opacity: 1; } }
+.w-mcta { background-size: 100% 140%; animation: w-mband 10s ease-in-out infinite alternate; }
+@keyframes w-mband { 0% { background-position: 0 0; } 100% { background-position: 0 100%; } }
+.w-lhero .wash { animation: w-wash 9s ease-in-out infinite alternate; }
+
+/* blinking caret on headings that end in "_" (web.ts wraps it) */
+.w-caret { display: inline-block; color: var(--w-yellow); animation: w-blink 1.1s steps(1) infinite; }
+@keyframes w-blink { 50% { opacity: 0; } }
+
+/* hero entrance */
+.w-hero .copy > *, .w-xhero .in > *, .w-phero .in > *, .w-chero .in > *, .w-clhero .in > *, .w-lhero .in > * { animation: w-up .8s cubic-bezier(.2,.8,.2,1) both; }
+.w-hero .copy > :nth-child(2), .w-xhero .in > :nth-child(2), .w-phero .in > :nth-child(2), .w-chero .in > :nth-child(2), .w-clhero .in > :nth-child(2), .w-lhero .in > :nth-child(2) { animation-delay: .08s; }
+.w-hero .copy > :nth-child(3), .w-xhero .in > :nth-child(3), .w-phero .in > :nth-child(3), .w-clhero .in > :nth-child(3), .w-lhero .in > :nth-child(3) { animation-delay: .16s; }
+.w-hero .copy > :nth-child(n+4), .w-xhero .in > :nth-child(n+4) { animation-delay: .24s; }
+.w-hero .mcp { animation: w-up .8s .3s cubic-bezier(.2,.8,.2,1) both; }
+.w-hero .tabs { animation: w-up .9s .35s cubic-bezier(.2,.8,.2,1) both; }
+.w-shot { animation: w-shot 1.1s .4s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes w-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes w-shot { from { opacity: 0; transform: translateY(40px) scale(.97); } to { opacity: 1; transform: none; } }
+.w-shot { box-shadow: 0 -20px 80px rgba(253,224,80,.08), 0 40px 120px rgba(0,0,0,.6); }
+.w-app .rows .r { animation: w-row .5s cubic-bezier(.2,.8,.2,1) both; }
+.w-app .rows .r:nth-child(1) { animation-delay: .9s; } .w-app .rows .r:nth-child(2) { animation-delay: .96s; } .w-app .rows .r:nth-child(3) { animation-delay: 1.02s; }
+.w-app .rows .r:nth-child(4) { animation-delay: 1.08s; } .w-app .rows .r:nth-child(5) { animation-delay: 1.14s; } .w-app .rows .r:nth-child(6) { animation-delay: 1.2s; }
+.w-app .rows .r:nth-child(7) { animation-delay: 1.26s; } .w-app .rows .r:nth-child(8) { animation-delay: 1.32s; } .w-app .rows .r:nth-child(9) { animation-delay: 1.38s; }
+@keyframes w-row { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+.w-app .rows .r.new { animation: w-new 1.6s ease-out both; }
+@keyframes w-new { 0% { background: rgba(253,224,80,.14); opacity: 0; transform: translateY(-6px); } 20% { opacity: 1; transform: none; } 100% { background: transparent; } }
+
+/* scroll reveal (web.ts adds .w-rv, then .in when it scrolls into view) */
+.w-rv { opacity: 0; transform: translateY(22px); transition: opacity .7s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+.w-rv.in { opacity: 1; transform: none; }
+
+/* hover life */
+.w-skill, .w-cards .c, .w-stack .c, .w-plan, .w-stories .c, .w-lhub .c, .w-guard .st, .w-mailprev, .w-feat-story .story { transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .25s; }
+.w-skill:hover, .w-cards .c:hover, .w-stack .c:hover, .w-plan:hover, .w-stories .c:hover, .w-lhub .c:hover, .w-guard .st:hover { transform: translateY(-3px); border-color: #3a3b46; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.w-plan.pop { box-shadow: 0 0 0 1px rgba(253,224,80,.08), 0 20px 60px rgba(253,224,80,.06); }
+.w-plan.pop:hover { border-color: #6b5c22; }
+.w-btn.primary { position: relative; overflow: hidden; }
+.w-btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); translate: -120% 0; transition: translate .6s ease; }
+.w-btn.primary:hover::after { translate: 120% 0; }
+.w-works .row > * { transition: opacity .2s, transform .2s; }
+.w-works .row > *:hover { opacity: .95; transform: translateY(-2px); }
+.w-nav-item, .w-link span, .w-mi { transition: color .15s, background .15s; }
+
+/* deliverability map: signals twinkle */
+.w-deliv .map .dots circle:not([fill="#3a3b44"]) { animation: w-twinkle 3.2s ease-in-out infinite; }
+.w-deliv .map .dots circle:nth-child(3n) { animation-delay: -1.1s; } .w-deliv .map .dots circle:nth-child(5n) { animation-delay: -2.2s; animation-duration: 4.1s; }
+@keyframes w-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.w-mlaunch .dots rect { animation: w-twinkle 3.6s ease-in-out infinite; }
+.w-mlaunch .dots rect:nth-child(3n) { animation-delay: -1.2s; } .w-mlaunch .dots rect:nth-child(4n) { animation-delay: -2.4s; }
+/* guardrails lines: a pulse travels from the agent to the inbox */
+.w-guard .ln { overflow: hidden; }
+.w-guard .ln::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--w-yellow), transparent); animation: w-flow 2.4s linear infinite; }
+.w-guard .ln[style*="width:1px"]::after { background: linear-gradient(180deg, transparent, var(--w-yellow), transparent); animation-name: w-flowv; }
+@keyframes w-flow { from { translate: -100% 0; } to { translate: 100% 0; } }
+@keyframes w-flowv { from { translate: 0 -100%; } to { translate: 0 100%; } }
+.w-term .tool { animation: none; }
+.w-term.play .ln, .w-term.play .tool { opacity: 0; animation: w-up .5s cubic-bezier(.2,.8,.2,1) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .w-site *, .w-site *::before, .w-site *::after, .w-auth *, .w-auth-glow * { animation: none !important; transition: none !important; }
+  .w-rv { opacity: 1; transform: none; }
+}
