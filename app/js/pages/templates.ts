@@ -9,7 +9,7 @@ import { testModal } from "./broadcast-edit.js";
 export async function gallery(ctx) {
   ctx.crumb("template", "Templates");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Templates</h1><div class="actions"><button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create template</button></div></div>
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Templates<span class="cnt" data-count></span></h1><div class="actions"><button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create template</button></div></div>
     <div class="tpl-layout"><aside class="tpl-folders" data-folders></aside><div style="min-width:0"><div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search templates"></div><span class="grow"></span><button class="btn btn-secondary" data-new-folder>${icon("folder", 13)} New folder</button></div><div data-body></div></div></div></div>`;
   const body = root.querySelector("[data-body]");
   let rows = [], folders = [], folder = ctx.query.folder || "all";
@@ -27,6 +27,7 @@ export async function gallery(ctx) {
   }
   function draw() {
     drawFolders();
+    root.querySelector("[data-count]").textContent = rows.length ? `(${rows.length})` : "";
     const q = root.querySelector("[data-q]").value.toLowerCase();
     const r = rows.filter((t) => (folder === "all" || (folder === "none" ? !t.folder_id : t.folder_id === folder)) && (!q || `${t.name} ${t.alias || ""}`.toLowerCase().includes(q)));
     if (!rows.length) { body.innerHTML = emptyState({ icon: "template", title: "No templates yet", desc: "Design transactional emails once, then send them from your code with variables.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create template</button>` }); return; }

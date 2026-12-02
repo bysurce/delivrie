@@ -20,7 +20,7 @@ export default async function settings(ctx) {
   if (tab === "ai-activity") return ctx.navigate("/ai-activity", { replace: true });
   ctx.crumb("gear", "Settings");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Settings</h1></div><div class="ul-tabs" style="margin-bottom:22px">${TABS.map(([k, l]) => `<a class="ul-tab ${k === tab ? "on" : ""}" href="${k === "billing" ? "/billing" : `/settings/${k === "unsubscribe" ? "unsubscribe-page" : k}`}">${l}</a>`).join("")}</div><div data-body></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>${esc((TABS.find((x) => x[0] === tab) || [0, "Settings"])[1])}</h1></div><div class="ul-tabs nav-dup" style="margin-bottom:22px">${TABS.map(([k, l]) => `<a class="ul-tab ${k === tab ? "on" : ""}" href="${k === "billing" ? "/billing" : `/settings/${k === "unsubscribe" ? "unsubscribe-page" : k}`}">${l}</a>`).join("")}</div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   const fn = { usage, team, brand, suppressions, smtp, integrations, documents, security: sso, "connected-apps": connectedApps, "audit-log": auditLog, "dedicated-ips": dedicatedIps, "brand-voice": brandVoice }[tab];
   if (!fn) return ctx.navigate("/settings", { replace: true });

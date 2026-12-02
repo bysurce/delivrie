@@ -117,7 +117,7 @@ const SECTIONS: Section[] = [
     ["More", [{ label: "Docs", icon: "book", href: "/docs" }]]] },
 ];
 const SETTINGS: Section = { id: "settings", label: "Settings", icon: "gear", paths: /^\/(settings|billing|profile|help)(\/|$)/, groups: [
-  ["Workspace", [{ label: "General", icon: "gear", href: "/settings/team" }, { label: "Billing", icon: "card", href: "/billing" }, { label: "Usage", icon: "chart", href: "/settings/usage" }, { label: "Brand", icon: "layers", href: "/settings/brand" }, { label: "SMTP", icon: "mail", href: "/settings/smtp" }, { label: "Integrations", icon: "zap", href: "/settings/integrations" }]],
+  ["Workspace", [{ label: "Team", icon: "users", href: "/settings/team" }, { label: "Billing", icon: "card", href: "/billing" }, { label: "Usage", icon: "chart", href: "/settings/usage" }, { label: "Brand", icon: "layers", href: "/settings/brand" }, { label: "Brand voice", icon: "edit", href: "/settings/brand-voice" }, { label: "SMTP", icon: "mail", href: "/settings/smtp" }, { label: "Integrations", icon: "zap", href: "/settings/integrations" }, { label: "Unsubscribe page", icon: "x-circle", href: "/settings/unsubscribe-page" }, { label: "Documents", icon: "folder", href: "/settings/documents" }]],
   ["Security", [{ label: "Security", icon: "lock", href: "/settings/security" }, { label: "Connected apps", icon: "key", href: "/settings/connected-apps" }, { label: "Audit log", icon: "list", href: "/settings/audit-log" }]],
   ["Account", [{ label: "Profile", icon: "users", href: "/profile" }, { label: "Help", icon: "help", href: "/help" }]]] };
 const ALL_SECTIONS = [...SECTIONS, SETTINGS];

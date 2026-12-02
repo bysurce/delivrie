@@ -7,10 +7,11 @@ const FLAG = { "us-east-1": "🇺🇸", "us-east-2": "🇺🇸", "us-west-2": "�
 export async function list(ctx) {
   ctx.crumb("globe", "Domains");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Domains</h1><div class="actions"><a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a></div></div><div data-body><div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 3)}</tbody></table></div></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Domains<span class="cnt" data-count></span></h1><div class="actions"><a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a></div></div><div data-body><div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 3)}</tbody></table></div></div></div>`;
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [{ data, error }, { data: vol }] = await Promise.all([sb.from("domains").select("*").eq("team_id", T()).order("created_at", { ascending: false }), sb.rpc("domain_volume", { p_team: T(), p_since: since })]);
   if (error) throw error;
+  root.querySelector("[data-count]").textContent = data.length ? `(${data.length})` : "";
   const v = Object.fromEntries((vol || []).map((r) => [r.domain_id, r]));
   const body = root.querySelector("[data-body]");
   if (!data.length) { body.innerHTML = emptyState({ icon: "globe", title: "No domains yet", desc: "Add a domain you own to send from your own address with full DKIM, SPF and DMARC alignment.", action: `<a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a>` }); return; }
