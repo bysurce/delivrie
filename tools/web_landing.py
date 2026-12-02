@@ -22,33 +22,99 @@ ROWS = [
 ]
 TABS = [("mail", "Emails"), ("inbox", "Inbox"), ("send", "Broadcasts"), ("workflow", "Automations"), ("sparkle", "Agents")]
 
-def product_screen():
-    rail = "".join(
-        f'<span class="ri{" on" if i == 0 else ""}">{icon(n)}{"<b class=badge>2</b>" if i == 1 else ""}</span>' for i, n in enumerate(RAIL))
-    panel = ""
-    for label, items in PANEL:
-        panel += f'<p class="lbl">{label}</p>'
+def _rail(active):
+    rail = "".join(f'<span class="ri{" on" if n == active else ""}">{icon(n)}{"<b class=badge>2</b>" if i == 1 else ""}</span>' for i, n in enumerate(RAIL))
+    return (f'<div class="rail"><span class="ws">H</span><span class="gap"></span>{rail}<span class="grow"></span>'
+            f'<span class="ri">{icon("bell")}</span><span class="ri">{icon("gear")}</span><span class="ri ai">{icon("sparkle")}<b class="badge">3</b></span><span class="me">AM</span></div>')
+
+
+def _panel(title, groups, action="plus"):
+    out = f'<div class="panel"><div class="ph"><span>{E(title)}</span><span class="sp"></span><span class="ib">{icon(action)}</span></div>'
+    for label, items in groups:
+        out += f'<p class="lbl">{label}</p>'
         for ic, text, extra, on in items:
             tail = f'<span class="chev">{icon("chevron-right")}</span>' if extra == ">" else (f'<span class="count">{extra}</span>' if extra else "")
-            panel += f'<span class="ni{" on" if on else ""}{" row" if extra == ">" else ""}"><span class="nl">{icon(ic)}<span>{E(text)}</span></span>{tail}</span>'
+            out += f'<span class="ni{" on" if on else ""}{" row" if extra == ">" else ""}"><span class="nl">{icon(ic)}<span>{E(text)}</span></span>{tail}</span>'
+    return out + "</div>"
+
+
+def _hd(title, count, buttons):
+    return f'<div class="hd"><span class="t">{E(title)}</span>{f"<span class=n>({count})</span>" if count else ""}<span class="sp"></span>{buttons}</div>'
+
+
+def _screen_emails():
     rows = "".join(
         f'<div class="r"><span class="to">{E(a)}</span><span class="subj">{E(s)}</span><span class="sp"></span>'
         f'<span class="tag"><i></i>{E(t)}</span><span class="when">{E(w)}</span><span class="st {c}">{E(st)}</span></div>' for a, s, t, w, st, c in ROWS)
-    return f"""<div class="w-shot" aria-hidden="true"><div class="w-app">
-  <div class="rail"><span class="ws">H</span><span class="gap"></span>{rail}<span class="grow"></span>
-    <span class="ri">{icon("bell")}</span><span class="ri">{icon("gear")}</span><span class="ri ai">{icon("sparkle")}<b class="badge">3</b></span><span class="me">AM</span></div>
-  <div class="app">
-    <div class="panel"><div class="ph"><span>Emails</span><span class="sp"></span><span class="ib">{icon("send")}</span></div>{panel}</div>
-    <div class="main">
-      <div class="hd"><span class="t">Emails</span><span class="n">(48,220)</span><span class="sp"></span>
-        <span class="btn ic">{icon("search")}</span><span class="btn">{icon("filter")}Filters</span><span class="btn sel">{icon("calendar")}Last 30 days<span class="gap15"></span>{icon("chevron-down")}</span><span class="btn y">{icon("plus")}Send email</span></div>
-      <div class="rows">{rows}</div>
-    </div>
-  </div>
-</div></div>"""
+    btns = f'<span class="btn ic">{icon("search")}</span><span class="btn">{icon("filter")}Filters</span><span class="btn sel">{icon("calendar")}Last 30 days<span class="gap15"></span>{icon("chevron-down")}</span><span class="btn y">{icon("plus")}Send email</span>'
+    return "mail", _panel("Emails", PANEL, "send") + f'<div class="main">{_hd("Emails", "48,220", btns)}<div class="rows">{rows}</div></div>'
+
+
+def _screen_inbox():
+    panel = _panel("Inbox", [("Views", [("inbox", "Needs reply", "4", True), ("users", "Assigned to me", "2", False), ("template", "Drafts", "3", False), ("check-circle", "Done", None, False)]),
+                             ("Inboxes", [("mail", "support@haven.app", "3", False), ("mail", "billing@haven.app", "1", False), ("mail", "hello@haven.app", None, False)]),
+                             ("Labels", [("tag", "Refunds", None, False), ("tag", "Shipping", None, False)])], "send")
+    threads = [("Ada Okafor", "Where is my order KR-20931?", "2 min", True, "Draft ready"), ("Tom Baker", "Refund for a damaged item", "18 min", False, "Needs approval"),
+               ("Zoe Bellamy", "Can I change my delivery address?", "1 h", False, ""), ("Nina Park", "Invoice for November", "3 h", False, ""), ("Li Wei", "Thanks, all sorted!", "Yesterday", False, "")]
+    tl = "".join(f'<div class="th{" on" if on else ""}"><span class="av">{n[0]}</span><span class="tx"><b>{E(n)}</b><span>{E(sj)}</span></span><span class="tm">{t}{f"<i>{E(b)}</i>" if b else ""}</span></div>' for n, sj, t, on, b in threads)
+    conv = f"""<div class="conv"><p class="cs">Where is my order KR-20931?</p>
+  <div class="msg"><span class="av">A</span><div><b>Ada Okafor <span>support@haven.app · 2 min ago</span></b><p>Hi, I ordered a week ago and haven’t had a shipping email yet. Can you check?</p></div></div>
+  <div class="msg draft"><span class="av ai">{icon("sparkle")}</span><div><b>Inbox agent <span>Draft · checked order KR-20931</span></b><p>Hi Ada, your order left our warehouse this morning. Here’s your tracking link: it should arrive by Thursday. Sorry for the wait!</p>
+    <div class="acts"><span class="btn y">{icon("send")}Approve and send</span><span class="btn">Edit</span></div></div></div></div>"""
+    btns = f'<span class="btn ic">{icon("search")}</span><span class="btn sel">{icon("mail")}All inboxes<span class="gap15"></span>{icon("chevron-down")}</span>'
+    return "inbox", panel + f'<div class="main">{_hd("Needs reply", "4", btns)}<div class="split"><div class="threads">{tl}</div>{conv}</div></div>'
+
+
+def _screen_broadcasts():
+    panel = _panel("Broadcasts", [("Views", [("send", "All broadcasts", "24", True), ("template", "Drafts", "3", False), ("clock", "Scheduled", "2", False), ("check-circle", "Sent", "19", False)]),
+                                  ("Audience", [("users", "Contacts", "12.4k", False), ("layers", "Segments", "8", False), ("list", "Topics", "4", False)])])
+    rows = [("December product updates", "All customers", "Scheduled", "amber", "Dec 4, 09:00", "12,480", "—"), ("Holiday sale starts today", "Shoppers · EU", "Sending", "green", "Now", "6,210", "—"),
+            ("November product updates", "All customers", "Sent", "green", "Nov 28", "11,932", "48.6%"), ("Your year with Haven", "Active this year", "Sent", "green", "Nov 21", "9,104", "61.2%"),
+            ("Black Friday early access", "VIP", "Sent", "green", "Nov 20", "1,204", "72.4%"), ("Welcome to the beta", "Beta testers", "Draft", "", "—", "320", "—")]
+    body = "".join(f'<div class="r b"><span class="nm">{E(n)}</span><span class="sg">{icon("users")}{E(sg)}</span><span class="sp"></span><span class="st {c or "grey"}">{E(st)}</span>'
+                   f'<span class="when">{E(w)}</span><span class="num">{E(rc)}</span><span class="num">{E(op)}</span></div>' for n, sg, st, c, w, rc, op in rows)
+    head = '<div class="r b h"><span class="nm">Name</span><span class="sg">Segment</span><span class="sp"></span><span>Status</span><span class="when">When</span><span class="num">Recipients</span><span class="num">Opened</span></div>'
+    btns = f'<span class="btn ic">{icon("search")}</span><span class="btn">{icon("filter")}Filters</span><span class="btn y">{icon("plus")}New broadcast</span>'
+    return "send", panel + f'<div class="main">{_hd("Broadcasts", "24", btns)}<div class="rows">{head}{body}</div></div>'
+
+
+def _screen_automations():
+    panel = _panel("Automations", [("Views", [("workflow", "All automations", "6", True), ("zap", "Live", "3", False), ("pause", "Paused", "1", False), ("template", "Drafts", "2", False)]),
+                                   ("More", [("list", "Runs", "1,284", False), ("zap", "Events", "9", False), ("sparkle", "AI Tools", ">", False)])])
+    node = lambda kind, ic, title, sub, cls="": f'<div class="nd {cls}"><span class="k"><i class="{kind}">{icon(ic)}</i>{kind.title()}</span><b>{E(title)}</b>{f"<small>{E(sub)}</small>" if sub else ""}</div>'
+    canvas = f"""<div class="canvas">{node("trigger", "zap", "When user.created", "Event · from your app")}<i class="v"></i>
+  {node("email", "mail", "Send “Welcome”", "welcome · published")}<i class="v"></i>{node("wait", "clock", "Wait 2 days", "")}<i class="v"></i>
+  {node("condition", "info", "Opened “Welcome”?", "Yes / No", "sel")}<i class="v"></i>
+  <div class="br"><div>{node("email", "mail", "Send “Getting started”", "getting-started")}</div><div>{node("email", "mail", "Send “Need a hand?”", "need-a-hand")}<i class="v"></i>{node("exit", "x", "End", "")}</div></div></div>"""
+    btns = f'<span class="btn">{icon("send")}Test run</span><span class="btn y">Publish</span>'
+    return "workflow", panel + f'<div class="main">{_hd("Welcome series", "", btns)}{canvas}</div>'
+
+
+def _screen_agents():
+    panel = _panel("AI Tools", [("Agents", [("sparkle", "Connected apps", "3", True), ("pause", "Held for approval", "2", False), ("list", "Agent activity", None, False)]),
+                                ("Keys", [("key", "API keys", "5", False), ("lock", "Guardrails", None, False)])])
+    apps = [("claude", "Claude Code", "send · read", "Sent 14 test emails today", "green", "Active"), ("cursor", "Cursor", "send · read · manage", "Edited template “Welcome”", "green", "Active"),
+            ("codex", "Codex", "read", "Checked DNS for mail.haven.app", "grey", "Idle")]
+    cards = "".join(f'<div class="ag"><img src="/assets/clients/{k}.svg" alt="" width="18" height="18"><span class="tx"><b>{E(n)}</b><span>{E(a)}</span></span><span class="scope">{E(sc)}</span><span class="st {c}">{E(st)}</span></div>' for k, n, sc, a, c, st in apps)
+    held = f"""<div class="held"><p class="lbl2">Waiting for a person</p>
+  <div class="hr"><span class="tx"><b>Broadcast to 12,480 contacts</b><span>Claude Code · “December product updates” · over the 1,000 limit</span></span><span class="btn">Review</span><span class="btn y">Approve</span></div>
+  <div class="hr"><span class="tx"><b>New sending domain: offers.haven.app</b><span>Cursor · needs an admin</span></span><span class="btn">Review</span><span class="btn y">Approve</span></div></div>"""
+    btns = f'<span class="btn">{icon("lock")}Guardrails</span><span class="btn y">{icon("plus")}Connect an agent</span>'
+    return "sparkle", panel + f'<div class="main">{_hd("Connected apps", "3", btns)}<div class="agents">{cards}{held}</div></div>'
+
+
+SCREENS = [_screen_emails, _screen_inbox, _screen_broadcasts, _screen_automations, _screen_agents]
+
+
+def product_screen():
+    panes = ""
+    for i, fn in enumerate(SCREENS):
+        active, inner = fn()
+        panes += f'<div class="w-app" id="w-hero-pane-{i}" role="tabpanel"{"" if i == 0 else " hidden"}>{_rail(active)}<div class="app">{inner}</div></div>'
+    return f'<div class="w-shot">{panes}</div>'
 
 def hero():
-    tabs = "".join(f'<button type="button" role="tab" class="tab{" on" if i == 0 else ""}{" w-d" if t == "Automations" else ""}" aria-selected="{"true" if i == 0 else "false"}">{icon(ic)}<span>{t}</span></button>' for i, (ic, t) in enumerate(TABS))
+    tabs = "".join(f'<button type="button" role="tab" class="tab{" on" if i == 0 else ""}{" w-d" if t == "Automations" else ""}" aria-selected="{"true" if i == 0 else "false"}" aria-controls="w-hero-pane-{i}">{icon(ic)}<span>{t}</span></button>' for i, (ic, t) in enumerate(TABS))
     return f"""<section class="w-hero">
   <div class="w-glow"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
   <div class="w-hero-in">
