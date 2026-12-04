@@ -411,3 +411,11 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .spinner { width: 16px; height: 16px; border: 0; border-radius: 0; background: url(/assets/brand/loader.svg) center / contain no-repeat; animation: none; display: inline-block; vertical-align: middle; flex: none; }
 .spinner.lg { width: 44px; height: 44px; }
 .ib-load .spinner, .ibx-load .spinner, .card-pad > .spinner:only-child, .content > .spinner { width: 28px; height: 28px; }
+.top-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.top-teams > div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.top-teams .rk { width: 22px; height: 22px; border-radius: 6px; background: var(--chip-2); display: grid; place-items: center; font-size: 12px; color: var(--fg-2); flex: none; }
+.top-teams .grow { display: flex; flex-direction: column; min-width: 0; }
+.top-teams b { font-weight: 500; font-size: 14px; }
+.top-teams small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-teams > div:first-child { border-color: rgba(253,224,80,.35); }
+.top-teams > div:first-child .rk { background: var(--yellow); color: var(--yellow-ink); }

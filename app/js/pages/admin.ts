@@ -57,7 +57,19 @@ export default async function admin(ctx) {
 
 // ---------------------------------------------------------------- domains (every domain on Delivrie)
 async function adminDomains(body) {
-  let status = "", q = "";
+  let status = "", q = "", tdays = 7;
+  const loadTop = async () => {
+    const box = body.querySelector("[data-top]"); if (!box) return;
+    try {
+      const r = await api("GET", `/dashboard/admin/top-senders?days=${tdays}`);
+      const lead = r.teams.length ? `<div class="top-teams">${r.teams.map((t, i) => `<div><span class="rk">${i + 1}</span><span class="grow"><b>${esc(t.team?.name || "—")}</b><small class="dim">${esc(t.domains.join(", "))}</small></span><span class="mono">${num(t.sent)}</span></div>`).join("")}</div>` : "";
+      box.innerHTML = `<p class="dim" style="font-size:12px;margin:0 0 8px">Most email sent over the last ${tdays} days, by workspace</p>${lead || `<p class="dim">No email sent in this period.</p>`}
+        <div class="table-wrap" style="margin-top:14px"><table class="t"><thead><tr><th>Day (UTC)</th><th>Top sender</th><th>Workspace</th><th class="r">Sent</th><th class="r">Share of day</th><th>Next</th><th class="r">Day total</th></tr></thead><tbody>
+        ${r.days.map((d) => { const t = d.top[0]; return `<tr><td>${esc(new Date(d.date + "T00:00:00Z").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }))}</td><td>${t ? `<span class="mono">${esc(t.domain)}</span>` : `<span class="dim">—</span>`}</td><td>${t ? esc(t.team?.name || "—") : ""}</td><td class="r">${t ? num(t.sent) : "0"}</td><td class="r">${t && d.total ? `${Math.round(t.sent / d.total * 100)}%` : "—"}</td><td class="dim" style="font-size:12px">${d.top.slice(1, 4).map((x) => `${esc(x.domain)} ${num(x.sent)}`).join(" · ")}</td><td class="r">${num(d.total)}</td></tr>`; }).join("")}
+        </tbody></table></div>`;
+    } catch (e) { box.innerHTML = `<p class="dim">${esc(e.message)}</p>`; }
+  };
+  on(body, "click", "[data-tdays]", (_e, b) => { tdays = +b.dataset.tdays; body.querySelectorAll("[data-tdays]").forEach((x) => x.classList.toggle("on", x === b)); const box = body.querySelector("[data-top]"); if (box) box.innerHTML = `<div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Counting emails by day…</span></div>`; loadTop(); });
   const pctOf = (a, b) => b ? `${((a / b) * 100).toFixed(1)}%` : "—";
   const stateOf = (d) => d.ses_parked_at ? ["Paused", "gray"] : d.status === "verified" ? (d.mailfrom_parked_at ? ["Verified · bounce address off", "yellow"] : ["Verified", "green"]) : d.status === "failed" ? ["Failed", "red"] : ["Pending", "yellow"];
   const draw = async () => {
@@ -70,7 +82,9 @@ async function adminDomains(body) {
       <div class="etabs" style="margin:18px 0 0">${[["", "All domains"], ["verified", "Verified"], ["pending", "Pending"], ["paused", "Paused"]].map(([k, l]) => `<button type="button" data-ds="${k}"${k === status ? ' class="on"' : ""}>${l}</button>`).join("")}<span class="grow"></span><div class="input-wrap search" style="width:260px;margin:4px 0"><span class="lead">${icon("search", 13)}</span><input class="input" data-dq placeholder="Search domains" value="${esc(q)}"></div></div>
       <div class="table-wrap" style="margin:0"><table class="t"><thead><tr><th>Domain</th><th>Workspace</th><th>Status</th><th>Region</th><th class="r">Sent · 30d</th><th class="r">Delivered</th><th class="r">Bounced</th><th class="r">Added</th></tr></thead><tbody>
       ${r.data.map((d) => { const [l, c] = stateOf(d); const s = d.stats_30d; return `<tr><td><div class="cell">${icon("globe", 13, "dim")}<span class="mono">${esc(d.name)}</span>${d.receiving_enabled ? ` <span class="badge gray">Receiving</span>` : ""}</div></td><td>${d.team ? `<a class="link" href="/admin/teams?q=${encodeURIComponent(d.team.name || "")}">${esc(d.team.name || "—")}</a> <span class="dim">${esc(d.team.plan_transactional || "free")}</span>` : "—"}</td><td>${badge(l, c)}</td><td class="muted">${esc(d.region || "")}</td><td class="r">${num(s.sent)}</td><td class="r">${pctOf(s.delivered, s.sent)}</td><td class="r" style="${s.sent && s.bounced / s.sent > 0.04 ? "color:var(--red)" : ""}">${pctOf(s.bounced, s.sent)}</td><td class="r muted" title="${esc(fmtDateTime(d.created_at))}">${esc(fmtDate(d.created_at))}</td></tr>`; }).join("") || `<tr><td colspan="8" class="dim">No domains match.</td></tr>`}
-      </tbody></table></div><p class="dim" style="font-size:12px;margin-top:10px">${num(sent)} emails from these domains in the last 30 days · ${pctOf(bounced, sent)} bounced.${r.data.length >= 1000 ? " Showing the newest 1,000; search to narrow it down." : ""}</p>`;
+      </tbody></table></div><p class="dim" style="font-size:12px;margin-top:10px">${num(sent)} emails from these domains in the last 30 days · ${pctOf(bounced, sent)} bounced.${r.data.length >= 1000 ? " Showing the newest 1,000; search to narrow it down." : ""}</p>
+      <div class="row-flex" style="margin:28px 0 10px"><h3 class="h3" style="margin:0">Top senders by day</h3><span class="grow"></span><div class="seg">${[7, 14, 30].map((d) => `<button data-tdays="${d}"${d === tdays ? ' class="on"' : ""}>${d}d</button>`).join("")}</div></div><div data-top><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Counting emails by day…</span></div></div>`;
+    loadTop();
     const inp = body.querySelector("[data-dq]") as HTMLInputElement;
     inp.addEventListener("input", debounce(() => { q = inp.value; draw(); }, 350));
     if (q) { inp.focus(); inp.setSelectionRange(q.length, q.length); }

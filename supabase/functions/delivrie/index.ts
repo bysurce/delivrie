@@ -1289,6 +1289,36 @@ route("GET", "/dashboard/admin/domains", dash(async (_r, c, _p, url) => {
     data: (doms || []).map((d: Any) => ({ ...d, team: tm.get(d.team_id) || null, stats_30d: per.get(d.id) || { sent: 0, delivered: 0, bounced: 0, complained: 0 } })),
   };
 }));
+// Admin → Domains → Top senders: for each of the last N days, the domains (and their workspaces) that sent the most.
+route("GET", "/dashboard/admin/top-senders", dash(async (_r, c, _p, url) => {
+  const { data: adm } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).neq("role", "support").maybeSingle() : { data: null };
+  if (!adm) throw forbidden("Only platform admins can see this");
+  const days = Math.min(30, Math.max(1, Math.trunc(+(url.searchParams.get("days") || 7))));
+  const { data: doms } = await db.from("domains").select("id,name,team_id").limit(1000);
+  const teamIds = [...new Set((doms || []).map((d: Any) => d.team_id))];
+  const { data: teams } = teamIds.length ? await db.from("teams").select("id,name,plan_transactional").in("id", teamIds) : { data: [] };
+  const tm = new Map((teams || []).map((t: Any) => [t.id, t]));
+  const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  const jobs: { day: number; d: Any }[] = [];
+  for (let i = 0; i < days; i++) for (const d of doms || []) jobs.push({ day: i, d });
+  const counts = new Map<string, number>();
+  for (let i = 0; i < jobs.length; i += 25) {
+    await Promise.all(jobs.slice(i, i + 25).map(async ({ day, d }) => {
+      const from = new Date(today.getTime() - day * 86400e3), to = new Date(from.getTime() + 86400e3);
+      const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("domain_id", d.id).eq("direction", "outbound").gte("created_at", from.toISOString()).lt("created_at", to.toISOString());
+      if (count) counts.set(`${day}:${d.id}`, count);
+    }));
+  }
+  const out = Array.from({ length: days }, (_, day) => {
+    const date = new Date(today.getTime() - day * 86400e3).toISOString().slice(0, 10);
+    const rows = (doms || []).map((d: Any) => ({ domain: d.name, domain_id: d.id, team: tm.get(d.team_id) || null, sent: counts.get(`${day}:${d.id}`) || 0 })).filter((r: Any) => r.sent).sort((a: Any, b: Any) => b.sent - a.sent);
+    return { date, total: rows.reduce((n: number, r: Any) => n + r.sent, 0), top: rows.slice(0, 10) };
+  });
+  // Totals per workspace over the whole period.
+  const byTeam = new Map<string, Any>();
+  for (const day of out) for (const r of day.top) { const k = r.team?.name || "—"; const t = byTeam.get(k) || { team: r.team, sent: 0, domains: new Set() }; t.sent += r.sent; t.domains.add(r.domain); byTeam.set(k, t); }
+  return { object: "list", days: out, teams: [...byTeam.values()].sort((a, b) => b.sent - a.sent).slice(0, 10).map((t) => ({ team: t.team, sent: t.sent, domains: [...t.domains] })) };
+}));
 route("GET", "/dashboard/regions", dash(async (_r, c, _p, url) => {
   // Platform admins only: which sending regions have SES production access (a region is offered to customers once it does).
   const { data: adm } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).neq("role", "support").maybeSingle() : { data: null };
