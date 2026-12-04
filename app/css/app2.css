@@ -126,3 +126,33 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 /* Figma weights and sizes: header buttons 14px Medium, the signed-in name Regular. */
 .page > .page-head .btn { font-size: 14px; }
 .side-foot .who-t span { font-weight: 400; }
+/* Shared Figma list body: rows run edge to edge under the tabs; empty states sit centred with no card. */
+.page > [data-body].flush, .e-list > [data-body] { margin: 0 !important; }
+.page .empty-state, .page .empty { border: 0; background: none; padding-top: 48px; }
+.page .empty-state .btn + .btn, .page .empty .btn + .btn { margin-left: 8px; }
+.erow .cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.empty .acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.empty h3 { font-weight: 500; }
+.btn { border-radius: 8px; }
+.etabs a { display: flex; padding: 11px 0 10px; font-size: 13px; color: var(--fg-2); white-space: nowrap; }
+.etabs a:hover { color: var(--fg); }
+.badge.blue { color: #7fa8f5; background: #142036; border-color: #22385c; }
+/* Figma measurements: header 60px (title 16px Medium, 35px controls), tabs 40px, rows 47px. */
+.page > .page-head { min-height: 60px; padding: 12px 16px 12px 20px; }
+.page > .page-head h1 { font-size: 16px; }
+.page > .page-head .btn { height: 35px; padding: 0 14px; }
+.page > .page-head .ibtn.boxed { width: 33px; height: 33px; border-radius: 8px; }
+.etabs { min-height: 40px; }
+.erow { min-height: 47px; padding: 12px 20px; }
+/* Templates (Figma 737:488): folders are the tab row under the header. */
+.page > .tpl-layout { display: block; margin: 0 !important; }
+.tpl-folders { position: static; flex-direction: row; gap: 22px; padding: 0 20px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; min-height: 40px; }
+.tpl-folders .tf { height: auto; padding: 11px 0 10px; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none !important; font-size: 13px; white-space: nowrap; gap: 6px; flex: none; }
+.tpl-folders .tf .ico { display: none; }
+.tpl-folders .tf .grow { flex: none; }
+.tpl-folders .tf .dim { font-size: 12px; color: #5f626c; }
+.tpl-folders .tf.on { color: var(--fg); border-bottom-color: var(--fg); }
+.tpl-folders .tf .tf-more { display: none; }
+.tpl-layout > div { padding: 16px 20px 0; }
+.flush .table-wrap, .flush > .table-wrap { margin-left: 0; margin-right: 0; }
+.etabs { display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }

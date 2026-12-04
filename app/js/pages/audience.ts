@@ -4,7 +4,7 @@ import { esc, icon, ago, fmtDateTime, num, plural, toast, errToast, menu, modal,
 const PAGE = 25;
 const T = () => state.team.id;
 function tabs(active) {
-  return `<div class="ul-tabs" style="margin-bottom:18px">${[["/contacts", "Contacts"], ["/segments", "Segments"], ["/contacts/topics", "Topics"], ["/contacts/properties", "Properties"]].map(([h, l]) => `<a class="ul-tab ${h === active ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
+  return `<div class="ul-tabs" style="margin-bottom:18px">${[["/contacts", "Contacts"], ["/segments", "Segments"], ["/contacts/topics", "Topics"], ["/contacts/properties", "Properties"], ["/suppressions", "Suppressions"], ["/contacts/import", "Imports"]].map(([h, l]) => `<a class="ul-tab ${h === active ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
 }
 const head = (title, actions = "") => `<div class="page-head"><h1>${title}</h1><div class="actions">${actions}</div></div>`;
 
@@ -22,8 +22,7 @@ export async function contacts(ctx) {
     ]),
   ]);
   const [total, unsub, recent] = stats.map((r) => r.count || 0);
-  root.innerHTML = `<div class="page wide">${head("Audience", `<button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-secondary" data-export>${icon("download", 13)} Export</button><button class="btn btn-primary" data-add>${icon("plus", 13)} Add contacts</button>`)}${tabs("/contacts")}
-    <div class="stat-grid" style="margin-bottom:18px"><div class="stat"><div class="k">All contacts</div><div class="v">${num(total)}</div></div><div class="stat"><div class="k">Subscribed</div><div class="v">${num(total - unsub)}</div></div><div class="stat"><div class="k">Unsubscribed</div><div class="v">${num(unsub)}</div></div><div class="stat"><div class="k">New, last 30 days</div><div class="v">${num(recent)}</div></div></div>
+  root.innerHTML = `<div class="page wide c-list">${head(`Contacts <span class="cnt">(${num(total)})</span>`, `<button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-secondary" data-export>${icon("download", 13)} Export</button><a class="btn btn-secondary" href="/contacts/import">${icon("upload", 13)} Import</a><button class="btn btn-primary" data-add>${icon("plus", 13)} Add contact</button>`)}${tabs("/contacts")}
     <div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search by email or name" value="${esc(f.q)}"></div>
       <div style="width:160px">${selectHtml("status", [{ value: "", label: "All statuses" }, { value: "subscribed", label: "Subscribed" }, { value: "unsubscribed", label: "Unsubscribed" }], f.status)}</div>
       <div style="width:180px">${selectHtml("segment", [{ value: "", label: "All segments" }, ...(segs || []).map((s) => ({ value: s.id, label: s.name }))], f.segment)}</div></div>

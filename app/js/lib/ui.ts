@@ -275,7 +275,7 @@ export async function copyText(t: string, msg = "Copied to clipboard"): Promise<
 document.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-copy]"); if (b) { e.preventDefault(); e.stopPropagation(); copyText(b.dataset.copy, b.dataset.copyMsg || "Copied to clipboard"); } });
 
 export function emptyState({ icon: ic = "mail", title, desc, action = "" }: EmptyStateOptions): string {
-  return `<div class="empty"><div class="head-ico">${icon(ic, 16)}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p>${action}</div>`;
+  return `<div class="empty"><div class="head-ico">${icon(ic, 16)}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p>${action ? `<div class="acts">${action}</div>` : ""}</div>`;
 }
 export function skeletonRows(cols: number, n = 5): string {
   return Array.from({ length: n }, () => `<tr class="loading-row">${Array.from({ length: cols }, () => `<td><div class="skeleton" style="width:${40 + Math.random() * 50}%"></div></td>`).join("")}</tr>`).join("");

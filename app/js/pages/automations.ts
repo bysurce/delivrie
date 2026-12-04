@@ -1,6 +1,6 @@
 // Automations (Figma 11.1–11.3): list, step editor, runs.
 import { sb, state, api } from "../lib/sb.js";
-import { esc, icon, ago, fmtDateTime, num, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, on, debounce, EMAIL_RE, codeBlock } from "../lib/ui.js";
+import { plural, esc, icon, ago, fmtDateTime, num, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, on, debounce, EMAIL_RE, codeBlock } from "../lib/ui.js";
 
 const STATUS: Record<string, [string, string]> = { live: ["Live", "green"], paused: ["Paused", "yellow"], draft: ["Draft", "gray"] };
 const RUN: Record<string, [string, string]> = { running: ["Running", "blue"], completed: ["Completed", "green"], failed: ["Failed", "red"], canceled: ["Canceled", "gray"] };
@@ -41,7 +41,7 @@ export async function list(ctx) {
   if (error) throw error;
   const count = {}; (runs || []).forEach((r) => count[r.automation_id] = (count[r.automation_id] || 0) + 1);
   let rows = autos || [], q = "", st = "all";
-  root.innerHTML = `<div class="page wide"><div class="page-head"><div><h1>Automations</h1><p class="muted" style="margin-top:4px">Send emails automatically when something happens in your product.</p></div><div class="actions"><a class="btn btn-secondary" href="/events">${icon("bolt", 13)} Events</a><button class="btn btn-primary" data-new>${icon("plus", 12)} Create automation</button></div></div><div data-body></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Automations <span class="cnt">${rows.length ? `(${rows.length})` : ""}</span></h1><div class="actions"><button class="ibtn boxed" data-search-btn title="Search">${icon("search", 14)}</button><a class="ibtn boxed" href="/events" title="Events">${icon("bolt", 14)}</a><button class="btn btn-primary" data-new>${icon("plus", 12)} New automation</button></div></div><div class="etabs">${[["all", "All automations"], ["live", "Live"], ["paused", "Paused"], ["draft", "Drafts"]].map(([k, l]) => `<button type="button" data-st-tab="${k}"${k === "all" ? ' class="on"' : ""}>${l}<i>${(k === "all" ? rows : rows.filter((a) => a.status === k)).length || ""}</i></button>`).join("")}</div><div class="esearch" data-search hidden><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search automations"></div></div><div class="flush" data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   const draw = () => {
     if (!rows.length) {
@@ -51,12 +51,13 @@ export async function list(ctx) {
     }
     const r = rows.filter((a) => (st === "all" || a.status === st) && (!q || a.name.toLowerCase().includes(q)));
     const live = rows.filter((a) => a.status === "live").length;
-    body.innerHTML = `<div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search automations" value="${esc(q)}"></div><select class="input" data-st style="width:150px">${[["all", "All statuses"], ["live", "Live"], ["paused", "Paused"], ["draft", "Draft"]].map(([v, l]) => `<option value="${v}" ${v === st ? "selected" : ""}>${l}</option>`).join("")}</select><span class="grow"></span><span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">${num(rows.length)} automation${rows.length === 1 ? "" : "s"} · ${num(live)} live</span></div>
-      <div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Trigger</th><th>Status</th><th class="r">Runs · 30d</th><th class="r">Updated</th><th></th></tr></thead><tbody>${r.map((a) => `<tr class="clickable" data-open="${a.id}"><td style="font-weight:500">${esc(a.name)}</td><td><span class="mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(trigLabel(a.trigger, segs || []))}</span></td><td>${badge(...STATUS[a.status])}</td><td class="r">${a.status === "draft" ? "—" : num(count[a.id] || 0)}</td><td class="r muted">${ago(a.updated_at)}</td><td class="act"><button class="ibtn" data-row="${a.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`;
-    const qi = body.querySelector("[data-q]"); qi?.addEventListener("input", debounce(() => { q = qi.value.trim().toLowerCase(); draw(); body.querySelector("[data-q]").focus(); }, 150));
-    body.querySelector("[data-st]")?.addEventListener("change", (e) => { st = e.target.value; draw(); });
+    body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Trigger</th><th>Status</th><th>Steps</th><th class="r">Runs (30d)</th><th class="r">Updated</th><th></th></tr></thead><tbody>${r.map((a) => `<tr class="clickable" data-open="${a.id}"><td>${esc(a.name)}</td><td><span class="mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(trigLabel(a.trigger, segs || []))}</span></td><td>${badge(...STATUS[a.status])}</td><td class="muted">${plural(Object.keys(a.steps || {}).length, "step")}</td><td class="r">${a.status === "draft" ? "—" : num(count[a.id] || 0)}</td><td class="r muted">${ago(a.updated_at)}</td><td class="act"><button class="ibtn" data-row="${a.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`;
+
   };
   draw();
+  const qi = root.querySelector("[data-q]"); qi?.addEventListener("input", debounce(() => { q = qi.value.trim().toLowerCase(); draw(); }, 150));
+  on(root, "click", "[data-search-btn]", () => { const b = root.querySelector("[data-search]"); b.hidden = !b.hidden; if (!b.hidden) qi.focus(); });
+  on(root, "click", "[data-st-tab]", (_e, b) => { st = b.dataset.stTab; root.querySelectorAll("[data-st-tab]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
   on(root, "click", "[data-new]", () => newModal(ctx));
   on(root, "click", "[data-starter]", (_e, b) => create(ctx, STARTERS.find((s) => s.key === b.dataset.starter)));
   on(root, "click", "[data-open]", (e, tr) => { if (!(e.target as Element).closest<HTMLElement>("[data-row]")) ctx.navigate(`/automations/${tr.dataset.open}`); });

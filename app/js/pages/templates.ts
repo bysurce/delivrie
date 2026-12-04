@@ -9,8 +9,8 @@ import { testModal } from "./broadcast-edit.js";
 export async function gallery(ctx) {
   ctx.crumb("template", "Templates");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Templates</h1><div class="actions"><button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create template</button></div></div>
-    <div class="tpl-layout"><aside class="tpl-folders" data-folders></aside><div style="min-width:0"><div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search templates"></div><span class="grow"></span><button class="btn btn-secondary" data-new-folder>${icon("folder", 13)} New folder</button></div><div data-body></div></div></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Templates <span class="cnt" data-count></span></h1><div class="actions"><button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-primary" data-new>${icon("plus", 13)} Create template</button></div></div>
+    <div class="tpl-layout flush"><aside class="tpl-folders" data-folders></aside><div style="min-width:0"><div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search templates"></div><span class="grow"></span><button class="btn btn-secondary" data-new-folder>${icon("folder", 13)} New folder</button></div><div data-body></div></div></div></div>`;
   const body = root.querySelector("[data-body]");
   let rows = [], folders = [], folder = ctx.query.folder || "all";
   async function load() {
@@ -18,12 +18,12 @@ export async function gallery(ctx) {
       sb.from("templates").select("id,name,alias,status,published_version,subject,content,variables,updated_at,created_at,folder_id").eq("team_id", state.team.id).order("updated_at", { ascending: false }),
       sb.from("template_folders").select("id,name").eq("team_id", state.team.id).order("name"),
     ]);
-    if (error) throw error; rows = data; folders = fs || []; draw();
+    if (error) throw error; rows = data; folders = fs || []; root.querySelector("[data-count]").textContent = `(${rows.length})`; draw();
   }
   function drawFolders() {
     const count = (id) => rows.filter((t) => id === "all" ? true : id === "none" ? !t.folder_id : t.folder_id === id).length;
     const item = (id, name, ic) => `<button class="tf ${folder === id ? "on" : ""}" data-folder="${id}">${icon(ic, 13)}<span class="grow ellipsis">${esc(name)}</span><span class="dim">${count(id)}</span>${id !== "all" && id !== "none" ? `<span class="ibtn tf-more" data-folder-menu="${id}">${icon("more", 13)}</span>` : ""}</button>`;
-    root.querySelector("[data-folders]").innerHTML = `<div class="tf-h">Folders</div>${item("all", "All templates", "template")}${folders.map((f) => item(f.id, f.name, "folder")).join("")}${folders.length ? item("none", "Not in a folder", "inbox") : ""}`;
+    root.querySelector("[data-folders]").innerHTML = `${item("all", "All templates", "template")}${folders.map((f) => item(f.id, f.name, "folder")).join("")}${folders.length ? item("none", "Not in a folder", "inbox") : ""}`;
   }
   function draw() {
     drawFolders();

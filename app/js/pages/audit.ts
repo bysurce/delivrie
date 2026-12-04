@@ -91,7 +91,18 @@ export async function auditLog(body, view = "all") {
     draw();
   }
 
+  function drawAi() {
+    // Figma 992:32832 · AI activity: tabs, then one row per action (agent, what it did, kind, when, outcome).
+    const tabsHtml = [["", "All activity"], ["email.|sending.", "Sent emails"], ["template.|broadcast.|automation.|domain.|contact.|segment.|webhook.|api_key.", "Changes"]]
+      .map(([v, l]) => `<button type="button" data-ai-tab="${esc(v)}"${v === filter ? ' class="on"' : ""}>${l}${v === "" && rows.length ? `<i>${rows.length}${done ? "" : "+"}</i>` : ""}</button>`).join("") + `<a href="/emails?tab=held">Needs approval</a>`;
+    const kind = (a) => /^(email|sending)\./.test(a) ? "Sent email" : "Change";
+    const list = rows.length ? `<div class="erows">${rows.map((r) => { const ai = aiOf(r); return `<div class="erow"><span class="to cell">${ai ? aiLogo(ai) : ""}<span class="ellipsis">${esc(ai?.name || r.actor_label || "Agent")}</span></span><span class="subj ellipsis">${esc(label(r.action))}${r.target_label ? ` <span class="dim">${esc(r.target_label)}</span>` : ""}</span><span class="grow"></span><span class="etag"><i></i>${kind(r.action)}</span><span class="when" title="${esc(fmtDateTime(r.created_at))}">${esc(ago(r.created_at))}</span><span class="badge green">Done</span></div>`; }).join("")}</div>${done ? "" : `<div style="text-align:center;margin:14px 0"><button class="btn btn-secondary btn-sm" data-more>Load older</button></div>`}`
+      : emptyState({ icon: "sparkle", title: "No AI activity yet", desc: "When Claude, Cursor or another assistant sends or changes something in your team, it shows here with the assistant’s name." });
+    body.innerHTML = `<div class="etabs">${tabsHtml}</div>${list}`;
+    const c = document.querySelector("[data-ai-count]"); if (c) c.textContent = rows.length ? `(${rows.length}${done ? "" : "+"})` : "";
+  }
   function draw() {
+    if (tab === "ai") return drawAi();
     body.innerHTML = `${tab === "ai" ? `<p class="dim" style="margin:0 0 14px;font-size:calc(12.5px + var(--fs-up, 0px))">Changes made by AI assistants: apps connected over MCP, and API keys used by an AI client. Emails an agent sent are in <a href="/logs">Logs</a>, filtered by its key. Every change is also in Settings → Audit log.</p>` : ""}
       <div class="row-flex" style="gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <select class="input" data-filter style="width:auto;min-width:180px">${FILTERS.map(([v, l]) => `<option value="${esc(v)}" ${v === filter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
@@ -112,6 +123,7 @@ export async function auditLog(body, view = "all") {
   }
 
   on(body, "change", "[data-filter]", (_e, s) => { filter = s.value; rows = []; lastId = null; load(false); });
+  on(body, "click", "[data-ai-tab]", (_e, b) => { filter = b.dataset.aiTab; rows = []; lastId = null; load(false); });
   on(body, "click", "[data-more]", () => load(true));
   on(body, "click", "[data-export]", () => {
     const out = [["time", "actor_type", "actor", "action", "description", "target_type", "target", "details", "ip", "user_agent"],
@@ -124,6 +136,6 @@ export async function auditLog(body, view = "all") {
 // Sidebar → Insights → AI activity: the audit log, AI entries only.
 export async function aiActivity(ctx) {
   ctx.crumb("sparkle", "AI activity");
-  ctx.root.innerHTML = `<div class="page wide"><div class="page-head"><h1>AI activity</h1><div class="actions"><a class="btn btn-ghost" href="/settings/audit-log">${icon("shield", 13)} Full audit log</a><a class="btn btn-ghost" href="/docs/audit-logs#ai-activity">${icon("book", 13)} Docs</a></div></div><div data-body></div></div>`;
+  ctx.root.innerHTML = `<div class="page wide"><div class="page-head"><h1>AI activity <span class="cnt" data-ai-count></span></h1><div class="actions"><a class="ibtn boxed" href="/docs/audit-logs#ai-activity" title="Docs">${icon("book", 14)}</a><a class="btn btn-secondary" href="/settings/audit-log">${icon("shield", 13)} Full audit log</a></div></div><div data-body class="flush"></div></div>`;
   await auditLog(ctx.root.querySelector("[data-body]"), "ai");
 }

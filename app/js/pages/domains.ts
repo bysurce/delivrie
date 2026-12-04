@@ -7,16 +7,29 @@ const FLAG = { "us-east-1": "🇺🇸", "us-east-2": "🇺🇸", "us-west-2": "�
 export async function list(ctx) {
   ctx.crumb("globe", "Domains");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Domains</h1><div class="actions"><a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a></div></div><div data-body><div class="table-wrap"><table class="t"><tbody>${skeletonRows(4, 3)}</tbody></table></div></div></div>`;
+  let tab = ctx.query.tab || "all";
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Domains <span class="cnt" data-count></span></h1><div class="actions"><a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a></div></div>
+    <div class="etabs" role="tablist"><button type="button" data-tab="all">All domains</button><button type="button" data-tab="verified">Verified<i data-tc="verified"></i></button><button type="button" data-tab="pending">Pending<i data-tc="pending"></i></button></div>
+    <div data-body class="flush"><div class="erows">${skeletonRows(3, 1).replace(/<\/?(tr|td)[^>]*>/g, "")}</div></div></div>`;
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [{ data, error }, { data: vol }] = await Promise.all([sb.from("domains").select("*").eq("team_id", T()).order("created_at", { ascending: false }), sb.rpc("domain_volume", { p_team: T(), p_since: since })]);
   if (error) throw error;
   const v = Object.fromEntries((vol || []).map((r) => [r.domain_id, r]));
   const body = root.querySelector("[data-body]");
-  if (!data.length) { body.innerHTML = emptyState({ icon: "globe", title: "No domains yet", desc: "Add a domain you own to send from your own address with full DKIM, SPF and DMARC alignment.", action: `<a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a>` }); return; }
-  body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Domain</th><th>Status</th><th>Region</th><th class="r">Emails · 30d</th><th class="r">Added</th><th></th></tr></thead><tbody>${data.map((d) => `<tr class="clickable" data-id="${d.id}"><td><div class="cell">${icon("globe", 13, "dim")}<span>${esc(d.name)}</span>${d.receiving_enabled ? `<span class="badge gray" style="margin-left:4px">Receiving</span>` : ""}</div></td><td>${statusBadge(d.status)}</td><td class="muted">${FLAG[d.region] || ""} ${esc(d.region)}</td><td class="r">${num(v[d.id]?.emails)}</td><td class="r muted">${ago(d.created_at)}</td><td class="act"><button class="ibtn" data-row="${d.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`;
-  on(root, "click", "tr[data-id]", (e, tr) => { if (!(e.target as Element).closest<HTMLElement>("[data-row]")) ctx.navigate(`/domains/${tr.dataset.id}`); });
-  on(root, "click", "[data-row]", (e, b) => { e.stopPropagation(); const d = data.find((x) => x.id === b.dataset.row); menu(b, [
+  root.querySelector("[data-count]").textContent = `(${data.length})`;
+  const isV = (d) => d.status === "verified";
+  root.querySelector('[data-tc="verified"]').textContent = data.filter(isV).length || "";
+  root.querySelector('[data-tc="pending"]').textContent = data.filter((d) => !isV(d)).length || "";
+  const draw = () => {
+    root.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    const rows = data.filter((d) => tab === "all" || (tab === "verified" ? isV(d) : !isV(d)));
+    if (!data.length) { body.innerHTML = emptyState({ icon: "globe", title: "Add your sending domain", desc: "Send from your own domain so emails land in the inbox and carry your brand.", action: `<a class="btn btn-primary" href="/domains/new">${icon("plus", 13)} Add domain</a><a class="btn btn-secondary" href="/docs/domains">Read the guide</a>` }); return; }
+    if (!rows.length) { body.innerHTML = emptyState({ icon: "globe", title: tab === "verified" ? "No verified domains yet" : "Nothing pending", desc: tab === "verified" ? "Domains show up here once their DNS records check out." : "Every domain you added is verified." }); return; }
+    body.innerHTML = `<div class="erows">${rows.map((d) => `<a class="erow" href="/domains/${d.id}" data-id="${d.id}"><span class="to cell">${icon("globe", 14, "dim")}<span class="ellipsis">${esc(d.name)}</span></span><span class="subj dim">${FLAG[d.region] || ""} ${esc(d.region)}${d.receiving_enabled ? " · Receiving" : ""}</span><span class="grow"></span><span class="when">${num(v[d.id]?.emails)} emails · 30d</span><span class="when">${ago(d.created_at)}</span>${statusBadge(d.status)}<button class="ibtn" data-row="${d.id}" aria-label="More">${icon("more")}</button></a>`).join("")}</div>`;
+  };
+  draw();
+  on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; draw(); });
+  on(root, "click", "[data-row]", (e, b) => { e.preventDefault(); e.stopPropagation(); const d = data.find((x) => x.id === b.dataset.row); menu(b, [
     { label: "View DNS records", icon: "list", onClick: () => ctx.navigate(`/domains/${d.id}`) },
     { label: "Verify now", icon: "refresh", onClick: () => verify(d.id).then(() => ctx.navigate("/domains", { replace: true })) },
     { label: "Copy ID", icon: "copy", onClick: () => navigator.clipboard.writeText(d.id).then(() => toast("ID copied")) },

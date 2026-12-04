@@ -9,7 +9,7 @@ export async function metrics(ctx) {
   const root = ctx.root;
   const f = { days: ctx.query.days || "30", domain: ctx.query.domain || "", view: "volume" };
   const { data: domains } = await sb.from("domains").select("id,name").eq("team_id", T());
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Metrics</h1><div class="actions"><div style="width:170px">${selectHtml("domain", [{ value: "", label: "All domains" }, ...(domains || []).map((d) => ({ value: d.id, label: d.name }))], f.domain)}</div><div style="width:150px">${selectHtml("days", [["7", "Last 7 days"], ["14", "Last 14 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]].map(([v, l]) => ({ value: v, label: l })), f.days)}</div></div></div><div data-body></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Overview</h1><div class="actions"><div style="width:150px">${selectHtml("days", [["7", "Last 7 days"], ["14", "Last 14 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]].map(([v, l]) => ({ value: v, label: l })), f.days)}</div><div style="width:170px">${selectHtml("domain", [{ value: "", label: "All domains" }, ...(domains || []).map((d) => ({ value: d.id, label: d.name }))], f.domain)}</div></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   async function load() {
     history.replaceState({}, "", "/metrics?" + new URLSearchParams(Object.entries({ days: f.days, domain: f.domain }).filter(([, v]) => v)));
