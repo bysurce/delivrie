@@ -107,3 +107,16 @@
 .compose .err { color: var(--red); font-size: 12px; }
 .compose .input.bad { border-color: var(--red); }
 @media (max-width: 760px) { .erow { flex-wrap: wrap; gap: 6px 10px; padding: 12px 14px; } .erow .to { width: auto; flex: 1 1 100%; } .erow .grow { display: none; } .page-head .range-sel { display: none; } }
+
+/* Figma tab rows and lists on every list page: tabs sit under the header as an underlined row, full width; lists are
+   flat rows (Broadcasts 736:421, Domains 743:485). */
+.page > .seg-tabs, .page > .ul-tabs { display: flex; gap: 22px; margin: 0 !important; padding: 0 20px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.page > .seg-tabs .seg-tab, .page > .ul-tabs .ul-tab { height: auto; padding: 11px 0 10px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 0; background: none; font-size: 13px; font-weight: 400; color: var(--fg-2); white-space: nowrap; }
+.page > .seg-tabs .seg-tab.on, .page > .ul-tabs .ul-tab.on { color: var(--fg); border-bottom-color: var(--fg); background: none; }
+.page > .seg-tabs + *, .page > .ul-tabs + * { margin-top: 16px; }
+.page > .page-head + .seg-tabs, .page > .page-head + .ul-tabs { margin-top: 0 !important; }
+.page .table-wrap { border: 0; border-radius: 0; background: none; margin-left: -20px; margin-right: -20px; border-top: 1px solid var(--line); }
+.page .table-wrap .t th { font-weight: 400; color: #5f626c; font-size: 12px; }
+.page .table-wrap .t td, .page .table-wrap .t th { padding-left: 20px; }
+.page .table-wrap .t tr > :last-child { padding-right: 20px; }
+.page .table-wrap .t tr { border-color: var(--line); }
