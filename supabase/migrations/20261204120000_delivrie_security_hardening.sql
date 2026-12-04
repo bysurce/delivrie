@@ -41,3 +41,7 @@ create or replace function public.rate_hits_cleanup() returns void language sql 
 $$;
 revoke execute on function public.rate_hits_cleanup() from public, anon, authenticated;
 select cron.schedule('delivrie-rate-hits-cleanup', '*/10 * * * *', $$select public.rate_hits_cleanup()$$);
+
+-- A table-wide UPDATE grant overrides column revokes, so the editable columns are granted one by one instead.
+revoke update on public.broadcasts from authenticated;
+grant update (agent_edit, content, created_at, created_by, "from", html, id, name, preview_text, reply_to, scheduled_at, segment_id, subject, team_id, text, topic_id, updated_at) on public.broadcasts to authenticated;
