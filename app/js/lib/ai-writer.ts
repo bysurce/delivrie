@@ -17,7 +17,7 @@ interface Opts {
 
 // ------------------------------------------------------------ undo bar
 let undoEl: HTMLElement | null = null;
-function offerUndo(msg: string, undo: () => void, note?: string | null) {
+export function offerUndo(msg: string, undo: () => void, note?: string | null) {
   undoEl?.remove();
   const bar = el(`<div class="ai-undo" role="status">${icon("sparkle", 14)}<span class="grow">${esc(msg)}${note ? `<span class="dim"> · ${esc(note)}</span>` : ""}</span><button class="btn btn-ghost btn-sm" data-undo>Undo</button><button class="ibtn" data-x aria-label="Dismiss">${icon("x", 13)}</button></div>`) as HTMLElement;
   document.body.appendChild(bar); undoEl = bar;
@@ -83,7 +83,7 @@ export function draftModal(o: Opts, start: "url" | "brief" = "url") {
 }
 
 // ------------------------------------------------------------ rewrite selected blocks
-const QUICK = [["Shorter", "Make it shorter and tighter without losing information."], ["Clearer", "Make it clearer and simpler to read."], ["Friendlier", "Make it warmer and friendlier."], ["More formal", "Make it more formal and professional."], ["Punchier", "Make it punchier and more direct."], ["Fix grammar", "Fix spelling, grammar and punctuation only. Change nothing else."]];
+export const QUICK = [["Shorter", "Make it shorter and tighter without losing information."], ["Clearer", "Make it clearer and simpler to read."], ["Friendlier", "Make it warmer and friendlier."], ["More formal", "Make it more formal and professional."], ["Punchier", "Make it punchier and more direct."], ["Fix grammar", "Fix spelling, grammar and punctuation only. Change nothing else."]];
 export function rewritePopover(o: Opts, anchor: Element, ids?: string[]) {
   const pick = ids?.length ? ids : o.ed.selectedIds();
   const doc = o.ed.getDoc();

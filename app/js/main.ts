@@ -16,7 +16,7 @@ const ROUTES = [
   ["/emails", "emails", "list", "app"], ["/inbox", "inbox", "default", "app"], ["/inbox/:id", "inbox", "default", "app"], ["/emails/:id", "emails", "detail", "app"],
   ["/automations", "automations", "list", "app"], ["/automations/:id", "automations", "editor", "app"], ["/automations/:id/runs", "automations", "runs", "app"], ["/events", "events", "list", "app"], ["/events/:name", "events", "detail", "app"],
   ["/broadcasts", "broadcasts", "list", "app"], ["/broadcasts/:id", "broadcasts", "report", "app"], ["/broadcasts/:id/edit", "broadcast-edit", "default", "full"], ["/broadcasts/:id/scheduled", "broadcasts", "scheduled", "full"],
-  ["/templates", "templates", "gallery", "app"], ["/templates/:id", "templates", "editor", "full"],
+  ["/templates", "templates", "gallery", "app"], ["/templates/:id", "templates", "editor", "app"],
   ["/contacts", "audience", "contacts", "app"], ["/contacts/import", "audience", "importCsv", "app"], ["/contacts/properties", "audience", "properties", "app"], ["/contacts/topics", "audience", "topics", "app"],
   ["/segments", "audience", "segments", "app"], ["/segments/:id", "audience", "segment", "app"],
   ["/metrics", "insights", "metrics", "app"], ["/logs", "insights", "logs", "app"], ["/logs/:id", "insights", "log", "app"], ["/ai-activity", "audit", "aiActivity", "app"],
