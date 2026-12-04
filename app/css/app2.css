@@ -120,3 +120,9 @@
 .page .table-wrap .t td, .page .table-wrap .t th { padding-left: 20px; }
 .page .table-wrap .t tr > :last-child { padding-right: 20px; }
 .page .table-wrap .t tr { border-color: var(--line); }
+
+/* Figma uses Calamantus Regular and Medium only: bold text in the interface is Medium. */
+b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
+/* Figma weights and sizes: header buttons 14px Medium, the signed-in name Regular. */
+.page > .page-head .btn { font-size: 14px; }
+.side-foot .who-t span { font-weight: 400; }
