@@ -1,7 +1,7 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
-import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
+import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { blocksToText, renderBlocks, renderVars, usedVars } from "./blocks.js";
@@ -646,20 +646,28 @@ async function runCron() {
     for (const d of [...(pend || []), ...(parked || [])]) {
       let u = await verifyDomain(d).catch(() => null);
       // Still no DNS records two days in: take it out of SES before Amazon starts emailing about it.
-      if (u && u.status !== "verified" && !u.ses_parked_at && Date.now() - new Date(u.created_at).getTime() > PARK_AFTER_MS && !(u.records || []).some((r: Any) => r.group === "dkim" && r.status === "verified")) u = await parkDomain(u).catch((e) => { console.error("park failed", d.name, e); return u; });
+      // Only after the warning email (sent at day 1 with the pause time) has had a day to be read.
+      if (u && u.status !== "verified" && !u.ses_parked_at && Date.now() - new Date(u.created_at).getTime() > PARK_AFTER_MS && u.dns_nudged_at && Date.now() - new Date(u.dns_nudged_at).getTime() > WARN_BEFORE_MS - 3600e3 && !(u.records || []).some((r: Any) => r.group === "dkim" && r.status === "verified")) {
+        const before = u;
+        u = await parkDomain(u).catch((e) => { console.error("park failed", d.name, e); return before; });
+        if (u?.ses_parked_at && !before.ses_parked_at) {
+          const to = await teamAdminEmails(u.team_id), r = domainRecords(u);
+          if (to.length) await sendBrand(to, Mail.domainPaused({ domain: u.name, domainId: u.id, records: r.list, missing: r.missing }), "domains").catch((e) => console.error("domain paused email", e));
+        }
+      }
       if (u && u.status !== d.status) await emit(d.team_id, "domain.updated", { id: u.id, name: u.name, status: u.status, region: u.region });
       if (u && u.status === "verified" && d.status !== "verified") await domainVerifiedEmail(u).catch((e) => console.error("domain verified email", e));
     }
     // A day after adding a domain that still doesn't verify, one email showing which records are missing.
-    const day = new Date(Date.now() - 86400e3).toISOString(), week = new Date(Date.now() - 7 * 86400e3).toISOString();
-    const { data: stuck } = await db.from("domains").select("*").neq("status", "verified").is("dns_nudged_at", null).lt("created_at", day).gt("created_at", week).limit(10);
+    const day = new Date(Date.now() - 86400e3).toISOString();
+    const { data: stuck } = await db.from("domains").select("*").neq("status", "verified").is("dns_nudged_at", null).is("ses_parked_at", null).lt("created_at", day).limit(10);
     for (const d of stuck || []) {
       await db.from("domains").update({ dns_nudged_at: new Date().toISOString() }).eq("id", d.id);
       const to = await teamAdminEmails(d.team_id);
       const { data: m } = await db.from("team_members").select("user_id").eq("team_id", d.team_id).eq("role", "admin").limit(1);
       const { data: prof } = m?.[0] ? await db.from("profiles").select("full_name").eq("id", m[0].user_id).maybeSingle() : { data: null };
       const r = domainRecords(d);
-      if (to.length) await sendBrand(to, Mail.dnsCheckFailed({ name: to.length === 1 ? prof?.full_name : null, domain: d.name, domainId: d.id, records: r.list, missing: r.missing }), "domains").catch((e) => console.error("dns nudge", e));
+      if (to.length) await sendBrand(to, Mail.dnsCheckFailed({ name: to.length === 1 ? prof?.full_name : null, domain: d.name, domainId: d.id, records: r.list, missing: r.missing, pauseAt: Math.max(new Date(d.created_at).getTime() + PARK_AFTER_MS, Date.now() + WARN_BEFORE_MS) + 1800e3 }), "domains").catch((e) => console.error("dns nudge", e));
     }
   }
   // 7. reputation check, once an hour
@@ -677,16 +685,12 @@ async function runCron() {
   // 8. custom MAIL FROM records on verified domains, once an hour (see mailFromWatch)
   if (new Date().getUTCMinutes() === 37) {
     const w = await mailFromWatch().catch((e) => { console.error("mail-from watch failed", e); return null; });
-    // Tell the domain's team (admins) why its bounce address is off and what to change. Once a week at most.
+    // Tell the domain's team (admins): first a warning with the switch-off time, then when it's switched off.
     for (const n of w?.notices || []) {
-      const key = `mailfrom_notice:${n.d.id}`;
-      const { data: last } = await db.from("system_settings").select("value").eq("key", key).maybeSingle();
-      if (last?.value && Date.now() - new Date(String(last.value)).getTime() < 7 * 86400e3) continue;
       const { data: dom } = await db.from("domains").select("team_id").eq("id", n.d.id).maybeSingle();
       const to = dom ? await teamAdminEmails(dom.team_id) : [];
       if (!to.length) continue;
-      await db.from("system_settings").upsert({ key, value: new Date().toISOString() });
-      await sendBrand(to, Mail.bounceAddressOff({ domain: n.d.name, domainId: n.d.id, host: n.host, keep: n.keep, remove: n.remove, missing: n.missing }), "domains").catch((e) => console.error("bounce address notice", e));
+      await sendBrand(to, Mail.bounceAddressOff({ domain: n.d.name, domainId: n.d.id, host: n.host, keep: n.keep, remove: n.remove, missing: n.missing, offAt: n.offAt }), "domains").catch((e) => console.error("bounce address notice", e));
     }
   }
   return { scheduled_released: due?.length || 0, broadcasts_started: bc?.length || 0 };
@@ -1523,7 +1527,7 @@ Deno.serve(async (req) => {
       const list = emailPreviews().filter(([k]) => !only || only.includes(k));
       let sent = 0;
       // Each preview goes out from the sender its real email uses, so the inbox shows the real From line.
-      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support", "23-password-changed": "security", "24-complaints-paused": "deliverability", "25-approval": "notifications", "26-weekly-digest": "updates", "27-daily-quota": "billing", "28-bounce-address": "domains" };
+      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support", "23-password-changed": "security", "24-complaints-paused": "deliverability", "25-approval": "notifications", "26-weekly-digest": "updates", "27-daily-quota": "billing", "28-bounce-address": "domains", "29-bounce-address-off": "domains", "30-domain-paused": "domains" };
       for (const [i, [k, r]] of list.entries()) if (await sendBrand([to], { ...r, subject: `[Preview ${i + 1}/${list.length}] ${r.subject}` }, KIND[k] || "preview")) sent++;
       return json({ sent, of: list.length });
     }

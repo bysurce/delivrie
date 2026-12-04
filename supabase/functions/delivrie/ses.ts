@@ -161,6 +161,8 @@ const setMailFromDomain = (c: AwsCreds, d: Any) => sesv2(c, d.region, "PUT", `/v
 // stay), and only our own DNS checks keep watching it. When the DKIM record shows up, verifyDomain puts it back in
 // SES with the same key, so the customer's records never change and SES verifies it straight away.
 export const PARK_AFTER_MS = 48 * 3600_000;
+/** Nothing is taken out of Amazon without the owner having been emailed at least this long before. */
+export const WARN_BEFORE_MS = 24 * 3600_000;
 export async function parkDomain(d: Any) {
   if (!hasAws() || d.ses_parked_at || d.status === "verified") return d;
   await sesv2(creds(), d.region, "DELETE", `/v2/email/identities/${encodeURIComponent(d.name)}`).catch((e) => { if (!(e instanceof AwsError && e.status === 404)) throw e; });
@@ -182,7 +184,7 @@ export async function mailFromWatch(limit = 50) {
   const { data: doms } = await db.from("domains").select("id,name,region,return_path,records,created_at,verified_at,mailfrom_parked_at,mailfrom_checked_at").eq("status", "verified").order("mailfrom_checked_at", { ascending: true, nullsFirst: true }).limit(limit);
   let changed = 0;
   // Domains whose bounce address is off because of their DNS, for the owners to be told (index.ts emails them).
-  const notices: { d: Any; host: string; keep: string; remove: string[]; missing: boolean }[] = [];
+  const notices: { d: Any; host: string; keep: string; remove: string[]; missing: boolean; offAt: number | null }[] = [];
   for (const d of doms || []) {
     const host = `${d.return_path || "send"}.${d.name}`;
     const want = `feedback-smtp.${d.region}.amazonses.com`;
@@ -195,6 +197,9 @@ export async function mailFromWatch(limit = 50) {
     const mxThere = mxAll.some((a) => a.includes(want)) && !extraMx.length;
     const setMailFrom = () => sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: host, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
     const patch: Any = { mailfrom_checked_at: new Date().toISOString() };
+    // The owner is always warned at least a day before the bounce address is switched off.
+    const { data: w } = await db.from("system_settings").select("value").eq("key", `mailfrom_warn:${d.id}`).maybeSingle();
+    const warnedAt = w?.value ? new Date(String(w.value)).getTime() : 0;
     try {
       if (d.mailfrom_parked_at) {
         if (mxThere) { await setMailFrom(); patch.mailfrom_parked_at = null; changed++; console.log("mail-from back on", d.name); }
@@ -203,17 +208,25 @@ export async function mailFromWatch(limit = 50) {
         const st = id?.MailFromAttributes?.MailFromDomainStatus;
         const since = new Date(d.verified_at || d.created_at).getTime();
         if (st === "FAILED" && mxThere) { await setMailFrom(); changed++; console.log("mail-from retried", d.name); }
-        else if ((st === "PENDING" || st === "FAILED") && !mxThere && Date.now() - since > PARK_AFTER_MS) {
+        else if ((st === "PENDING" || st === "FAILED") && !mxThere && Date.now() - since > PARK_AFTER_MS && warnedAt && Date.now() - warnedAt > WARN_BEFORE_MS) {
           await sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, {});
           patch.mailfrom_parked_at = new Date().toISOString(); changed++;
           console.log("mail-from off until its MX record appears", d.name);
         }
       }
-      // Off and still not right a day after verification: the owner should hear about it (at most weekly, see index.ts).
+      const extraSpf = spfAll.length > 1 ? spfAll.filter((t) => !/_spf\.delivrie\.io/i.test(t)) : [];
+      const note = { d, host, keep: `MX   ${host}   10 ${want}`, remove: [...extraMx.map((a) => `MX    ${host}   ${a}`), ...extraSpf.map((t) => `TXT   ${host}   ${t}`)], missing: !mxAll.length };
       const off = patch.mailfrom_parked_at !== undefined ? patch.mailfrom_parked_at : d.mailfrom_parked_at;
-      if (off && !mxThere && Date.now() - new Date(d.verified_at || d.created_at).getTime() > 86400e3) {
-        const extraSpf = spfAll.length > 1 ? spfAll.filter((t) => !/_spf\.delivrie\.io/i.test(t)) : [];
-        notices.push({ d, host, keep: `MX   ${host}   10 ${want}`, remove: [...extraMx.map((a) => `MX    ${host}   ${a}`), ...extraSpf.map((t) => `TXT   ${host}   ${t}`)], missing: !mxAll.length });
+      const since = new Date(d.verified_at || d.created_at).getTime();
+      if (mxThere) {
+        if (warnedAt) await db.from("system_settings").delete().eq("key", `mailfrom_warn:${d.id}`); // fixed: a later problem gets a fresh warning
+      } else if (!off && !warnedAt && Date.now() - since > 6 * 3600e3) {
+        // Not right 6 hours after verification: warn now, with the time it will be switched off.
+        const offAt = Math.max(since + PARK_AFTER_MS, Date.now() + WARN_BEFORE_MS) + 3600e3;
+        await db.from("system_settings").upsert({ key: `mailfrom_warn:${d.id}`, value: new Date().toISOString() });
+        notices.push({ ...note, offAt });
+      } else if (patch.mailfrom_parked_at) {
+        notices.push({ ...note, offAt: null }); // just switched off
       }
       // Keep the dashboard's record list honest about the MX record.
       patch.records = (Array.isArray(d.records) ? d.records : []).map((r: Any) => {

@@ -66,27 +66,48 @@ export const domainVerified = (o: { domain: string; records: Rec[]; domainId: st
   blocks: [p(`${o.domain} is verified. You can now send from any @${o.domain} address.`), button("Send a test email", `${SITE}/domains/${o.domainId}`)],
 });
 
-/** Figma 2.2 "DNS record failing": the bounce address (custom MAIL FROM) is paused because its DNS isn't right. */
-export const bounceAddressOff = (o: { domain: string; domainId: string; host: string; keep: string; remove: string[]; missing: boolean }) => renderEmail({
-  subject: `Action needed: DNS records on ${o.host}`, preheader: "Emails still send. Fix one record to restore full alignment.", illustration: "dns", headline: "DNS record failing",
-  blocks: [
-    p(o.remove.length
-      ? `${o.host} still has records from another email provider, so it can’t be used as the bounce address for ${o.domain}. Emails still send, but more may land in spam until it’s fixed. Delete these records at your DNS provider:`
-      : `${o.host} is missing its MX record, so it can’t be used as the bounce address for ${o.domain}. Emails still send, but more may land in spam until it’s fixed. Add this record at your DNS provider:`),
-    code(o.remove.length ? o.remove.join("\n") : o.keep),
-    ...(o.remove.length ? [p("Keep only this one:"), code(o.keep)] : []),
-    button("Fix record", `${SITE}/domains/${o.domainId}`),
-  ],
+/** "Sunday 6 December, 14:00 UTC": when a pause will happen. */
+export const whenUtc = (t: number) => { const d = new Date(t); return `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}, ${String(d.getUTCHours()).padStart(2, "0")}:00 UTC`; };
+
+/** Figma 2.2 "DNS record failing": the bounce address (custom MAIL FROM) host's DNS isn't right. Sent first as a
+ *  warning with the date it will be switched off (`offAt`), then once more when it is switched off. */
+export const bounceAddressOff = (o: { domain: string; domainId: string; host: string; keep: string; remove: string[]; missing: boolean; offAt?: number | null }) => {
+  const warn = !!o.offAt;
+  const why = o.remove.length ? `${o.host} still has records from another email provider` : `${o.host} is missing its MX record`;
+  const fix = o.remove.length ? "Delete these records at your DNS provider:" : "Add this record at your DNS provider:";
+  return renderEmail({
+    subject: warn ? `Fix ${o.host} before ${whenUtc(o.offAt!)}` : `Bounce address paused for ${o.domain}`,
+    preheader: warn ? "Emails still send. One DNS change keeps your bounce address on." : "Emails still send. Fix one record and we’ll switch it back on.",
+    illustration: "dns", headline: warn ? "DNS record failing" : "Bounce address paused",
+    blocks: [
+      p(warn
+        ? `${why}, so Amazon can’t use it as the bounce address for ${o.domain}. If it isn’t fixed by ${whenUtc(o.offAt!)}, we’ll switch ${o.domain} to Amazon’s own bounce address. Emails keep sending either way, but some inboxes trust them less. ${fix}`
+        : `${why}, so we’ve switched ${o.domain} to Amazon’s own bounce address. Emails still send, but some inboxes trust them less until it’s fixed. ${fix}`),
+      code(o.remove.length ? o.remove.join("\n") : o.keep),
+      ...(o.remove.length ? [p("Keep only this one:"), code(o.keep)] : []),
+      button("Fix record", `${SITE}/domains/${o.domainId}`),
+      small(warn ? "DNS changes can take a few hours to show. We check every hour." : "We check every hour and switch it back on as soon as the record is right. Nothing else to do."),
+    ],
+  });
+};
+
+/** An unverified domain whose records never appeared: verification is paused (taken out of Amazon), DNS still watched. */
+export const domainPaused = (o: { domain: string; domainId: string; records: Rec[]; missing?: { host: string; type: string; value: string } | null }) => renderEmail({
+  subject: `Verification paused for ${o.domain}`, preheader: "Add the DNS records any time and we’ll pick it back up.", illustration: "dns", headline: "Verification paused",
+  blocks: [p(`We still can’t see the DNS records for ${o.domain} two days after it was added, so we’ve paused its verification. Nothing is lost: your records stay the same, and we keep checking DNS every 30 minutes.`),
+    records(o.records),
+    ...(o.missing ? [p(`Add this ${o.missing.type} record at your DNS provider:`), code(`${o.missing.host}   ${o.missing.type}   ${o.missing.value}`)] : []),
+    button("Check DNS again", `${SITE}/domains/${o.domainId}`), small("As soon as the records show up, verification restarts on its own and we’ll email you when it passes.")],
 });
 
-export const dnsCheckFailed = (o: { name?: string | null; domain: string; domainId: string; records: Rec[]; missing?: { host: string; type: string; value: string } | null }) => {
+export const dnsCheckFailed = (o: { name?: string | null; domain: string; domainId: string; records: Rec[]; missing?: { host: string; type: string; value: string } | null; pauseAt?: number | null }) => {
   const okCount = o.records.filter((r) => r.ok).length;
   return renderEmail({
     subject: `We couldn’t verify ${o.domain} yet`, preheader: `${okCount} of ${o.records.length} records found.`, link: { text: "Check again", href: `${SITE}/domains/${o.domainId}` }, illustration: "dns", headline: `We couldn’t verify\n${o.domain} yet`,
     blocks: [greet(o.name), p(`We found ${okCount} of the ${o.records.length} records. ${o.records.filter((r) => !r.ok).map((r) => r.name).join(" and ")} ${o.records.filter((r) => !r.ok).length === 1 ? "is" : "are"} missing or ${o.records.filter((r) => !r.ok).length === 1 ? "doesn’t" : "don’t"} match what we expect.`),
       records(o.records),
       ...(o.missing ? [p(`Add this ${o.missing.type} record at your DNS provider:`), code(`${o.missing.host}   ${o.missing.type}   ${o.missing.value}`)] : []),
-      button("Check DNS again", `${SITE}/domains/${o.domainId}`), small("DNS changes can take up to 48 hours. We’ll keep checking and email you when it passes.")],
+      button("Check DNS again", `${SITE}/domains/${o.domainId}`), small(o.pauseAt ? `If we still can’t see them by ${whenUtc(o.pauseAt)}, we’ll pause verification for ${o.domain}. Nothing is lost: add the records later and it picks back up on its own.` : "DNS changes can take up to 48 hours. We’ll keep checking and email you when it passes.")],
   });
 };
 
