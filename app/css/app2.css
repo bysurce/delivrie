@@ -403,3 +403,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .mcp-c .muted { font-size: 13px; margin-bottom: 8px; }
 .steps-ol { margin: 0 0 12px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 @media (max-width: 900px) { .mcp-cards { grid-template-columns: 1fr 1fr; } }
+/* Sign in (Figma 2.1) */
+.forgot { display: block; text-align: right; margin-top: 8px; font-size: 13px; color: var(--fg-soft); }
+.auth-card .sub.left, .sub.left { text-align: left; font-size: 13px; color: var(--fg-2); }
+.sub.left a { color: var(--fg); }

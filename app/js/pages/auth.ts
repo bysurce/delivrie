@@ -174,11 +174,14 @@ export async function confirm(ctx) {
 export async function login(ctx) {
   document.title = "Log in · Delivrie";
   const last = localStorage.getItem("dlv_last_method");
-  const card = layout(ctx.root, `${mark}<h1>Sign in to Delivrie</h1><p class="sub">Don’t have an account? <a href="/signup${location.search}">Sign up</a></p>${sso(last)}
+  // Figma 2.1 · Sign in: Google and SSO, then email and password. GitHub stays for people who signed up with it.
+  const lu = (p) => last === p ? '<span class="last-used">Last used</span>' : "";
+  const social = `<div class="sso"><button class="btn btn-white" style="position:relative" data-oauth="google">${brandIcon("google", 14)} Continue with Google${lu("google")}</button>${last === "github" ? `<button class="btn btn-secondary" style="position:relative" data-oauth="github">${brandIcon("github", 14)} Continue with GitHub${lu("github")}</button>` : ""}<button class="btn btn-secondary" style="position:relative" data-sso>${icon("lock", 13)} Continue with SSO</button></div>`;
+  const card = layout(ctx.root, `${mark}<h1>Sign in to Delivrie</h1>${social}
     <form novalidate style="position:relative">${last === "email" ? '<span class="last-used" style="top:-8px">Last used</span>' : ""}<div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
-    <div class="field"><div class="row-flex" style="justify-content:space-between"><label for="password" class="label">Password</label><a href="/reset" class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">Forgot password?</a></div><div class="input-wrap"><input class="input" id="password" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="ibtn trail" data-eye>${icon("eye", 14)}</button></div></div>
-    <button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button></form>
-    <p class="sub" style="font-size:calc(12.5px + var(--fs-up, 0px));margin-top:-4px"><a href="#" data-code>Email me a sign-in code instead</a> · <a href="#" data-sso>Use single sign-on</a></p>
+    <div class="field"><label for="password" class="label">Password</label><div class="input-wrap"><input class="input" id="password" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="ibtn trail" data-eye>${icon("eye", 14)}</button></div><a href="/reset" class="forgot">Forgot password?</a></div>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button></form>
+    <p class="sub left">New here? <a href="/signup${location.search}">Create an account</a> · <a href="#" data-code>Email me a code</a></p>
     <p class="legal">By signing in, you agree to our <a href="/terms" data-native>Terms of Service</a> and <a href="/privacy" data-native>Privacy Policy</a>.</p>`);
   bindEye(card); bindSso(card);
   if (ctx.query.deleted) toast("Your account has been deleted");
