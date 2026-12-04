@@ -62,6 +62,8 @@ export interface PageContext {
 
 /** A sidebar entry: a link, or a section that groups more links. */
 interface NavEntry { href?: string; label?: string; icon?: string; section?: string; items?: NavEntry[] }
+// Figma Delivrie/Sidebar (995:44602). Developers covers API keys, webhooks, logs and MCP; Settings covers team, billing,
+// security and the rest (each opens on its first tab and shows the others as tabs, see SECTION_TABS).
 const NAV: NavEntry[] = [
   { href: "/emails", label: "Emails", icon: "mail" },
   { href: "/inbox", label: "Inbox", icon: "inbox" },
@@ -69,8 +71,14 @@ const NAV: NavEntry[] = [
   { href: "/templates", label: "Templates", icon: "template" },
   { href: "/automations", label: "Automations", icon: "zap" },
   { section: "Audience", items: [{ href: "/contacts", label: "Contacts", icon: "users" }, { href: "/segments", label: "Segments", icon: "layers" }] },
-  { section: "Insights", items: [{ href: "/metrics", label: "Metrics", icon: "chart" }, { href: "/logs", label: "Logs", icon: "list" }, { href: "/ai-activity", label: "AI activity", icon: "sparkle" }] },
-  { section: "Configure", items: [{ href: "/domains", label: "Domains", icon: "globe" }, { href: "/api-keys", label: "API keys", icon: "key" }, { href: "/webhooks", label: "Webhooks", icon: "webhook" }, { href: "/suppressions", label: "Suppressions", icon: "shield" }, { href: "/billing", label: "Billing", icon: "card" }, { href: "/settings", label: "Settings", icon: "gear" }] },
+  { section: "Insights", items: [{ href: "/metrics", label: "Metrics", icon: "chart" }, { href: "/ai-activity", label: "AI activity", icon: "sparkle" }] },
+  { section: "Configure", items: [{ href: "/domains", label: "Domains", icon: "globe" }, { href: "/api-keys", label: "Developers", icon: "code" }, { href: "/settings", label: "Settings", icon: "gear" }] },
+];
+/** Pages a sidebar entry also covers, so it stays highlighted on them. */
+const NAV_ALSO: Record<string, string[]> = { "/api-keys": ["/webhooks", "/logs", "/integrations", "/mcp"], "/settings": ["/billing", "/security", "/suppressions", "/team", "/audit", "/usage"] };
+/** The tabs shown along the top of grouped sections (Figma Developers 744:595, Settings 746:688). */
+const SECTION_TABS: { match: string[]; tabs: [string, string][] }[] = [
+  { match: ["/api-keys", "/webhooks", "/logs", "/integrations"], tabs: [["/api-keys", "API keys"], ["/webhooks", "Webhooks"], ["/logs", "Logs"], ["/integrations", "MCP server"]] },
 ];
 function teamAvatar(t, cls = "") {
   return t?.avatar_url ? `<span class="avatar sq ${cls}"><img src="${esc(t.avatar_url)}" alt=""></span>` : `<span class="avatar sq yellow ${cls}">${esc((t?.name || "?")[0].toUpperCase())}</span>`;
@@ -93,7 +101,6 @@ async function setupCard() {
 }
 
 function shellHtml() {
-  const closed = JSON.parse(localStorage.getItem("dlv_nav_closed") || "{}");
   return `<div class="shell">
     <nav class="side" id="side">
       <div class="ws">
@@ -101,10 +108,10 @@ function shellHtml() {
         <button class="ibtn" id="nav-search" title="Search (⌘K)">${icon("search", 15)}</button>
         <a class="ibtn boxed" href="/broadcasts?new=1" title="New broadcast" style="border-radius:14px">${icon("edit", 14)}</a>
       </div>
-      ${NAV.map((n) => n.section ? `<div class="nav-sec ${closed[n.section] ? "closed" : ""}" data-sec="${n.section}">${n.section}<span class="caret"></span></div><div class="nav-group ${closed[n.section] ? "closed" : ""}" data-group="${n.section}">${n.items.map(navLink).join("")}</div>` : navLink(n)).join("")}
+      ${NAV.map((n) => n.section ? `<div class="nav-sec">${n.section}</div><div class="nav-group">${n.items.map(navLink).join("")}</div>` : navLink(n)).join("")}
       <div class="side-spacer"></div>
-      <div data-setup></div>
-      <a class="whatsnew" href="/changelog" data-native><span class="k">What’s new</span><span class="v">Automations and Inbox are live</span></a>
+      <a class="nav-item" href="/profile#notifications" data-nav="/profile" data-ic="bell">${icon("bell", 15)}<span>Notifications</span></a>
+      <a class="nav-item" href="/help" data-nav="/help" data-ic="help">${icon("help", 15)}<span>Help</span></a>
       <div class="side-foot"><button class="who" id="who-btn"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>${esc(state.user?.email || "")}</small></span></button></div>
     </nav>
     <div class="main"><section class="panel">
@@ -136,7 +143,8 @@ function bindShell(root) {
 }
 function markNav() {
   const p = location.pathname;
-  $$("[data-nav]").forEach((a) => a.classList.toggle("on", p === a.dataset.nav || p.startsWith(a.dataset.nav + "/") || (a.dataset.nav === "/contacts" && p.startsWith("/contacts"))));
+  const hit = (h: string) => p === h || p.startsWith(h + "/");
+  $$("[data-nav]").forEach((a) => a.classList.toggle("on", hit(a.dataset.nav) || (NAV_ALSO[a.dataset.nav] || []).some(hit)));
   $("#side")?.classList.remove("open");
 }
 export function crumbs(html) { const c = $("#crumbs"); if (c) c.innerHTML = html; }
@@ -274,7 +282,7 @@ export async function render(forceShell = false) {
     content.scrollTop = 0;
     ctx.root = content;
     await safeRun(fn, ctx, content);
-    if (id === renderId) enter(content);
+    if (id === renderId) { sectionTabs(content); enter(content); }
   } else {
     shellMounted = false;
     app().innerHTML = "";
@@ -282,6 +290,17 @@ export async function render(forceShell = false) {
     await safeRun(fn, ctx, app());
     if (id === renderId) enter(app());
   }
+}
+/** Grouped sections (Developers, Settings) show their pages as tabs under the header, as in Figma. */
+function sectionTabs(root: HTMLElement) {
+  const p = location.pathname;
+  const g = SECTION_TABS.find((x) => x.match.includes(p));
+  if (!g || root.querySelector(".sec-tabs")) return;
+  const bar = document.createElement("nav");
+  bar.className = "sec-tabs"; bar.setAttribute("aria-label", "Section");
+  bar.innerHTML = g.tabs.map(([h, l]) => `<a href="${h}"${h === p ? ' class="on" aria-current="page"' : ""}>${esc(l)}</a>`).join("");
+  const head = root.querySelector(".page > .page-head") || root.querySelector(".page-head");
+  if (head) head.after(bar); else root.querySelector(".page")?.prepend(bar);
 }
 // Page entrance: fade/slide the page in, stagger rows and cards, count numbers up.
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
