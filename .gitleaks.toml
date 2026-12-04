@@ -2,13 +2,18 @@
 [extend]
 useDefault = true
 
+# Lines that look like keys but are public or sample values. Matched against the whole line.
 [allowlist]
-description = "Values that look like keys but are public or sample data"
+description = "Public or sample values"
+regexTarget = "line"
 regexes = [
+  # Supabase anon keys (the JWT payload says "role":"anon"): public by design, data is protected by row level security
+  '''cm9sZSI6ImFub24i''',
   # Svix's published sample webhook secret, used by the SDK tests
   '''whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw''',
-]
-paths = [
-  # The Supabase anon key: public by design, data is protected by row level security
-  '''app/js/lib/sb\.ts''',
+  # Placeholder and test API keys in docs, examples and tests
+  '''dlv_your_api_key''',
+  '''dlv_test_1234567890''',
+  # Example idempotency keys in the docs (not secrets)
+  '''(?i)idempotency[-_ ]?key''',
 ]
