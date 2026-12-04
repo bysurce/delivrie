@@ -49,8 +49,10 @@ export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
 const raw = (s: string): Block => ({ h: s, t: "" });
 
 // ------------------------------------------------------------ blocks
-export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: `<p style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`, t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
-export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: `<p style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`, t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
+/** Keeps light text light when Gmail's apps force-invert colours: screen then difference over black cancels the inversion. */
+export const keep = (html: string) => `<div class="gm-s" style="background:#000000"><div class="gm-d">${html}</div></div>`;
+export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-tx" style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
+export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-mu" style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 // The Figma system emails open straight with the message, so greetings render nothing.
 export const greet = (_name?: string | null): Block => ({ h: "", t: "" });
 export const button = (text: string, href: string, o: { dark?: boolean } = {}): Block => ({
@@ -77,7 +79,7 @@ export const steps = (list: [string, string][]): Block => ({
   t: list.map(([a, b], i) => `${i + 1}. ${a}: ${b}`).join("\n"),
 });
 /** A one-time code. `value` may be a Go template placeholder like {{ .Token }}. */
-export const digits = (value: string): Block => ({ h: `<div style="font:400 40px/47px ${MONO};letter-spacing:8px;color:${C.ink}">${value}</div>`, t: value, after: 14 });
+export const digits = (value: string): Block => ({ h: keep(`<div class="dlv-ink" style="font:400 40px/47px ${MONO};letter-spacing:8px;color:${C.ink}">${value}</div>`), t: value, after: 14 });
 export const checks = (list: string[]): Block => ({
   h: `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${list.map((x) => `<tr><td width="30" valign="top" style="padding:0 0 12px"><div style="width:20px;height:20px;border-radius:10px;background:${C.yellow};text-align:center;font:700 11px/20px ${FONT};color:${C.btnInk}">&#10003;</div></td><td style="padding:1px 0 12px;font:400 14px/1.5 ${FONT};color:${C.ink}">${esc(x)}</td></tr>`).join("")}</table>`,
   t: list.map((x) => `- ${x}`).join("\n"),
@@ -138,21 +140,26 @@ export function renderEmail(o: EmailParts): Rendered {
   const blocks = o.blocks.filter((b) => b.h);
   const unsub = o.unsubscribe || prefs;
   const foot = (href: string, label: string) => `<a href="${esc(href)}" style="font:400 13px/16px ${FONT};color:${C.body};text-decoration:underline">${label}</a>`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
+  const BLACK = "background-color:#000000;background-image:linear-gradient(#000000,#000000)";
+  const html = `<!doctype html><html lang="en" style="background:#000000"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
-:root{color-scheme:dark only}body,.dlv-bg{background:#000000!important}
+:root{color-scheme:dark only;supported-color-schemes:dark only}html,body,.dlv-bg{background:#000000!important;background-color:#000000!important}
+u+.body .gm-s{background:#000000;mix-blend-mode:screen}u+.body .gm-d{background:#000000;mix-blend-mode:difference}
+@media (prefers-color-scheme:light){html,body,.dlv-bg{background:#000000!important}.dlv-ink{color:#ffffff!important}.dlv-tx{color:#a3a3a8!important}.dlv-mu{color:#6e6f78!important}}
+@media (prefers-color-scheme:dark){html,body,.dlv-bg{background:#000000!important}.dlv-ink{color:#ffffff!important}.dlv-tx{color:#a3a3a8!important}.dlv-mu{color:#6e6f78!important}}
+[data-ogsb] .dlv-bg{background-color:#000000!important}[data-ogsc] .dlv-ink{color:#ffffff!important}[data-ogsc] .dlv-tx{color:#a3a3a8!important}[data-ogsc] .dlv-mu{color:#6e6f78!important}
 @media (max-width:620px){.dlv-pad{padding-left:24px!important;padding-right:24px!important}.dlv-top{padding-top:48px!important}.dlv-h{font-size:32px!important;line-height:38px!important}}</style></head>
-<body class="dlv-bg" style="margin:0;padding:0;background:#000000;-webkit-font-smoothing:antialiased">
+<body class="dlv-bg body" bgcolor="#000000" style="margin:0;padding:0;${BLACK};-webkit-font-smoothing:antialiased">
 ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}</div>` : ""}
-<table role="presentation" class="dlv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background:#000000"><tr><td align="center">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="width:100%;max-width:640px;background:#000000">
+<table role="presentation" class="dlv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="${BLACK}"><tr><td class="dlv-bg" align="center" bgcolor="#000000" style="${BLACK}">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" class="dlv-bg" style="width:100%;max-width:640px;${BLACK}">
 <tr><td class="dlv-pad dlv-top" align="left" style="padding:80px 64px 0">
 <a href="${SITE}" style="text-decoration:none"><img src="${SITE}/assets/delivrie-icon.png" width="64" height="64" alt="Delivrie" style="display:block;border:0;width:64px;height:64px;border-radius:16px"></a>
-<h1 class="dlv-h" style="margin:48px 0 0;font:400 40px/46px ${FONT};letter-spacing:-0.8px;color:${C.ink}">${headline}</h1></td></tr>
+<div style="margin:48px 0 0">${keep(`<h1 class="dlv-h dlv-ink" style="margin:0;font:400 40px/46px ${FONT};letter-spacing:-0.8px;color:${C.ink}">${headline}</h1>`)}</div></td></tr>
 <tr><td class="dlv-pad" align="left" style="padding:20px 64px 0">${blocks.map((b, i) => `<div style="${i ? `margin-top:${b.m ?? blocks[i - 1].after ?? 24}px` : ""}">${b.h}</div>`).join("")}</td></tr>
 <tr><td class="dlv-pad" align="left" style="padding:72px 64px 72px">
-<p style="margin:0;font:400 13px/22px ${FONT};color:${C.mute}">8 The Green, Suite R<br>Dover, DE 19901, United States</p>
-<p style="margin:14px 0 0;font:400 13px/16px ${FONT};color:${C.mute}">${foot(unsub, "Unsubscribe")}<span style="padding:0 8px;color:${C.mute}">&middot;</span>${foot(prefs, "Update preferences")}</p>
+${keep(`<p class="dlv-mu" style="margin:0;font:400 13px/22px ${FONT};color:${C.mute}">8 The Green, Suite R<br>Dover, DE 19901, United States</p>
+<p class="dlv-mu" style="margin:14px 0 0;font:400 13px/16px ${FONT};color:${C.mute}">${foot(unsub, "Unsubscribe")}<span style="padding:0 8px;color:${C.mute}">&middot;</span>${foot(prefs, "Update preferences")}</p>`)}
 </td></tr></table>
 </td></tr></table></body></html>`;
   const text = [head, "", ...blocks.map((b) => b.t).filter(Boolean).flatMap((t) => [t, ""]), "—", "Delivrie · 8 The Green, Suite R, Dover, DE 19901, United States", `Unsubscribe: ${unsub}`, `Update preferences: ${prefs}`].join("\n");
