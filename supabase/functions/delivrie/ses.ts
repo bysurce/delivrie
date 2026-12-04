@@ -168,7 +168,13 @@ export async function mailFromWatch(limit = 50) {
   for (const d of doms || []) {
     const host = `${d.return_path || "send"}.${d.name}`;
     const want = `feedback-smtp.${d.region}.amazonses.com`;
-    const mxThere = (await doh(host, "MX")).some((a) => a.toLowerCase().includes(want));
+    // Amazon only accepts the MAIL FROM host when its MX record is the only one, pointing at this region's feedback
+    // endpoint. Leftover records from another provider (often an MX to feedback-smtp.us-east-1 and a second SPF
+    // record) make every attempt fail, and each failure sends an "AWS Health Event" email to the account owner.
+    const mxAll = (await doh(host, "MX")).map((a) => a.toLowerCase().replace(/\.$/, ""));
+    const extraMx = mxAll.filter((a) => !a.includes(want));
+    const spfAll = (await doh(host, "TXT")).filter((t) => /^v=spf1/i.test(t));
+    const mxThere = mxAll.some((a) => a.includes(want)) && !extraMx.length;
     const setMailFrom = () => sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: host, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
     const patch: Any = { mailfrom_checked_at: new Date().toISOString() };
     try {
@@ -186,7 +192,12 @@ export async function mailFromWatch(limit = 50) {
         }
       }
       // Keep the dashboard's record list honest about the MX record.
-      patch.records = (Array.isArray(d.records) ? d.records : []).map((r: Any) => r.group === "sending" && r.type === "MX" ? { ...r, status: mxThere ? "verified" : "pending" } : r);
+      patch.records = (Array.isArray(d.records) ? d.records : []).map((r: Any) => {
+        if (r.group === "sending" && r.type === "MX") return { ...r, status: mxThere ? "verified" : extraMx.length ? "conflict" : "pending", conflict: extraMx.length ? extraMx.map((a) => a.replace(/^\d+\s+/, "")) : undefined };
+        if (r.group === "sending" && r.type === "TXT" && spfAll.length > 1) return { ...r, status: "conflict", conflict: spfAll.filter((t) => t.trim() !== String(r.value).trim()) };
+        if (r.group === "sending" && r.type === "TXT" && r.status === "conflict") return { ...r, status: "verified", conflict: undefined };
+        return r;
+      });
     } catch (e) { console.error("mail-from watch", d.name, (e as Error).message); }
     await db.from("domains").update(patch).eq("id", d.id);
   }

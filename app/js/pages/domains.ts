@@ -96,11 +96,15 @@ async function claimModal(ctx, name, region) {
     } });
 }
 
-export const recStatus = (s) => s === "verified" ? `<span class="cell" style="color:var(--green-2)">${icon("check-circle", 12)} Verified</span>` : s === "optional" ? `<span class="dim">Optional</span>` : s === "failed" ? `<span class="cell" style="color:var(--red)">${icon("x-circle", 12)} Not found</span>` : `<span class="cell dim">${icon("clock", 12)} Pending</span>`;
+export const recStatus = (s) => s === "conflict" ? `<span class="cell" style="color:var(--red)">${icon("alert", 12)} Conflict</span>` : s === "verified" ? `<span class="cell" style="color:var(--green-2)">${icon("check-circle", 12)} Verified</span>` : s === "optional" ? `<span class="dim">Optional</span>` : s === "failed" ? `<span class="cell" style="color:var(--red)">${icon("x-circle", 12)} Not found</span>` : `<span class="cell dim">${icon("clock", 12)} Pending</span>`;
 export function recordsTable(d, group) {
   const recs = (d.records || []).filter((r) => group.includes(r.group));
   if (!recs.length) return "";
-  return `<div class="table-wrap"><table class="t"><thead><tr><th>Type</th><th>Name</th><th>Content</th><th>TTL</th><th>Priority</th><th>Status</th></tr></thead><tbody>${recs.map((r) => `<tr><td class="mono">${esc(r.type)}</td><td><button class="mono copyable" data-copy="${esc(r.name)}" title="Copy">${esc(r.name)} ${icon("copy", 11, "dim")}</button></td><td style="max-width:320px"><button class="mono copyable ellipsis" style="max-width:300px;display:inline-flex;gap:4px" data-copy="${esc(r.value)}" title="${esc(r.value)}"><span class="ellipsis">${esc(r.value)}</span>${icon("copy", 11, "dim")}</button></td><td class="muted">${esc(r.ttl)}</td><td class="muted">${r.priority ?? ""}</td><td>${recStatus(r.status)}</td></tr>`).join("")}</tbody></table></div>`;
+  // Records another provider left on the same host (a second MX, a second SPF): Amazon rejects the setup until they go.
+  const clash = recs.filter((r) => r.status === "conflict" && r.conflict?.length);
+  const host = (r) => (r.name && r.name !== "@" ? `${r.name}.${d.name}` : d.name);
+  const clashNote = clash.length ? `<div class="banner warn" style="margin-top:12px">${icon("alert", 14)}<div><b>Remove the old records on ${esc(host(clash[0]))}</b><p class="muted" style="margin:4px 0 0">It still has records from another email provider. Delete these at your DNS provider and keep only the ones in the table below:</p><ul style="margin:6px 0 0;padding-left:18px">${clash.flatMap((r) => r.conflict.map((v) => `<li class="mono">${esc(r.type)} ${esc(host(r))} → ${esc(v)}</li>`)).join("")}</ul></div></div>` : "";
+  return clashNote + `<div class="table-wrap"><table class="t"><thead><tr><th>Type</th><th>Name</th><th>Content</th><th>TTL</th><th>Priority</th><th>Status</th></tr></thead><tbody>${recs.map((r) => `<tr><td class="mono">${esc(r.type)}</td><td><button class="mono copyable" data-copy="${esc(r.name)}" title="Copy">${esc(r.name)} ${icon("copy", 11, "dim")}</button></td><td style="max-width:320px"><button class="mono copyable ellipsis" style="max-width:300px;display:inline-flex;gap:4px" data-copy="${esc(r.value)}" title="${esc(r.value)}"><span class="ellipsis">${esc(r.value)}</span>${icon("copy", 11, "dim")}</button></td><td class="muted">${esc(r.ttl)}</td><td class="muted">${r.priority ?? ""}</td><td>${recStatus(r.status)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 export async function detail(ctx) {
