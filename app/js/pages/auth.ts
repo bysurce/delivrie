@@ -1,7 +1,7 @@
 import { sb, state, loadTeams, setTeam, api } from "../lib/sb.js";
 import { esc, icon, toast, errToast, confirmModal } from "../lib/ui.js";
 import { MARK, brandIcon } from "../lib/icons.js";
-import { nextAfterAuth, takeNext } from "../lib/intent.js";
+import { nextAfterAuth, takeNext, peekNext } from "../lib/intent.js";
 
 const LOGO = `<a href="/" data-native><img src="/assets/logo.svg" width="100" height="18" alt="Delivrie"></a>`;
 // Sign-in and sign-up screens in the website's look (Figma 1.3 · Sign up 748:101, 1.4 · Your goal 748:118): a centred
@@ -32,6 +32,7 @@ async function afterLogin(ctx) {
   const { data } = await sb.auth.getSession();
   state.session = data.session; state.user = data.session?.user;
   await loadTeams();
+  if (state.teams.length > 1 && !peekNext()) return ctx.navigate("/workspaces");
   ctx.navigate(nextAfterAuth());
 }
 
@@ -39,13 +40,18 @@ export async function signup(ctx) {
   document.title = "Sign up to Delivrie";
   const card = layout(ctx.root, `${mark}<h1>Sign up to Delivrie</h1><p class="sub">Free for 4,000 emails a month. No card needed.</p>${sso()}
     <button type="button" class="btn btn-secondary btn-lg btn-block" data-email-open>${icon("mail", 14)} Continue with email</button>
-    <form novalidate hidden><div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
+    <form novalidate hidden><div class="field"><label for="email">Work email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
     ${pwField("password_new", "Password", "••••••••", '<div class="hint">At least 10 characters.</div>')}
     <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button></form>
     <p class="alt">Have an account? <a href="/login${location.search}">Sign in</a></p>
     <p class="legal">By signing up, you agree to our <a href="/terms" data-native>Terms of Service</a> and <a href="/privacy" data-native>Privacy Policy</a>.</p>`);
   card.querySelector("[data-email-open]").addEventListener("click", (e) => {
-    const f = card.querySelector("form"); f.hidden = false; (e.currentTarget as HTMLElement).remove(); card.querySelector("#email").focus();
+    // Figma 1.2 · Email: the same card becomes "Create your account".
+    const f = card.querySelector("form"); f.hidden = false; (e.currentTarget as HTMLElement).remove();
+    card.querySelector("h1").textContent = "Create your account";
+    card.querySelectorAll(".sub, .sso, .or, .alt").forEach((x) => x.remove());
+    card.querySelector(".legal").innerHTML = `By continuing you agree to the <a href="/terms" data-native>Terms</a> and <a href="/privacy" data-native>Privacy Policy</a>.`;
+    card.querySelector("#email").focus();
   });
   bindEye(card); bindSso(card);
   card.querySelector("form").addEventListener("submit", async (e) => {
@@ -62,44 +68,67 @@ export async function signup(ctx) {
   });
 }
 
+// Six code boxes (Figma 1.3 Verify email, 2.2 Two-factor, 2.3 Wrong code). Typing moves along, paste fills them all,
+// and the last digit submits.
+function otpBoxes(n = 6) { return `<div class="otp" role="group" aria-label="Code">${Array.from({ length: n }, (_, i) => `<input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="Digit ${i + 1}"${i === 0 ? ' autocomplete="one-time-code"' : ""}>`).join("")}</div>`; }
+function bindOtp(card, done: (code: string) => void) {
+  const ins = [...card.querySelectorAll(".otp input")] as HTMLInputElement[];
+  ins[0].focus();
+  const wrap = card.querySelector(".otp");
+  ins.forEach((inp, i) => {
+    inp.addEventListener("input", () => {
+      wrap.classList.remove("bad"); card.querySelector("[data-err]")?.setAttribute("hidden", "");
+      const v = inp.value.replace(/\D/g, "");
+      if (v.length > 1) { v.slice(0, ins.length - i).split("").forEach((c, n) => ins[i + n].value = c); } else inp.value = v;
+      const next = ins.find((x) => !x.value); (next || ins[ins.length - 1]).focus();
+      if (ins.every((x) => x.value)) done(ins.map((x) => x.value).join(""));
+    });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Backspace" && !inp.value && ins[i - 1]) { ins[i - 1].value = ""; ins[i - 1].focus(); } });
+    inp.addEventListener("paste", (e) => { const t = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, ins.length); if (t.length === ins.length) { e.preventDefault(); t.split("").forEach((c, n) => ins[n].value = c); done(t); } });
+  });
+  return {
+    code: () => ins.map((x) => x.value).join(""),
+    fail: (msg: string) => { wrap.classList.add("bad"); const er = card.querySelector("[data-err]"); if (er) { er.textContent = msg; er.removeAttribute("hidden"); } ins[ins.length - 1].focus(); ins[ins.length - 1].select(); },
+    clear: () => { ins.forEach((x) => x.value = ""); ins[0].focus(); },
+  };
+}
+
 // One screen for every emailed code: sign-up confirmation, sign-in code and password reset.
-// Emailed codes are 6 digits (Supabase Auth → Email → "Email OTP length"). Keep this in step with that setting:
-// the form submits by itself when this many digits are in. Shorter codes still work with the Continue button.
-const CODE_LENGTH = 6; // Supabase → Auth → Email OTP length
+// Emailed codes are 6 digits (Supabase Auth → Email → "Email OTP length"). Keep this in step with that setting.
 const CODE_FLOWS = {
-  signup: { title: "Check your email", sub: "Enter the code we sent to confirm your account.", resend: (email) => sb.auth.resend({ type: "signup", email }) },
-  email: { title: "Check your email", sub: "Enter the sign-in code we sent you.", resend: (email) => sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }) },
-  recovery: { title: "Check your email", sub: "Enter the code we sent to reset your password.", resend: (email) => sb.auth.resetPasswordForEmail(email) },
+  signup: { title: "Check your email", resend: (email) => sb.auth.resend({ type: "signup", email }) },
+  email: { title: "Check your email", resend: (email) => sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }) },
+  recovery: { title: "Check your inbox", resend: (email) => sb.auth.resetPasswordForEmail(email) },
 };
 export async function verify(ctx) {
   const email = ctx.query.email || "";
   const type = CODE_FLOWS[ctx.query.type] ? ctx.query.type : "signup";
   const flow = CODE_FLOWS[type];
   document.title = "Enter your code · Delivrie";
-  const domain = email.split("@")[1] || "";
-  const inbox = /gmail|googlemail/.test(domain) ? ["Open Gmail", "https://mail.google.com"] : /outlook|hotmail|live/.test(domain) ? ["Open Outlook", "https://outlook.live.com"] : /yahoo/.test(domain) ? ["Open Yahoo Mail", "https://mail.yahoo.com"] : null;
-  const card = layout(ctx.root, `${mark}<h1>${flow.title}</h1><p class="sub">${flow.sub} It went to <b style="color:var(--fg);font-weight:500">${esc(email)}</b>.</p>
-    <form novalidate><div class="field"><label for="code">Code</label><input class="input mono" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="${"12345678".slice(0, CODE_LENGTH)}" style="letter-spacing:.35em;text-align:center;font-size:20px;height:48px"></div>
-    <button class="btn btn-primary btn-lg btn-block" type="submit">Continue</button></form>
-    ${inbox ? `<a class="btn btn-secondary btn-lg btn-block" href="${inbox[1]}" target="_blank" rel="noopener">${icon("mail", 14)} ${inbox[0]}</a>` : ""}
-    <p class="sub" style="font-size:calc(12.5px + var(--fs-up, 0px))">Didn’t get it? Check spam, or <a href="#" data-resend>send a new code</a> · <a href="/login">Back to log in</a></p>`);
-  const input = card.querySelector("#code"), form = card.querySelector("form"), btn = form.querySelector("button");
-  input.focus();
-  input.addEventListener("input", () => { input.value = input.value.replace(/\D/g, ""); input.classList.remove("error"); if (input.value.length === CODE_LENGTH) form.requestSubmit(); });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const token = input.value.trim();
-    if (token.length < 6) return toast("Enter the code from the email", "err");
-    setBusy(btn, true);
+  // Figma 1.3 · Verify email and 3.2 · Check inbox
+  const card = layout(ctx.root, `${mark}<h1>${flow.title}</h1><p class="sub">${type === "recovery" ? `If ${esc(email)} has an account, a 6-digit code is on its way. It works for 10 minutes.` : `We sent a 6-digit code to ${esc(email)}.`}</p>
+    ${otpBoxes()}<p class="err-line" data-err hidden></p>
+    <p class="sub left center">No email? <a href="#" data-resend></a></p>`);
+  const rs = card.querySelector("[data-resend]") as HTMLAnchorElement;
+  let left = 0, tick = null;
+  const countdown = (s: number) => {
+    left = s; clearInterval(tick);
+    const paint = () => { rs.textContent = left > 0 ? `Resend in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Resend"; rs.classList.toggle("off", left > 0); };
+    paint(); tick = setInterval(() => { if (!rs.isConnected) return clearInterval(tick); left--; paint(); if (left <= 0) clearInterval(tick); }, 1000);
+  };
+  countdown(60);
+  let busy = false;
+  const otp = bindOtp(card, async (token) => {
+    if (busy) return; busy = true;
     const { data, error } = await sb.auth.verifyOtp({ email, token, type });
-    setBusy(btn, false, "Continue");
-    if (error) { input.classList.add("error"); input.select(); return toast(/expired/i.test(error.message) ? "That code has expired. Send a new one." : "That code didn’t work. Check it and try again.", "err"); }
+    busy = false;
+    if (error) return otp.fail(/expired/i.test(error.message) ? "That code has expired. Ask for a new one." : "That code didn’t work. Check it and try again.");
     state.session = data.session; state.user = data.session?.user;
     localStorage.setItem("dlv_last_method", "email");
     if (type === "recovery") return ctx.navigate("/reset/new", { replace: true });
     if (type === "signup") {
       const inv = localStorage.getItem("dlv_invite");
-      if (inv) { localStorage.removeItem("dlv_invite"); await sb.rpc("accept_invite", { invite_token: inv }); }
+      if (inv) { localStorage.removeItem("dlv_invite"); const { data: tid } = await sb.rpc("accept_invite", { invite_token: inv }); await loadTeams(); if (tid) { setTeam(tid); return ctx.navigate("/welcome?joined=1", { replace: true }); } }
       await loadTeams();
       const go = nextAfterAuth("/onboarding");
       if (state.team) toast("Account confirmed. Welcome to Delivrie");
@@ -107,10 +136,12 @@ export async function verify(ctx) {
     }
     afterLogin(ctx);
   });
-  card.querySelector("[data-resend]").addEventListener("click", async (e) => {
+  rs.addEventListener("click", async (e) => {
     e.preventDefault();
+    if (left > 0) return;
     const { error } = await flow.resend(email);
-    error ? errToast(/rate|seconds/i.test(error.message) ? new Error("Wait a minute before asking for another code.") : error) : toast("New code sent");
+    if (error) return errToast(/rate|seconds/i.test(error.message) ? new Error("Wait a minute before asking for another code.") : error);
+    toast("New code sent"); otp.clear(); countdown(60);
   });
 }
 
@@ -140,7 +171,7 @@ export async function confirm(ctx) {
     state.session = session; state.user = session.user;
     // accept a pending invite carried through sign-up
     const inv = localStorage.getItem("dlv_invite");
-    if (inv) { localStorage.removeItem("dlv_invite"); await sb.rpc("accept_invite", { invite_token: inv }); }
+    if (inv) { localStorage.removeItem("dlv_invite"); const { data: tid } = await sb.rpc("accept_invite", { invite_token: inv }); await loadTeams(); if (tid) { setTeam(tid); return ctx.navigate("/welcome?joined=1", { replace: true }); } }
     await loadTeams();
     const go = nextAfterAuth("/onboarding");
     if (state.team && fromEmail) toast(invite ? `You’ve joined ${state.team.name || "the team"}` : "Account confirmed. Welcome to Delivrie");
@@ -229,50 +260,73 @@ export async function login(ctx) {
 }
 
 export async function mfa(ctx) {
-  const card = layout(ctx.root, `${mark}<h1>Two-factor authentication</h1><p class="sub">Enter the 6-digit code from your authenticator app.</p>
-    <div class="otp">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="Digit ${i + 1}">`).join("")}</div>
-    <button class="btn btn-primary btn-lg btn-block" data-go>Continue</button>
-    <p class="sub" style="font-size:calc(12.5px + var(--fs-up, 0px))"><a href="#" data-rec>Use a recovery code</a> · <a href="#" data-back>Back to log in</a></p>`);
-  const ins = [...card.querySelectorAll(".otp input")];
-  ins[0].focus();
-  ins.forEach((inp, i) => {
-    inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(-1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); if (ins.every((x) => x.value)) go(); });
-    inp.addEventListener("keydown", (e) => { if (e.key === "Backspace" && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
-    inp.addEventListener("paste", (e) => { const t = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6); if (t.length === 6) { e.preventDefault(); t.split("").forEach((c, n) => ins[n].value = c); go(); } });
-  });
+  document.title = "Enter your 2FA code · Delivrie";
+  // Figma 2.2 · Two-factor and 2.3 · Wrong code
+  const card = layout(ctx.root, `${mark}<h1>Enter your 2FA code</h1><p class="sub">Open your authenticator app.</p>
+    ${otpBoxes()}<p class="err-line" data-err hidden></p>
+    <button class="btn btn-primary btn-lg btn-block" data-go>Verify</button>
+    <p class="sub left center">Lost your device? <a href="#" data-rec>Use a recovery code</a></p>`);
   const btn = card.querySelector("[data-go]");
+  const otp = bindOtp(card, () => go());
   async function go() {
-    const code = ins.map((x) => x.value).join("");
-    if (code.length !== 6) return;
+    const code = otp.code();
+    if (code.length !== 6) return otp.fail("Enter all six digits.");
     setBusy(btn, true);
     const { data: f } = await sb.auth.mfa.listFactors();
     const factor = f?.totp?.find((x) => x.status === "verified");
-    if (!factor) { setBusy(btn, false, "Continue"); return afterLogin(ctx); }
+    if (!factor) { setBusy(btn, false, "Verify"); return afterLogin(ctx); }
     const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-    setBusy(btn, false, "Continue");
-    if (error) { ins.forEach((x) => x.value = ""); ins[0].focus(); return toast("That code didn't work. Try the latest one.", "err"); }
+    setBusy(btn, false, "Verify");
+    if (error) return otp.fail("That code didn’t work. Codes change every 30 seconds.");
     afterLogin(ctx);
   }
   btn.addEventListener("click", go);
-  card.querySelector("[data-rec]").addEventListener("click", (e) => { e.preventDefault(); toast("Lost your authenticator? Contact support@delivrie.com from your account email and we'll verify you.", "info", 6000); });
-  card.querySelector("[data-back]").addEventListener("click", async (e) => { e.preventDefault(); await sb.auth.signOut(); ctx.navigate("/login"); });
+  card.querySelector("[data-rec]").addEventListener("click", (e) => { e.preventDefault(); toast("Lost your authenticator? Email support@delivrie.io from your account email and we’ll verify it’s you.", "info", 6000); });
+}
+
+// Figma 2.4 · Pick workspace: shown after sign-in when the account belongs to more than one.
+export async function pickTeam(ctx) {
+  document.title = "Pick a workspace · Delivrie";
+  if (!state.teams.length) await loadTeams();
+  if (state.teams.length < 2) return ctx.navigate(state.teams.length ? "/emails" : "/new-team", { replace: true });
+  const ids = state.teams.map((t) => t.id);
+  const { data: mem } = await sb.from("team_members").select("team_id").in("team_id", ids);
+  const count = (id) => (mem || []).filter((m) => m.team_id === id).length;
+  const roleName = (r) => r ? r[0].toUpperCase() + r.slice(1) : "Member";
+  const card = layout(ctx.root, `${mark}<h1>Pick a workspace</h1><p class="sub">You’re a member of ${state.teams.length}.</p>
+    <div class="ws-pick">${state.teams.map((t, i) => `<button class="ws-row" data-team="${t.id}"><span class="ws-av${i === 0 ? " y" : ""}">${t.avatar_url ? `<img src="${esc(t.avatar_url)}" alt="">` : esc((t.name || "?")[0].toUpperCase())}</span><span class="ws-t"><b>${esc(t.name)}</b><small>${roleName(t.role)} · ${count(t.id) || 1} member${count(t.id) === 1 ? "" : "s"}</small></span>${icon("chevron-right", 14)}</button>`).join("")}</div>`);
+  card.querySelectorAll("[data-team]").forEach((b: HTMLElement) => b.addEventListener("click", () => { setTeam(b.dataset.team); ctx.navigate(takeNext() || "/emails"); }));
 }
 
 export async function reset(ctx) {
   document.title = "Reset your password · Delivrie";
-  const card = layout(ctx.root, `${mark}<h1>Reset your password</h1><p class="sub">Enter the email on your account and we’ll send you a code.</p>
-    <form novalidate><div class="field"><label for="email">Email</label><input class="input" id="email" type="email" placeholder="you@company.com" autocomplete="email"></div>
-    <button class="btn btn-primary btn-lg btn-block" type="submit">Send code</button></form><p class="sub"><a href="/login">Back to log in</a></p>`);
+  // Figma 3.1 · Forgot password. The email carries a 6-digit code (see supabase/templates/recovery.html).
+  const card = layout(ctx.root, `${mark}<h1>Reset your password</h1><p class="sub">We’ll email you a code.</p>
+    <form novalidate><div class="field"><label for="email">Email</label><input class="input" id="email" type="email" placeholder="you@company.com" autocomplete="email" value="${esc(ctx.query.email || "")}"></div>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Send reset code</button></form><p class="sub left">Remembered it? <a href="/login">Sign in</a></p>`);
+  card.querySelector("#email").focus();
   card.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = e.target.querySelector("button"); setBusy(btn, true);
     const email = card.querySelector("#email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { card.querySelector("#email").classList.add("error"); return toast("Enter the email on your account", "err"); }
+    const btn = e.target.querySelector("button"); setBusy(btn, true);
     const { error } = await sb.auth.resetPasswordForEmail(email);
-    setBusy(btn, false, "Send code");
+    setBusy(btn, false, "Send reset code");
     if (error) return errToast(error);
     ctx.navigate(`/verify?type=recovery&email=${encodeURIComponent(email)}`);
   });
 }
+
+// 0–4: length, mixed case, digits, symbols.
+function strength(pw: string) {
+  if (!pw) return 0;
+  let s = pw.length >= 10 ? 1 : 0;
+  if (s && /[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (s && /\d/.test(pw)) s++;
+  if (s && (/[^A-Za-z0-9]/.test(pw) || pw.length >= 16)) s++;
+  return s;
+}
+const STRENGTH = ["Too short", "Weak", "Fair", "Good", "Strong"];
 
 export async function resetNew(ctx) {
   document.title = "Set a new password · Delivrie";
@@ -281,21 +335,38 @@ export async function resetNew(ctx) {
     history.replaceState(null, "", "/reset/new");
     if (error) { toast("This reset link is invalid or has expired. Request a new one.", "err", 6000); return ctx.navigate("/reset", { replace: true }); }
   }
-  const card = layout(ctx.root, `${mark}<h1>Set a new password</h1><p class="sub">Must be at least 10 characters and different from your last one.</p>
-    <form novalidate>${pwField("pw1", "New password")}${pwField("pw2", "Confirm new password")}<div class="hint" data-match></div>
-    <button class="btn btn-primary btn-lg btn-block" type="submit" disabled>Update password</button></form>`);
+  // Figma 3.3 · New password
+  const card = layout(ctx.root, `${mark}<h1>Set a new password</h1>
+    <form novalidate>${pwField("pw1", "New password")}<div class="pw-meter" data-meter><i></i><i></i><i></i><i></i></div><div class="pw-label" data-label></div>
+    ${pwField("pw2", "Confirm")}
+    <label class="chk-row"><input type="checkbox" data-others checked> Sign out of other devices</label>
+    <button class="btn btn-primary btn-lg btn-block" type="submit" disabled>Save password</button></form>`);
   bindEye(card);
-  const p1 = card.querySelector("#pw1"), p2 = card.querySelector("#pw2"), m = card.querySelector("[data-match]"), btn = card.querySelector("button[type=submit]");
-  const check = () => { const ok = p1.value.length >= 10 && p1.value === p2.value; m.innerHTML = p2.value ? (p1.value === p2.value ? `<span style="color:var(--green-2)">${icon("check", 12)}</span> Passwords match` : "Passwords don’t match") : ""; m.style.display = "flex"; m.style.gap = "6px"; btn.disabled = !ok; };
+  const p1 = card.querySelector("#pw1"), p2 = card.querySelector("#pw2"), btn = card.querySelector("button[type=submit]");
+  const meter = card.querySelector("[data-meter]"), label = card.querySelector("[data-label]");
+  const check = () => {
+    const s = strength(p1.value);
+    meter.dataset.s = String(s);
+    label.textContent = p1.value ? STRENGTH[s] : ""; label.dataset.s = String(s);
+    p2.classList.toggle("error", !!p2.value && p1.value !== p2.value);
+    btn.disabled = !(p1.value.length >= 10 && p1.value === p2.value);
+  };
   p1.addEventListener("input", check); p2.addEventListener("input", check);
   card.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault(); setBusy(btn, true);
+    const others = (card.querySelector("[data-others]") as HTMLInputElement).checked;
     const { error } = await sb.auth.updateUser({ password: p1.value });
-    setBusy(btn, false, "Update password");
-    if (error) return errToast(error);
-    toast("Password updated");
+    if (error) { setBusy(btn, false, "Save password"); return errToast(error); }
+    if (others) await sb.auth.signOut({ scope: "others" }).catch(() => {});
     api("POST", "/account/password-changed").catch(() => {});
-    afterLogin(ctx);
+    const { data } = await sb.auth.getSession();
+    state.session = data.session; state.user = data.session?.user;
+    await loadTeams().catch(() => {});
+    // Figma 3.4 · Done
+    const done = layout(ctx.root, `${mark}<h1>Password changed</h1><p class="sub">${others ? "You’ve been signed out everywhere else." : "Use it next time you sign in."}</p>
+      <div class="ok-note">${icon("check", 13)} We emailed ${esc(state.user?.email || "you")} to confirm the change.</div>
+      <button class="btn btn-primary btn-lg btn-block" data-go>Continue${state.team ? ` to ${esc(state.team.name)}` : ""}</button>`);
+    done.querySelector("[data-go]").addEventListener("click", () => afterLogin(ctx));
   });
 }
 
@@ -303,12 +374,42 @@ const GOALS = [["send", "send", "Send transactional email"], ["broadcasts", "use
   ["inbox", "inbox", "Receive and reply to email"], ["automations", "zap", "Run automations"]];
 // Where each first goal leads once the team exists.
 const GOAL_NEXT = { agents: "/docs/quickstart-claude-code", broadcasts: "/broadcasts", inbox: "/domains", automations: "/automations" };
+const ROLES = ["Developer", "Founder", "Product", "Marketing", "Support", "Other"];
+const STACKS = ["Next.js", "Node.js", "Python", "Ruby on Rails", "PHP / Laravel", "Go", "Other"];
+const VOLUMES = ["Under 10k", "10k – 100k", "100k – 1M", "Over 1M"];
+const sel = (id, label, opts, val?) => `<div class="field"><label for="${id}">${label}</label><select class="input" id="${id}">${opts.map((o) => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
 
 export async function newTeam(ctx) {
-  // Step 1 of 3: what they want to do first. Remembered on the account, and used to pick where to go after the team.
   let goals: string[] = [];
   try { goals = JSON.parse(localStorage.getItem("dlv_goals") || "[]"); } catch { /* none yet */ }
+  const afterSetup = () => {
+    const first = goals.find((k) => GOAL_NEXT[k]);
+    return takeNext() || (first && !goals.includes("send") ? GOAL_NEXT[first] : "/onboarding");
+  };
+
+  // Figma 1.6 · About you (step 3 of 3), once the workspace exists.
+  if (ctx.query.about && state.team) {
+    document.title = "A bit about you · Delivrie";
+    const m = state.user?.user_metadata || {};
+    const card = layout(ctx.root, `${mark}<h1>A bit about you</h1><p class="sub">Helps us show the right examples.</p>
+      <form novalidate>${sel("role", "Your role", ROLES, m.job_role)}${sel("stack", "Your stack", STACKS, m.stack)}${sel("vol", "Emails a month", VOLUMES, m.volume)}
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Finish</button></form>`, "Step 3 of 3");
+    card.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = (id) => (card.querySelector("#" + id) as HTMLSelectElement).value;
+      const stack = v("stack");
+      sb.auth.updateUser({ data: { job_role: v("role"), stack, volume: v("vol") } }).catch(() => {});
+      // Show the matching SDK first on Get started.
+      const lang = { "Python": "Python", "Ruby on Rails": "Ruby", "PHP / Laravel": "PHP", "Go": "Go" }[stack] || "Node.js";
+      try { localStorage.setItem("dlv_lang", lang); } catch { /* ignore */ }
+      ctx.navigate(afterSetup());
+    });
+    return;
+  }
+
+  // Figma 1.4 · Your goal (step 1 of 3)
   if (!ctx.query.team && !goals.length) {
+    document.title = "What do you want to do first? · Delivrie";
     const g = layout(ctx.root, `${mark}<h1>What do you want to do first?</h1><p class="sub">Pick all that apply. We’ll set things up for you.</p>
       <div class="goals" role="group" aria-label="Goals">${GOALS.map(([k, ic, t]) => `<button type="button" class="goal" aria-pressed="false" data-goal="${k}">${icon(ic, 15)}<span>${t}</span><span class="grow"></span><span class="tick">${icon("check", 14)}</span></button>`).join("")}</div>
       <button class="btn btn-primary btn-lg btn-block" data-go>Continue</button>`, "Step 1 of 3");
@@ -321,47 +422,94 @@ export async function newTeam(ctx) {
     });
     return;
   }
-  const card = layout(ctx.root, `${mark}<h1>Create a new team</h1><p class="sub">Your account isn’t part of a team yet. Create one to start sending, or delete the account for good.</p>
-    <form novalidate><div class="field"><label for="tn">Team name</label><input class="input" id="tn" placeholder="Acme" autocomplete="organization"></div><button class="btn btn-primary btn-lg btn-block" type="submit">Create team</button></form>
-    <button class="btn btn-secondary btn-lg btn-block" data-del>Delete account</button><p class="sub"><a href="#" data-out>Back to log in</a></p>`, "Step 2 of 3");
+
+  // Figma 1.5 · Workspace (step 2 of 3)
+  document.title = "Name your workspace · Delivrie";
+  let regions = [{ id: "eu-west-1", label: "Ireland (eu-west-1)" }];
+  try { const r = await fetch("/api/public/regions").then((x) => x.json()); if (r?.data?.length) regions = r.data; } catch { /* keep default */ }
+  const pretty = (r) => { const m = /^(.*) \((.*)\)$/.exec(r.label); return m ? `${m[1]} · ${m[2]}` : r.label; };
+  const card = layout(ctx.root, `${mark}<h1>Name your workspace</h1><p class="sub">Usually your company or product.</p>
+    <form novalidate><div class="field"><label for="tn">Workspace name</label><input class="input" id="tn" placeholder="Acme" autocomplete="organization"></div>
+    <div class="field"><label for="rg">Region</label><select class="input" id="rg">${regions.map((r) => `<option value="${esc(r.id)}">${esc(pretty(r))}</option>`).join("")}</select><div class="hint">Where your data and sending live.</div></div>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Continue</button></form>`, "Step 2 of 3");
+  card.querySelector("#tn").focus();
   card.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = card.querySelector("#tn").value.trim();
-    if (!name) return toast("Name your team", "err");
+    if (!name) { card.querySelector("#tn").classList.add("error"); return toast("Name your workspace", "err"); }
     const btn = e.target.querySelector("button"); setBusy(btn, true);
     const { data, error } = await sb.rpc("create_team", { team_name: name });
-    if (error) { setBusy(btn, false, "Create team"); return errToast(error); }
+    if (error) { setBusy(btn, false, "Continue"); return errToast(error); }
+    sb.auth.updateUser({ data: { region: card.querySelector("#rg").value } }).then(({ data: u }) => { if (u?.user) state.user = u.user; }).catch(() => {});
     await loadTeams(); setTeam(data);
-    toast(ctx.query.welcome ? "Account confirmed. Welcome to Delivrie" : "Team created");
-    const first = (goals.length ? goals : (() => { try { return JSON.parse(localStorage.getItem("dlv_goals") || "[]"); } catch { return []; } })()).find((k) => GOAL_NEXT[k]);
-    ctx.navigate(takeNext() || (first && first !== "send" && !goals.includes("send") ? GOAL_NEXT[first] : "/onboarding"));
+    if (ctx.query.welcome) toast("Account confirmed. Welcome to Delivrie");
+    ctx.navigate("/new-team?about=1", { replace: true });
   });
-  card.querySelector("[data-del]").addEventListener("click", async () => {
-    const ok = await confirmModal({ title: "Delete account", desc: "This is permanent. Your profile, sessions and connected logins are removed and can’t be recovered.", confirm: "Delete account", typed: "DELETE" });
-    if (!ok) return;
-    try { await api("DELETE", "/account"); await sb.auth.signOut(); ctx.navigate("/login?deleted=1"); } catch (e) { errToast(e); }
-  });
-  card.querySelector("[data-out]").addEventListener("click", async (e) => { e.preventDefault(); await sb.auth.signOut(); ctx.navigate("/login"); });
 }
 
+const roleLabel = (r) => r === "admin" ? "Admin" : r === "owner" ? "Owner" : r ? r[0].toUpperCase() + r.slice(1) : "Member";
+
 export async function invite(ctx) {
-  const card = layout(ctx.root, `${mark}<h1>Join a team</h1><p class="sub" data-msg>Loading invite…</p><div data-act style="display:flex;flex-direction:column;gap:8px"></div>`);
+  document.title = "Join your team · Delivrie";
+  const card = layout(ctx.root, `${mark}<h1>Join your team</h1><p class="sub" data-msg>Loading invite…</p><div data-act class="inv-act"></div>`);
   const msg = card.querySelector("[data-msg]"), act = card.querySelector("[data-act]");
   let info;
   try { info = await fetch(`/api/public/invite?token=${encodeURIComponent(ctx.params.token)}`).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.message); return j; }); }
-  catch (e) { msg.textContent = e.message; act.innerHTML = `<a class="btn btn-secondary btn-lg" href="/login">Back to log in</a>`; return; }
-  msg.innerHTML = `You’ve been invited to <b style="color:var(--fg);font-weight:500">${esc(info.team)}</b> as ${info.role === "admin" ? "an Admin" : "a Member"}. Sign in as <b style="color:var(--fg);font-weight:500">${esc(info.email)}</b> to accept.`;
+  catch (e) { card.querySelector("h1").textContent = "This invite has expired"; msg.textContent = e.message; act.innerHTML = `<a class="btn btn-secondary btn-lg btn-block" href="/login">Back to sign in</a>`; return; }
+  // Figma 4.2 · Accept
+  document.title = `Join ${info.team} · Delivrie`;
+  card.querySelector("h1").textContent = `Join ${info.team}`;
+  msg.innerHTML = `${info.invited_by ? `${esc(info.invited_by)} invited` : "You’re invited:"} ${esc(info.email)} as ${roleLabel(info.role)}.`;
+  const join = async (btn) => {
+    setBusy(btn, true);
+    const { data: teamId, error } = await sb.rpc("accept_invite", { invite_token: ctx.params.token });
+    if (error) { setBusy(btn, false, `Join ${esc(info.team)}`); return errToast(error); }
+    await loadTeams(); setTeam(teamId); ctx.navigate("/welcome?joined=1");
+  };
   const { data } = await sb.auth.getSession();
   if (data.session) {
-    act.innerHTML = `<button class="btn btn-primary btn-lg" data-accept>Accept invite</button>`;
-    act.querySelector("[data-accept]").onclick = async (e) => {
-      setBusy(e.target, true);
-      const { data: teamId, error } = await sb.rpc("accept_invite", { invite_token: ctx.params.token });
-      if (error) { setBusy(e.target, false, "Accept invite"); return errToast(error); }
-      state.user = data.session.user; await loadTeams(); setTeam(teamId); toast(`You joined ${info.team}`); ctx.navigate("/emails");
-    };
-  } else {
-    localStorage.setItem("dlv_invite", ctx.params.token);
-    act.innerHTML = `<a class="btn btn-primary btn-lg" href="/signup">Create account</a><a class="btn btn-secondary btn-lg" href="/login?next=${encodeURIComponent(location.pathname)}">Log in</a>`;
+    state.user = data.session.user;
+    const other = (state.user.email || "").toLowerCase() !== (info.email || "").toLowerCase();
+    act.innerHTML = `${other ? `<p class="sub">You’re signed in as ${esc(state.user.email)}.</p>` : ""}<button class="btn btn-primary btn-lg btn-block" data-accept>Join ${esc(info.team)}</button>`;
+    act.querySelector("[data-accept]").addEventListener("click", (e) => join(e.currentTarget));
+    return;
   }
+  localStorage.setItem("dlv_invite", ctx.params.token);
+  act.innerHTML = `<button class="btn btn-white btn-block" data-oauth="google">${brandIcon("google", 14)} Continue with Google</button>
+    <form novalidate><div class="field"><label for="fn">Your name</label><input class="input" id="fn" autocomplete="name" placeholder="Your name"></div>
+    ${pwField("password_new", "Password", "At least 10 characters")}
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Join ${esc(info.team)}</button></form>`;
+  bindEye(card); bindSso(card);
+  card.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = card.querySelector("#fn").value.trim(), password = card.querySelector("#password_new").value;
+    if (password.length < 10) return toast("Use at least 10 characters for your password", "err");
+    const btn = e.target.querySelector("button[type=submit]"); setBusy(btn, true);
+    const { data: su, error } = await sb.auth.signUp({ email: info.email, password, options: { data: name ? { full_name: name } : {} } });
+    setBusy(btn, false, `Join ${esc(info.team)}`);
+    if (error) return errToast(error);
+    // An existing account comes back with no identities: sign in instead, then accept.
+    if (su.user && !su.user.identities?.length) { toast(`${info.email} already has an account. Sign in to join.`, "info", 5000); return ctx.navigate(`/login?next=${encodeURIComponent(location.pathname)}`); }
+    localStorage.setItem("dlv_last_method", "email");
+    if (su.session) { state.session = su.session; state.user = su.user; localStorage.removeItem("dlv_invite"); return join(btn); }
+    ctx.navigate(`/verify?type=signup&email=${encodeURIComponent(info.email)}`);
+  });
+}
+
+// Figma 4.3 · Joined: where a new teammate lands.
+export async function welcome(ctx) {
+  const first = (state.user?.user_metadata?.full_name || "").split(" ")[0];
+  ctx.crumb("sparkle", `Welcome${first ? `, ${first}` : ""}`);
+  if (ctx.query.joined) toast(`You joined ${state.team.name}`, "ok");
+  const head = (n) => sb.from(n).select("id", { count: "exact", head: true }).eq("team_id", state.team.id);
+  const [k, w, d, dv] = await Promise.all([head("api_keys"), head("webhooks"), head("domains"), head("domains").eq("status", "verified")]).catch(() => [{}, {}, {}, {}] as any[]);
+  const n = (r) => r?.count ?? 0;
+  const pl = (c, one, many) => `${c} ${c === 1 ? one : many}`;
+  const doms = n(d) ? `${pl(n(d), "domain", "domains")}${n(dv) === n(d) ? (n(d) === 1 ? ", verified" : ", all verified") : `, ${n(dv)} verified`}` : "No domains yet";
+  ctx.root.innerHTML = `<div class="welcome"><p class="muted">You’re ${/^[aeiou]/i.test(roleLabel(state.role)) ? "an" : "a"} ${roleLabel(state.role)} in ${esc(state.team.name)}. Here’s where to start.</p>
+    <div class="welcome-cards">
+      <a class="wcard" href="/api-keys">${icon("key", 15)}<b>API keys</b><span>${n(k) ? `${pl(n(k), "key", "keys")} in this workspace` : "Create your first key"}</span></a>
+      <a class="wcard" href="/webhooks">${icon("code", 15)}<b>Webhooks</b><span>${n(w) ? pl(n(w), "endpoint", "endpoints") : "No endpoints yet"}</span></a>
+      <a class="wcard" href="/domains">${icon("globe", 15)}<b>Domains</b><span>${doms}</span></a>
+    </div></div>`;
 }

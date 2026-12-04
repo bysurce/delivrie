@@ -49,14 +49,14 @@
 </section>
 <section class="w-sec w-send" id="how">
   <h2 class="w-h2">Read, sort and reply from anywhere</h2>
-  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl3309-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl3309-1">Claude Code</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl3309-0" role="tabpanel"><code><span class="c"># Conversations waiting on you</span>
+  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl4807-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl4807-1">Claude Code</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl4807-0" role="tabpanel"><code><span class="c"># Conversations waiting on you</span>
 curl <span class="s">&quot;https://delivrie.io/api/inbox/threads?needs_reply=true&quot;</span> \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span>
 
 <span class="c"># Reply in the thread (it lands in the customer’s conversation)</span>
 curl -X POST https://delivrie.io/api/inbox/threads/THREAD_ID/reply \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
-  -d <span class="s">&#x27;{&quot;text&quot;: &quot;Hi Maya, your refund went out today.&quot;}&#x27;</span></code></pre><pre id="cb-curl3309-1" role="tabpanel" hidden><code>&gt; Answer the support threads about refunds
+  -d <span class="s">&#x27;{&quot;text&quot;: &quot;Hi Maya, your refund went out today.&quot;}&#x27;</span></code></pre><pre id="cb-curl4807-1" role="tabpanel" hidden><code>&gt; Answer the support threads about refunds
 
 ● delivrie.list_inbox_threads  needs_reply: true
 ● delivrie.create_draft  3 replies waiting for your review</code></pre></div></div><div class="w-mailprev w-inprev" aria-label="A conversation with a reply drafted by the inbox agent">

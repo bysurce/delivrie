@@ -1631,10 +1631,12 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     return json({ team: { name: team?.name, avatar_url: team?.avatar_url, page: team?.unsubscribe_page || {} }, email: contact?.email || emailOnly(e.to[0]), unsubscribed: !!contact?.unsubscribed, topics: (topics || []).map((tp: Any) => ({ ...tp, subscription: pm.get(tp.id) || tp.default_subscription })) });
   }
   if (path === "/public/invite") {
-    const { data: inv } = await db.from("team_invites").select("email,role,status,teams(name)").eq("token", url.searchParams.get("token") || "").maybeSingle();
+    const { data: inv } = await db.from("team_invites").select("email,role,status,invited_by,teams(name)").eq("token", url.searchParams.get("token") || "").maybeSingle();
     if (!inv || inv.status !== "pending") return json({ statusCode: 404, name: "not_found", message: "This invite is no longer valid" }, 404);
-    return json({ email: inv.email, role: inv.role, team: (inv as Any).teams?.name });
+    const { data: by } = inv.invited_by ? await db.from("profiles").select("full_name,email").eq("id", inv.invited_by).maybeSingle() : { data: null };
+    return json({ email: inv.email, role: inv.role, team: (inv as Any).teams?.name, invited_by: by?.full_name || by?.email?.split("@")[0] || null });
   }
+  if (path === "/public/regions") return json({ data: (await sendingRegions()).map((id) => ({ id, label: regionLabel(id) })) });
   return null;
 }
 

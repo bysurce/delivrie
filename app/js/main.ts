@@ -10,7 +10,7 @@ applyTheme();
 const ROUTES = [
   ["/login", "auth", "login", "public"], ["/signup", "auth", "signup", "public"], ["/reset", "auth", "reset", "public"], ["/reset/new", "auth", "resetNew", "public"],
   ["/confirm", "auth", "confirm", "public"], ["/verify", "auth", "verify", "public"], ["/mfa", "auth", "mfa", "public"],
-  ["/new-team", "auth", "newTeam", "auth"], ["/invite/:token", "auth", "invite", "public"],
+  ["/new-team", "auth", "newTeam", "auth"], ["/workspaces", "auth", "pickTeam", "auth"], ["/welcome", "auth", "welcome", "app"], ["/invite/:token", "auth", "invite", "public"],
   ["/unsubscribe", "public", "unsubscribe", "public"], ["/share/:token", "public", "share", "public"], ["/docs", "docs", "default", "public"], ["/docs/:a", "docs", "default", "public"], ["/docs/:a/:b", "docs", "default", "public"],
   ["/onboarding", "onboarding", "default", "app"],
   ["/emails", "emails", "list", "app"], ["/inbox", "inbox", "default", "app"], ["/inbox/:id", "inbox", "default", "app"], ["/emails/:id", "emails", "detail", "app"],

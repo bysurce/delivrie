@@ -419,3 +419,40 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .top-teams small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-teams > div:first-child { border-color: rgba(253,224,80,.35); }
 .top-teams > div:first-child .rk { background: var(--yellow); color: var(--yellow-ink); }
+
+/* Figma 4.3 · Joined */
+.welcome { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.welcome .muted { font-size: 13px; color: var(--fg-2); }
+.welcome-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.wcard { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--fg); transition: border-color .15s; }
+.wcard:hover { border-color: var(--border-strong); }
+.wcard svg { color: var(--yellow); margin-bottom: 12px; }
+.wcard b { font-weight: 500; font-size: 14px; }
+.wcard span { font-size: 12.5px; color: var(--fg-2); }
+@media (max-width: 760px) { .welcome-cards { grid-template-columns: 1fr; } }
+
+/* Figma 1.7 · Get started / 1.8 · First email sent */
+.gs { padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 1120px; }
+.gs-sub { font-size: 13px; color: var(--fg-2); margin: 0; }
+.gs-steps { display: flex; flex-direction: column; gap: 10px; }
+.gs-step { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.gs-step.open { border-color: var(--yellow); }
+.gs-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; color: var(--fg); background: none; border: 0; cursor: pointer; }
+.gs-dot { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); color: var(--fg-3); }
+.gs-step.done .gs-dot { border-color: rgba(61,214,140,.35); background: rgba(61,214,140,.1); color: #3dd68c; }
+.gs-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gs-t b { font-weight: 500; font-size: 14px; }
+.gs-t small { font-size: 12.5px; color: var(--fg-2); }
+.gs-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.gs-note { margin: 0; font-size: 12.5px; color: var(--fg-2); }
+.gs-note a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.gs-code { position: relative; }
+.gs-code .code { border-radius: 8px; background: var(--bg); }
+.gs-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gs-acts .select-btn { width: auto; min-width: 130px; height: 30px; }
+.gs-ok { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 10px; border: 1px solid rgba(61,214,140,.25); background: rgba(61,214,140,.07); }
+.gs-ok b { font-weight: 500; font-size: 15px; color: #3dd68c; }
+.gs-ok .mono { font-size: 12px; color: var(--fg-2); }
+.gs-ok .gs-acts { margin-top: 4px; }
+:root[data-theme="light"] .gs-ok b, :root[data-theme="light"] .gs-step.done .gs-dot { color: #16834f; }
+.gs-body > .btn { align-self: flex-start; }
