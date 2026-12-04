@@ -51,7 +51,8 @@ const raw = (s: string): Block => ({ h: s, t: "" });
 
 // ------------------------------------------------------------ blocks
 /** Keeps light text light when Gmail's apps force-invert colours: screen then difference over black cancels the inversion. */
-export const keep = (html: string) => `<div class="gm-s" style="background-color:#000000"><div class="gm-d">${html}</div></div>`;
+// The wrappers' black lives only in the <style> block (u+.body …): Gmail inverts inline colours, not that CSS.
+export const keep = (html: string) => `<div class="gm-s"><div class="gm-d">${html}</div></div>`;
 export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-tx" style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-mu" style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 // The Figma system emails open straight with the message, so greetings render nothing.
