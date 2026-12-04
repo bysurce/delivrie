@@ -49,7 +49,7 @@
 </section>
 <section class="w-sec w-send" id="send">
   <h2 class="w-h2">One call. Every language</h2>
-  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-nodejs2142-0">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs2142-1">Python</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs2142-2">Go</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs2142-3">PHP</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs2142-4">cURL</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-nodejs2142-0" role="tabpanel"><code><span class="k">import</span> { Delivrie } <span class="k">from</span> <span class="s">&#x27;delivrie&#x27;</span>;
+  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-nodejs6682-0">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6682-1">Python</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6682-2">Go</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6682-3">PHP</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs6682-4">cURL</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-nodejs6682-0" role="tabpanel"><code><span class="k">import</span> { Delivrie } <span class="k">from</span> <span class="s">&#x27;delivrie&#x27;</span>;
 
 <span class="k">const</span> delivrie = <span class="k">new</span> Delivrie(process.env.DELIVRIE_API_KEY);
 
@@ -60,7 +60,7 @@
     id: <span class="s">&#x27;order-confirmation&#x27;</span>,
     variables: { order_id: <span class="s">&#x27;KR-20931&#x27;</span>, total: <span class="s">&#x27;$84.00&#x27;</span> },
   },
-});</code></pre><pre id="cb-nodejs2142-1" role="tabpanel" hidden><code><span class="k">from</span> delivrie <span class="k">import</span> Delivrie
+});</code></pre><pre id="cb-nodejs6682-1" role="tabpanel" hidden><code><span class="k">from</span> delivrie <span class="k">import</span> Delivrie
 
 client = Delivrie()  <span class="c"># reads DELIVRIE_API_KEY</span>
 
@@ -71,14 +71,14 @@ client.emails.send(
         <span class="s">&quot;id&quot;</span>: <span class="s">&quot;order-confirmation&quot;</span>,
         <span class="s">&quot;variables&quot;</span>: {<span class="s">&quot;order_id&quot;</span>: <span class="s">&quot;KR-20931&quot;</span>, <span class="s">&quot;total&quot;</span>: <span class="s">&quot;$84.00&quot;</span>},
     },
-)</code></pre><pre id="cb-nodejs2142-2" role="tabpanel" hidden><code>client := delivrie.New(os.Getenv(<span class="s">&quot;DELIVRIE_API_KEY&quot;</span>))
+)</code></pre><pre id="cb-nodejs6682-2" role="tabpanel" hidden><code>client := delivrie.New(os.Getenv(<span class="s">&quot;DELIVRIE_API_KEY&quot;</span>))
 
 client.Emails.Send(ctx, &amp;delivrie.SendEmailRequest{
 	From: <span class="s">&quot;Haven &lt;orders@haven.app&gt;&quot;</span>,
 	To:   []string{<span class="s">&quot;ada@northwind.io&quot;</span>},
 	Template: &amp;delivrie.TemplateRef{ID: <span class="s">&quot;order-confirmation&quot;</span>,
 		Variables: map[string]any{<span class="s">&quot;order_id&quot;</span>: <span class="s">&quot;KR-20931&quot;</span>, <span class="s">&quot;total&quot;</span>: <span class="s">&quot;$84.00&quot;</span>}},
-})</code></pre><pre id="cb-nodejs2142-3" role="tabpanel" hidden><code>$delivrie = <span class="k">new</span> \Delivrie\Delivrie(getenv(<span class="s">&#x27;DELIVRIE_API_KEY&#x27;</span>));
+})</code></pre><pre id="cb-nodejs6682-3" role="tabpanel" hidden><code>$delivrie = <span class="k">new</span> \Delivrie\Delivrie(getenv(<span class="s">&#x27;DELIVRIE_API_KEY&#x27;</span>));
 
 $delivrie-&gt;emails-&gt;send([
     <span class="s">&#x27;from&#x27;</span> =&gt; <span class="s">&#x27;Haven &lt;orders@haven.app&gt;&#x27;</span>,
@@ -87,7 +87,7 @@ $delivrie-&gt;emails-&gt;send([
         <span class="s">&#x27;id&#x27;</span> =&gt; <span class="s">&#x27;order-confirmation&#x27;</span>,
         <span class="s">&#x27;variables&#x27;</span> =&gt; [<span class="s">&#x27;order_id&#x27;</span> =&gt; <span class="s">&#x27;KR-20931&#x27;</span>, <span class="s">&#x27;total&#x27;</span> =&gt; <span class="s">&#x27;$84.00&#x27;</span>],
     ],
-]);</code></pre><pre id="cb-nodejs2142-4" role="tabpanel" hidden><code>curl https://delivrie.io/api/emails \
+]);</code></pre><pre id="cb-nodejs6682-4" role="tabpanel" hidden><code>curl https://delivrie.io/api/emails \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
   -H <span class="s">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="s">&#x27;{&quot;from&quot;: &quot;Haven &lt;orders@haven.app&gt;&quot;, &quot;to&quot;: &quot;ada@northwind.io&quot;,

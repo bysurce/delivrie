@@ -114,7 +114,7 @@ function useModal(navigate, t) {
       m.querySelector("[data-prev]").srcdoc = renderVars(renderBlocks(content, {}), samples(t), t.variables);
       const n = m.querySelector("#tu-n"), a = m.querySelector("#tu-a");
       let touched = !blank;
-      n.addEventListener("input", () => { if (!touched || blank) a.value = slug(n.value); });
+      n.addEventListener("input", () => { if (!touched) a.value = slug(n.value); });
       a.addEventListener("input", () => { touched = true; a.value = a.value.toLowerCase().replace(/[^a-z0-9_-]+/g, "-"); });
       m.querySelector("[data-x]").onclick = () => close();
       const go = async () => {
@@ -181,6 +181,7 @@ export async function editor(ctx) {
       : t.status === "published" && !dirty() ? `<span class="badge green">Published</span>` : t.status === "published" ? `<span class="badge yellow">Unpublished changes</span>` : `<span class="badge outline">Draft</span>`;
     $("[data-alias-label]").textContent = t.alias || "";
   };
+  let ed: any = null; // set once the block editor mounts, below
   const selHeader = () => { const ids = ed?.selectedIds?.() || []; return ids.length === 1 && ed.getDoc().blocks.find((b) => b.id === ids[0])?.type === "header"; };
   const drawActs = () => {
     const lightDark = look === "dark" || selHeader();
@@ -222,7 +223,7 @@ export async function editor(ctx) {
     state.team.brand = brand;
     if (!savedOnce) { savedOnce = true; toast("Header saved to Brand kit", "ok"); }
   }, 1200);
-  const ed = mountEditor($("[data-editor]"), { doc: isHtml() ? { blocks: [] } : t.content, mode: "template", vars: () => t.variables.map((v) => ({ name: v.name, label: v.name, type: sourceOf(v.name) })), createVariable, inspectorHost: $("[data-insp]"),
+  ed = mountEditor($("[data-editor]"), { doc: isHtml() ? { blocks: [] } : t.content, mode: "template", vars: () => t.variables.map((v) => ({ name: v.name, label: v.name, type: sourceOf(v.name) })), createVariable, inspectorHost: $("[data-insp]"),
     onChange: (doc) => set("content", { ...doc, lib: t.content?.lib, category: t.content?.category }), onAiRewrite: (ids) => openRewrite(ids),
     onHeader: (b) => saveHeader(b), headerNote: (b) => { const n = headerUse(b.layout); return `Saved to Brand kit · used in ${n} template${n === 1 ? "" : "s"}`; } });
   if (insertedHeader) { set("content", { ...ed.getDoc(), lib: t.content?.lib, category: t.content?.category }); setTimeout(() => { ed.select(insertedHeader); drawActs(); }, 0); }
@@ -298,7 +299,8 @@ export async function editor(ctx) {
     if (isHtml()) { mode = "html"; drawActs(); showMode(); return; }
     if (!(await confirmModal({ title: "Switch to HTML", desc: "You get the full HTML of this email to edit by hand. You can’t switch this template back to blocks, but earlier versions stay in Versions.", confirm: "Switch to HTML", danger: false }))) return;
     await flush();
-    t.content = { raw: renderBlocks(ed.getDoc(), { subject: t.subject }).replace(/></g, ">\n<"), blocks: [], lib: t.content?.lib, category: t.content?.category };
+    const pretty = renderBlocks(ed.getDoc(), { subject: t.subject }).replace(/>\s*<(\/?(?:html|head|body|meta|title|style|table|tbody|tr|td|div|p|h[1-6]|ul|ol|li)\b)/gi, ">\n<$1");
+    t.content = { raw: pretty, blocks: [], lib: t.content?.lib, category: t.content?.category };
     set("content", t.content); mode = "html"; drawPane(); showMode();
   }
   // Figma 6.3 · Checks before publish: "Move styles inline".
@@ -308,21 +310,24 @@ export async function editor(ctx) {
     for (const m of links) {
       const href = (m[0].match(/href=["']([^"']+)["']/i) || [])[1];
       try {
-        const css = await fetch(href).then((r) => { if (!r.ok) throw new Error(); return r.text(); });
-        html = html.replace(m[0], `<style>${css}</style>`);
-      } catch { return toast(`Couldn’t download ${href?.split("/").pop() || "the stylesheet"}. Paste its rules into a <style> tag in the head, then try again.`, "err", 7000); }
+        const r = await api("POST", "/dashboard/fetch-css", { url: href });
+        html = html.replace(m[0], `<style>${r.css}</style>`);
+      } catch (e) { return toast(`Couldn’t download ${href?.split("/").pop() || "the stylesheet"}: ${e.message}. Paste its rules into a <style> tag in the head, then try again.`, "err", 8000); }
     }
     const d = new DOMParser().parseFromString(html, "text/html");
     const keep: string[] = [];
+    // Rules apply in sheet order (a later rule wins), and the element's own style attribute wins over all of them.
+    const applied = new Map<Element, string[]>();
     d.querySelectorAll("style").forEach((st) => {
       const sheet = new CSSStyleSheet();
       try { sheet.replaceSync(st.textContent || ""); } catch { return; }
       for (const r of [...sheet.cssRules]) {
-        if (r instanceof CSSStyleRule) { try { d.querySelectorAll(r.selectorText).forEach((n: any) => { n.setAttribute("style", `${r.style.cssText};${n.getAttribute("style") || ""}`.replace(/^;|;;/g, "")); }); } catch { keep.push(r.cssText); } }
+        if (r instanceof CSSStyleRule) { try { d.querySelectorAll(r.selectorText).forEach((n) => { const l = applied.get(n) || []; l.push(r.style.cssText); applied.set(n, l); }); } catch { keep.push(r.cssText); } }
         else keep.push(r.cssText); // media queries and fonts stay in a <style> tag
       }
       st.remove();
     });
+    for (const [n, rules] of applied) n.setAttribute("style", [...rules, n.getAttribute("style") || ""].map((x) => x.trim().replace(/;$/, "")).filter(Boolean).join(";"));
     if (keep.length) { const st = d.createElement("style"); st.textContent = keep.join("\n"); d.head.appendChild(st); }
     t.content = { ...t.content, raw: "<!doctype html>\n" + d.documentElement.outerHTML };
     set("content", t.content); drawHtml(); drawPane(); toast("Styles moved inline");
@@ -533,8 +538,8 @@ function htmlChecks(raw: string, t) {
   const link = /<link\b[^>]*rel=["']?stylesheet["']?[^>]*>/i.exec(raw);
   if (link) { const href = (link[0].match(/href=["']([^"']+)["']/i) || [])[1] || ""; const ln = lineOf(link.index); out.push({ level: "warn", title: "External stylesheet", body: `Line ${ln} links ${esc(href.split("/").pop() || "a stylesheet")}. Gmail and Outlook ignore it, so the email would show unstyled.`, fix: "inline", fixLabel: "Move styles inline", line: ln }); }
   else if (/<style[\s>]/i.test(raw) && /<style[^>]*>[^<]*[.#a-z][^{]*\{/i.test(raw) && !/@media/i.test(raw.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] || "")) out.push({ level: "warn", title: "Styles in a <style> tag", body: "Some mail apps drop the head’s styles. Moving them inline keeps the design everywhere.", fix: "inline", fixLabel: "Move styles inline" });
-  if (!t.content?.plain) out.push({ level: "warn", title: "No plain-text version", body: "Some inboxes and spam filters look for one. We can write it from your HTML.", fix: "plain", fixLabel: "Generate plain text" });
-  else out.push({ level: "ok", title: "Plain-text version", body: "Sent alongside the HTML." });
+  // Every send includes a plain-text part, written from the HTML (blocksToText), unless one was set by hand.
+  out.push({ level: "ok", title: "Plain-text version", body: t.content?.plain ? "Your own, sent alongside the HTML." : "Written from your HTML and sent alongside it, for inboxes and spam filters that look for one." });
   const vars = [...new Set([...(raw + " " + (t.subject || "")).matchAll(/\{\{\{?\s*([a-zA-Z_]\w*)/g)].map((m) => m[1]))];
   if (vars.length) out.push({ level: "ok", title: `${vars.length} variable${vars.length === 1 ? "" : "s"} found`, body: `<span class="te-vs">${vars.map((v) => `<span class="mono">{{${esc(v)}}}</span>`).join(" ")}</span>` });
   const imgs = [...raw.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);

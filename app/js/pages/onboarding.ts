@@ -94,14 +94,16 @@ var res = await http.PostAsJsonAsync("${base}/emails", new {
 export default async function onboarding(ctx) {
   ctx.crumb("terminal", "Get started");
   const root = ctx.root;
-  root.innerHTML = `<div class="gs"><p class="gs-sub">Send your first email in 4 steps.</p><div data-steps class="gs-steps"><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div></div><div data-explore></div></div>`;
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Get started</h1></div><div class="gs"><p class="gs-sub">Send your first email in 4 steps.</p><div data-steps class="gs-steps"><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div></div><div data-explore></div></div></div>`;
   let status: any = {};
   try { status = await api("GET", "/dashboard/status"); } catch {}
   const tid = state.team.id;
   const head = (n) => sb.from(n).select("id", { count: "exact", head: true }).eq("team_id", tid);
-  const [{ data: doms }, keys, mails] = await Promise.all([sb.from("domains").select("name,status").eq("team_id", tid).eq("status", "verified").limit(1), head("api_keys"), head("emails")]);
+  const [{ data: doms }, keys, mails] = await Promise.all([sb.from("domains").select("name,status").eq("team_id", tid).eq("status", "verified").limit(1), head("api_keys"), head("emails").eq("direction", "outbound")]);
   const verified = doms?.[0]?.name;
-  let from = status.system_from || (verified ? `${state.team.name} <onboarding@${verified}>` : "");
+  // A team name with a comma or quote would break an unquoted From line.
+  const display = `"${String(state.team.name || "").replace(/["\\\r\n]/g, "")}"`;
+  let from = status.system_from || (verified ? `${display} <onboarding@${verified}>` : "");
   const to = "delivered@test.delivrie.io";
   const subject = `Hello from ${state.team.name}`;
   let key = sessionStorage.getItem(`dlv_onb_key_${tid}`) || "";
@@ -170,7 +172,7 @@ export default async function onboarding(ctx) {
     try {
       dom = await api("POST", `/domains/${dom.id}/verify`);
       checkedAt = Date.now();
-      if (dom.status === "verified") { toast(`${dom.name} is verified`, "ok"); if (!status.system_from) from = `${state.team.name} <onboarding@${dom.name}>`; open = firstOpen(); }
+      if (dom.status === "verified") { toast(`${dom.name} is verified`, "ok"); if (!status.system_from) from = `${display} <onboarding@${dom.name}>`; open = firstOpen(); }
     } catch {}
     checking = false; draw();
   };

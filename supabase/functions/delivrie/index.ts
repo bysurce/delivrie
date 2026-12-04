@@ -1180,7 +1180,7 @@ route("POST", "/templates", async (_r, c, _p, _u, b) => {
   if (!b?.name) throw bad("Missing `name`");
   // HTML sent by the API or the CLI is kept as written, like an import in the dashboard.
   const content = b.content || (typeof b.html === "string" ? { raw: b.html, blocks: [] } : { blocks: [] });
-  const { data, error } = await db.from("templates").insert({ team_id: c.teamId, name: b.name, alias: b.alias || null, from: b.from, subject: b.subject, content, html: null, variables: b.variables || [] , created_by: c.userId }).select().single();
+  const { data, error } = await db.from("templates").insert({ team_id: c.teamId, name: b.name, alias: b.alias || null, from: b.from, subject: b.subject, content, html: null, variables: b.variables || (typeof b.html === "string" ? usedVars(b.html).map((name: string) => ({ name, type: "string" })) : []), created_by: c.userId }).select().single();
   if (error) throw bad(error.message.includes("duplicate") ? "A template with this alias already exists" : error.message);
   return { object: "template", id: data.id };
 });
@@ -1396,6 +1396,21 @@ route("POST", "/dashboard/ai-activity/:id/undo", dash(async (_r, c, p, _u, b) =>
   if (error) throw bad(error.message);
   await db.from("audit_logs").insert({ team_id: c.teamId, actor_type: "user", actor_id: c.userId, actor_label: c.email || null, action: "agent.undone", target_type: u.table.slice(0, -1), target_id: u.id, target_label: cur.name, metadata: { of: row.id, agent: row.actor_label, change: row.action }, ip: c.ip || null, user_agent: "Dashboard" });
   return { undone: true, id: u.id, kind: u.table.slice(0, -1), name: cur.name };
+}));
+// Templates → Checks → "Move styles inline" (Figma 6.3): the dashboard can't fetch other sites itself (its CSP),
+// so it reads a template's linked stylesheet through here. Public https addresses only, CSS only, 300 KB at most.
+route("POST", "/dashboard/fetch-css", dash(async (_r, _c, _p, _u, b) => {
+  let u: URL;
+  try { u = new URL(String(b?.url || "")); } catch { throw bad("That isn't a valid stylesheet address"); }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || /^(localhost|.*\.local|.*\.internal|.*\.localhost)$/.test(host) || /^[\d.]+$/.test(host) || host.includes(":")) throw bad("Only public https stylesheets can be fetched");
+  let res: Response;
+  try { res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(10_000), headers: { accept: "text/css,*/*;q=0.1", "user-agent": "Delivrie/1.0 (+https://delivrie.io)" } }); }
+  catch (e) { throw bad(`couldn’t reach ${u.host} (${(e as Error).message})`); }
+  if (!res.ok) throw bad(`${u.host} answered ${res.status}`);
+  if (!/text\/css|text\/plain/i.test(res.headers.get("content-type") || "")) throw bad("that address isn’t a stylesheet");
+  const css = new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()).slice(0, 300 * 1024));
+  return { css };
 }));
 route("PUT", "/dashboard/security", dash(async (_r, c, _p, _u, b) => {
   const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
@@ -1767,10 +1782,13 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
     const params = Object.fromEntries(keys.map((k, i) => [k, match[i + 1]]));
     if (c.scopes && !scopeAllows(c.scopes, method, path)) { waitUntil(agentBlocked(c, method, path, "Not in the app’s approved scopes")); throw new HttpError(403, "insufficient_scope", `This connected app wasn't given access to ${method} ${path}. Reconnect it and approve the ${method === "GET" ? "read" : path.startsWith("/emails") ? "send" : "manage"} scope.`); }
     const logged = c.via === "api" || /^\/(domains|emails|api-keys|broadcasts\/[^/]+\/send)/.test(path) && method !== "GET";
+    // Each call gets its own copy of the context: an MCP session runs many calls on one, and what a handler notes for
+    // the audit log (an undo snapshot) belongs only to its own call.
+    const cc: Ctx = { ...c };
     try {
-      const out = await h(req, c, params, url, body);
-      if (logged) waitUntil(logRequest(c, path, method, 200, body, out));
-      waitUntil(audit(c, method, path, body, out));
+      const out = await h(req, cc, params, url, body);
+      if (logged) waitUntil(logRequest(cc, path, method, 200, body, out));
+      waitUntil(audit(cc, method, path, body, out));
       return out;
     } catch (e) {
       if (logged && e instanceof HttpError) waitUntil(logRequest(c, path, method, e.status, body, { statusCode: e.status, name: e.name, message: e.message }));

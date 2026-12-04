@@ -299,7 +299,7 @@ export function mountEditor(container, opts) {
     const tog = (k, label, on) => `<label class="hi-tog"><span>${label}</span><span class="switch"><input type="checkbox" data-hk="${k}" ${on ? "checked" : ""}><i></i></span></label>`;
     const f = (k, label, ph = "") => `<div class="field"><label>${label}</label><input class="input" data-hk="${k}" value="${esc(b[k] ?? "")}" placeholder="${esc(ph)}"></div>`;
     const accent = b.accent || doc.page?.accent || "#3e63dd";
-    const logoName = b.logo_url ? decodeURIComponent(b.logo_url.split("/").pop().replace(/^\d+-/, "")) : "Text logo";
+    const logoName = b.logo_url ? (() => { const f = b.logo_url.split("/").pop().replace(/^\d+-/, ""); try { return decodeURIComponent(f); } catch { return f; } })() : "Text logo";
     return `<div class="hi"><div class="hi-head"><h3>Header</h3><span class="acts"><button class="ibtn" data-act="up" title="Move up">${icon("arrow-up", 13)}</button><button class="ibtn" data-act="del" title="Remove header">${icon("trash", 13)}</button></span></div>
       <div class="field"><label>Layout</label>${selectHtml("layout", HEADER_LAYOUTS.map((l) => ({ value: l.id, label: l.name })), b.layout)}</div>
       <div class="field"><label>Pick a layout</label><div class="hi-grid">${HEADER_LAYOUTS.map((l) => `<button class="hi-l${l.id === b.layout ? " on" : ""}" data-hk="layout" data-hv="${l.id}"><i class="${l.id}" style="${l.id === "hero" ? `background:${accent}` : ""}"></i><span>${l.name}</span></button>`).join("")}</div></div>

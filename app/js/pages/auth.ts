@@ -70,7 +70,7 @@ export async function signup(ctx) {
 
 // Six code boxes (Figma 1.3 Verify email, 2.2 Two-factor, 2.3 Wrong code). Typing moves along, paste fills them all,
 // and the last digit submits.
-function otpBoxes(n = 6) { return `<div class="otp" role="group" aria-label="Code">${Array.from({ length: n }, (_, i) => `<input inputmode="numeric" maxlength="1" data-i="${i}" aria-label="Digit ${i + 1}"${i === 0 ? ' autocomplete="one-time-code"' : ""}>`).join("")}</div>`; }
+function otpBoxes(n = 6) { return `<div class="otp" role="group" aria-label="Code">${Array.from({ length: n }, (_, i) => `<input inputmode="numeric" pattern="[0-9]*" data-i="${i}" aria-label="Digit ${i + 1}"${i === 0 ? ' autocomplete="one-time-code"' : ""}>`).join("")}</div>`; }
 function bindOtp(card, done: (code: string) => void) {
   const ins = [...card.querySelectorAll(".otp input")] as HTMLInputElement[];
   ins[0].focus();
