@@ -1,0 +1,14 @@
+# Secret scanning (see .github/workflows/secret-scan.yml). Starts from gitleaks' built-in rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Values that look like keys but are public or sample data"
+regexes = [
+  # Svix's published sample webhook secret, used by the SDK tests
+  '''whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw''',
+]
+paths = [
+  # The Supabase anon key: public by design, data is protected by row level security
+  '''app/js/lib/sb\.ts''',
+]
