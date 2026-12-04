@@ -680,6 +680,7 @@ async function runCron() {
   // 10. welcome email, once a new account has confirmed its address
   await welcomeEmails().catch((e) => console.error("welcome emails failed", e));
   await weeklyDigests().catch((e) => console.error("weekly digests failed", e));
+  if (new Date().getUTCMinutes() === 41) await bounceWatch().catch((e) => console.error("bounce watch failed", e));
   if (new Date().getUTCMinutes() % 10 === 3) await purgeAttachments().catch((e) => console.error("attachment purge failed", e));
   if (new Date().getUTCMinutes() === 47) await ensureAccountSuppression().catch((e) => console.error("account suppression failed", e));
   // 8. custom MAIL FROM records on verified domains, once an hour (see mailFromWatch)
@@ -809,7 +810,7 @@ setOnWebhookFailing(async (hook, d, status, body, next) => {
 // Claimed per team and ISO week in system_settings, so overlapping cron runs never send it twice.
 async function weeklyDigests() {
   const now = new Date();
-  if (now.getUTCDay() !== 1 || now.getUTCHours() < 8) return;
+  // Each team picks its day and hour (Metrics → Weekly digest); the default is Monday 08:00 UTC.
   const week = (() => { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return `${d.getUTCFullYear()}-W${Math.ceil(((d.getTime() - y.getTime()) / 864e5 + 1) / 7)}`; })();
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 7)).toISOString();
   const { data: active } = await db.from("emails").select("team_id").eq("direction", "outbound").gte("created_at", since).not("tags", "cs", JSON.stringify([{ name: "system" }])).limit(5000);
@@ -818,6 +819,8 @@ async function weeklyDigests() {
   for (const teamId of teams) {
     if (sent >= 20) break; // a few per minute; the next runs pick up the rest
     const key = `digest:${teamId}`;
+    const cfg = (await insightsSettings(teamId)).digest;
+    if (!cfg.enabled || now.getUTCDay() !== cfg.day || now.getUTCHours() < cfg.hour) continue;
     const { data: last } = await db.from("system_settings").select("value").eq("key", key).maybeSingle();
     if (String(last?.value || "") === week) continue;
     await db.from("system_settings").upsert({ key, value: week });
@@ -827,7 +830,7 @@ async function weeklyDigests() {
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
     const { count: used } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("direction", "outbound").gte("created_at", month);
     const L = LIMITS[t?.plan_transactional || "free"] || LIMITS.free;
-    const to = await teamAdminEmails(teamId);
+    const to = cfg.to.length ? cfg.to : await teamAdminEmails(teamId);
     if (to.length && await sendBrand(to, Mail.weeklyDigest({ team: t?.name || "Your team", sent: tot("sent"), delivered: tot("delivered"), opened: tot("opened"), used: used || 0, limit: L.month || null }), "updates")) sent++;
   }
 }
@@ -1288,6 +1291,82 @@ route("POST", "/dashboard/test-email", dash(async (_r, c, _p, _u, b) => {
   } else throw bad("Nothing to test");
   return (await sendEmails(c, [{ from, to, subject, html, text, tags: [{ name: "test", value: "true" }] }], null))[0];
 }));
+// ---------------------------------------------------------------- Insights (Figma Metrics 742:445): weekly digest and Bounce
+// watch settings (kept in system_settings, one row per team), and Ask AI about the numbers.
+const DIGEST_DEFAULT = { enabled: true, day: 1, hour: 8, to: [] as string[], ai: false };
+const WATCH_DEFAULT = { enabled: false, threshold: 0.03, to: [] as string[] };
+async function insightsSettings(teamId: string) {
+  const { data } = await db.from("system_settings").select("key,value").in("key", [`digest_cfg:${teamId}`, `bounce_watch:${teamId}`]);
+  const get = (k: string) => { try { return JSON.parse(String((data || []).find((r: Any) => r.key === k)?.value || "{}")); } catch { return {}; } };
+  return { digest: { ...DIGEST_DEFAULT, ...get(`digest_cfg:${teamId}`) }, bounce_watch: { ...WATCH_DEFAULT, ...get(`bounce_watch:${teamId}`) } };
+}
+route("GET", "/insights/settings", dash(async (_r, c) => insightsSettings(c.teamId)));
+route("PUT", "/insights/settings", dash(async (_r, c, _p, _u, b) => {
+  const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
+  if (me?.role !== "admin") throw forbidden("Only admins can change these settings");
+  const emails = (v: unknown) => (Array.isArray(v) ? v : String(v || "").split(/[,\s]+/)).map((x) => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20);
+  for (const e of [...emails(b?.digest?.to), ...emails(b?.bounce_watch?.to)]) if (!EMAIL_RE.test(e)) throw bad(`${e} isn't a valid email address`);
+  const cur = await insightsSettings(c.teamId);
+  if (b?.digest) {
+    const d = { enabled: b.digest.enabled !== false, day: Math.min(6, Math.max(0, Math.trunc(+b.digest.day ?? cur.digest.day))), hour: Math.min(23, Math.max(0, Math.trunc(+b.digest.hour ?? cur.digest.hour))), to: emails(b.digest.to), ai: !!b.digest.ai };
+    await db.from("system_settings").upsert({ key: `digest_cfg:${c.teamId}`, value: JSON.stringify(d) });
+  }
+  if (b?.bounce_watch) {
+    const t = Number(b.bounce_watch.threshold);
+    const w = { enabled: !!b.bounce_watch.enabled, threshold: t > 0 && t < 1 ? t : cur.bounce_watch.threshold, to: emails(b.bounce_watch.to) };
+    await db.from("system_settings").upsert({ key: `bounce_watch:${c.teamId}`, value: JSON.stringify(w) });
+  }
+  return insightsSettings(c.teamId);
+}));
+route("POST", "/insights/ask", dash(async (_r, c, _p, _u, b) => {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) throw bad("Ask AI isn't set up on this Delivrie install yet");
+  const question = String(b?.question || "").trim().slice(0, 1000);
+  if (!question) throw bad("Ask a question in `question`");
+  const days = Math.min(90, Math.max(1, Math.trunc(+b?.days || 30)));
+  const since = new Date(Date.now() - days * 86400e3).toISOString();
+  const [{ data: daily }, { data: sample }] = await Promise.all([
+    db.rpc("email_metrics", { p_team: c.teamId, p_since: since, p_domain: b?.domain || null }),
+    db.from("emails").select("subject,status,to,created_at").eq("team_id", c.teamId).eq("direction", "outbound").gte("created_at", since).order("created_at", { ascending: false }).limit(3000),
+  ]);
+  const prov = new Map<string, Record<string, number>>(), subj = new Map<string, Record<string, number>>();
+  const bump = (m: Map<string, Record<string, number>>, k: string, st: string) => { const r = m.get(k) || {}; r.total = (r.total || 0) + 1; r[st] = (r[st] || 0) + 1; m.set(k, r); };
+  for (const e of sample || []) { bump(prov, String(e.to?.[0] || "").split("@")[1] || "unknown", e.status); bump(subj, e.subject || "(no subject)", e.status); }
+  const top = (m: Map<string, Record<string, number>>) => [...m.entries()].sort((a, z) => z[1].total - a[1].total).slice(0, 12).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", signal: AbortSignal.timeout(45000),
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: Deno.env.get("INBOX_AGENT_MODEL") || "claude-sonnet-5-5", max_tokens: 600,
+      system: "You explain a team's email sending numbers. Answer in 2 to 5 short sentences, cite the numbers you use, and say plainly when the data can't answer the question. Never guess at causes the data doesn't show.",
+      messages: [{ role: "user", content: `Daily totals for the last ${days} days (day, sent, delivered, opened, clicked, bounced, complained):\n${(daily || []).map((d: Any) => [String(d.day).slice(0, 10), d.sent, d.delivered, d.opened, d.clicked, d.bounced, d.complained].join(",")).join("\n")}\n\nBy recipient domain (latest ${(sample || []).length} emails):\n${top(prov)}\n\nBy subject:\n${top(subj)}\n\nQuestion: ${question}` }] }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw bad(j?.error?.message || `The AI service returned ${res.status}`);
+  return { object: "insights_answer", answer: (j.content || []).filter((x: Any) => x.type === "text").map((x: Any) => x.text).join("\n").trim() };
+}));
+
+/** Bounce watch: once a day at most, tell the team when the last 24 hours' bounce rate passes their threshold. */
+async function bounceWatch() {
+  const { data: rows } = await db.from("system_settings").select("key,value").like("key", "bounce_watch:%").limit(500);
+  const since = new Date(Date.now() - 86400e3).toISOString(), today = new Date().toISOString().slice(0, 10);
+  for (const r of rows || []) {
+    let w: Any; try { w = JSON.parse(String(r.value)); } catch { continue; }
+    if (!w?.enabled) continue;
+    const teamId = r.key.slice("bounce_watch:".length);
+    const k = `bounce_watch_sent:${teamId}`;
+    const { data: last } = await db.from("system_settings").select("value").eq("key", k).maybeSingle();
+    if (String(last?.value || "") === today) continue;
+    const { data: days } = await db.rpc("email_metrics", { p_team: teamId, p_since: since });
+    const tot = (x: string) => (days || []).reduce((n: number, d: Any) => n + Number(d[x] || 0), 0);
+    const sent = tot("sent"), bounced = tot("bounced");
+    if (sent < 50 || bounced / sent < Number(w.threshold || 0.03)) continue;
+    await db.from("system_settings").upsert({ key: k, value: today });
+    const { data: t } = await db.from("teams").select("name").eq("id", teamId).maybeSingle();
+    const to = (w.to || []).length ? w.to : await teamAdminEmails(teamId);
+    if (to.length) await sendBrand(to, Mail.bounceWarning({ team: t?.name || "Your team", rate: bounced / sent, complaintRate: sent ? tot("complained") / sent : 0, sent, bounced, source: "Bounce watch", pauseAt: 0.08 }), "deliverability").catch((e) => console.error("bounce watch", e));
+  }
+}
+
 route("POST", "/dashboard/invite", dash(async (_r, c, _p, _u, b) => {
   const email = String(b?.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw bad("Enter a valid email address");
