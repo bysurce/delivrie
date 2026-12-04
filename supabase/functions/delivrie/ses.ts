@@ -120,11 +120,14 @@ export async function createDomain(teamId: string, name: string, region: string,
     await sesv2(c, region, "POST", "/v2/email/configuration-sets", { ConfigurationSetName: configSet, DeliveryOptions: { TlsPolicy: d.tls === "enforced" ? "REQUIRE" : "OPTIONAL", ...(pool ? { SendingPoolName: pool } : {}) }, ReputationOptions: { ReputationMetricsEnabled: true }, SendingOptions: { SendingEnabled: true } });
     const topic = await ensureTopic(region);
     await sesv2(c, region, "POST", `/v2/email/configuration-sets/${configSet}/event-destinations`, { EventDestinationName: "delivrie", EventDestination: eventDestination(topic, d) });
-    await createIdentity(c, { ...d, config_set: configSet }, priv);
+    // The domain isn't given to Amazon yet: it waits, "parked", until its DKIM record shows up in DNS, and then
+    // verifyDomain adds it to SES with this key and SES verifies it at once. A domain whose owner never adds the
+    // records never reaches Amazon, so Amazon never emails the account owner about it.
     if (d.receiving_enabled) await enableReceiving(c, d);
     await db.from("domain_secrets").insert({ domain_id: d.id, dkim_private_key: priv });
     const records = buildRecords(d, pub);
-    const { data: updated } = await db.from("domains").update({ config_set: configSet, records, status: "pending" }).eq("id", d.id).select().single();
+    const now = new Date().toISOString();
+    const { data: updated } = await db.from("domains").update({ config_set: configSet, records, status: "pending", ses_parked_at: now, mailfrom_parked_at: now }).eq("id", d.id).select().single();
     return updated;
   } catch (e) {
     // roll back so the user can retry cleanly
@@ -137,8 +140,21 @@ export async function createDomain(teamId: string, name: string, region: string,
 
 async function createIdentity(c: AwsCreds, d: Any, priv: string) {
   await sesv2(c, d.region, "POST", "/v2/email/identities", { EmailIdentity: d.name, ConfigurationSetName: d.config_set || `dlv-${d.id}`, DkimSigningAttributes: { DomainSigningSelector: d.dkim_selector, DomainSigningPrivateKey: priv } });
-  await sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: `${d.return_path}.${d.name}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
+  // The custom MAIL FROM (send.example.com) only goes to Amazon once its MX record is right; until then SES uses its
+  // own bounce address and mailFromWatch switches ours on when the record appears. Amazon never waits on a missing
+  // or clashing record, so it never sends a "MAIL FROM setup failure" notice.
+  const ready = await mailFromReady(d);
+  if (ready) await setMailFromDomain(c, d);
+  await db.from("domains").update({ mailfrom_parked_at: ready ? null : new Date().toISOString() }).eq("id", d.id);
 }
+
+/** The return-path host's MX record is exactly this region's feedback endpoint, with nothing else beside it. */
+export async function mailFromReady(d: Any) {
+  const want = `feedback-smtp.${d.region}.amazonses.com`;
+  const mx = (await doh(`${d.return_path || "send"}.${d.name}`, "MX")).map((a) => a.toLowerCase());
+  return mx.length > 0 && mx.every((a) => a.includes(want));
+}
+const setMailFromDomain = (c: AwsCreds, d: Any) => sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: `${d.return_path || "send"}.${d.name}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
 
 // Parking: Amazon emails the account owner about every domain left unverified in SES for about 3 days. A domain whose
 // DNS records haven't appeared after 2 days is taken out of SES (its key, records, configuration and receiving rule
@@ -312,6 +328,7 @@ export async function updateDomainConfig(d: Any, patch: Any) {
   const next = { ...d, ...patch };
   const c = creds();
   const configSet = d.config_set || `dlv-${d.id}`;
+  let mfPark: string | null | undefined; // set when the return path changes
   if ("click_tracking" in patch || "open_tracking" in patch) {
     const topic = await ensureTopic(d.region);
     await sesv2(c, d.region, "PUT", `/v2/email/configuration-sets/${configSet}/event-destinations/delivrie`, { EventDestination: eventDestination(topic, next) });
@@ -324,7 +341,10 @@ export async function updateDomainConfig(d: Any, patch: Any) {
   if ("return_path" in patch && patch.return_path !== d.return_path) {
     if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(next.return_path)) throw new HttpError(422, "validation_error", "Return path must be a single subdomain label like send");
     // A parked domain isn't in SES; the new return path is used when it's put back (createIdentity reads the row).
-    if (!d.ses_parked_at && !d.mailfrom_parked_at) await sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: `${next.return_path}.${d.name}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
+    if (!d.ses_parked_at) {
+      if (await mailFromReady(next)) { await setMailFromDomain(c, next); mfPark = null; }
+      else { await sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, {}); mfPark = new Date().toISOString(); }
+    }
   }
   if ("receiving_subdomain" in patch) {
     const sub = String(patch.receiving_subdomain || "").trim().toLowerCase().replace(new RegExp(`\\.?${d.name.replace(/\./g, "\\.")}$`), "");
@@ -361,6 +381,7 @@ export async function updateDomainConfig(d: Any, patch: Any) {
   }
   const allowed: Any = {};
   for (const k of ["click_tracking", "open_tracking", "tls", "return_path", "receiving_enabled", "sending_enabled", "receiving_subdomain", "receiving_mode", "receiving_addresses", "receiving_forward_to"]) if (k in patch) allowed[k] = patch[k];
+  if (mfPark !== undefined) allowed.mailfrom_parked_at = mfPark;
   const { data } = await db.from("domains").update({ ...allowed, records }).eq("id", d.id).select().single();
   return data;
 }
