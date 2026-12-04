@@ -193,3 +193,29 @@ export async function runAgent(teamId: string, threadId: string, opts: { emailId
   }
 }
 
+
+/** Inbox Copilot (Figma Inbox → Details · Copilot): answers a teammate's question about one conversation, in plain
+ *  text. It reads the thread and the team's notes; it never acts on the conversation. */
+export async function copilot(teamId: string, threadId: string, question: string) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) throw new Error("Copilot isn't set up on this Delivrie install yet");
+  const { data: t } = await db.from("inbox_threads").select("id,subject,contact,contact_name").eq("team_id", teamId).eq("id", threadId).maybeSingle();
+  if (!t) throw new Error("Conversation not found");
+  const [{ data: msgs }, { data: notes }] = await Promise.all([
+    db.from("emails").select("direction,from,subject,text,html,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(10),
+    db.from("inbox_notes").select("body,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(8),
+  ]);
+  const conv = [...(msgs || [])].reverse().map((m: Any) => `[${m.direction === "inbound" ? "Customer" : "Team"} · ${m.created_at}]\n${(m.text || (m.html ? strip(m.html) : "")).slice(0, 3000)}`).join("\n\n");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", signal: AbortSignal.timeout(45000),
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: Deno.env.get("INBOX_AGENT_MODEL") || "claude-sonnet-5-5", max_tokens: 700,
+      system: "You help a support team member with one email conversation. Answer briefly and plainly. If asked to write a reply, write only the reply text, ready to send. Never invent order details or promises that aren't in the conversation or notes.",
+      messages: [{ role: "user", content: `Conversation with ${t.contact_name ? `${t.contact_name} <${t.contact}>` : t.contact}. Subject: ${t.subject}.\n\n${conv}\n\n${(notes || []).length ? `Team notes:\n${(notes || []).map((n: Any) => `- ${n.body}`).join("\n")}\n\n` : ""}Question: ${question}` }],
+    }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j?.error?.message || `The AI service returned ${res.status}`);
+  return (j.content || []).filter((b: Any) => b.type === "text").map((b: Any) => b.text).join("\n").trim();
+}

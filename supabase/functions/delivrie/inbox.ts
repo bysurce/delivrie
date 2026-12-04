@@ -3,7 +3,7 @@
 import { type Any, bad, db, HttpError, notFound, waitUntil } from "./util.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
-import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, runAgent, textToHtml } from "./agent.ts";
+import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, copilot, runAgent, textToHtml } from "./agent.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -284,6 +284,14 @@ export function registerInbox(route: Route, d: Deps) {
     const t = await getThread(c.teamId, p.id);
     const run = await runAgent(c.teamId, t.id, { manual: true });
     return { object: "inbox_agent_run", ...(run || { status: "skipped" }) };
+  });
+
+  route("POST", "/inbox/threads/:id/copilot", async (_r, c, p, _u, b) => {
+    d.needFull(c);
+    const t = await getThread(c.teamId, p.id);
+    const q = String(b?.question || "").trim().slice(0, 2000);
+    if (!q) throw bad("Ask a question in `question`");
+    try { return { object: "inbox_copilot", answer: await copilot(c.teamId, t.id, q) }; } catch (e) { throw bad((e as Error).message); }
   });
 
   // ------------------------------------------------------------ notes (internal, never emailed)

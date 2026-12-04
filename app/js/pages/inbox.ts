@@ -57,11 +57,17 @@ export default async function inbox(ctx) {
   }
   const hostFor = (d) => d.receiving_subdomain ? `${d.receiving_subdomain}.${d.name}` : d.name;
 
-  root.innerHTML = `<div class="inbox">
-    <aside class="ib-side"><button class="ib-mbox" data-mbox>${icon("inbox", 14)}<span class="grow ellipsis" data-mbox-name>All inboxes</span>${icon("chevron-down", 12, "dim")}</button>
-      <nav data-folders></nav><div class="ib-h"><span>Labels</span><button class="ibtn" data-new-label title="New label">${icon("plus", 12)}</button></div><nav data-labels></nav></aside>
-    <section class="ib-list"><div class="ib-search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search · from: label: is:unread has:attachment" title="Words, &quot;phrases&quot;, from: to: subject: label: is:unread|read|assigned|unassigned|needs-reply in:archive|spam|trash|anywhere has:attachment|draft before: after:"><button class="ibtn" data-refresh title="Refresh">${icon("refresh", 13)}</button></div><div data-threads class="ib-threads"></div></section>
-    <section class="ib-view" data-view></section></div>`;
+  // Figma 735:573: tabs across the top; the conversation list, the conversation, and a details panel beside it.
+  let closedView = false, oldest = false, panel = "details", panelOpen = (() => { try { return localStorage.getItem("dlv_inbox_panel") !== "0"; } catch { return true; } })();
+  root.innerHTML = `<div class="inbox ibx${panelOpen ? "" : " nopanel"}">
+    <div class="ibx-main"><div class="etabs ibx-tabs" data-tabs></div>
+      <div class="ibx-content">
+        <section class="ibx-list"><div class="ibx-lh"><b class="ellipsis" data-ltitle>All…</b><span class="grow"></span><button class="pill" data-status>Open</button><button class="pill" data-sort>Recent</button><button class="ibtn" data-search-btn title="Search">${icon("search", 13)}</button></div>
+          <div class="ibx-search" data-searchbox hidden><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search · from: label: is:unread has:attachment"><button class="ibtn" data-refresh title="Refresh">${icon("refresh", 13)}</button></div>
+          <div data-threads class="ibx-threads"></div></section>
+        <section class="ibx-view" data-view></section>
+      </div></div>
+    <aside class="ibx-details" data-details></aside></div>`;
   const $ = (s): El => root.querySelector(s);
 
   const load = async () => {
@@ -90,14 +96,15 @@ export default async function inbox(ctx) {
     if (f === "unread" && !t.unread) return false;
     if (f === "needs" && !needsReply(t)) return false;
     if (f === "mine" && t.assignee_id !== me) return false;
+    if (f === "unassigned" && t.assignee_id) return false;
     if (f === "sent" && !t.last_outbound_at) return false;
     if (f === "drafts" && !hasDraft(t)) return false;
     return true;
   };
   const visible = () => {
     const Q = parseQuery(q);
-    const status = Q.in ? IN_STATUS[Q.in] : ["archived", "spam", "trash"].find((s) => Q.is.has(s)) || null;
-    return inSel().filter((t) => {
+    const status = Q.in ? IN_STATUS[Q.in] : ["archived", "spam", "trash"].find((s) => Q.is.has(s)) || (closedView && !["spam", "trash", "archived"].includes(folder) ? "archived" : null);
+    const out = inSel().filter((t) => {
       if (!inFolder(t, status ? "all" : folder, status)) return false;
       if (labelF && !t.labels.includes(labelF)) return false;
       const hay = `${t.subject} ${t.contact} ${t.contact_name || ""} ${t.snippet}`.toLowerCase();
@@ -117,25 +124,74 @@ export default async function inbox(ctx) {
       if (Q.after && new Date(t.last_at).getTime() < Q.after) return false;
       return true;
     });
+    return oldest ? out.reverse() : out;
   };
   const labelChip = (id) => { const l = labels.find((x) => x.id === id); return l ? `<span class="ib-label" style="--c:${l.color}"><i></i>${esc(l.name)}</span>` : ""; };
   const curInbox = () => inboxes.find((i) => i.id === sel) || null;
 
   function drawSide() {
-    const ci = curInbox();
-    $("[data-mbox-name]").textContent = ci ? ci.name : sel === "other" ? "Other mail" : inboxes.length === 1 ? inboxes[0].name : "All inboxes";
     const box = inSel();
-    const count = Object.fromEntries(FOLDERS.map(([k]) => [k, box.filter((t) => inFolder(t, k)).length]));
-    $("[data-folders]").innerHTML = FOLDERS.map(([k, l, i]) => `<button class="ib-f ${folder === k && !labelF ? "on" : ""}" data-folder="${k}">${icon(i, 14)}<span class="grow">${l}</span>${["all", "unread", "needs", "mine", "drafts"].includes(k) && count[k] ? `<span class="${k === "unread" ? "ib-n" : "dim"}">${num(count[k])}</span>` : ""}</button>`).join("");
-    $("[data-labels]").innerHTML = labels.length ? labels.map((l) => `<button class="ib-f ${labelF === l.id ? "on" : ""}" data-label="${l.id}"><i class="ib-dot" style="background:${l.color}"></i><span class="grow ellipsis">${esc(l.name)}</span><span class="dim">${box.filter((t) => t.labels.includes(l.id) && t.status !== "trash").length || ""}</span></button>`).join("") : `<p class="dim" style="font-size:calc(12px + var(--fs-up, 0px));padding:4px 10px">No labels yet</p>`;
+    const all = threads.filter((t) => t.status === "open");
+    const n = (list) => list.length ? `<i>${num(list.length)}</i>` : "";
+    const cur = (k) => (k.startsWith("i:") ? sel === k.slice(2) : !sel && folder === k.slice(2)) && !labelF;
+    const tab = (k, l, c = "") => `<button type="button" data-tab="${k}"${cur(k) ? ' class="on"' : ""}>${esc(l)}${c}</button>`;
+    $("[data-tabs]").innerHTML = tab("f:mine", "My inbox") + tab("f:all", "All messages", n(all)) + tab("f:needs", "Needs reply", n(all.filter(needsReply)))
+      + tab("f:unassigned", "Unassigned", n(all.filter((t) => !t.assignee_id)))
+      + inboxes.map((i) => tab(`i:${i.id}`, i.name, n(all.filter((t) => t.inbox_id === i.id)))).join("")
+      + (threads.some((t) => !t.inbox_id) ? tab("i:other", "Other mail") : "")
+      + tab("f:drafts", "Agent drafts", n(threads.filter(hasDraft)))
+      + `<button type="button" data-more-tabs>More ${icon("chevron-down", 11)}</button>`;
+    const titles = { mine: "My inbox", all: "All messages", needs: "Needs reply", unassigned: "Unassigned", drafts: "Agent drafts", unread: "Unread", sent: "Sent", archived: "Closed", spam: "Spam", trash: "Trash" };
+    $("[data-ltitle]").textContent = labelF ? (labels.find((l) => l.id === labelF)?.name || "Label") : curInbox() ? curInbox().name : sel === "other" ? "Other mail" : titles[folder] || "All";
+    $("[data-status]").textContent = closedView ? "Closed" : "Open";
+    $("[data-sort]").textContent = oldest ? "Oldest" : "Recent";
+    void box;
   }
+  const AV = ["#e5484d", "#3b6fd6", "#1f9254", "#b044d4", "#d9822b", "#24252c", "#0f8a8a"];
+  const avColor = (x) => { let h = 0; for (const c of String(x || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return AV[h % AV.length]; };
+  const short = (d) => { const s2 = (Date.now() - new Date(d).getTime()) / 1000; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : s2 < 604800 ? `${Math.round(s2 / 86400)}d` : new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }); };
+  const avatar = (name, size = 30) => `<span class="ibx-av" style="--s:${size}px;background:${avColor(name)}">${esc(initials(name))}</span>`;
   function drawList() {
     const list = visible();
-    $("[data-threads]").innerHTML = list.length ? list.map((t) => `<button class="ib-t ${t.id === openId ? "on" : ""} ${t.unread ? "unread" : ""}" data-thread="${t.id}">
-        <div class="row-flex"><span class="who ellipsis">${esc(t.contact_name || t.contact)}</span>${t.message_count > 1 ? `<span class="dim">${t.message_count}</span>` : ""}<span class="grow"></span><span class="dim when">${ago(t.last_at)}</span></div>
-        <div class="subj ellipsis">${esc(t.subject)}</div><div class="snip ellipsis">${esc(t.snippet)}</div>
-        ${t.labels.length || needsReply(t) || t.assignee_id || hasDraft(t) ? `<div class="row-flex" style="gap:4px;margin-top:6px;flex-wrap:wrap">${hasDraft(t) ? `<span class="ib-draft-chip">${icon("edit", 10)} Draft</span>` : ""}${t.labels.map(labelChip).join("")}${needsReply(t) && folder !== "needs" ? `<span class="ib-needs">Needs reply</span>` : ""}${t.assignee_id ? `<span class="ib-who" title="Assigned to ${esc(memberName(t.assignee_id))}">${esc(initials(memberName(t.assignee_id)))}</span>` : ""}</div>` : ""}</button>`).join("")
-      : `<div class="ib-none">${emptyState({ icon: folder === "spam" ? "alert" : folder === "trash" ? "trash" : "inbox", title: q ? "No matching mail" : folder === "needs" ? "All caught up" : folder === "spam" ? "No spam" : folder === "drafts" ? "No drafts" : "Nothing here", desc: q ? "Try another search." : folder === "needs" ? "Every thread has a reply." : folder === "drafts" ? "Replies you start, and the ones your agent writes, wait here until they're sent." : "New mail shows up here as it arrives." })}</div>`;
+    $("[data-threads]").innerHTML = list.length ? list.map((t) => `<button class="ibx-conv${t.id === openId ? " on" : ""}${t.unread ? " unread" : ""}" data-thread="${t.id}">${avatar(t.contact_name || t.contact)}
+        <span class="tx"><span class="nm ellipsis">${esc(t.contact_name || t.contact)}</span><span class="sj ellipsis">${hasDraft(t) ? `<b class="dr">Draft</b> ` : ""}${esc(t.subject)}</span></span><span class="tm">${short(t.last_at)}</span></button>`).join("")
+      : `<div class="ib-none">${emptyState({ icon: folder === "spam" ? "alert" : folder === "trash" ? "trash" : "inbox", title: q ? "No matching mail" : folder === "needs" ? "All caught up" : folder === "drafts" ? "No drafts" : "Nothing here", desc: q ? "Try another search." : folder === "needs" ? "Every thread has a reply." : folder === "drafts" ? "Replies the agent writes wait here until someone sends them." : "New mail shows up here as it arrives." })}</div>`;
+  }
+
+  // Details panel (Figma 735:872): Details or Copilot, the thread's facts, then sections that open on click.
+  const openSecs = new Set<string>(["labels"]);
+  async function drawDetails(t) {
+    const box = $("[data-details]"); if (!box) return;
+    if (!t) { box.innerHTML = ""; return; }
+    const ci = inboxes.find((i) => i.id === t.inbox_id);
+    const head = `<div class="ibx-dt"><button class="${panel === "details" ? "on" : ""}" data-panel="details">Details</button><button class="${panel === "copilot" ? "on" : ""}" data-panel="copilot">Copilot</button><span class="grow"></span><button class="ibtn" data-panel-toggle title="Hide panel">${icon("sidebar", 15)}</button></div>`;
+    if (panel === "copilot") {
+      box.innerHTML = head + `<div class="ibx-copilot"><p class="dim">Ask about this conversation, or ask for a reply. Copilot reads the thread and your team’s notes; it doesn’t send anything.</p>
+        <div class="chips"><button class="pill" data-cp="Summarise this conversation in two lines.">Summarise</button><button class="pill" data-cp="Write a reply to the customer's latest email.">Draft a reply</button><button class="pill" data-cp="What does the customer want, and what should we do next?">Next step</button></div>
+        <div data-cp-out></div><div class="ask"><textarea data-cp-q rows="2" placeholder="Ask Copilot…"></textarea><button class="btn btn-primary btn-sm" data-cp-go>${icon("send", 12)}</button></div></div>`;
+      return;
+    }
+    const sec = (k, ic, title, inner) => `<div class="ibx-sec${openSecs.has(k) ? " open" : ""}"><button class="ibx-col" data-sec="${k}">${icon(ic, 15)}<span class="grow">${title}</span>${icon("chevron-down", 14)}</button>${openSecs.has(k) ? `<div class="ibx-sb" data-sb="${k}">${inner}</div>` : ""}</div>`;
+    box.innerHTML = head + `<div class="ibx-kv"><span>Assignee</span><b>${t.assignee_id ? esc(memberName(t.assignee_id)) : `<button class="link" data-act="assign">Assign</button>`}</b><span>Inbox</span><b>${esc(ci?.name || "Other mail")}</b><span>Agent</span><b>${ci?.agent?.enabled ? "Enabled" : ci ? `<button class="link" data-inbox-settings="${ci.id}">Off</button>` : "—"}</b></div>`
+      + sec("contact", "users", "Contact details", `<div class="ibx-load"><span class="spinner"></span></div>`)
+      + sec("emails", "mail", "Recent emails", `<div class="ibx-load"><span class="spinner"></span></div>`)
+      + sec("orders", "card", "Orders", `<div class="ibx-load"><span class="spinner"></span></div>`)
+      + sec("labels", "tag", "Conversation labels", `<div class="ibx-labels">${t.labels.map(labelChip).join("") || `<span class="dim">No labels</span>`}<button class="link" data-act="label">Edit</button></div>`)
+      + sec("runs", "sparkle", "Agent runs", `<div class="ibx-load"><span class="spinner"></span></div>`);
+    const fill = (k, html) => { const el = box.querySelector(`[data-sb="${k}"]`); if (el) el.innerHTML = html; };
+    if (openSecs.has("contact")) sb.from("contacts").select("id,email,first_name,last_name,unsubscribed,created_at,properties").eq("team_id", T).ilike("email", t.contact).maybeSingle().then(({ data: c }) => fill("contact", c
+      ? `<div class="ibx-kv in"><span>Email</span><b class="mono">${esc(c.email)}</b><span>Name</span><b>${esc([c.first_name, c.last_name].filter(Boolean).join(" ") || "—")}</b><span>Status</span><b>${c.unsubscribed ? "Unsubscribed" : "Subscribed"}</b><span>Since</span><b>${esc(new Date(c.created_at).toLocaleDateString())}</b></div><a class="link" href="/contacts/${c.id}">Open contact</a>`
+      : `<p class="dim">${esc(t.contact)} isn’t in your contacts.</p><button class="link" data-add-contact>Add to contacts</button>`));
+    const emailsTo = () => sb.from("emails").select("id,subject,status,created_at,tags").eq("team_id", T).eq("direction", "outbound").contains("to", [t.contact]).order("created_at", { ascending: false }).limit(20);
+    if (openSecs.has("emails") || openSecs.has("orders")) emailsTo().then(({ data: es }) => {
+      const row = (e) => `<a class="ibx-er" href="/emails/${e.id}"><span class="ellipsis">${esc(e.subject)}</span><span class="dim">${short(e.created_at)}</span></a>`;
+      fill("emails", (es || []).slice(0, 5).map(row).join("") || `<p class="dim">No emails sent to ${esc(t.contact)} yet.</p>`);
+      const orders = (es || []).filter((e) => (e.tags || []).some((g) => /order|receipt|invoice|ship/i.test(String(g?.value || g?.name || g))) || /order|receipt|invoice|shipped/i.test(e.subject));
+      fill("orders", orders.slice(0, 5).map(row).join("") || `<p class="dim">No order emails to this contact. Emails tagged “order”, receipts and invoices show here.</p>`);
+    });
+    if (openSecs.has("runs")) sb.from("inbox_agent_runs").select("id,status,actions,summary,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(8).then(({ data: rs }) => fill("runs",
+      (rs || []).map((r) => `<div class="ibx-run"><span class="badge ${r.status === "done" ? "green" : r.status === "failed" ? "red" : "gray"}">${esc(r.status)}</span><span class="grow ellipsis">${esc(r.summary || (r.actions || []).map((x) => RUN_LABEL[x.type] || x.type).join(", ") || "No action")}</span><span class="dim">${short(r.created_at)}</span></div>`).join("")
+      || `<p class="dim">The agent hasn’t run on this conversation.</p>${t.inbox_id ? `<button class="link" data-act="agent">Run it now</button>` : ""}`));
   }
 
   async function openThread(id, push = true) {
@@ -163,20 +219,24 @@ export default async function inbox(ctx) {
     const ok = (r.actions || []).filter((a) => a.ok);
     const what = ok.length ? ok.map((a) => `${RUN_LABEL[a.type] || a.type}${a.labels ? ` ${a.labels.map(esc).join(", ")}` : a.member ? ` to ${esc(a.member)}` : a.to ? ` to ${esc(a.to)}` : ""}`).join(" · ") : r.status === "done" ? "No action needed" : "";
     const err = r.status === "failed" || r.status === "skipped" ? r.error : (r.actions || []).filter((a) => !a.ok).map((a) => `${a.type}: ${a.error}`).join("; ");
-    return `<div class="ib-agent ${r.status === "failed" ? "err" : ""}">${icon("sparkle", 13)}<div class="grow"><b>Agent</b> <span>${esc(what || (r.status === "running" ? "Working on it…" : r.status === "skipped" ? "Didn't run" : r.status === "failed" ? "Couldn't finish" : ""))}</span>${r.summary ? `<div class="dim">${esc(r.summary)}</div>` : ""}${err ? `<div class="ib-agent-err">${esc(err)}</div>` : ""}</div><span class="dim" title="${esc(fmtDateTime(r.created_at))}">${ago(r.created_at)}</span>${t.inbox_id ? `<button class="btn btn-ghost btn-sm" data-act="agent">Run again</button>` : ""}</div>`;
+    return `<div class="ibx-note${r.status === "failed" ? " err" : ""}">${icon("sparkle", 13)}<div class="grow"><span>Agent </span><span>${esc(what || (r.status === "running" ? "Working on it…" : r.status === "skipped" ? "Didn't run" : r.status === "failed" ? "Couldn't finish" : ""))}</span>${r.summary ? `<div class="dim">${esc(r.summary)}</div>` : ""}${err ? `<div class="ib-agent-err">${esc(err)}</div>` : ""}</div><span class="dim" title="${esc(fmtDateTime(r.created_at))}">${ago(r.created_at)}</span>${t.inbox_id ? `<button class="btn btn-ghost btn-sm" data-act="agent">Run again</button>` : ""}</div>`;
   }
   function drawThread(t, draft) {
     const ci = inboxes.find((i) => i.id === t.inbox_id);
     const items = [...msgs.map((m) => ({ at: m.created_at, html: msgHtml(m) })), ...notes.map((n) => ({ at: n.created_at, html: noteHtml(n) }))].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
     const folderNote = t.status === "spam" ? `<div class="ib-banner">${icon("alert", 13)} This conversation is in Spam. <button class="btn btn-ghost btn-sm" data-act="notspam">Not spam</button></div>` : t.status === "trash" ? `<div class="ib-banner">${icon("trash", 13)} This conversation is in Trash. <button class="btn btn-ghost btn-sm" data-act="restore">Restore</button></div>` : "";
-    $("[data-view]").innerHTML = `<div class="ib-head"><div class="grow" style="min-width:0"><h2 class="ellipsis">${esc(t.subject)}</h2><div class="row-flex" style="gap:6px;margin-top:6px;flex-wrap:wrap">${t.labels.map(labelChip).join("")}${t.assignee_id ? `<span class="ib-label" style="--c:var(--fg-3)">${icon("users", 10)} ${esc(memberName(t.assignee_id))}</span>` : ""}<span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${num(msgs.length)} message${msgs.length === 1 ? "" : "s"} · ${esc(ci ? `${ci.name} <${ci.address}>` : t.mailbox)}</span></div></div>
-        <button class="ibtn" data-act="label" title="Labels">${icon("tag", 14)}</button><button class="ibtn" data-act="assign" title="Assign">${icon("users", 14)}</button><button class="ibtn" data-act="unread" title="Mark as unread">${icon("mail", 14)}</button><button class="ibtn" data-act="archive" title="${t.status === "archived" ? "Move to inbox" : "Archive"}">${icon("archive", 14)}</button><button class="ibtn" data-act="more" title="More">${icon("more", 14)}</button></div>
-      ${folderNote}${agentBanner(t)}
-      <div class="ib-msgs">${items.map((x) => x.html).join("")}</div>
-      <div class="ib-reply"><div class="row-flex" style="gap:6px"><div class="ib-tabs"><button class="on" data-mode="reply">${icon("reply", 12)} Reply</button><button data-mode="note">${icon("edit", 12)} Note</button></div><span class="grow"></span><span class="dim" data-replyinfo style="font-size:calc(12px + var(--fs-up, 0px))">to ${esc(t.contact_name || t.contact)} from <span class="mono" style="color:var(--fg-2)">${esc(t.mailbox)}</span></span></div>
+    const who = t.contact_name || t.contact;
+    $("[data-view]").innerHTML = `<div class="ibx-ch">${avatar(who, 32)}<div class="tx"><b class="ellipsis">${esc(who)}</b><span class="ellipsis">${esc(t.subject)}</span></div><span class="grow"></span>
+        <button class="rb" data-act="more" title="More">${icon("more", 14)}</button><button class="rb" data-act="label" title="Labels">${icon("tag", 14)}</button><button class="rb" data-act="assign" title="Assign">${icon("users", 14)}</button>
+        <button class="rb show-panel" data-show-panel title="Show details">${icon("sidebar", 14)}</button><button class="btn btn-primary" data-act="archive">${icon(t.status === "archived" ? "inbox" : "check-circle", 14)} ${t.status === "archived" ? "Reopen" : "Close"}</button></div>
+      <div class="ibx-thread">${folderNote}${agentBanner(t)}${items.map((x) => x.html).join("")}</div>
+      <div class="ibx-cw"><div class="ibx-composer">
+        <div class="ibx-mode"><button class="on" data-mode="reply">${icon("reply", 14)} Reply</button><button data-mode="note">${icon("edit", 13)} Note</button><span class="grow"></span><span class="dim" data-replyinfo>to ${esc(who)} from <span class="mono">${esc(t.mailbox)}</span></span></div>
         <div data-draftinfo></div>
-        <textarea class="textarea" data-reply rows="5" placeholder="Write a reply…"></textarea>
-        <div class="row-flex"><span class="dim" data-hint style="font-size:calc(12px + var(--fs-up, 0px))">Drafts save as you type, so your team can pick them up.</span><span class="grow"></span><button class="btn btn-ghost btn-sm" data-discard hidden>Discard</button><span class="kbd dim">⌘ Enter</span><button class="btn btn-primary btn-sm" data-send disabled>${icon("send", 12)} Send</button></div></div>`;
+        <textarea data-reply rows="3" placeholder="Write a reply…"></textarea>
+        <div class="ibx-ta"><button class="ibtn" data-act="agent" title="Ask the agent to draft a reply">${icon("zap", 15)}</button><button class="ibtn" data-insert-tpl title="Insert a template">${icon("template", 15)}</button><button class="ibtn" data-act="more" title="More">${icon("more", 15)}</button>
+          <span class="grow"></span><span class="dim" data-hint>Drafts save as you type.</span><button class="btn btn-ghost btn-sm" data-discard hidden>Discard</button><button class="btn btn-sm ibx-send" data-send disabled>Send</button></div></div></div>`;
+    drawDetails(t);
     const ta = $("[data-reply]"), send = $("[data-send]"), discard = $("[data-discard]");
     let mode = "reply", draftId = draft?.id || null, saving = null;
     const showDraft = (d) => {
@@ -243,13 +303,17 @@ export default async function inbox(ctx) {
     const name = out ? "You" : (m.from.replace(/<.*>/, "").replace(/"/g, "").trim() || m.from);
     const atts = (m.attachments || []).filter((a) => a.filename);
     const body = m.html ? `<iframe sandbox="allow-popups" data-body srcdoc="${esc(`<base target="_blank"><style>body{margin:0;font:14px/1.6 -apple-system,Segoe UI,sans-serif;color:#211f20;background:#fff;padding:14px;word-wrap:break-word}img{max-width:100%}</style>${m.html}`)}"></iframe>` : `<div class="ib-text">${esc(m.text || "(no content)")}</div>`;
-    return `<article class="ib-m ${out ? "out" : ""}"><div class="row-flex"><span class="avatar" style="width:28px;height:28px;font-size:calc(11px + var(--fs-up, 0px))">${esc(initials(name))}</span><div class="grow" style="min-width:0"><b>${esc(name)}</b> <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(out ? `to ${(m.to || []).join(", ")}` : m.from.match(/<(.+)>/)?.[1] || "")}</span></div><span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))" title="${esc(fmtDateTime(m.created_at))}">${ago(m.created_at)}</span>${out ? `<span class="badge ${m.status === "delivered" || m.status === "opened" || m.status === "clicked" ? "green" : m.status === "bounced" || m.status === "failed" ? "red" : "gray"}" style="margin-left:6px">${esc(m.status)}</span>` : ""}</div>
-      <div class="ib-body">${m.html == null && m.text == null && !out ? `<div class="ib-text dim">Content removed after your plan’s retention window.</div>` : body}</div>
-      ${atts.length ? `<div class="ib-atts">${atts.map((a, i) => `<span class="ib-att" ${attAttr(m.id, a, i, m.direction === "inbound")}>${icon("paperclip", 12)}<span class="ellipsis">${esc(a.filename)}</span><span class="dim">${a.size ? `${Math.max(1, Math.round(a.size / 1024))} KB` : ""}</span></span>`).join("")}</div>` : ""}</article>`;
+    const text = m.text || (m.html ? m.html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim() : "");
+    const at = new Date(m.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    const removed = m.html == null && m.text == null && !out;
+    return `<div class="ibx-msg${out ? " out" : ""}">${out ? "" : avatar(name, 26)}<div class="bubble"><div class="bt">${removed ? `<span class="dim">Content removed after your plan’s retention window.</span>` : esc(text || "(no content)")}</div>
+      ${m.html && !removed ? `<details class="orig"><summary>Show original</summary>${body}</details>` : ""}
+      ${atts.length ? `<div class="ib-atts">${atts.map((a, i) => `<span class="ib-att" ${attAttr(m.id, a, i, m.direction === "inbound")}>${icon("paperclip", 12)}<span class="ellipsis">${esc(a.filename)}</span></span>`).join("")}</div>` : ""}
+      <span class="meta" title="${esc(fmtDateTime(m.created_at))}">${out ? "You · " : ""}Email · ${at}</span></div></div>`;
   }
   function noteHtml(n) {
     const who = n.author_kind === "agent" ? "Agent" : memberName(n.author_id);
-    return `<article class="ib-note"><div class="row-flex">${icon(n.author_kind === "agent" ? "sparkle" : "edit", 12)}<b>${esc(who)}</b><span class="dim">· internal note</span><span class="grow"></span><span class="dim" title="${esc(fmtDateTime(n.created_at))}">${ago(n.created_at)}</span>${n.author_id === me ? `<button class="ibtn" data-del-note="${n.id}" title="Delete note">${icon("x", 12)}</button>` : ""}</div><div class="ib-text">${esc(n.body)}</div></article>`;
+    return `<div class="ibx-note">${icon(n.author_kind === "agent" ? "sparkle" : "edit", 13)}<span><b>${esc(who)}</b> · ${esc(n.body)}</span><span class="dim" title="${esc(fmtDateTime(n.created_at))}">${ago(n.created_at)}</span>${n.author_id === me ? `<button class="ibtn" data-del-note="${n.id}" title="Delete note">${icon("x", 11)}</button>` : ""}</div>`;
   }
 
   const updateThread = async (t, patch: Record<string, any>, msg?: string) => {
@@ -351,6 +415,43 @@ export default async function inbox(ctx) {
   }
 
   on(root, "click", "[data-folder]", (_e, b) => { folder = b.dataset.folder; labelF = null; drawSide(); drawList(); });
+  on(root, "click", "[data-tab]", (_e, b) => { const k = b.dataset.tab; labelF = null; if (k.startsWith("i:")) { sel = k.slice(2); folder = "all"; } else { sel = null; folder = k.slice(2); } pref.inbox = sel; save(); drawSide(); drawList(); });
+  on(root, "click", "[data-more-tabs]", (_e, b) => menu(b, [
+    ...[["unread", "Unread", "mail"], ["sent", "Sent", "send"], ["archived", "Closed", "archive"], ["spam", "Spam", "alert"], ["trash", "Trash", "trash"]].map(([k, l, i]) => ({ label: l, icon: i, checked: !labelF && folder === k, onClick: () => { sel = null; folder = k; labelF = null; drawSide(); drawList(); } })),
+    { sep: true }, { header: "Labels" },
+    ...labels.map((l) => ({ html: `<span class="row-flex"><i class="ib-dot" style="background:${l.color}"></i>${esc(l.name)}</span>`, checked: labelF === l.id, onClick: () => { labelF = l.id; folder = "all"; drawSide(); drawList(); } })),
+    { label: "New label", icon: "plus", onClick: () => newLabel(null) },
+    { sep: true },
+    ...(curInbox() ? [{ label: `${curInbox().name} settings`, icon: "sparkle", onClick: () => inboxSettings(sel) }] : inboxes.map((i) => ({ label: `${i.name} settings`, icon: "sparkle", onClick: () => inboxSettings(i.id) }))),
+    ...(admin ? [{ label: "New inbox", icon: "plus", onClick: newInbox }] : []),
+    { label: "Receiving settings", icon: "gear", onClick: () => ctx.navigate("/domains") },
+  ], { align: "right", width: 260 }));
+  on(root, "click", "[data-status]", () => { closedView = !closedView; drawSide(); drawList(); });
+  on(root, "click", "[data-sort]", () => { oldest = !oldest; drawSide(); drawList(); });
+  on(root, "click", "[data-search-btn]", () => { const b = $("[data-searchbox]"); b.hidden = !b.hidden; if (!b.hidden) $("[data-q]").focus(); });
+  on(root, "click", "[data-panel]", (_e, b) => { panel = b.dataset.panel; drawDetails(threads.find((x) => x.id === openId)); });
+  on(root, "click", "[data-panel-toggle]", () => { panelOpen = false; try { localStorage.setItem("dlv_inbox_panel", "0"); } catch {} root.querySelector(".ibx").classList.add("nopanel"); });
+  on(root, "click", "[data-show-panel]", () => { panelOpen = true; try { localStorage.setItem("dlv_inbox_panel", "1"); } catch {} root.querySelector(".ibx").classList.remove("nopanel"); });
+  on(root, "click", "[data-sec]", (_e, b) => { const k = b.dataset.sec; if (openSecs.has(k)) openSecs.delete(k); else openSecs.add(k); drawDetails(threads.find((x) => x.id === openId)); });
+  on(root, "click", "[data-inbox-settings]", (_e, b) => inboxSettings(b.dataset.inboxSettings));
+  on(root, "click", "[data-add-contact]", async () => { const t = threads.find((x) => x.id === openId); if (!t) return; try { await api("POST", "/contacts", { email: t.contact, first_name: (t.contact_name || "").split(" ")[0] || undefined, last_name: (t.contact_name || "").split(" ").slice(1).join(" ") || undefined }); toast("Added to contacts"); drawDetails(t); } catch (e) { errToast(e); } });
+  const askCopilot = async (question) => {
+    const t = threads.find((x) => x.id === openId); if (!t || !question.trim()) return;
+    const out = root.querySelector("[data-cp-out]") as HTMLElement; if (!out) return;
+    out.innerHTML = `<div class="ibx-cpq">${esc(question)}</div><div class="ibx-cpa"><span class="spinner"></span></div>`;
+    try {
+      const r = await api("POST", `/inbox/threads/${t.id}/copilot`, { question });
+      out.innerHTML = `<div class="ibx-cpq">${esc(question)}</div><div class="ibx-cpa">${esc(r.answer).replace(/\n/g, "<br>")}</div><button class="btn btn-secondary btn-sm" data-cp-use>${icon("reply", 12)} Use as reply</button>`;
+      (out.querySelector("[data-cp-use]") as HTMLElement).onclick = () => { const ta = root.querySelector("[data-reply]") as HTMLTextAreaElement; if (ta) { ta.value = r.answer; ta.dispatchEvent(new Event("input")); ta.focus(); } };
+    } catch (e) { out.innerHTML = ""; errToast(e); }
+  };
+  on(root, "click", "[data-cp]", (_e, b) => askCopilot(b.dataset.cp));
+  on(root, "click", "[data-cp-go]", () => { const q2 = root.querySelector("[data-cp-q]") as HTMLTextAreaElement; askCopilot(q2.value); q2.value = ""; });
+  on(root, "click", "[data-insert-tpl]", async (_e, b) => {
+    const { data: tp } = await sb.from("templates").select("id,name,text,subject").eq("team_id", T).order("updated_at", { ascending: false }).limit(20);
+    if (!tp?.length) return toast("No templates yet", "info");
+    menu(b, tp.map((x) => ({ label: x.name, icon: "template", onClick: () => { const ta = root.querySelector("[data-reply]") as HTMLTextAreaElement; ta.value = (ta.value ? ta.value + "\n\n" : "") + (x.text || x.subject || ""); ta.dispatchEvent(new Event("input")); ta.focus(); } })), { width: 260 });
+  });
   on(root, "click", "[data-label]", (_e, b) => { labelF = labelF === b.dataset.label ? null : b.dataset.label; folder = "all"; drawSide(); drawList(); });
   on(root, "click", "[data-thread]", (_e, b) => openThread(b.dataset.thread));
   on(root, "click", "[data-new-label]", () => newLabel(null));
