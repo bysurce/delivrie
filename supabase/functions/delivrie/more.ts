@@ -153,7 +153,7 @@ export function registerMore(route: Route, d: Deps) {
     const patch: Any = {};
     for (const k of ["name", "from", "reply_to", "subject", "preview_text", "segment_id", "topic_id"]) if (k in (b || {})) patch[k] = b[k] === "" ? null : b[k];
     if (b?.content) patch.content = b.content;
-    else if (typeof b?.html === "string") patch.content = { blocks: [{ id: "h1", type: "html", html: b.html }] };
+    else if (typeof b?.html === "string") patch.content = { raw: b.html, blocks: [] };
     else if (typeof b?.text === "string") patch.content = { blocks: [{ id: "t1", type: "text", html: String(b.text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>") }] };
     if (patch.name !== undefined && !String(patch.name || "").trim()) throw bad("`name` can't be empty");
     for (const k of ["segment_id", "topic_id"]) if (patch[k] && !isUuid(String(patch[k]))) throw bad(`Invalid \`${k}\``);

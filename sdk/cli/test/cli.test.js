@@ -20,6 +20,10 @@ const routes = {
   "DELETE /domains/d_1": () => [200, { object: "domain", id: "d_1", deleted: true }],
   "POST /api-keys": () => [200, { id: "k_1", token: "dlv_new_secret" }],
   "POST /webhooks": () => [200, { object: "webhook", id: "w_1", signing_secret: "whsec_abc" }],
+  "POST /templates": () => [200, { object: "template", id: "t_1" }],
+  "POST /templates/t_1/publish": () => [200, { object: "template", id: "t_1", version: 1 }],
+  "GET /templates/welcome": () => [200, { object: "template", id: "t_1", name: "Welcome", alias: "welcome", status: "published", variables: [{ name: "first_name" }], content: { raw: "<p>Hi</p>", blocks: [] } }],
+  "PATCH /templates/t_1": () => [200, { object: "template", id: "t_1", status: "published", note: "Saved. Publish the template to use these changes when sending." }],
   "GET /emails/missing": () => [404, { name: "not_found", message: "Email not found", statusCode: 404 }],
 };
 
@@ -178,4 +182,46 @@ test("API errors are readable and exit 1", async () => {
 test("unknown commands exit 2", async () => {
   const t = io();
   assert.equal(await run(["frobnicate"], t.io), 2);
+});
+
+test("templates import keeps the HTML, finds variables and can publish", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dlv-tpl-"));
+  const file = path.join(dir, "order-shipped.html");
+  fs.writeFileSync(file, '<!doctype html><html><head><title>Your order has shipped</title><link rel="stylesheet" href="https://acme.com/email.css"></head><body>Hi {{first_name}}, order {{{order_id}}}</body></html>');
+  const t = io({ env: { DELIVRIE_API_KEY: KEY } });
+  assert.equal(await run(["templates", "import", file, "--publish"], t.io), 0);
+  const create = calls.find((c) => c.method === "POST" && c.path === "/templates");
+  assert.equal(create.body.name, "Your order has shipped");
+  assert.equal(create.body.alias, "order-shipped");
+  assert.equal(create.body.subject, "Your order has shipped");
+  assert.match(create.body.html, /<!doctype html>/);
+  assert.deepEqual(create.body.variables.map((v) => v.name), ["first_name", "order_id"]);
+  assert.equal(last().path, "/templates/t_1/publish");
+  assert.match(t.out(), /Imported/);
+  assert.match(t.out(), /external stylesheet/);
+  assert.match(t.out(), /Published v1/);
+});
+
+test("templates import reads stdin and takes flags over the file", async () => {
+  const t = io({ stdin: "<p>Welcome {{first_name}}</p>", env: { DELIVRIE_API_KEY: KEY } });
+  assert.equal(await run(["templates", "import", "-", "--name", "Welcome", "--alias", "welcome", "--json"], t.io), 0);
+  const b = last().body;
+  assert.equal(b.name, "Welcome"); assert.equal(b.alias, "welcome"); assert.equal(b.html, "<p>Welcome {{first_name}}</p>");
+  assert.equal(JSON.parse(t.out()).id, "t_1");
+});
+
+test("templates update sends a patch by alias", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dlv-tpl-"));
+  const file = path.join(dir, "w.html"); fs.writeFileSync(file, "<p>Hello {{name}}</p>");
+  const t = io({ env: { DELIVRIE_API_KEY: KEY } });
+  assert.equal(await run(["templates", "update", "welcome", "--html-file", file, "--subject", "Hi"], t.io), 0);
+  assert.equal(last().method, "PATCH"); assert.equal(last().path, "/templates/t_1");
+  assert.equal(last().body.subject, "Hi"); assert.deepEqual(last().body.variables, [{ name: "name", type: "string" }]);
+  assert.match(t.out(), /Publish the template/);
+});
+
+test("templates create needs a name", async () => {
+  const t = io({ env: { DELIVRIE_API_KEY: KEY } });
+  assert.equal(await run(["templates", "create"], t.io), 2);
+  assert.match(t.err(), /--name/);
 });

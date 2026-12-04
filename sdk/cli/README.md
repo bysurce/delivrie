@@ -20,7 +20,8 @@ delivrie send -f "Acme <hi@acme.com>" -t ada@example.com -s "Hello" --text "It w
 | `delivrie domains list\|add\|get\|verify\|delete` | Add a domain, see its DNS records, check DNS |
 | `delivrie keys list\|create\|delete` | API keys (`--sending` for a sending-only key) |
 | `delivrie webhooks list\|create\|test\|deliveries` | Endpoints, test events, delivery attempts |
-| `delivrie templates list\|get\|publish` | Templates by id or alias |
+| `delivrie templates import <file.html>` | Upload an HTML template as written; `--publish` to make it live |
+| `delivrie templates list\|get\|create\|update\|publish\|delete` | Templates by id or alias |
 | `delivrie contacts list\|add\|get\|delete` | Contacts by id or email |
 | `delivrie suppressions list\|add\|remove` | Addresses Delivrie won't send to |
 | `delivrie logs list\|get` | API request logs |

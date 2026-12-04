@@ -44,7 +44,20 @@ delivrie webhooks create https://acme.com/hooks --events email.delivered,email.b
 delivrie webhooks test wh_123
 ```
 
-Domains take a name or an id. Run `delivrie --help` for every command: `templates`, `contacts`, `suppressions`, `logs` and `usage` too.
+Domains take a name or an id. Run `delivrie --help` for every command: `contacts`, `suppressions`, `logs` and `usage` too.
+
+## Templates
+
+Keep your email HTML in your repo and push it to Delivrie. `import` keeps the code exactly as written, names the template from its `<title>` (or the file name), uses the file name as the alias, and lists every `{{variable}}` it finds:
+
+```bash
+delivrie templates import emails/order-shipped.html --publish
+delivrie templates update order-shipped --html-file emails/order-shipped.html
+delivrie templates publish order-shipped
+delivrie send -f orders@mail.acme.com -t ada@example.com --template order-shipped --var order_id=1042
+```
+
+Changes stay a draft until you publish, so code sending with the alias keeps the published version. `import` warns when the HTML links an external stylesheet or is over Gmail's 102 KB cut-off. `templates create --name` makes one without a file, and `templates delete` removes one.
 
 ## Scripts and CI
 

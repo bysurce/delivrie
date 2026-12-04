@@ -1,6 +1,6 @@
 {
   "name": "delivrie-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The Delivrie command-line tool: send email, check deliveries, and manage domains, API keys, webhooks and templates from your terminal.",
   "keywords": [
     "delivrie",

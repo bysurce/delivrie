@@ -9,7 +9,7 @@ import { makeOut, when, list } from "./format.js";
 import { VERSION } from "./version.js";
 
 const DEFAULT_BASE = "https://delivrie.io/api";
-const BOOLEANS = ["json", "yes", "help", "version", "sending", "received", "quiet"];
+const BOOLEANS = ["json", "yes", "help", "version", "sending", "received", "quiet", "publish"];
 const REPEATABLE = ["to", "cc", "bcc", "reply-to", "attach", "tag", "header", "var", "events"];
 const ALIASES: Record<string, string> = { h: "help", v: "version", y: "yes", q: "quiet", f: "from", t: "to", s: "subject", n: "limit" };
 
@@ -32,7 +32,7 @@ Setup
   domains list|add|get|verify|delete
   keys list|create|delete
   webhooks list|create|test|deliveries
-  templates list|get|publish
+  templates list|get|import|create|update|publish|delete
 
 Audience and logs
   contacts list|add|get|delete
@@ -98,7 +98,16 @@ Examples
   templates: `Usage:
   delivrie templates list
   delivrie templates get <id|alias>
-  delivrie templates publish <id|alias>`,
+  delivrie templates import <file.html|-> [--name <name>] [--alias <alias>] [--subject <text>] [--from <sender>] [--publish]
+  delivrie templates create --name <name> [--html-file <file|->] [--alias <alias>] [--subject <text>] [--from <sender>]
+  delivrie templates update <id|alias> [--html-file <file|->] [--name ..] [--alias ..] [--subject ..] [--from ..]
+  delivrie templates publish <id|alias>
+  delivrie templates delete <id|alias> [--yes]
+
+import keeps your HTML exactly as written. The name comes from the file (or its <title>), the alias from the file name,
+and every {{variable}} in it is listed on the template. Changes stay a draft until you publish.
+  delivrie templates import emails/order-shipped.html --publish
+  cat welcome.html | delivrie templates import - --name Welcome --alias welcome`,
   contacts: `Usage:
   delivrie contacts list [--limit 50] [--offset 0]
   delivrie contacts add <email> [--first-name Ada] [--last-name Lovelace]
@@ -376,8 +385,53 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
             print(out.table(rows, [{ label: "ID", get: (t) => t.id }, { label: "NAME", get: (t) => trunc(t.name, 36) }, { label: "ALIAS", get: (t) => t.alias || "" }, { label: "STATUS", get: (t) => out.statusColor(t.status) }, { label: "UPDATED", get: (t) => when(t.updated_at) }]));
           }), 0;
         }
+        const stdin = io.stdin || process.stdin;
+        const readHtml = async (p: string) => (p === "-" ? readAll(stdin) : fs.readFileSync(p, "utf8"));
+        const varsIn = (html: string) => [...new Set([...html.matchAll(/\{\{\{?\s*([a-zA-Z_]\w*)/g)].map((m) => m[1]))];
+        const fields = (body: Record<string, any>) => { for (const k of ["name", "alias", "subject", "from"]) if (typeof flags[k] === "string") body[k] = flags[k]; return body; };
+        if (sub === "import" || sub === "create") {
+          const file = sub === "import" ? need1(rest[0], "HTML file (or - to read stdin)") : flags["html-file"];
+          if (sub === "create" && !flags.name) throw new UsageError("Give the template a --name");
+          const html = file ? await readHtml(file) : undefined;
+          if (sub === "import" && !html?.trim()) throw new UsageError("That file is empty");
+          const base = file && file !== "-" ? path.basename(file).replace(/\.html?$/i, "") : "";
+          const title = html?.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
+          const body: Record<string, any> = { name: title || base.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()) || "Imported template" };
+          if (base) body.alias = base.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+          if (title) body.subject = title;
+          if (html !== undefined) { body.html = html; body.variables = varsIn(html).map((name) => ({ name, type: "string" })); }
+          fields(body);
+          const t = await api.request("POST", "/templates", body);
+          let pub: any = null;
+          if (flags.publish) pub = await api.request("POST", `/templates/${enc(t.id)}/publish`);
+          const kb = html ? Math.max(1, Math.round(Buffer.byteLength(html) / 1024)) : 0;
+          const warn: string[] = [];
+          if (html && /<link\b[^>]*rel=["']?stylesheet/i.test(html)) warn.push("It links an external stylesheet. Gmail and Outlook ignore those, so move the styles inline.");
+          if (kb > 102) warn.push(`It's ${kb} KB. Gmail cuts emails off at 102 KB.`);
+          return show({ ...t, ...(pub ? { published_version: pub.version } : {}), variables: body.variables?.map((v: any) => v.name) || [] }, () => {
+            print(out.green("✓") + ` ${sub === "import" ? "Imported" : "Created"} ${out.bold(body.name)}  ${out.dim(t.id)}`);
+            if (body.alias) print(`${out.dim("Alias")}      ${body.alias}`);
+            if (body.variables?.length) print(`${out.dim("Variables")}  ${body.variables.map((v: any) => v.name).join(", ")}`);
+            for (const w of warn) print(out.yellow("!") + " " + w);
+            print(pub ? `${out.green("✓")} Published v${pub.version}. Send it with --template ${body.alias || t.id}` : out.dim(`Draft. Publish with: delivrie templates publish ${body.alias || t.id}`));
+          }), 0;
+        }
         const id = need1(rest[0], "template id or alias");
-        if (sub === "get") { const t = await api.request("GET", `/templates/${enc(id)}`); return show(t, () => { print(`${out.bold(t.name)}  ${out.statusColor(t.status)}  ${out.dim(t.id)}`); if (t.alias) print(`${out.dim("Alias")}    ${t.alias}`); if (t.subject) print(`${out.dim("Subject")}  ${t.subject}`); if (t.from) print(`${out.dim("From")}     ${t.from}`); if (t.variables?.length) print(`${out.dim("Variables")} ${t.variables.map((v: any) => v.key).join(", ")}`); }), 0; }
+        if (sub === "update") {
+          const body = fields({});
+          if (flags["html-file"]) { body.html = await readHtml(flags["html-file"]); body.variables = varsIn(body.html).map((name) => ({ name, type: "string" })); }
+          if (!Object.keys(body).length) throw new UsageError("Nothing to change. Pass --html-file, --name, --alias, --subject or --from");
+          const t = await api.request("GET", `/templates/${enc(id)}`);
+          const r = await api.request("PATCH", `/templates/${enc(t.id)}`, body);
+          return show(r, () => { print(out.green("✓") + ` Updated ${t.name}`); if (r.note) print(out.dim(r.note)); }), 0;
+        }
+        if (sub === "delete") {
+          if (!(await confirm(`Delete template ${id}? API calls that use it will fail.`))) return print("Kept it."), 0;
+          const t = await api.request("GET", `/templates/${enc(id)}`);
+          const r = await api.request("DELETE", `/templates/${enc(t.id)}`);
+          return show(r, () => print(out.green("✓") + ` Deleted ${t.name}`)), 0;
+        }
+        if (sub === "get") { const t = await api.request("GET", `/templates/${enc(id)}`); return show(t, () => { print(`${out.bold(t.name)}  ${out.statusColor(t.status)}  ${out.dim(t.id)}`); if (t.alias) print(`${out.dim("Alias")}    ${t.alias}`); if (t.subject) print(`${out.dim("Subject")}  ${t.subject}`); if (t.from) print(`${out.dim("From")}     ${t.from}`); if (t.variables?.length) print(`${out.dim("Variables")} ${t.variables.map((v: any) => v.name || v.key).join(", ")}`); if (typeof t.content?.raw === "string") print(`${out.dim("Format")}   HTML, sent as written`); }), 0; }
         if (sub === "publish") { const t = await api.request("POST", `/templates/${enc(id)}/publish`); return show(t, () => print(out.green("✓") + ` Published ${t.name || id}`)), 0; }
         throw new UsageError(`Unknown: templates ${sub}. Try delivrie templates --help`);
       }

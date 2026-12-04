@@ -55,7 +55,14 @@ delivrie domains verify mail.acme.com  # check DNS now
 delivrie keys create &quot;CI&quot; --sending    # a sending-only key, shown once
 delivrie webhooks create https://acme.com/hooks --events email.delivered,email.bounced
 delivrie webhooks test wh_123</code></pre>
-<p>Domains take a name or an id. Run <code>delivrie --help</code> for every command: <code>templates</code>, <code>contacts</code>, <code>suppressions</code>, <code>logs</code> and <code>usage</code> too.</p>
+<p>Domains take a name or an id. Run <code>delivrie --help</code> for every command: <code>contacts</code>, <code>suppressions</code>, <code>logs</code> and <code>usage</code> too.</p>
+<h2 id="templates">Templates</h2>
+<p>Keep your email HTML in your repo and push it to Delivrie. <code>import</code> keeps the code exactly as written, names the template from its <code>&lt;title&gt;</code> (or the file name), uses the file name as the alias, and lists every <code>{{variable}}</code> it finds:</p>
+<pre><code class="language-bash">delivrie templates import emails/order-shipped.html --publish
+delivrie templates update order-shipped --html-file emails/order-shipped.html
+delivrie templates publish order-shipped
+delivrie send -f orders@mail.acme.com -t ada@example.com --template order-shipped --var order_id=1042</code></pre>
+<p>Changes stay a draft until you publish, so code sending with the alias keeps the published version. <code>import</code> warns when the HTML links an external stylesheet or is over Gmail&#39;s 102 KB cut-off. <code>templates create --name</code> makes one without a file, and <code>templates delete</code> removes one.</p>
 <h2 id="scripts-and-ci">Scripts and CI</h2>
 <p>Add <code>--json</code> to any command for the raw API response, and <code>-q</code> to <code>send</code> to print only the email id:</p>
 <pre><code class="language-bash">id=$(delivrie send -f hello@mail.acme.com -t ada@example.com -s Hi --text Hi -q)

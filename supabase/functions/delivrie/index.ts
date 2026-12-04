@@ -1178,8 +1178,9 @@ route("GET", "/templates/:id", async (_r, c, p) => { needFull(c); const q = db.f
 route("POST", "/templates", async (_r, c, _p, _u, b) => {
   needFull(c);
   if (!b?.name) throw bad("Missing `name`");
-  const content = b.content || { blocks: b.html ? [{ id: "h1", type: "html", html: b.html }] : [] };
-  const { data, error } = await db.from("templates").insert({ team_id: c.teamId, name: b.name, alias: b.alias || null, from: b.from, subject: b.subject, content, html: b.html || null, variables: b.variables || [] , created_by: c.userId }).select().single();
+  // HTML sent by the API or the CLI is kept as written, like an import in the dashboard.
+  const content = b.content || (typeof b.html === "string" ? { raw: b.html, blocks: [] } : { blocks: [] });
+  const { data, error } = await db.from("templates").insert({ team_id: c.teamId, name: b.name, alias: b.alias || null, from: b.from, subject: b.subject, content, html: null, variables: b.variables || [] , created_by: c.userId }).select().single();
   if (error) throw bad(error.message.includes("duplicate") ? "A template with this alias already exists" : error.message);
   return { object: "template", id: data.id };
 });
@@ -1187,7 +1188,7 @@ route("POST", "/templates/:id/publish", async (_r, c, p) => {
   needFull(c);
   const { data: t } = await db.from("templates").select("*").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
   if (!t) throw notFound("Template");
-  const html = t.html && !(t.content?.blocks?.length) ? t.html : renderBlocks(t.content, { subject: t.subject });
+  const html = t.html && !(t.content?.blocks?.length) && typeof t.content?.raw !== "string" ? t.html : renderBlocks(t.content, { subject: t.subject });
   const text = blocksToText(t.content) || null;
   const used = new Set([...usedVars(t.subject), ...usedVars(html)]);
   const defined = new Set((t.variables || []).map((v: Any) => v.name));
