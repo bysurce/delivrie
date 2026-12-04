@@ -14,20 +14,21 @@ const IMG = `${SITE}/assets/email`;
  * security@, sending health from status@, domains and webhooks from notifications@, money from billing@, support
  * from support@, and product news from updates@. Replies always go to the support inbox.
  */
+const TEAM = "Delivrie Team";
 const SENDERS: Record<string, [string, string]> = {
-  onboarding: ["Delivrie Onboarding", "onboarding"], welcome: ["Delivrie Onboarding", "onboarding"], invite: ["Delivrie Onboarding", "onboarding"],
-  security: ["Delivrie Security", "security"], account: ["Delivrie Security", "security"],
-  deliverability: ["Delivrie Status", "status"], status: ["Delivrie Status", "status"],
-  domains: ["Delivrie Notifications", "notifications"], developers: ["Delivrie Notifications", "notifications"], dedicated_ips: ["Delivrie Notifications", "notifications"], preview: ["Delivrie Notifications", "notifications"],
-  billing: ["Delivrie Billing", "billing"],
-  support: ["Delivrie Support", "support"],
-  changelog: [SENDER_NAME, "updates"], updates: [SENDER_NAME, "updates"],
+  onboarding: [SENDER_NAME, "onboarding"], welcome: [SENDER_NAME, "onboarding"], invite: [SENDER_NAME, "onboarding"],
+  security: [TEAM, "security"], account: [TEAM, "security"],
+  deliverability: [TEAM, "status"], status: [TEAM, "status"],
+  domains: [TEAM, "notifications"], developers: [TEAM, "notifications"], dedicated_ips: [TEAM, "notifications"], preview: [TEAM, "notifications"],
+  billing: [TEAM, "billing"],
+  support: [TEAM, "support"],
+  changelog: [TEAM, "updates"], updates: [TEAM, "updates"],
 };
 /** The sender for one kind of email, e.g. senderFor("welcome", SYSTEM_FROM) → "Delivrie Onboarding <onboarding@delivrie.io>". */
 export function senderFor(category: string, systemFrom: string) {
   const m = String(systemFrom || "").match(/@([^>\s]+)>?\s*$/);
   if (!m) return senderFrom(systemFrom);
-  const [name, local] = SENDERS[category] || ["Delivrie Notifications", "notifications"];
+  const [name, local] = SENDERS[category] || [TEAM, "notifications"];
   return `${name} <${local}@${m[1].toLowerCase()}>`;
 }
 
