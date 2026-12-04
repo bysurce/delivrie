@@ -66,6 +66,19 @@ export const domainVerified = (o: { domain: string; records: Rec[]; domainId: st
   blocks: [p(`${o.domain} is verified. You can now send from any @${o.domain} address.`), button("Send a test email", `${SITE}/domains/${o.domainId}`)],
 });
 
+/** Figma 2.2 "DNS record failing": the bounce address (custom MAIL FROM) is paused because its DNS isn't right. */
+export const bounceAddressOff = (o: { domain: string; domainId: string; host: string; keep: string; remove: string[]; missing: boolean }) => renderEmail({
+  subject: `Action needed: DNS records on ${o.host}`, preheader: "Emails still send. Fix one record to restore full alignment.", illustration: "dns", headline: "DNS record failing",
+  blocks: [
+    p(o.remove.length
+      ? `${o.host} still has records from another email provider, so it can’t be used as the bounce address for ${o.domain}. Emails still send, but more may land in spam until it’s fixed. Delete these records at your DNS provider:`
+      : `${o.host} is missing its MX record, so it can’t be used as the bounce address for ${o.domain}. Emails still send, but more may land in spam until it’s fixed. Add this record at your DNS provider:`),
+    code(o.remove.length ? o.remove.join("\n") : o.keep),
+    ...(o.remove.length ? [p("Keep only this one:"), code(o.keep)] : []),
+    button("Fix record", `${SITE}/domains/${o.domainId}`),
+  ],
+});
+
 export const dnsCheckFailed = (o: { name?: string | null; domain: string; domainId: string; records: Rec[]; missing?: { host: string; type: string; value: string } | null }) => {
   const okCount = o.records.filter((r) => r.ok).length;
   return renderEmail({

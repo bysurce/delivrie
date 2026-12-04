@@ -181,6 +181,8 @@ export async function mailFromWatch(limit = 50) {
   const c = creds();
   const { data: doms } = await db.from("domains").select("id,name,region,return_path,records,created_at,verified_at,mailfrom_parked_at,mailfrom_checked_at").eq("status", "verified").order("mailfrom_checked_at", { ascending: true, nullsFirst: true }).limit(limit);
   let changed = 0;
+  // Domains whose bounce address is off because of their DNS, for the owners to be told (index.ts emails them).
+  const notices: { d: Any; host: string; keep: string; remove: string[]; missing: boolean }[] = [];
   for (const d of doms || []) {
     const host = `${d.return_path || "send"}.${d.name}`;
     const want = `feedback-smtp.${d.region}.amazonses.com`;
@@ -207,6 +209,12 @@ export async function mailFromWatch(limit = 50) {
           console.log("mail-from off until its MX record appears", d.name);
         }
       }
+      // Off and still not right a day after verification: the owner should hear about it (at most weekly, see index.ts).
+      const off = patch.mailfrom_parked_at !== undefined ? patch.mailfrom_parked_at : d.mailfrom_parked_at;
+      if (off && !mxThere && Date.now() - new Date(d.verified_at || d.created_at).getTime() > 86400e3) {
+        const extraSpf = spfAll.length > 1 ? spfAll.filter((t) => !/_spf\.delivrie\.io/i.test(t)) : [];
+        notices.push({ d, host, keep: `MX   ${host}   10 ${want}`, remove: [...extraMx.map((a) => `MX    ${host}   ${a}`), ...extraSpf.map((t) => `TXT   ${host}   ${t}`)], missing: !mxAll.length });
+      }
       // Keep the dashboard's record list honest about the MX record.
       patch.records = (Array.isArray(d.records) ? d.records : []).map((r: Any) => {
         if (r.group === "sending" && r.type === "MX") return { ...r, status: mxThere ? "verified" : extraMx.length ? "conflict" : "pending", conflict: extraMx.length ? extraMx.map((a) => a.replace(/^\d+\s+/, "")) : undefined };
@@ -217,7 +225,7 @@ export async function mailFromWatch(limit = 50) {
     } catch (e) { console.error("mail-from watch", d.name, (e as Error).message); }
     await db.from("domains").update(patch).eq("id", d.id);
   }
-  return { checked: (doms || []).length, changed };
+  return { checked: (doms || []).length, changed, notices };
 }
 
 // Amazon's account-level suppression list: SES itself skips addresses that hard-bounced or complained, and those

@@ -675,7 +675,20 @@ async function runCron() {
   if (new Date().getUTCMinutes() % 10 === 3) await purgeAttachments().catch((e) => console.error("attachment purge failed", e));
   if (new Date().getUTCMinutes() === 47) await ensureAccountSuppression().catch((e) => console.error("account suppression failed", e));
   // 8. custom MAIL FROM records on verified domains, once an hour (see mailFromWatch)
-  if (new Date().getUTCMinutes() === 37) await mailFromWatch().catch((e) => console.error("mail-from watch failed", e));
+  if (new Date().getUTCMinutes() === 37) {
+    const w = await mailFromWatch().catch((e) => { console.error("mail-from watch failed", e); return null; });
+    // Tell the domain's team (admins) why its bounce address is off and what to change. Once a week at most.
+    for (const n of w?.notices || []) {
+      const key = `mailfrom_notice:${n.d.id}`;
+      const { data: last } = await db.from("system_settings").select("value").eq("key", key).maybeSingle();
+      if (last?.value && Date.now() - new Date(String(last.value)).getTime() < 7 * 86400e3) continue;
+      const { data: dom } = await db.from("domains").select("team_id").eq("id", n.d.id).maybeSingle();
+      const to = dom ? await teamAdminEmails(dom.team_id) : [];
+      if (!to.length) continue;
+      await db.from("system_settings").upsert({ key, value: new Date().toISOString() });
+      await sendBrand(to, Mail.bounceAddressOff({ domain: n.d.name, domainId: n.d.id, host: n.host, keep: n.keep, remove: n.remove, missing: n.missing }), "domains").catch((e) => console.error("bounce address notice", e));
+    }
+  }
   return { scheduled_released: due?.length || 0, broadcasts_started: bc?.length || 0 };
 }
 
@@ -1510,7 +1523,7 @@ Deno.serve(async (req) => {
       const list = emailPreviews().filter(([k]) => !only || only.includes(k));
       let sent = 0;
       // Each preview goes out from the sender its real email uses, so the inbox shows the real From line.
-      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support", "23-password-changed": "security", "24-complaints-paused": "deliverability", "25-approval": "notifications", "26-weekly-digest": "updates", "27-daily-quota": "billing" };
+      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support", "23-password-changed": "security", "24-complaints-paused": "deliverability", "25-approval": "notifications", "26-weekly-digest": "updates", "27-daily-quota": "billing", "28-bounce-address": "domains" };
       for (const [i, [k, r]] of list.entries()) if (await sendBrand([to], { ...r, subject: `[Preview ${i + 1}/${list.length}] ${r.subject}` }, KIND[k] || "preview")) sent++;
       return json({ sent, of: list.length });
     }
