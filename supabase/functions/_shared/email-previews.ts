@@ -30,8 +30,6 @@ export function emailPreviews(): [string, Rendered][] {
     "24-complaints-paused": E.complaintsPaused({ team: "Acme", rate: 0.0041, limit: 0.0008 }),
     "25-approval": E.approvalNeeded({ who: "Claude (MCP)", subject: "November newsletter", recipients: 9882, threshold: 1000 }),
     "26-weekly-digest": E.weeklyDigest({ team: "Acme", sent: 184210, delivered: 182736, opened: 89526, used: 46210, limit: 60000 }),
-    "28-bounce-address": E.bounceAddressOff({ domain: "pay-city.com", domainId: "d1", host: "send.pay-city.com", keep: "MX   send.pay-city.com   10 feedback-smtp.eu-west-1.amazonses.com", remove: ["MX    send.pay-city.com   10 feedback-smtp.us-east-1.amazonses.com", "TXT   send.pay-city.com   v=spf1 include:amazonses.com ~all"], missing: false, offAt: Date.now() + 86400e3 }),
-    "29-bounce-address-off": E.bounceAddressOff({ domain: "acme.com", domainId: "d1", host: "send.acme.com", keep: "MX   send.acme.com   10 feedback-smtp.eu-west-1.amazonses.com", remove: [], missing: true }),
     "30-domain-paused": E.domainPaused({ domain: "acme.com", domainId: "d1", records: [{ name: "DKIM", host: "dlv._domainkey", ok: false }, { name: "SPF", host: "send", ok: true }, { name: "MX", host: "send", ok: false }], missing: { host: "dlv._domainkey.acme.com", type: "TXT", value: "p=MIGfMA0GCSqGSIb3DQEB…" } }),
     "27-daily-quota": E.dailyQuota({ team: "Acme", limit: 133, plan: "Free", free: true }),
   };

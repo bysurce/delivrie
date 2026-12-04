@@ -69,28 +69,6 @@ export const domainVerified = (o: { domain: string; records: Rec[]; domainId: st
 /** "Sunday 6 December, 14:00 UTC": when a pause will happen. */
 export const whenUtc = (t: number) => { const d = new Date(t); return `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}, ${String(d.getUTCHours()).padStart(2, "0")}:00 UTC`; };
 
-/** Figma 2.2 "DNS record failing": the bounce address (custom MAIL FROM) host's DNS isn't right. Sent first as a
- *  warning with the date it will be switched off (`offAt`), then once more when it is switched off. */
-export const bounceAddressOff = (o: { domain: string; domainId: string; host: string; keep: string; remove: string[]; missing: boolean; offAt?: number | null }) => {
-  const warn = !!o.offAt;
-  const why = o.remove.length ? `${o.host} still has records from another email provider` : `${o.host} is missing its MX record`;
-  const fix = o.remove.length ? "Delete these records at your DNS provider:" : "Add this record at your DNS provider:";
-  return renderEmail({
-    subject: warn ? `Fix ${o.host} before ${whenUtc(o.offAt!)}` : `Bounce address paused for ${o.domain}`,
-    preheader: warn ? "Emails still send. One DNS change keeps your bounce address on." : "Emails still send. Fix one record and we’ll switch it back on.",
-    illustration: "dns", headline: warn ? "DNS record failing" : "Bounce address paused",
-    blocks: [
-      p(warn
-        ? `${why}, so Amazon can’t use it as the bounce address for ${o.domain}. If it isn’t fixed by ${whenUtc(o.offAt!)}, we’ll switch ${o.domain} to Amazon’s own bounce address. Emails keep sending either way, but some inboxes trust them less. ${fix}`
-        : `${why}, so we’ve switched ${o.domain} to Amazon’s own bounce address. Emails still send, but some inboxes trust them less until it’s fixed. ${fix}`),
-      code(o.remove.length ? o.remove.join("\n") : o.keep),
-      ...(o.remove.length ? [p("Keep only this one:"), code(o.keep)] : []),
-      button("Fix record", `${SITE}/domains/${o.domainId}`),
-      small(warn ? "DNS changes can take a few hours to show. We check every hour." : "We check every hour and switch it back on as soon as the record is right. Nothing else to do."),
-    ],
-  });
-};
-
 /** An unverified domain whose records never appeared: verification is paused (taken out of Amazon), DNS still watched. */
 export const domainPaused = (o: { domain: string; domainId: string; records: Rec[]; missing?: { host: string; type: string; value: string } | null }) => renderEmail({
   subject: `Verification paused for ${o.domain}`, preheader: "Add the DNS records any time and we’ll pick it back up.", illustration: "dns", headline: "Verification paused",
