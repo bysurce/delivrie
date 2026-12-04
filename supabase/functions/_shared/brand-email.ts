@@ -51,7 +51,8 @@ const raw = (s: string): Block => ({ h: s, t: "" });
 
 // ------------------------------------------------------------ blocks
 /** Keeps light text light when Gmail's apps force-invert colours: screen then difference over black cancels the inversion. */
-// The wrappers' black lives only in the <style> block (u+.body …): Gmail inverts inline colours, not that CSS.
+// Plain wrappers. (A Gmail-only trick to stop the iPhone app flipping text colour made text invisible when the app
+// flipped the background too, so it's gone: Gmail on iPhone in dark mode shows these emails light, but readable.)
 export const keep = (html: string) => `<div class="gm-s"><div class="gm-d">${html}</div></div>`;
 export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-tx" style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-mu" style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
@@ -147,7 +148,6 @@ export function renderEmail(o: EmailParts): Rendered {
   const BG_IMG = `${SITE}/assets/email-black.png`;
   const BLACK = `background-color:#000000;background-image:url(${BG_IMG});background-repeat:repeat`;
   const html = `<!doctype html><html lang="en" style="background:#000000"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
-<style>u + .body .gm-s { background: #000000; mix-blend-mode: screen; } u + .body .gm-d { background: #000000; mix-blend-mode: difference; }</style>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
 :root{color-scheme:dark only;supported-color-schemes:dark only}html,body,.dlv-bg{background:#000000!important;background-color:#000000!important}
 @media (prefers-color-scheme:light){html,body,.dlv-bg{background:#000000!important}.dlv-ink{color:#ffffff!important}.dlv-tx{color:#a3a3a8!important}.dlv-mu{color:#6e6f78!important}}
