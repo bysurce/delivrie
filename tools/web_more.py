@@ -123,40 +123,70 @@ def brand_body():
 
 
 # ================================================================ Blog
+BLOG_ICON = {"guides": "check-circle", "ai": "sparkle", "agents": "sparkle", "product": "inbox", "engineering": "code", "deliverability": "check-circle", "company": "lock"}
+
+def _cover(p, h):
+    """Figma 9.1 post cover: the hero's warm wash and horizon, with the topic's icon in a tile."""
+    return (f'<span class="cover" style="--ch:{h}px"><span class="wash"></span><span class="hz"></span>'
+            f'<span class="mk">{icon(BLOG_ICON.get(p["cat"].lower(), "mail"))}</span></span>')
+
+def _byline(p):
+    return f'<span class="au"><img src="/assets/brand/app-icon.svg" width="26" height="26" alt=""><span>Delivrie team</span><i>·</i><span>{E(p["date"])}</span></span>'
+
 def _post_card(p, cls="c"):
-    return (f'<a class="{cls}" href="/blog/{p["slug"]}" data-kind="{E(p["cat"].lower())}"><span class="cat">{E(p["cat"])}</span>'
-            f'<b>{E(p["title"])}</b><span class="d">{E(p["lede"])}</span><span class="by">Delivrie team · {E(p["date"])} · {p["mins"]} min read</span></a>')
+    return (f'<a class="{cls}" href="/blog/{p["slug"]}" data-kind="{E(p["cat"].lower())}">{_cover(p, 200)}<span class="cat">{E(p["cat"])}  ·  {p["mins"]} min read</span>'
+            f'<b>{E(p["title"])}</b><span class="d">{E(p["lede"])}</span>{_byline(p)}</a>')
 
 
 def blog_body(POSTS):
+    from web_product import phero
+    from web_landing import product_screen
     cats = ["All"] + sorted({p["cat"] for p in POSTS})
     chips = "".join(f'<button type="button" class="chip{" on" if c == "All" else ""}" aria-pressed="{"true" if c == "All" else "false"}" data-filter="{"all" if c == "All" else E(c.lower())}">{E(c)}</button>' for c in cats)
     first, *rest = POSTS
-    feat = (f'<a class="feat" href="/blog/{first["slug"]}" data-kind="{E(first["cat"].lower())}"><span class="art">{_dots()}<img src="/assets/brand/mark.svg" alt=""></span>'
-            f'<span class="t"><span class="cat">{E(first["cat"])} · Latest</span><b>{E(first["title"])}</b><span class="d">{E(first["lede"])}</span>'
-            f'<span class="by">Delivrie team · {E(first["date"])} · {first["mins"]} min read</span></span></a>')
-    grid = '<div class="grid">' + "".join(_post_card(p) for p in rest) + "</div>"
-    return (legal_hero("Blog", "Notes on email, infrastructure and agents", "Guides on deliverability, DMARC and letting AI agents send email safely, from the team that builds Delivrie.")
-            + f'<section class="w-sec w-stories w-blog"><div class="chips" role="group" aria-label="Filter by topic">{chips}</div>{feat}{grid}</section>')
+    feat = (f'<a class="feat" href="/blog/{first["slug"]}" data-kind="{E(first["cat"].lower())}"><span class="cover" style="--ch:380px"><span class="wash"></span><span class="hz"></span>'
+            f'<span class="shot" aria-hidden="true">{product_screen()}</span></span>'
+            f'<span class="t"><span class="cat">{E(first["cat"])}  ·  {first["mins"]} min read</span><b>{E(first["title"])}</b><span class="d">{E(first["lede"])}</span>{_byline(first)}</span></a>')
+    grid = '<div class="grid">' + "".join(_post_card(p) for p in rest) + "</div>" if rest else ""
+    news = """<form class="news" action="/signup" method="get"><div class="tx"><b>Get new posts by email_</b><span>One email a month. No spam, unsubscribe in one click.</span></div>
+  <input type="email" name="email" placeholder="you@company.com" aria-label="Your email" required autocomplete="email"><button type="submit" class="w-btn primary">Subscribe</button></form>"""
+    return (phero("", "Blog_", "Guides, product news and what we learn sending email.", "", (440, 310, 342)).replace('<p class="w-eyebrow"></p>', "")
+            + f'<section class="w-sec w-stories w-blog"><div class="chips" role="group" aria-label="Filter by topic">{chips}</div>{feat}'
+            + (f'<h2 class="latest">Latest_</h2>{grid}' if rest else "") + f'{news}</section>')
 
 
 def post_body(p, POSTS):
-    content = ""
+    """Figma 9.2 · Blog post: glow hero, cover, article with an "On this page" aside, more posts, newsletter."""
+    from web_landing import product_screen
+    import re as _re
+    content, toc = "", []
     for kind, text in p["body"]:
         if kind == "h":
-            content += f"<h2>{E(text)}</h2>"
+            hid = _re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+            toc.append((hid, text)); content += f'<h2 id="{hid}">{E(text)}_</h2>'
         elif kind == "code":
             content += codebox([("Example", text, "text")])
         else:
             content += f"<p>{_rich(text)}</p>"
     others = "".join(_post_card(o) for o in POSTS if o is not p)
-    return f"""<section class="w-lhero w-phd"><div class="wash"></div><div class="in">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/blog">Blog</a><span>/</span><span>{E(p["cat"])}</span></nav>
-  <h1>{E(p["title"])}</h1><p class="lede">{E(p["lede"])}</p>
-  <div class="au"><img src="/assets/brand/app-icon.svg" width="32" height="32" alt=""><div><b>Delivrie team</b><span>{E(p["date"])} · {p["mins"]} min read</span></div></div>
+    aside = "".join(f'<a href="#{h}"{" class=on" if i == 0 else ""}>{E(t)}</a>' for i, (h, t) in enumerate(toc))
+    url = f"{SITE}/blog/{p['slug']}"
+    share = (f'<a class="sh" href="https://x.com/intent/post?url={url}" target="_blank" rel="noopener" aria-label="Share on X">{icon("send")}</a>'
+             f'<button type="button" class="sh w-copy" data-copy="{url}" aria-label="Copy link">{icon("copy")}</button>')
+    news = """<form class="news" action="/signup" method="get"><div class="tx"><b>Get new posts by email_</b><span>One email a month. No spam, unsubscribe in one click.</span></div>
+  <input type="email" name="email" placeholder="you@company.com" aria-label="Your email" required autocomplete="email"><button type="submit" class="w-btn primary">Subscribe</button></form>"""
+    return f"""<section class="w-xhero w-phd" style="--h:462px"><div class="w-glow" style="--wash:510px;--sweep:380px;--hz:412px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div><div class="in">
+  <a class="back" href="/blog">← Blog</a>
+  <h1>{E(p["title"])}_</h1>
+  <div class="by"><img src="/assets/brand/app-icon.svg" width="26" height="26" alt=""><span>Delivrie team</span><i>·</i><span>{E(p["date"])}</span><i>·</i><span>{E(p["cat"].lower())}</span><i>·</i><span>{p["mins"]} min read</span></div>
 </div></section>
-<article class="w-post">{content}</article>
-<section class="w-sec w-stories w-blog more"><h2 class="w-h2">Keep reading</h2><div class="grid">{others}</div></section>"""
+<section class="w-blog w-postwrap">
+  <div class="cover pc" style="--ch:674px"><span class="wash"></span><span class="hz"></span><span class="shot" aria-hidden="true">{product_screen()}</span></div>
+  <div class="art"><article class="w-post">{content}</article>
+    <aside class="side">{f'<p class="w-eyebrow">On this page</p><nav>{aside}</nav>' if toc else ""}<p class="w-eyebrow">Share</p><div class="shs">{share}</div></aside></div>
+  {f'<h2 class="latest">Keep reading_</h2><div class="grid">{others}</div>' if others else ""}
+  {news}
+</section>"""
 
 
 def post_ld(p):

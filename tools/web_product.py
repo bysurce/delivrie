@@ -39,8 +39,8 @@ def codebox(tabs, cls=""):
 
 def phero(eyebrow, h1, lede, extra, glow):
     w, s, h = glow  # Figma: warm wash height, colour sweep top, horizon top; the hero is the wash plus 20px
-    return f"""<section class="w-xhero">
-  <div class="w-glow" style="--wash:{w}px;--sweep:{s}px;--hz:{h}px;--h:{w + 20 - 68}px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
+    return f"""<section class="w-xhero" style="--h:{w + 20 - 68}px">
+  <div class="w-glow" style="--wash:{w}px;--sweep:{s}px;--hz:{h}px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
   <div class="in"><p class="w-eyebrow">{eyebrow}</p><h1>{h1}</h1><p class="lede">{lede}</p>{extra}</div>
 </section>"""
 
@@ -51,10 +51,12 @@ def cards(items, cls="w-cards"):
 
 # ================================================================ Agents
 # The plugin's real skills (integrations/agent-plugin/skills).
-AGENT_SKILLS = [("send", "send-email", "Adds sending to your app with the right SDK, a verified sender, idempotency keys and test addresses"),
-                ("template", "email-content", "Writes and edits templates and broadcasts live in the Delivrie editor"),
-                ("code", "email-webhooks", "Reacts to deliveries, bounces and received mail, and verifies webhook signatures"),
-                ("refresh", "migrate-from-resend", "Moves a codebase from Resend to Delivrie with the smallest change")]
+AGENT_SKILLS = [("send", "send-email", "Templates, retries and idempotency keys, done right the first time"),  # Figma 760:404
+                ("inbox", "inbox-triage", "Reads new threads, drafts replies, flags what needs a human"),
+                ("users", "broadcasts", "Writes, segments and schedules a broadcast for your review"),
+                ("globe", "domain-setup", "Adds a domain and configures DNS at your provider"),
+                ("check", "deliverability-check", "Finds bounces, blocks and spam signals and explains why"),
+                ("zap", "automations", "Builds an event-driven journey from a sentence")]
 
 MCP_TABS = [
     ("Cursor", '// ~/.cursor/mcp.json\n{\n  "mcpServers": {\n    "delivrie": {\n      "url": "https://delivrie.io/api/mcp"\n    }\n  }\n}', "json"),
@@ -88,7 +90,7 @@ def agents_body():
     skills = "".join(f'<div class="w-skill"><div class="h">{icon(ic)}<span>{E(n)}</span></div><p>{E(d)}</p></div>' for ic, n, d in AGENT_SKILLS)
     hero = phero("Delivrie for Claude Code", "Give your coding agent<br class=w-d> an email address",
                  "Install the plugin once. Claude Code can then send, read and fix email for your app, and anything risky waits for you.",
-                 install_pill() + agents_row(), (620, 490, 522))
+                 install_pill(), (620, 490, 522))
     return hero + f"""
 <section class="w-sec w-steps" id="how">
   <div class="l"><h2 class="w-h2">From install to first email in one chat</h2>{st}</div>

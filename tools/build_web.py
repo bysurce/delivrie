@@ -14,7 +14,7 @@ import web_more as M
 import web_product2 as P2
 
 def landing():
-    body = L.hero() + L.works() + L.skills() + L.deliverability() + L.guardrails() + L.stack() + L.teams()
+    body = L.hero() + L.works() + L.stack() + L.skills()
     org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": "Delivrie", "legalName": "Surce Inc", "url": SITE, "logo": f"{SITE}/assets/delivrie-icon.png"}
     site = {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}
     page("/", "Delivrie | Email API and skills for your agents", "Send transactional email, broadcasts and automations from your app or your coding agent, with an MCP server, SMTP relay and guardrails, all with one API.",

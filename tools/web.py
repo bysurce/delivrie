@@ -121,8 +121,8 @@ def cta_band():
     return f"""<section class="w-cta w-d" aria-label="Get started"><div class="w-wrap">
   <h2>{E(TRUST_LINE)}</h2>
   {logo_row()}
-  <div class="l"><p class="w-eyebrow" style="margin:0">Add Delivrie to Claude Code</p>{install_pill()}{agents_row()}</div>
-  <div class="r"><p class="w-eyebrow" style="margin:0">Start in the dashboard</p><a class="w-btn primary" href="/signup">Start for free</a><a class="nocard" href="/signup">No card needed  →</a></div>
+  <div class="l">{install_pill()}</div>
+  <div class="r"><a class="w-btn primary" href="/signup">Start for free</a><a class="nocard" href="/signup">No card needed  →</a></div>
 </div></section>
 <section class="w-m w-mtrust" aria-label="Customers"><p>{E(TRUST_LINE)}</p>{logo_row()}</section>
 <section class="w-m w-mcta" aria-label="Get started"><h2>Give your agent email in one command</h2>{install_pill()}
@@ -146,8 +146,7 @@ def footer():
     vis = lambda x: f' class="w-{x}"' if x else ""
     cols = "".join(f'<div class="col{(" w-" + c[2]) if len(c) > 2 else ""}"><h3>{c[0]}</h3>' + "".join(f'<a href="{l[1]}"{vis(l[2] if len(l) > 2 else "")}>{E(l[0])}</a>' for l in c[1]) + "</div>" for c in FOOT)
     return f"""<footer class="w-foot">
-  <div class="cols"><div class="brand"><a href="/" aria-label="Delivrie, a product of Surce"><img src="/assets/web/footer-logo.svg" alt="Delivrie · Surce" width="195" height="30"></a>
-    <div class="social">{"".join(f'<a href="{h}" target="_blank" rel="noopener me" aria-label="Delivrie on {n}" title="{n}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">{p}</svg></a>' for n, h, p in SOCIAL)}</div></div>{cols}</div>
+  <div class="cols"><div class="brand"><a href="/" aria-label="Delivrie, a product of Surce"><img src="/assets/web/footer-logo.svg" alt="Delivrie · Surce" width="195" height="30"></a></div>{cols}</div>
   <div class="bottom"><a class="status" href="/status" data-status>All systems normal</a><span class="sp"></span><span class="w-d"><button type="button" data-cookie-prefs>Cookie preferences</button> · <a href="/privacy">Privacy</a></span><span class="sp"></span><span class="w-d">© 2026 Surce Inc. Delivrie is a product of Surce Inc.</span><span class="w-m">© 2026 Surce Inc.</span></div>
 </footer>"""
 
