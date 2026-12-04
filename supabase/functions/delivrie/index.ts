@@ -1484,12 +1484,14 @@ Deno.serve(async (req) => {
     // Sends every Delivrie email, with sample data, to a platform owner or admin (scheduler secret required).
     if (path === "/email-previews" && req.method === "POST") {
       if (req.headers.get("x-cron-secret") !== await setting("cron_secret")) return json({ error: "forbidden" }, 403);
-      const to = String((await req.json().catch(() => ({})))?.to || "").toLowerCase();
+      const pb = await req.json().catch(() => ({}));
+      const to = String(pb?.to || "").toLowerCase();
+      const only: string[] | null = Array.isArray(pb?.only) ? pb.only.map(String) : null;
       const { data: staff } = await db.from("platform_admins").select("user_id").in("role", ["owner", "admin"]);
       const allowed = new Set<string>();
       for (const a of staff || []) { const { data } = await db.auth.admin.getUserById(a.user_id); if (data?.user?.email) allowed.add(data.user.email.toLowerCase()); }
       if (!allowed.has(to)) return json({ error: "previews only go to platform owners and admins" }, 422);
-      const list = emailPreviews();
+      const list = emailPreviews().filter(([k]) => !only || only.includes(k));
       let sent = 0;
       // Each preview goes out from the sender its real email uses, so the inbox shows the real From line.
       const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support", "23-password-changed": "security", "24-complaints-paused": "deliverability", "25-approval": "notifications", "26-weekly-digest": "updates", "27-daily-quota": "billing" };

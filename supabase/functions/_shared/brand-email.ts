@@ -51,7 +51,7 @@ const raw = (s: string): Block => ({ h: s, t: "" });
 
 // ------------------------------------------------------------ blocks
 /** Keeps light text light when Gmail's apps force-invert colours: screen then difference over black cancels the inversion. */
-export const keep = (html: string) => `<div class="gm-s" style="background:#000000"><div class="gm-d">${html}</div></div>`;
+export const keep = (html: string) => `<div class="gm-s" style="background-color:#000000"><div class="gm-d">${html}</div></div>`;
 export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-tx" style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-mu" style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 // The Figma system emails open straight with the message, so greetings render nothing.
@@ -141,7 +141,10 @@ export function renderEmail(o: EmailParts): Rendered {
   const blocks = o.blocks.filter((b) => b.h);
   const unsub = o.unsubscribe || prefs;
   const foot = (href: string, label: string) => `<a href="${esc(href)}" style="font:400 13px/16px ${FONT};color:${C.body};text-decoration:underline">${label}</a>`;
-  const BLACK = "background-color:#000000;background-image:linear-gradient(#000000,#000000)";
+  // A black image behind everything: phone apps that invert colours (Gmail, Outlook) recolour backgrounds and text
+  // but never images, so the email stays black. The colour underneath covers clients that block images.
+  const BG_IMG = `${SITE}/assets/email-black.png`;
+  const BLACK = `background-color:#000000;background-image:url(${BG_IMG});background-repeat:repeat`;
   const html = `<!doctype html><html lang="en" style="background:#000000"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
 :root{color-scheme:dark only;supported-color-schemes:dark only}html,body,.dlv-bg{background:#000000!important;background-color:#000000!important}
@@ -150,10 +153,10 @@ u+.body .gm-s{background:#000000;mix-blend-mode:screen}u+.body .gm-d{background:
 @media (prefers-color-scheme:dark){html,body,.dlv-bg{background:#000000!important}.dlv-ink{color:#ffffff!important}.dlv-tx{color:#a3a3a8!important}.dlv-mu{color:#6e6f78!important}}
 [data-ogsb] .dlv-bg{background-color:#000000!important}[data-ogsc] .dlv-ink{color:#ffffff!important}[data-ogsc] .dlv-tx{color:#a3a3a8!important}[data-ogsc] .dlv-mu{color:#6e6f78!important}
 @media (max-width:620px){.dlv-pad{padding-left:24px!important;padding-right:24px!important}.dlv-top{padding-top:48px!important}.dlv-h{font-size:32px!important;line-height:38px!important}}</style></head>
-<body class="dlv-bg body" bgcolor="#000000" style="margin:0;padding:0;${BLACK};-webkit-font-smoothing:antialiased">
+<body class="dlv-bg body" bgcolor="#000000" background="${BG_IMG}" style="margin:0;padding:0;${BLACK};-webkit-font-smoothing:antialiased">
 ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}</div>` : ""}
-<table role="presentation" class="dlv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="${BLACK}"><tr><td class="dlv-bg" align="center" bgcolor="#000000" style="${BLACK}">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" class="dlv-bg" style="width:100%;max-width:640px;${BLACK}">
+<table role="presentation" class="dlv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" background="${BG_IMG}" style="${BLACK}"><tr><td class="dlv-bg" align="center" bgcolor="#000000" background="${BG_IMG}" style="${BLACK}">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" background="${BG_IMG}" class="dlv-bg" style="width:100%;max-width:640px;${BLACK}">
 <tr><td class="dlv-pad dlv-top" align="left" style="padding:80px 64px 0">
 <a href="${SITE}" style="text-decoration:none"><img src="${SITE}/assets/delivrie-icon.png" width="64" height="64" alt="Delivrie" style="display:block;border:0;width:64px;height:64px;border-radius:16px"></a>
 <div style="margin:48px 0 0">${keep(`<h1 class="dlv-h dlv-ink" style="margin:0;font:400 40px/46px ${FONT};letter-spacing:-0.8px;color:${C.ink}">${headline}</h1>`)}</div></td></tr>
