@@ -147,6 +147,30 @@ export type Rendered = { subject: string; html: string; text: string };
 function darkProof(html: string) {
   const used = new Set<string>();
   const solid = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i;
+  const clip = (c: string) => `color:transparent;background-image:linear-gradient(${c},${c});-webkit-background-clip:text;background-clip:text`;
+  // Boxes with their own background and text colour (code snippets, quotes, step numbers, badges): the box keeps a
+  // gradient background, and its contents go in a span whose gradient is clipped to the text.
+  const open = /<([a-z][a-z0-9]*)\b[^>]*?\sstyle="([^"]*)"[^>]*>/gi;
+  const boxes: { start: number; end: number; tag: string; c: string }[] = [];
+  for (let m; (m = open.exec(html));) {
+    const css = m[2];
+    if (/background-image|background-clip|transparent|display:none/i.test(css)) continue;
+    const bg = css.match(/background(?:-color)?:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
+    const col = css.match(/(?:^|;)\s*color:\s*(#[0-9a-f]{6})/i);
+    if (!bg || !col) continue;
+    const tag = m[1].toLowerCase(), start = m.index + m[0].length;
+    // find the matching close tag
+    const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+    re.lastIndex = start;
+    let depth = 1, end = -1;
+    for (let t; (t = re.exec(html));) { depth += t[1] ? -1 : 1; if (!depth) { end = t.index; break; } }
+    if (end > start) boxes.push({ start, end, tag, c: col[1].toLowerCase() });
+  }
+  // innermost first, from the end, so earlier indexes stay valid
+  for (const b of boxes.sort((x, y) => y.start - x.start)) {
+    used.add(b.c);
+    html = html.slice(0, b.start) + `<span class="dp-${b.c.slice(1)}" style="${clip(b.c)}">` + html.slice(b.start, b.end) + "</span>" + html.slice(b.end);
+  }
   const out = html.replace(/<([a-z][a-z0-9]*)\b([^>]*?)\sstyle="([^"]*)"([^>]*)>/gi, (m, tag: string, pre: string, css: string, post: string) => {
     if (/background-image|background-clip|transparent|display:none/i.test(css)) return m;
     const bg = css.match(/background(?:-color)?:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
