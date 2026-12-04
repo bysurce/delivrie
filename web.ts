@@ -153,7 +153,7 @@
     if (!sheet) return;
     sheet.hidden = !show; burger?.setAttribute("aria-expanded", String(show));
     document.documentElement.classList.toggle("w-lock", show);
-    if (show) $<HTMLElement>("a,button", sheet)?.focus(); else burger?.focus();
+    if (show) ($<HTMLElement>("a,button", sheet) as any)?.focus({ focusVisible: false, preventScroll: true }); else (burger as any)?.focus({ focusVisible: false });
   };
   on("click", (e: MouseEvent) => {
     if (closest(e, ".w-burger")) { setSheet(!!document.getElementById("w-sheet")?.hidden); return; }

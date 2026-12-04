@@ -1822,3 +1822,19 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 
 /* Figma weights: top menu items, "No card needed" and the preview's sidebar items are Regular. */
 .w-nav-item, .w-cta .r .nocard, .w-app .side .ni { font-weight: 400; }
+.w-hero .avail .also { font-size: 12px; color: var(--w-dim); }
+@media (max-width: 760px) { .w-hero .avail { gap: 12px; } }
+/* Pricing on phones (Figma 8.3): features first, the button at the bottom of each plan. */
+@media (max-width: 760px) { .w-plan { display: flex; flex-direction: column; } .w-plan .w-btn { order: 9; margin-top: 14px; justify-content: center; } .w-plan hr { display: none; } }
+/* Legal on phones (Figma 8.6): "On this page" folds into a box under the date. */
+.w-legal .mtoc { border: 1px solid var(--w-border); border-radius: 10px; background: var(--w-surface); }
+.w-legal .mtoc summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-size: 14px; color: var(--w-text); cursor: pointer; }
+.w-legal .mtoc summary::-webkit-details-marker { display: none; }
+.w-legal .mtoc summary span { margin-left: auto; font-size: 13px; color: var(--w-dim); }
+.w-legal .mtoc summary .w-ic { width: 14px; height: 14px; transition: transform .15s; }
+.w-legal .mtoc[open] summary .w-ic { transform: rotate(180deg); }
+.w-legal .mtoc nav { display: flex; flex-direction: column; padding: 0 14px 12px; }
+.w-legal .mtoc nav a { padding: 6px 0; font-size: 14px; color: var(--w-dim); }
+/* Phone menu: no focus ring on open, and the chat button steps aside while the menu is up. */
+.w-sheet .h:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .sc-tab { display: none; }

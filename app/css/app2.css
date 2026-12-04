@@ -306,3 +306,15 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .m-copilot[hidden] { display: none; }
 @media (max-width: 900px) { .m-two { grid-template-columns: 1fr; } .m-copilot { position: fixed; right: 0; top: 0; bottom: 0; height: auto; background: var(--panel); z-index: 30; } .m-main > .page-head { flex-wrap: wrap; } }
 .page > .m-wrap { margin: 0 !important; }
+
+/* Docs on phones (Figma 8.4 · Docs quickstart): breadcrumb with a Contents menu; the page list opens from it. */
+.d-contents { display: none; }
+@media (max-width: 820px) {
+  .d-side { display: none !important; }
+  .d-side.open { display: flex !important; flex-direction: column; gap: 2px; overflow: visible; padding: 8px 12px 14px; }
+  .d-side.open .d-grp { display: block; padding: 10px 10px 4px; font-size: 12px; color: var(--fg-3); }
+  .d-side.open .d-pages, .d-side.open .d-sections { display: flex; flex-direction: column; }
+  .d-crumb { display: flex; align-items: center; gap: 6px; position: relative; }
+  .d-contents { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 14px; color: var(--fg); }
+  .d-main .copy-page, .d-main [data-copy-page] { display: none; }
+}

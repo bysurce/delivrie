@@ -168,6 +168,15 @@ export default async function docs(ctx) {
 // ---------------------------------------------------------------- shared bits
 let TAB = "guides";
 const SECTIONS = [["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["changelog", "/docs/changelog", "clock", "Changelog"]];
+// Phones (Figma 8.4): the page list sits behind "Contents" next to the breadcrumb.
+if (typeof document !== "undefined" && !(window as any).__dlvDocContents) {
+  (window as any).__dlvDocContents = true;
+  document.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest?.("[data-doc-contents]"); const side = document.querySelector(".d-side");
+    if (b && side) { const open = side.classList.toggle("open"); b.setAttribute("aria-expanded", String(open)); }
+    else if (side?.classList.contains("open") && (e.target as Element).closest?.(".d-side a")) side.classList.remove("open");
+  });
+}
 function sideTop() {
   return `<div class="d-search"><span class="lead">${icon("search", 13)}</span><input data-q placeholder="Search docs" autocomplete="off" aria-label="Search docs, API and MCP tools"><kbd>⌘K</kbd><div class="d-results" data-results hidden></div></div>
     <nav class="d-sections" aria-label="Docs sections">${SECTIONS.map(([k, h, ic, l]) => `<a href="${h}" class="${k === TAB ? "on" : ""}">${icon(ic, 13)}<span>${l}</span></a>`).join("")}</nav>`;
@@ -250,7 +259,7 @@ function guidePage(body, id, ctx) {
   const ask = encodeURIComponent(`Read ${location.origin}/docs/${id}.md and help me with Delivrie.`);
   body.innerHTML = `${sidebar([...GUIDES.map(([g, items]) => [g, items.map(([k, l]) => ({ key: k, label: l, href: `/docs/${k}` }))]), ["Agents", [{ key: "mcp", label: "MCP server", href: "/docs/mcp" }]]], id)}
     <main class="d-main"><article class="d-art">
-      <div class="d-crumb">${esc(group)} ${icon("chevron-right", 11)} <span>${esc(title)}</span></div>
+      <div class="d-crumb">${esc(group)} ${icon("chevron-right", 11)} <span>${esc(title)}</span><button type="button" class="d-contents" data-doc-contents aria-expanded="false">Contents ${icon("chevron-down", 12)}</button></div>
       <div class="d-h1"><h1>${esc(title)}</h1><button class="d-chip" data-copy-page>${icon("copy", 12)} Copy page</button></div>
       ${d.description ? `<p class="d-lead">${esc(d.description)}</p>` : ""}
       ${id === "zapier" ? `<p style="margin:4px 0 20px"><a class="btn btn-zapier" href="https://zapier.com/developer/public-invite/251912/c1f0b820ab726e1a1d16a5f3644beec9/" target="_blank" rel="noopener" data-native>${icon("zap", 14)} Add to Zapier</a></p>` : ""}
@@ -274,7 +283,7 @@ function apiPage(body, slug, ctx) {
   const errs = e.errors || [["401", "missing_api_key", "No Authorization header was sent."], ["404", "not_found", "Nothing with that id on this team."]];
   body.innerHTML = `${sidebar(API.map((g) => [g.group, g.items.map((x) => ({ key: x.slug, label: x.title, href: `/docs/api/${x.slug}`, pre: `<span class="mth" style="color:${METHOD_COLOR[x.m]}">${x.m === "DELETE" ? "DEL" : x.m}</span>` }))]), slug)}
     <main class="d-main api"><article class="d-art">
-      <div class="d-crumb">API reference ${icon("chevron-right", 11)} ${esc(e.group)} ${icon("chevron-right", 11)} <span>${esc(e.title)}</span></div>
+      <div class="d-crumb">API reference ${icon("chevron-right", 11)} ${esc(e.group)} ${icon("chevron-right", 11)} <span>${esc(e.title)}</span><button type="button" class="d-contents" data-doc-contents aria-expanded="false">Contents ${icon("chevron-down", 12)}</button></div>
       <h1>${esc(e.title)}</h1>
       <div class="d-url"><span class="mth" style="color:${METHOD_COLOR[e.m]};border-color:${METHOD_COLOR[e.m]}55;background:${METHOD_COLOR[e.m]}14">${e.m}</span><code>${esc(url)}</code><button class="ibtn" data-copy="${esc(url)}" title="Copy URL">${icon("copy", 13)}</button></div>
       <p class="d-lead">${inline(e.desc)}</p>
@@ -302,7 +311,7 @@ function mcpPage(body) {
       ["Sending", [["send-email", "Send an email"], ["send-batch", "Batch sending"]].map(([s, l]) => ({ key: s, label: l, href: `/docs/api/${s}` }))],
     ], "ov")}
     <main class="d-main"><article class="d-art">
-      <div class="d-crumb">MCP server ${icon("chevron-right", 11)} <span>Overview</span></div>
+      <div class="d-crumb">MCP server ${icon("chevron-right", 11)} <span>Overview</span><button type="button" class="d-contents" data-doc-contents aria-expanded="false">Contents ${icon("chevron-down", 12)}</button></div>
       <div class="d-h1"><h1>Delivrie MCP server</h1><button class="d-chip" data-copy-page>${icon("copy", 12)} Copy page</button></div>
       <p class="d-lead">Let AI agents send email, answer the Inbox, run automations, manage domains and contacts, and read delivery logs through the Model Context Protocol. One hosted server works with every major agent.</p>
       <div class="d-pills"><span class="p blue">Remote · HTTP</span><span class="p">OAuth or API key</span><span class="p green">Included on every plan</span></div>
@@ -332,7 +341,7 @@ function mcpPage(body) {
 
 // ---------------------------------------------------------------- changelog
 function changelogPage(body) {
-  body.innerHTML = `${sidebar(GUIDES.map(([g, items]) => [g, items.map(([k, l]) => ({ key: k, label: l, href: `/docs/${k}` }))]), "")}<main class="d-main"><article class="d-art"><div class="d-crumb">Docs ${icon("chevron-right", 11)} <span>Changelog</span></div><div class="d-h1"><h1>Changelog</h1></div><p class="d-lead">New features and fixes in Delivrie.</p>
+  body.innerHTML = `${sidebar(GUIDES.map(([g, items]) => [g, items.map(([k, l]) => ({ key: k, label: l, href: `/docs/${k}` }))]), "")}<main class="d-main"><article class="d-art"><div class="d-crumb">Docs ${icon("chevron-right", 11)} <span>Changelog</span><button type="button" class="d-contents" data-doc-contents aria-expanded="false">Contents ${icon("chevron-down", 12)}</button></div><div class="d-h1"><h1>Changelog</h1></div><p class="d-lead">New features and fixes in Delivrie.</p>
     <div class="d-log">${CHANGELOG.map((c) => `<section><div class="dt dim mono">${c.date}</div><div><h2>${esc(c.title)}</h2><ul class="d-list">${c.items.map((i) => `<li>${inline(i)}</li>`).join("")}</ul></div></section>`).join("")}</div></article></main>`;
   body.dataset.md = CHANGELOG.map((c) => `## ${c.title} (${c.date})\n\n${c.items.map((i) => `- ${i}`).join("\n")}`).join("\n\n");
 }

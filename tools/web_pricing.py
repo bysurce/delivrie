@@ -73,7 +73,7 @@ def plans():
   <div class="h"><h2>{name}</h2>{'<span class="w-badge">Popular</span>' if pop else ""}</div>
   <div class="p"><b data-m="{money(mo)}" data-y="{per_y}">{money(mo)}</b><span>/ month</span></div>
   <p class="v" data-m="{emails} emails / month" data-y="{(emails + ' a month · ' + money(yr) + ' a year') if yr else emails + ' emails / month'}">{emails} emails / month</p>
-  <a class="w-btn {"primary" if pop else "secondary"}" href="{href}" data-href-m="{href}" data-href-y="{href + ("&interval=yearly" if "?" in href else "")}">{cta}</a>
+  <a class="w-btn {"primary" if pop else "secondary"}" href="{href}" data-href-m="{href}" data-href-y="{href + ("&interval=yearly" if "?" in href else "")}"><span class="w-d">{cta}</span><span class="w-m">{"Start free" if pid == "free" else "Choose " + name}</span></a>
   <hr><ul>{f}</ul>
 </div>"""
     return f"""<section class="w-plans">

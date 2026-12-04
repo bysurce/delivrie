@@ -109,9 +109,8 @@ def hero():
     <div class="copy">
       <h1>Email API and skills<br>for your agents_</h1>
       <p class="lede">Send, receive and automate email with one API. Set it up from your coding agent in a minute.</p>
-      <div class="w-m">{install_pill()}</div>
       <div class="btns"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/docs">Read the docs</a></div>
-      <div class="avail"><span class="w-eyebrow">Available in</span>{marks}</div>
+      <div class="avail"><span class="w-eyebrow w-d">Available in</span>{marks}<span class="also w-m">Also in Cursor and Codex</span></div>
     </div>
     <div class="tabs" role="tablist" aria-label="Product">{tabs}</div>
     {product_screen()}
@@ -136,12 +135,13 @@ def works():
 # ---------------------------------------------------------------- skills (752:27)
 # The plugin's real skills (integrations/agent-plugin/skills); the design's placeholder names don't exist.
 # Figma 752:27. The plugin's skills plus its MCP server cover each of these.
-SKILLS = [("send", "send-email", "Send transactional email from templates, with retries and idempotency"),
-          ("inbox", "inbox-triage", "Read new threads, draft replies and flag what needs a human"),
-          ("users", "broadcasts", "Write, segment and schedule a broadcast for review"),
-          ("globe", "domain-setup", "Add a domain and configure DNS at your provider"),
-          ("check", "deliverability-check", "Find bounces, blocks and spam signals and explain why"),
-          ("zap", "automations", "Build an event-driven journey from plain words")]
+# Third item: the shorter line the phone layout (8.1) uses; None = desktop only.
+SKILLS = [("send", "send-email", "Send transactional email from templates, with retries and idempotency", "Templates, retries and idempotency"),
+          ("inbox", "inbox-triage", "Read new threads, draft replies and flag what needs a human", "Drafts replies, flags what needs a human"),
+          ("users", "broadcasts", "Write, segment and schedule a broadcast for review", None),
+          ("globe", "domain-setup", "Add a domain and configure DNS at your provider", "Adds DNS at your provider"),
+          ("check", "deliverability-check", "Find bounces, blocks and spam signals and explain why", "Explains bounces and spam"),
+          ("zap", "automations", "Build an event-driven journey from plain words", None)]
 PLUGIN_STEPS = {
     "Claude Code": ["/plugin marketplace add bysurce/delivrie", "/plugin install delivrie@delivrie"],
     "Cursor": ["Settings → Plugins → add marketplace bysurce/delivrie", "Install delivrie"],
@@ -149,7 +149,7 @@ PLUGIN_STEPS = {
 }
 
 def skills():
-    cards = "".join(f'<div class="w-skill"><div class="h">{icon(ic)}<span>{E(n)}</span></div><p>{E(d)}</p></div>' for ic, n, d in SKILLS)
+    cards = "".join(f'<div class="w-skill{"" if m else " w-d"}"><div class="h">{icon(ic)}<span>{E(n)}</span></div><p><span class="w-d">{E(d)}</span><span class="w-m">{E(m or "")}</span></p></div>' for ic, n, d, m in SKILLS)
     steps = lambda agent: "".join(
         f'<div class="step"><p>Step {i + 1}</p><div class="row"><code>{E(c)}</code><span class="sp"></span><button type="button" class="w-copy" data-copy="{E(c)}" aria-label="Copy step {i + 1}">{icon("copy")}</button></div></div>'
         for i, c in enumerate(PLUGIN_STEPS[agent]))
@@ -158,8 +158,9 @@ def skills():
     return f"""<section class="w-sec w-skills" id="skills">
   <div class="top">
     <div class="l">
-      <h2>Built for your coding agent_</h2>
-      <p class="p">Drop the Delivrie Claude Code plugin into your coding agent: <code class="chip">/plugin install delivrie@delivrie</code> loads skills for sending, inbox triage and deliverability, so it can ship email without leaving your editor. Run <code class="chip">/delivrie-setup</code> to keep them current.</p>
+      <h2><span class="w-d">Built for your coding agent_</span><span class="w-m">Equip your agents with email skills</span></h2>
+      <p class="p w-m">Install the plugin once. Your agent can send, read and fix email without leaving your editor.</p>
+      <p class="p w-d">Drop the Delivrie Claude Code plugin into your coding agent: <code class="chip">/plugin install delivrie@delivrie</code> loads skills for sending, inbox triage and deliverability, so it can ship email without leaving your editor. Run <code class="chip">/delivrie-setup</code> to keep them current.</p>
     </div>
     <div class="r" data-plugin-picker>
       <p class="w-eyebrow">Get the Delivrie plugin</p>
@@ -178,7 +179,94 @@ def stack():
              ("users", "#d68cf0", "Broadcasts", "Newsletters and announcements with segments, topics and one-click unsubscribe.", "/product/broadcasts"),
              ("zap", "#5ed08f", "Automations", "Journeys that start on an event and run steps, waits and branches.", "/product/automations")]
     c = "".join(f'<a class="c" href="{u}">{icon(ic)}<p class="t">{t}</p><p class="d">{E(d)}</p><span class="x">Explore {t}  →</span></a>' for ic, col, t, d, u in cards)
-    return f"""<section class="w-sec w-stack" id="stack">
+    return f"""<section class="w-sec w-stack w-d" id="stack">
   <h2 class="w-h2">Everything you need to send email_</h2>
   <div class="grid">{c}</div>
+</section>"""
+
+
+# Phone-only sections (Figma 8.1 · Landing, 838:7051).
+# ---------------------------------------------------------------- guardrails (755:77)
+def guardrails():
+    steps = [("01", "Give a scoped key", "Make a key for one agent, one domain and a daily limit. Revoke it any time."),
+             ("02", "Check and send", "Delivrie checks the rules, holds risky sends for approval, and sends the rest."),
+             ("03", "Log every email", "Each email is tied to the agent that sent it, so you always know who did what.")]
+    st = "".join(f'<div class="st"><p class="n">{n}</p><p class="t">{t}</p><p class="d w-d">{d}</p></div>' for n, t, d in steps)
+    return f"""<section class="w-sec w-guard w-m" id="guardrails">
+  <span class="w-badge-ic w-d">{icon("lock")}</span>
+  <div class="head"><h2 class="w-h2">Safe by design<span class="w-d"> with Guardrails</span></h2>
+    <p><span class="w-d">Agents send through Delivrie without ever holding your API key</span><span class="w-m">Agents never hold your API key</span>, and anything risky waits for a person.</p>
+    <a class="w-link w-d" href="/docs/api-keys#guardrails">Learn about Guardrails <span>→</span></a></div>
+  <div class="card">
+    <div class="dg w-d" role="img" aria-label="An agent uses a scoped key reference; Delivrie checks its Guardrails and rules before the email reaches the inbox, and every email is logged against the agent.">
+      <span class="node agent">{icon("sparkle")}Agent</span>
+      <span class="ref"><i></i>key: haven-send</span>
+      <span class="cap" style="left:322px;top:40px">Scoped key reference</span>
+      <span class="num" style="left:290px;top:36px">01</span>
+      <div class="box"><span class="cap" style="left:11px;top:7px">Delivrie</span>
+        <span class="node gr">{icon("lock")}Guardrails</span><span class="ok">Checked</span>
+        <div class="rules"><div class="rh">{icon("list")}Rules</div>
+          <div class="rr"><span>daily limit</span><b>2,000</b></div><div class="rr"><span>broadcasts &gt;1k</span><b>needs approval</b></div><div class="rr"><span>from domains</span><b>mail.haven.app</b></div></div></div>
+      <span class="node inbox">{icon("inbox")}Inbox</span>
+      <i class="ln" style="left:234px;top:80px;width:56px;height:1px"></i><i class="ln" style="left:428px;top:80px;width:102px;height:1px"></i>
+      <span class="num" style="left:470px;top:74px">02</span>
+      <i class="ln" style="left:666px;top:84px;width:234px;height:1px"></i><i class="ln" style="left:665px;top:274px;width:1px;height:30px"></i>
+      <i class="ln" style="left:190px;top:303px;width:476px;height:1px"></i><i class="ln" style="left:190px;top:104px;width:1px;height:200px"></i>
+      <span class="num" style="left:380px;top:295px">03</span>
+      <span class="cap" style="left:410px;top:314px">Logged against the agent</span>
+    </div>
+    <div class="steps">{st}</div>
+  </div>
+</section>"""
+
+
+# ---------------------------------------------------------------- teams (755:195): the Insights overview, drawn at the
+# hero screenshot's scale and shrunk to 90.33% (the Figma frame is 1084 × 677.5).
+def insights_screen():
+    rail = "".join(f'<span class="ri{" on" if n == "chart" else ""}">{icon(n)}{"<b class=badge>2</b>" if i == 1 else ""}</span>' for i, n in enumerate(["mail", "inbox", "send", "template", "workflow", "users", "chart", "globe", "code"]))
+    nav = [("Reports", [("chart", "Overview", True), ("check", "Deliverability", False), ("mail", "Engagement", False), ("send", "Broadcasts", False), ("zap", "Automations", False)]),
+           ("Saved", [("inbox", "Weekly digest", False), ("alert", "Bounce watch", False)]), ("More", [("sparkle", "AI Tools", None)])]
+    panel = ""
+    for label, items in nav:
+        panel += f'<p class="lbl">{label}</p>'
+        for ic, t, on in items:
+            panel += (f'<span class="ni row"><span class="nl">{icon(ic)}<span>{t}</span></span><span class="chev">{icon("chevron-right")}</span></span>' if on is None
+                      else f'<span class="ni{" on" if on else ""}"><span class="nl">{icon(ic)}<span>{t}</span></span></span>')
+    stats = [("Sent", "184,210", "+12% vs Oct", ""), ("Delivered", "99.2%", "182,736", ""), ("Opened", "48.6%", "−3.1 pts", ""), ("Clicked", "9.4%", "+0.6 pts", ""), ("Bounced", "1.8%", "+1.1 pts", "red")]
+    st = "".join(f'<div class="stat"><span class="k">{k}</span><span class="v {c}">{v}</span><span class="s">{s}</span></div>' for k, v, s, c in stats)
+    bars = ""
+    for i in range(30):
+        x = (3.01 + i * 11.785) / 0.90333
+        tall = i in (21, 22, 23)
+        y1, h1, y2, h2 = (32.37, 57.964, 7.53, 24.842) if tall else (82.05, 8.281, 77.54, 4.517)
+        bars += f'<i style="left:{x:.2f}px;top:{y1 / .90333:.2f}px;height:{h1 / .90333:.2f}px;background:#fde050"></i><i style="left:{x:.2f}px;top:{y2 / .90333:.2f}px;height:{h2 / .90333:.2f}px;background:#a5aaf9"></i>'
+    tops = [("Sign-in code", "61,204", "72%"), ("Order confirmation", "38,880", "64%"), ("November newsletter", "24,112", "41%"), ("Invoice", "12,006", "58%")]
+    top = "".join(f'<div class="x"><span>{a}</span><span class="sp"></span><span class="m">{b}</span><span class="m p">{c}</span></div>' for a, b, c in tops)
+    return f"""<div class="w-shot2" aria-hidden="true"><div class="w-app insights">
+  <div class="rail"><span class="ws">H</span><span class="gap"></span>{rail}<span class="grow"></span>
+    <span class="ri">{icon("bell")}</span><span class="ri">{icon("gear")}</span><span class="ri ai">{icon("sparkle")}<b class="badge">3</b></span><span class="me">AM</span></div>
+  <div class="app">
+    <div class="panel"><div class="ph"><span>Insights</span></div>{panel}</div>
+    <div class="main">
+      <div class="hd"><span class="t">Overview</span><span class="sp"></span>
+        <span class="btn sel">{icon("calendar")}Last 30 days<span class="gap15"></span>{icon("chevron-down")}</span><span class="btn sel">{icon("globe")}All domains<span class="gap15"></span>{icon("chevron-down")}</span>
+        <span class="btn">{icon("sparkle")}Ask AI</span><span class="btn">{icon("download")}Export</span></div>
+      <div class="body">
+        <div class="stats">{st}</div>
+        <div class="cc"><div class="ch"><b>Sent and opened</b><span class="sp"></span><span class="lg"><i style="background:#fde050"></i>Sent</span><span class="lg"><i style="background:#7fa8f5"></i>Opened</span></div>
+          <img src="/assets/web/insights-line.svg" width="833.33" height="166.67" alt="">
+          <div class="axis"><span>Nov 1</span><span>Nov 8</span><span>Nov 15</span><span>Nov 22</span><span>Nov 30</span></div></div>
+        <div class="two"><div class="cc"><div class="ch"><b>Bounces by day</b></div><div class="bars"><s style="top:0"></s><s style="top:33.33px"></s><s style="top:65.83px"></s><s class="base" style="top:99.17px"></s>{bars}</div></div>
+          <div class="cc top"><b>Top emails</b>{top}</div></div>
+      </div>
+    </div>
+  </div>
+</div></div>"""
+
+def teams():
+    return f"""<section class="w-sec w-teams w-m" id="teams">
+  <h2 class="w-h2">Delivrie for teams<span class="w-d">: email your whole company trusts</span></h2>
+  <p class="w-sub">Roles, SSO, audit logs and approvals.<span class="w-d"> Built for developers, run by everyone.</span></p>
+  <a class="w-link w-d" href="/contact-sales" data-sales>Talk to sales <span>→</span></a>
+  <div class="frame">{insights_screen()}</div>
 </section>"""
