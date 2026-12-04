@@ -73,7 +73,7 @@
       "destination": "/pages/product/:page.html"
     },
     {
-      "source": "/:page(terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative)",
+      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative)",
       "destination": "/pages/:page.html"
     },
     {
