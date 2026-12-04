@@ -87,6 +87,21 @@ function isTransient(e: unknown) {
   return true; // network
 }
 
+// The team that owns Delivrie's own sending domain (its system emails come from there).
+let sysOwner: { at: number; team: string | null } = { at: 0, team: null };
+async function ownsSystemDomain(teamId: string) {
+  if (Date.now() - sysOwner.at > 300_000) {
+    const { data } = await db.from("domains").select("team_id").eq("name", await systemDomain()).eq("status", "verified").limit(1);
+    sysOwner = { at: Date.now(), team: data?.[0]?.team_id || null };
+  }
+  return !!sysOwner.team && sysOwner.team === teamId;
+}
+async function teamMemberEmails(teamId: string) {
+  const { data: members } = await db.from("team_members").select("user_id").eq("team_id", teamId);
+  const out = new Set<string>();
+  for (const m of members || []) { const { data } = await db.auth.admin.getUserById(m.user_id); if (data?.user?.email) out.add(data.user.email.toLowerCase()); }
+  return out;
+}
 export async function systemDomain() { return SYSTEM_FROM ? domainOf(SYSTEM_FROM) : ""; }
 
 /** Sends one queued email row through SES. Safe to call repeatedly. */
@@ -135,6 +150,13 @@ export async function deliver(emailId: string) {
   // domain / region / configuration set
   const fromDomain = domainOf(e.from);
   let region = SYSTEM_REGION, configSet: string | undefined;
+  // Delivrie's own domain: its own system emails, or a team that hasn't verified a domain yet emailing its own
+  // members (the API checks this too, but broadcasts and automations reach this point without that check).
+  if (fromDomain && fromDomain === await systemDomain() && !(await ownsSystemDomain(e.team_id))) {
+    const members = await teamMemberEmails(e.team_id);
+    const outside = [...to, ...cc, ...bcc].map(emailOnly).filter((a) => !members.has(a) && !/@(simulator\.amazonses\.com|test\.delivrie\.io)$/i.test(a));
+    if (outside.length) { await fail(e, `${fromDomain} can only send to members of your team. Verify your own domain to send to anyone.`); return; }
+  }
   if (fromDomain && fromDomain !== await systemDomain()) {
     const { data: dom } = await db.from("domains").select("*").eq("team_id", e.team_id).eq("name", fromDomain).maybeSingle();
     const parent = dom || (await db.from("domains").select("*").eq("team_id", e.team_id).eq("status", "verified")).data?.find((d: Any) => fromDomain.endsWith("." + d.name));

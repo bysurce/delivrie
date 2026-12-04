@@ -174,6 +174,7 @@ export function registerMore(route: Route, d: Deps) {
   });
   // Who a broadcast went to (once it's sending or sent), or who it will go to (a draft or scheduled one).
   route("GET", "/broadcasts/:id/recipients", async (_r, c, p, url) => {
+    d.needFull(c);
     const bc = await getBroadcast(c.teamId, p.id);
     const limit = clampLimit(url), offset = offsetOf(url);
     if (["sending", "sent"].includes(bc.status)) {
@@ -357,10 +358,10 @@ export function registerMore(route: Route, d: Deps) {
     if (!a) throw notFound("Attachment");
     return a;
   };
-  route("GET", "/emails/received/:id/attachments", (_r, c, p) => listAtt(c, p.id, "inbound"));
-  route("GET", "/emails/received/:id/attachments/:att", (_r, c, p) => oneAtt(c, p.id, p.att, "inbound"));
-  route("GET", "/emails/:id/attachments", (_r, c, p) => listAtt(c, p.id));
-  route("GET", "/emails/:id/attachments/:att", (_r, c, p) => oneAtt(c, p.id, p.att));
+  route("GET", "/emails/received/:id/attachments", (_r, c, p) => { d.needFull(c); return listAtt(c, p.id, "inbound"); });
+  route("GET", "/emails/received/:id/attachments/:att", (_r, c, p) => { d.needFull(c); return oneAtt(c, p.id, p.att, "inbound"); });
+  route("GET", "/emails/:id/attachments", (_r, c, p) => { d.needFull(c); return listAtt(c, p.id); });
+  route("GET", "/emails/:id/attachments/:att", (_r, c, p) => { d.needFull(c); return oneAtt(c, p.id, p.att); });
 
   // ------------------------------------------------------------ share links
   route("POST", "/emails/:id/share", async (_r, c, p, _u, b) => {

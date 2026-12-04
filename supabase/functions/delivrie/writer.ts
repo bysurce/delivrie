@@ -305,6 +305,7 @@ export function registerWriter(route: Route, d: { needFull: (c: Any) => void }) 
   });
 
   route("GET", "/ai/voice", async (_r, c) => {
+    d.needFull(c);
     const { data: t } = await db.from("teams").select("brand_voice,plan_transactional").eq("id", c.teamId).single();
     const plan = t?.plan_transactional || "free";
     const from = new Date(); from.setUTCDate(1); from.setUTCHours(0, 0, 0, 0);

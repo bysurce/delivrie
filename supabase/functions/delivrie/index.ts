@@ -111,6 +111,16 @@ async function domainVerifiedEmail(d: Any) {
 }
 
 // ---------------------------------------------------------------- auth
+// Rate limits (fixed one-second windows, counted in the database by rate_hit). If the counter isn't available
+// (the migration hasn't run, or the database is busy) requests go through rather than fail.
+const RATE = { key: 20, app: 20, user: 50 };
+let rateOff = false;
+async function rateCheck(bucket: string, perSecond: number) {
+  if (rateOff) return;
+  const { data, error } = await db.rpc("rate_hit", { p_bucket: bucket, p_window_s: 1, p_max: perSecond });
+  if (error) { if (/rate_hit|function|schema cache/i.test(error.message)) rateOff = true; console.error("rate limit", error.message); return; }
+  if (data === false) throw new HttpError(429, "rate_limit_exceeded", `Too many requests: the limit is ${perSecond} per second. Wait a moment and retry.`);
+}
 async function authenticate(req: Request): Promise<Ctx> {
   const h = req.headers.get("authorization") || "";
   const token = h.replace(/^Bearer\s+/i, "").trim();
@@ -122,16 +132,19 @@ async function authenticate(req: Request): Promise<Ctx> {
     const { data: key } = await db.from("api_keys").select("*").eq("key_hash", await sha256(token)).maybeSingle();
     if (!key) throw new HttpError(401, "invalid_api_key", "API key is invalid");
     if (key.expires_at && new Date(key.expires_at).getTime() <= Date.now()) throw new HttpError(401, "api_key_expired", `This API key expired on ${new Date(key.expires_at).toUTCString()}. Create a new one in API keys.`);
+    await rateCheck(`key:${key.id}`, RATE.key);
     waitUntil(db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", key.id));
     return { teamId: key.team_id, userId: null, apiKey: key, permission: key.permission, via: "api", userAgent: ua, ip };
   }
   // Connected apps (OAuth access tokens for MCP clients)
   if (token.startsWith("dlvo_")) {
     const g = await oauthGrantFromToken(token);
+    await rateCheck(`app:${g.id || g.user_id}`, RATE.app);
     return { teamId: g.team_id, userId: g.user_id, apiKey: null, permission: "full", via: "api", userAgent: ua || g.client_name, scopes: g.scopes, app: g.client_name || "Connected app", ip };
   }
   const { data: u, error } = await db.auth.getUser(token);
   if (error || !u?.user) throw new HttpError(401, "invalid_api_key", "Session expired. Log in again.");
+  await rateCheck(`user:${u.user.id}`, RATE.user);
   const teamId = req.headers.get("x-team-id") || "";
   if (!teamId) throw new HttpError(400, "missing_team", "x-team-id header is required");
   const { data: m } = await db.from("team_members").select("role").eq("team_id", teamId).eq("user_id", u.user.id).maybeSingle();
@@ -1382,7 +1395,10 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     return new Response(JSON.stringify(body), { headers: { ...CORS, "content-type": "application/json", "cache-control": "public, max-age=30, s-maxage=30, stale-while-revalidate=300" } });
   }
   if (path === "/public/sales-lead" && req.method === "POST") {
-    // Contact-sales form on delivrie.io/contact-sales
+    // Contact-sales form on delivrie.io/contact-sales. Five an hour from one network address.
+    const ip = clientIp(req);
+    await assertNotBlocked(ip);
+    if (ip) { const { data: ok, error: rlErr } = await db.rpc("rate_hit", { p_bucket: `lead:${ip}`, p_window_s: 3600, p_max: 5 }); if (!rlErr && ok === false) return json({ error: "You’ve sent a few messages already. Email sales@delivrie.io and we’ll reply there." }, 429); }
     let b: Any = {};
     try { b = await req.json(); } catch { /* empty body */ }
     const s = (k: string, n: number) => String(b?.[k] ?? "").trim().slice(0, n);
@@ -1455,7 +1471,7 @@ Deno.serve(async (req) => {
     if (path === "/" ) return json({ name: "Delivrie API", docs: `${APP_URL}/docs` });
     // SES -> SNS -> here
     if (path === "/events/ses" && req.method === "POST") {
-      if (url.searchParams.get("token") !== await setting("link_secret")) return json({ error: "forbidden" }, 403);
+      if (!sameSecret(url.searchParams.get("token") || "", (await setting("link_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       const msg = JSON.parse(await req.text());
       if (msg.Type === "SubscriptionConfirmation") {
         const sub = new URL(msg.SubscribeURL);
@@ -1473,17 +1489,17 @@ Deno.serve(async (req) => {
     }
     // The database calls this the moment an account is confirmed, so the welcome email goes out right away.
     if (path === "/welcome-now" && req.method === "POST") {
-      if (req.headers.get("x-cron-secret") !== await setting("cron_secret")) return json({ error: "forbidden" }, 403);
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       await welcomeEmails();
       return json({ ok: true });
     }
     if (path === "/status/run" && req.method === "POST") {
-      if (req.headers.get("x-cron-secret") !== await setting("cron_secret")) return json({ error: "forbidden" }, 403);
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       return json(await runStatusChecks());
     }
     // Sends every Delivrie email, with sample data, to a platform owner or admin (scheduler secret required).
     if (path === "/email-previews" && req.method === "POST") {
-      if (req.headers.get("x-cron-secret") !== await setting("cron_secret")) return json({ error: "forbidden" }, 403);
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       const pb = await req.json().catch(() => ({}));
       const to = String(pb?.to || "").toLowerCase();
       const only: string[] | null = Array.isArray(pb?.only) ? pb.only.map(String) : null;
@@ -1499,7 +1515,7 @@ Deno.serve(async (req) => {
       return json({ sent, of: list.length });
     }
     if (path === "/cron" && req.method === "POST") {
-      if (req.headers.get("x-cron-secret") !== await setting("cron_secret")) return json({ error: "forbidden" }, 403);
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       return json(await runCron());
     }
     if (path === "/docs") return json({ docs: DOCS });
