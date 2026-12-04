@@ -1261,6 +1261,34 @@ route("GET", "/dashboard/status", dash(async (_r, c) => {
   const aws = adm ? full : { configured: !!full?.configured, sending: full?.configured ? full?.sending !== false : false };
   return { credits: t?.credits || 0, aws, system_from: SYSTEM_FROM ? senderFrom(SYSTEM_FROM) : null, regions: (await sendingRegions()).map((id) => ({ id, label: regionLabel(id) })), limits_enforced: ENFORCE_LIMITS, plan: t?.plan_transactional || "free", limits: LIMITS[t?.plan_transactional || "free"] || LIMITS.free };
 }));
+// Admin → Domains (Figma Admin, Customers → Domains): every domain on Delivrie with its workspace, status and 30-day
+// numbers. Platform admins only.
+route("GET", "/dashboard/admin/domains", dash(async (_r, c, _p, url) => {
+  const { data: adm } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).neq("role", "support").maybeSingle() : { data: null };
+  if (!adm) throw forbidden("Only platform admins can see this");
+  const status = url.searchParams.get("status") || "";
+  const q = (url.searchParams.get("q") || "").trim().toLowerCase().replace(/[%,()]/g, "");
+  let dq = db.from("domains").select("id,name,team_id,status,region,created_at,verified_at,receiving_enabled,ses_parked_at,mailfrom_parked_at,dns_nudged_at").order("created_at", { ascending: false }).limit(1000);
+  if (status === "verified") dq = dq.eq("status", "verified"); else if (status === "pending") dq = dq.neq("status", "verified").is("ses_parked_at", null); else if (status === "paused") dq = dq.not("ses_parked_at", "is", null);
+  if (q) dq = dq.ilike("name", `%${q}%`);
+  const { data: doms, error } = await dq;
+  if (error) throw error;
+  const teamIds = [...new Set((doms || []).map((d: Any) => d.team_id))];
+  const since = new Date(Date.now() - 30 * 86400e3).toISOString();
+  const [{ data: teams }, { data: mail }, totals] = await Promise.all([
+    teamIds.length ? db.from("teams").select("id,name,plan_transactional").in("id", teamIds) : Promise.resolve({ data: [] }),
+    (doms || []).length ? db.from("emails").select("domain_id,status").in("domain_id", (doms || []).map((d: Any) => d.id)).eq("direction", "outbound").gte("created_at", since).limit(100000) : Promise.resolve({ data: [] }),
+    Promise.all([db.from("domains").select("id", { count: "exact", head: true }), db.from("domains").select("id", { count: "exact", head: true }).eq("status", "verified"), db.from("domains").select("id", { count: "exact", head: true }).not("ses_parked_at", "is", null), db.from("domains").select("id", { count: "exact", head: true }).eq("receiving_enabled", true)]),
+  ]);
+  const tm = new Map((teams || []).map((t: Any) => [t.id, t]));
+  const per = new Map<string, Any>();
+  for (const e of mail || []) { const r = per.get(e.domain_id) || { sent: 0, delivered: 0, bounced: 0, complained: 0 }; r.sent++; if (["delivered", "opened", "clicked"].includes(e.status)) r.delivered++; if (e.status === "bounced") r.bounced++; if (e.status === "complained") r.complained++; per.set(e.domain_id, r); }
+  const [all, verified, paused, receiving] = totals.map((x: Any) => x.count || 0);
+  return {
+    object: "list", totals: { domains: all, verified, pending: all - verified - paused, paused, receiving, teams: teamIds.length },
+    data: (doms || []).map((d: Any) => ({ ...d, team: tm.get(d.team_id) || null, stats_30d: per.get(d.id) || { sent: 0, delivered: 0, bounced: 0, complained: 0 } })),
+  };
+}));
 route("GET", "/dashboard/regions", dash(async (_r, c, _p, url) => {
   // Platform admins only: which sending regions have SES production access (a region is offered to customers once it does).
   const { data: adm } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).neq("role", "support").maybeSingle() : { data: null };

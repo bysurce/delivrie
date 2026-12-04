@@ -8,7 +8,7 @@ import { adminDedicated } from "./dedicated.js";
 // Roles: owner (everything, manages admins), admin (everything else), viewer (read-only usage oversight).
 // The database enforces this; the page only hides what a role can't use.
 // "support" (answer customers) and "everyone" (any admin role) sit outside the viewer < admin < owner ladder.
-const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["blocked", "Blocked IPs", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["admins", "Admins", "owner"]];
+const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["admins", "Admins", "owner"]];
 const RANK = { support: 0, viewer: 1, admin: 2, owner: 3 };
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", viewer: "Usage viewer", support: "Support" };
 let ROLE = null;
@@ -28,9 +28,9 @@ export default async function admin(ctx) {
   ROLE = await rpc("platform_role").catch(() => null);
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
   // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
-  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "admins"]]];
-  const NAME = { overview: "Overview", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", admins: "Admins" };
-  const ICON = { overview: "chart", teams: "layers", users: "users", blocked: "shield", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", admins: "key" };
+  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "admins"]]];
+  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", admins: "Admins" };
+  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", admins: "key" };
   const TITLE = { overview: "Platform overview" };
   const vis = (k) => { const t = TABS.find((x) => x[0] === k); return t && can(t[2]); };
   const nav = GROUPS.map(([g, ks]) => { const items = ks.filter(vis); if (!items.length) return ""; return (g ? `<div class="nav-sec">${g}</div>` : "") + items.map((k) => `<a class="nav-item${k === tab ? " on" : ""}" href="/admin/${k === "overview" ? "" : k}" data-ic="${ICON[k]}">${icon(ICON[k], 15)}<span>${NAME[k]}</span>${k === "support" ? "<span data-support-count></span>" : ""}</a>`).join(""); }).join("");
@@ -49,10 +49,34 @@ export default async function admin(ctx) {
     return;
   }
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
-  const fn = { overview, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
+  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
   if (!fn || !need || !can(need)) return ctx.navigate(ROLE === "support" ? "/admin/support" : "/admin", { replace: true });
   try { await fn(body, ctx); } catch (e) { errToast(e); body.innerHTML = `<div class="card">${emptyState({ icon: "alert", title: "Couldn't load", desc: esc(e.message) })}</div>`; }
+}
+
+// ---------------------------------------------------------------- domains (every domain on Delivrie)
+async function adminDomains(body) {
+  let status = "", q = "";
+  const pctOf = (a, b) => b ? `${((a / b) * 100).toFixed(1)}%` : "—";
+  const stateOf = (d) => d.ses_parked_at ? ["Paused", "gray"] : d.status === "verified" ? (d.mailfrom_parked_at ? ["Verified · bounce address off", "yellow"] : ["Verified", "green"]) : d.status === "failed" ? ["Failed", "red"] : ["Pending", "yellow"];
+  const draw = async () => {
+    body.innerHTML = `<div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading domains…</span></div>`;
+    const r = await api("GET", `/dashboard/admin/domains?${new URLSearchParams({ status, q })}`);
+    const t = r.totals;
+    const stat = (k, v, sub = "") => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="dim" style="font-size:12px;margin-top:4px">${sub}</div>` : ""}</div>`;
+    const sent = r.data.reduce((n, d) => n + d.stats_30d.sent, 0), bounced = r.data.reduce((n, d) => n + d.stats_30d.bounced, 0);
+    body.innerHTML = `<div class="stat-grid" style="grid-template-columns:repeat(5,1fr)">${stat("Domains", num(t.domains), `across ${num(t.teams)} workspaces`)}${stat("Verified", num(t.verified), pctOf(t.verified, t.domains))}${stat("Pending", num(t.pending), "waiting for DNS")}${stat("Paused", num(t.paused), "taken out of Amazon")}${stat("Receiving", num(t.receiving), "inbound mail on")}</div>
+      <div class="etabs" style="margin:18px 0 0">${[["", "All domains"], ["verified", "Verified"], ["pending", "Pending"], ["paused", "Paused"]].map(([k, l]) => `<button type="button" data-ds="${k}"${k === status ? ' class="on"' : ""}>${l}</button>`).join("")}<span class="grow"></span><div class="input-wrap search" style="width:260px;margin:4px 0"><span class="lead">${icon("search", 13)}</span><input class="input" data-dq placeholder="Search domains" value="${esc(q)}"></div></div>
+      <div class="table-wrap" style="margin:0"><table class="t"><thead><tr><th>Domain</th><th>Workspace</th><th>Status</th><th>Region</th><th class="r">Sent · 30d</th><th class="r">Delivered</th><th class="r">Bounced</th><th class="r">Added</th></tr></thead><tbody>
+      ${r.data.map((d) => { const [l, c] = stateOf(d); const s = d.stats_30d; return `<tr><td><div class="cell">${icon("globe", 13, "dim")}<span class="mono">${esc(d.name)}</span>${d.receiving_enabled ? ` <span class="badge gray">Receiving</span>` : ""}</div></td><td>${d.team ? `<a class="link" href="/admin/teams?q=${encodeURIComponent(d.team.name || "")}">${esc(d.team.name || "—")}</a> <span class="dim">${esc(d.team.plan_transactional || "free")}</span>` : "—"}</td><td>${badge(l, c)}</td><td class="muted">${esc(d.region || "")}</td><td class="r">${num(s.sent)}</td><td class="r">${pctOf(s.delivered, s.sent)}</td><td class="r" style="${s.sent && s.bounced / s.sent > 0.04 ? "color:var(--red)" : ""}">${pctOf(s.bounced, s.sent)}</td><td class="r muted" title="${esc(fmtDateTime(d.created_at))}">${esc(fmtDate(d.created_at))}</td></tr>`; }).join("") || `<tr><td colspan="8" class="dim">No domains match.</td></tr>`}
+      </tbody></table></div><p class="dim" style="font-size:12px;margin-top:10px">${num(sent)} emails from these domains in the last 30 days · ${pctOf(bounced, sent)} bounced.${r.data.length >= 1000 ? " Showing the newest 1,000; search to narrow it down." : ""}</p>`;
+    const inp = body.querySelector("[data-dq]") as HTMLInputElement;
+    inp.addEventListener("input", debounce(() => { q = inp.value; draw(); }, 350));
+    if (q) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
+  };
+  on(body, "click", "[data-ds]", (_e, b) => { status = b.dataset.ds; draw(); });
+  await draw();
 }
 
 // ---------------------------------------------------------------- overview
