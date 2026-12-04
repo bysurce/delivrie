@@ -308,7 +308,7 @@ export async function profile(ctx) {
         toast(data.user?.email === v ? "Email address updated" : "Almost done. Enter the code sent to your current address too.", data.user?.email === v ? "ok" : "info", 6000); reload();
       } });
   });
-  on(root, "click", "[data-pw]", () => formModal({ title: "Change password", fields: [{ name: "pw", label: "New password", type: "password", autocomplete: "new-password", hint: "At least 10 characters." }, { name: "pw2", label: "Confirm password", type: "password", autocomplete: "new-password" }], submit: "Save password", validate: (v) => v.pw.length >= 10 && v.pw === v.pw2, async onSubmit(v) { const { error } = await sb.auth.updateUser({ password: v.pw }); if (error) throw error; toast("Password updated"); } }));
+  on(root, "click", "[data-pw]", () => formModal({ title: "Change password", fields: [{ name: "pw", label: "New password", type: "password", autocomplete: "new-password", hint: "At least 10 characters." }, { name: "pw2", label: "Confirm password", type: "password", autocomplete: "new-password" }], submit: "Save password", validate: (v) => v.pw.length >= 10 && v.pw === v.pw2, async onSubmit(v) { const { error } = await sb.auth.updateUser({ password: v.pw }); if (error) throw error; toast("Password updated"); api("POST", "/account/password-changed").catch(() => {}); } }));
   on(root, "click", "[data-mfa]", async () => {
     const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator " + Date.now().toString(36) });
     if (error) return errToast(error);

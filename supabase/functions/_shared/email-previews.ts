@@ -26,6 +26,11 @@ export function emailPreviews(): [string, Rendered][] {
     "20b-changelog": E.changelog({ name: "Maya", date: "Nov 29, 2026", entries: [{ title: "Changelog emails, and fixes for broadcasts and templates", tags: ["Broadcasts"], items: ["When something new ships, you'll get a short email from Matthew at Delivrie with what changed.", "Broadcasts to segments with more than 1,000 contacts now reach every contact."] }], link: "https://delivrie.io/changelog", unsubscribe: "#" }),
     "21-survey": E.survey({ name: "Maya", text: "We’re planning 2027 and want to build what matters to you. Tell us in a 5-minute survey which features would change your work.", link: "https://delivrie.io/survey", thanks: "Everyone who finishes gets $25 in sending credit, added to your next invoice.", unsubscribe: "https://delivrie.io/settings" }),
     "22-admin-request": E.supportNewRequest({ ticket: "#DLV-2045", who: "Maya Okafor", org: "Acme", topic: "Deliverability", body: "Gmail flags our receipts as spam since Monday.", link: "https://delivrie.io/admin/support?t=x", fresh: true }),
+    "23-password-changed": E.passwordChanged({ email: "maya@acme.com", time: "2026-11-30T23:02:00Z", device: "Chrome on macOS" }),
+    "24-complaints-paused": E.complaintsPaused({ team: "Acme", rate: 0.0041, limit: 0.0008 }),
+    "25-approval": E.approvalNeeded({ who: "Claude (MCP)", subject: "November newsletter", recipients: 9882, threshold: 1000 }),
+    "26-weekly-digest": E.weeklyDigest({ team: "Acme", sent: 184210, delivered: 182736, opened: 89526, used: 46210, limit: 60000 }),
+    "27-daily-quota": E.dailyQuota({ team: "Acme", limit: 133, plan: "Free", free: true }),
   };
   return Object.entries(all).map(([k, v]) => [k, fill(v)]);
 }

@@ -169,4 +169,37 @@ export const survey = (o: { name?: string | null; text: string; link: string; th
   blocks: [greet(o.name), p(o.text), button("Take the survey", o.link), ...(o.thanks ? [callout("As a thank you", o.thanks)] : []), p("Thank you, and happy sending.<br>The Delivrie team", { html: true })],
 });
 
+// ------------------------------------------------------------ Figma "System emails" 1.5, 2.4, 2.5, 2.6, 3.1
+const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
+
+/** 1.5 Password changed: sent right after someone sets a new password (Profile, or the reset-password page). */
+export const passwordChanged = (o: { email: string; time: string; device?: string | null }) => renderEmail({
+  subject: "Your Delivrie password was changed", preheader: "If this wasn’t you, contact support straight away.", illustration: "shield", headline: "Password changed",
+  blocks: [p(`The password for ${o.email} was changed on ${when(o.time)}${o.device ? ` from ${o.device}` : ""}. Other devices stay signed in until they sign in again. If this wasn’t you, reset your password at ${SITE.replace("https://", "")}/reset and contact support@delivrie.io.`)],
+});
+
+/** 2.4 Sending paused for spam complaints (the Figma "Broadcasts paused" email; Delivrie pauses all sending). */
+export const complaintsPaused = (o: { team: string; rate: number; limit: number }) => renderEmail({
+  subject: `Sending paused for ${o.team}`, preheader: `Spam complaints reached ${pct(o.rate, 2)}.`, illustration: "shield", headline: "Sending paused",
+  blocks: [p(`Spam complaints reached ${pct(o.rate, 2)} for ${o.team}, above the ${pct(o.limit, 2)} limit. Sending is paused and queued emails wait until it resumes. Clean your list, then reply to this email to resume.`), button("Review list", `${SITE}/audience`)],
+});
+
+/** 2.5 Approval needed: an API key or connected app (often an AI agent) tried to send to more people than it may without a person. */
+export const approvalNeeded = (o: { who: string; subject: string; recipients: number; threshold: number }) => renderEmail({
+  subject: `Approval needed: ${o.subject}`, preheader: "Nothing goes out until someone approves.", illustration: "shield", headline: "Approval needed",
+  blocks: [p(`${o.who} wants to send “${o.subject}” to ${n(o.recipients)} ${o.recipients === 1 ? "person" : "people"}. Sends over ${n(o.threshold)} people need approval. Nothing goes out until someone approves.`), button("Review", `${SITE}/emails?status=held`)],
+});
+
+/** 2.6 Weekly digest: last week's numbers for one team. */
+export const weeklyDigest = (o: { team: string; sent: number; delivered: number; opened: number; used: number; limit?: number | null }) => renderEmail({
+  subject: `Your week on Delivrie · ${o.team}`, preheader: `${n(o.sent)} emails sent last week.`, illustration: "gauge", headline: "Your week",
+  blocks: [p(`${n(o.sent)} emails sent, ${o.sent ? pct(o.delivered / o.sent) : "0%"} delivered, ${o.sent ? pct(o.opened / o.sent) : "0%"} opened.${o.limit ? ` You’ve used ${n(o.used)} of ${n(o.limit)} emails this month.` : ` ${n(o.used)} emails sent this month.`}`), button("Open Insights", `${SITE}/metrics`)],
+});
+
+/** 3.1 Daily quota exceeded: the first time in a UTC day that a team's send is refused for its daily limit. */
+export const dailyQuota = (o: { team: string; limit: number; plan: string; free: boolean }) => renderEmail({
+  subject: "Daily quota exceeded", preheader: "New emails won’t send until midnight UTC.", illustration: "gauge", headline: "Daily quota exceeded",
+  blocks: [p(`You have reached 100% of your daily quota of ${n(o.limit)} emails for the team ${o.team}. New emails won’t be sent until midnight UTC.${o.free ? " Upgrade your plan to raise the daily limit." : " Upgrade to Pro to remove the daily limit."}`), button("Manage plan", `${SITE}/billing`)],
+});
+
 export type { Rendered };

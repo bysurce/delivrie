@@ -221,7 +221,7 @@ async function checkQuota(c: Ctx, n: number) {
   // unless the team set a spending cap in Billing. A paid plan with a daily limit (Starter: 1,500) stops for the day
   // when it's reached; credits don't lift it.
   if (L.overage) {
-    if (L.day && (await count(day)) + n > L.day) throw new HttpError(429, "daily_quota_exceeded", `You've reached the ${name} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`);
+    if (L.day && (await count(day)) + n > L.day) { quotaHit(c.teamId); throw new HttpError(429, "daily_quota_exceeded", `You've reached the ${name} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`); }
     const cap = Number(t?.billing?.spend_cap || 0);
     if (!cap || !L.month) return;
     // The cap and the overage price are both in US cents.
@@ -242,8 +242,23 @@ async function checkQuota(c: Ctx, n: number) {
     if (ok) return;
   }
   const which = L.day && (await count(day)) + n > L.day ? `daily limit of ${L.day.toLocaleString("en-US")}` : `monthly limit of ${L.month.toLocaleString("en-US")}`;
+  if (which.startsWith("daily")) quotaHit(c.teamId);
   throw new HttpError(429, L.day && which.startsWith("daily") ? "daily_quota_exceeded" : "monthly_quota_exceeded", `You've reached the ${name} plan's ${which} emails. Upgrade or buy credits in Billing.`);
 }
+
+// "Daily quota exceeded" (Figma 3.1): the first refusal of the UTC day emails the team's admins.
+async function dailyQuotaNotice(teamId: string) {
+  const key = `quota_notice:${teamId}`, today = new Date().toISOString().slice(0, 10);
+  const { data: last } = await db.from("system_settings").select("value").eq("key", key).maybeSingle();
+  if (String(last?.value || "") === today) return;
+  await db.from("system_settings").upsert({ key, value: today });
+  const { data: t } = await db.from("teams").select("name,plan_transactional").eq("id", teamId).maybeSingle();
+  const plan = t?.plan_transactional || "free", L = LIMITS[plan] || LIMITS.free;
+  if (!L.day) return;
+  const to = await teamAdminEmails(teamId);
+  if (to.length) await sendBrand(to, Mail.dailyQuota({ team: t?.name || "your team", limit: L.day, plan, free: plan === "free" }), "billing");
+}
+const quotaHit = (teamId: string) => waitUntil(dailyQuotaNotice(teamId).catch((e) => console.error("quota notice", e)));
 
 // After saving a send: is a paid plan with a daily limit (Starter) now over it? Returns the error message if so.
 async function overDailyLimit(teamId: string): Promise<string | null> {
@@ -423,9 +438,18 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
   const over = await overDailyLimit(c.teamId);
   if (over) {
     await db.from("emails").delete().in("id", (data || []).map((e: Any) => e.id));
+    quotaHit(c.teamId);
     throw new HttpError(429, "daily_quota_exceeded", over);
   }
   await db.from("email_events").insert((data || []).filter((e: Any) => e.status === "scheduled" || e.status === "held").map((e: Any) => ({ email_id: e.id, team_id: c.teamId, type: e.status, data: e.status === "held" ? { reason: "approval" } : {} })));
+  // Held for approval: tell the team's admins who wants to send what (Figma "Approval needed").
+  if ((data || []).some((e: Any) => e.status === "held") && c.apiKey?.approval_over) {
+    const held = rows.filter((r: Any) => r.status === "held");
+    const recipients = held.reduce((n: number, r: Any) => n + asArray(r.to).length + asArray(r.cc).length + asArray(r.bcc).length, 0);
+    const ai = aiOf({ actor_type: c.app ? "app" : "api_key", actor_label: c.app || c.apiKey?.name, user_agent: c.userAgent });
+    const who = ai ? `${ai} (${c.app ? "MCP" : `API key “${c.apiKey?.name || "unnamed"}”`})` : c.app || `The API key “${c.apiKey?.name || "unnamed"}”`;
+    waitUntil(teamAdminEmails(c.teamId).then((to) => to.length ? sendBrand(to, Mail.approvalNeeded({ who, subject: String(held[0]?.subject || "(no subject)"), recipients, threshold: Number(c.apiKey.approval_over) }), "notifications") : false).catch((e) => console.error("approval notice", e)));
+  }
   const queued = (data || []).filter((e: Any) => e.status === "queued");
   if (queued.length) waitUntil((async () => { for (const e of queued) await deliver(e.id); })());
   // Held emails say so, so the caller (often an agent) knows a person has to approve them.
@@ -634,6 +658,7 @@ async function runCron() {
   await supportCron().catch((e) => console.error("support email copies failed", e));
   // 10. welcome email, once a new account has confirmed its address
   await welcomeEmails().catch((e) => console.error("welcome emails failed", e));
+  await weeklyDigests().catch((e) => console.error("weekly digests failed", e));
   if (new Date().getUTCMinutes() % 10 === 3) await purgeAttachments().catch((e) => console.error("attachment purge failed", e));
   if (new Date().getUTCMinutes() === 47) await ensureAccountSuppression().catch((e) => console.error("account suppression failed", e));
   // 8. custom MAIL FROM records on verified domains, once an hour (see mailFromWatch)
@@ -758,6 +783,33 @@ setOnWebhookFailing(async (hook, d, status, body, next) => {
   if (to.length) await sendBrand(to, Mail.webhookFailing({ endpoint: hook.endpoint, event: d.event_type, status: status || null, attempts: Math.max(failed || 0, d.attempts + 1), since: firstFail?.[0]?.created_at || d.created_at, nextRetry: next, body: body ? body.slice(0, 300) : null, webhookId: hook.id }), "developers");
 });
 
+// "Your week" (Figma 2.6): Mondays from 08:00 UTC, to the admins of every team that sent email last week.
+// Claimed per team and ISO week in system_settings, so overlapping cron runs never send it twice.
+async function weeklyDigests() {
+  const now = new Date();
+  if (now.getUTCDay() !== 1 || now.getUTCHours() < 8) return;
+  const week = (() => { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return `${d.getUTCFullYear()}-W${Math.ceil(((d.getTime() - y.getTime()) / 864e5 + 1) / 7)}`; })();
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 7)).toISOString();
+  const { data: active } = await db.from("emails").select("team_id").eq("direction", "outbound").gte("created_at", since).not("tags", "cs", JSON.stringify([{ name: "system" }])).limit(5000);
+  const teams = [...new Set((active || []).map((r: Any) => r.team_id))];
+  let sent = 0;
+  for (const teamId of teams) {
+    if (sent >= 20) break; // a few per minute; the next runs pick up the rest
+    const key = `digest:${teamId}`;
+    const { data: last } = await db.from("system_settings").select("value").eq("key", key).maybeSingle();
+    if (String(last?.value || "") === week) continue;
+    await db.from("system_settings").upsert({ key, value: week });
+    const [{ data: days }, { data: t }] = await Promise.all([db.rpc("email_metrics", { p_team: teamId, p_since: since }), db.from("teams").select("name,plan_transactional").eq("id", teamId).maybeSingle()]);
+    const tot = (k: string) => (days || []).reduce((n: number, d: Any) => n + Number(d[k] || 0), 0);
+    if (!tot("sent")) continue;
+    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+    const { count: used } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("direction", "outbound").gte("created_at", month);
+    const L = LIMITS[t?.plan_transactional || "free"] || LIMITS.free;
+    const to = await teamAdminEmails(teamId);
+    if (to.length && await sendBrand(to, Mail.weeklyDigest({ team: t?.name || "Your team", sent: tot("sent"), delivered: tot("delivered"), opened: tot("opened"), used: used || 0, limit: L.month || null }), "updates")) sent++;
+  }
+}
+
 async function welcomeEmails() {
   const { data: rows } = await db.from("profiles").select("id,full_name,last_team_id,created_at").is("welcome_sent_at", null).gt("created_at", new Date(Date.now() - 7 * 86400e3).toISOString()).limit(10);
   for (const pr of rows || []) {
@@ -777,6 +829,8 @@ async function notifyPaused(t: Any, reason: string) {
   const m = reason.match(/Bounce rate of ([\d.]+)%/);
   const { data: adm } = await db.from("team_members").select("user_id").eq("team_id", t.id).eq("role", "admin").limit(1);
   const { data: prof } = adm?.[0] && to.length === 1 ? await db.from("profiles").select("full_name").eq("id", adm[0].user_id).maybeSingle() : { data: null };
+  const spam = reason.match(/Spam complaint rate of ([\d.]+)%/);
+  if (spam) { await sendBrand(to, Mail.complaintsPaused({ team: t.name, rate: Number(spam[1]) / 100, limit: REPUTATION.complaint }), "deliverability"); return; }
   await sendBrand(to, Mail.sendingPaused({ name: prof?.full_name, team: t.name, reason, rate: m ? Number(m[1]) / 100 : null, queued: queued ?? undefined, pausedAt: new Date().toISOString() }), "deliverability");
 }
 async function assertNotPaused(c: Ctx) {
@@ -1258,6 +1312,16 @@ async function accountRoutes(req: Request, path: string): Promise<Response | nul
     await db.auth.admin.deleteUser(u.user.id);
     return json({ deleted: true });
   }
+  // "Password changed": the dashboard calls this right after someone sets a new password. It only ever emails the
+  // signed-in account's own address, at most once every 10 minutes.
+  if (req.method === "POST" && path === "/account/password-changed") {
+    const key = `pw_notice:${u.user.id}`;
+    const { data: last } = await db.from("system_settings").select("value").eq("key", key).maybeSingle();
+    if (last?.value && Date.now() - new Date(String(last.value)).getTime() < 10 * 60e3) return json({ emailed: false });
+    await db.from("system_settings").upsert({ key, value: new Date().toISOString() });
+    const emailed = u.user.email ? await sendBrand([u.user.email], Mail.passwordChanged({ email: u.user.email, time: new Date().toISOString(), device: deviceOf(req.headers.get("user-agent") || "") }), "security") : false;
+    return json({ emailed });
+  }
   if (req.method === "POST" && path === "/account/feedback") {
     const b = await req.json().catch(() => ({}));
     await db.from("feedback").insert({ user_id: u.user.id, team_id: b.team_id || null, page: b.page || null, message: String(b.message || "").slice(0, 5000) });
@@ -1428,7 +1492,7 @@ Deno.serve(async (req) => {
       const list = emailPreviews();
       let sent = 0;
       // Each preview goes out from the sender its real email uses, so the inbox shows the real From line.
-      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support" };
+      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support", "23-password-changed": "security", "24-complaints-paused": "deliverability", "25-approval": "notifications", "26-weekly-digest": "updates", "27-daily-quota": "billing" };
       for (const [i, [k, r]] of list.entries()) if (await sendBrand([to], { ...r, subject: `[Preview ${i + 1}/${list.length}] ${r.subject}` }, KIND[k] || "preview")) sent++;
       return json({ sent, of: list.length });
     }

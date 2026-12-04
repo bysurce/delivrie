@@ -291,6 +291,7 @@ export async function resetNew(ctx) {
     setBusy(btn, false, "Update password");
     if (error) return errToast(error);
     toast("Password updated");
+    api("POST", "/account/password-changed").catch(() => {});
     afterLogin(ctx);
   });
 }
