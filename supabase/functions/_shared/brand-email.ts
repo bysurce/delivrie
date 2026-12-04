@@ -147,9 +147,9 @@ export function renderEmail(o: EmailParts): Rendered {
   const BG_IMG = `${SITE}/assets/email-black.png`;
   const BLACK = `background-color:#000000;background-image:url(${BG_IMG});background-repeat:repeat`;
   const html = `<!doctype html><html lang="en" style="background:#000000"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
+<style>u + .body .gm-s { background: #000000; mix-blend-mode: screen; } u + .body .gm-d { background: #000000; mix-blend-mode: difference; }</style>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
 :root{color-scheme:dark only;supported-color-schemes:dark only}html,body,.dlv-bg{background:#000000!important;background-color:#000000!important}
-u+.body .gm-s{background:#000000;mix-blend-mode:screen}u+.body .gm-d{background:#000000;mix-blend-mode:difference}
 @media (prefers-color-scheme:light){html,body,.dlv-bg{background:#000000!important}.dlv-ink{color:#ffffff!important}.dlv-tx{color:#a3a3a8!important}.dlv-mu{color:#6e6f78!important}}
 @media (prefers-color-scheme:dark){html,body,.dlv-bg{background:#000000!important}.dlv-ink{color:#ffffff!important}.dlv-tx{color:#a3a3a8!important}.dlv-mu{color:#6e6f78!important}}
 [data-ogsb] .dlv-bg{background-color:#000000!important}[data-ogsc] .dlv-ink{color:#ffffff!important}[data-ogsc] .dlv-tx{color:#a3a3a8!important}[data-ogsc] .dlv-mu{color:#6e6f78!important}
