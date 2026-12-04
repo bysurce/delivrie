@@ -175,13 +175,13 @@ const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
 /** 1.5 Password changed: sent right after someone sets a new password (Profile, or the reset-password page). */
 export const passwordChanged = (o: { email: string; time: string; device?: string | null }) => renderEmail({
   subject: "Your Delivrie password was changed", preheader: "If this wasn’t you, contact support straight away.", illustration: "shield", headline: "Password changed",
-  blocks: [p(`The password for ${o.email} was changed on ${when(o.time)}${o.device ? ` from ${o.device}` : ""}. Other devices stay signed in until they sign in again. If this wasn’t you, reset your password at ${SITE.replace("https://", "")}/reset and contact support@delivrie.io.`)],
+  blocks: [p(`The password for ${o.email} was changed on ${when(o.time)}${o.device ? ` from ${o.device}` : ""}. If this wasn’t you, reset your password at ${SITE.replace("https://", "")}/reset and contact support@delivrie.io.`)],
 });
 
 /** 2.4 Sending paused for spam complaints (the Figma "Broadcasts paused" email; Delivrie pauses all sending). */
 export const complaintsPaused = (o: { team: string; rate: number; limit: number }) => renderEmail({
   subject: `Sending paused for ${o.team}`, preheader: `Spam complaints reached ${pct(o.rate, 2)}.`, illustration: "shield", headline: "Sending paused",
-  blocks: [p(`Spam complaints reached ${pct(o.rate, 2)} for ${o.team}, above the ${pct(o.limit, 2)} limit. Sending is paused and queued emails wait until it resumes. Clean your list, then reply to this email to resume.`), button("Review list", `${SITE}/audience`)],
+  blocks: [p(`Spam complaints reached ${pct(o.rate, 2)} for ${o.team}, above the ${pct(o.limit, 2)} limit. Sending is paused and queued emails wait until it resumes. Clean your list, then reply to this email to resume.`), button("Review list", `${SITE}/contacts`)],
 });
 
 /** 2.5 Approval needed: an API key or connected app (often an AI agent) tried to send to more people than it may without a person. */
