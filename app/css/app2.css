@@ -407,3 +407,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .forgot { display: block; text-align: right; margin-top: 8px; font-size: 13px; color: var(--fg-soft); }
 .auth-card .sub.left, .sub.left { text-align: left; font-size: 13px; color: var(--fg-2); }
 .sub.left a { color: var(--fg); }
+/* Loading: the Delivrie mark drawing itself (trim-path stroke, then fill), everywhere a spinner showed. */
+.spinner { width: 16px; height: 16px; border: 0; border-radius: 0; background: url(/assets/brand/loader.svg) center / contain no-repeat; animation: none; display: inline-block; vertical-align: middle; flex: none; }
+.spinner.lg { width: 44px; height: 44px; }
+.ib-load .spinner, .ibx-load .spinner, .card-pad > .spinner:only-child, .content > .spinner { width: 28px; height: 28px; }
