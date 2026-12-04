@@ -156,3 +156,15 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .tpl-layout > div { padding: 16px 20px 0; }
 .flush .table-wrap, .flush > .table-wrap { margin-left: 0; margin-right: 0; }
 .etabs { display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+/* Admin (Figma 774:69) */
+.admin-shell { height: 100vh; }
+.admin-shell .avatar.adm { width: 22px; height: 22px; border-radius: 6px; background: #2e1517; color: #f2777b; display: grid; place-items: center; }
+.admin-shell .content { height: 100%; overflow-y: auto; }
+.admin-shell .page > [data-body] { margin-top: 20px; }
+.page-head .badge.prod { margin-left: 4px; }
+.page-head .badge.prod i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.admin-shell .nav-item [data-support-count] .badge { margin-left: auto; }
+/* Stat cards (Figma Metrics 742:445, Admin 774:69): sentence-case label, 22px value. */
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.stat .k { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; color: var(--fg-2); }
+.stat .v { font-size: 22px; font-weight: 500; margin-top: 6px; }

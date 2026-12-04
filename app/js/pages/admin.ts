@@ -27,9 +27,21 @@ export default async function admin(ctx) {
   const root = ctx.root;
   ROLE = await rpc("platform_role").catch(() => null);
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
-  root.innerHTML = `<div class="admin">
-    <header class="admin-top"><a href="/emails" class="row-flex" style="gap:10px"><img src="/assets/logo.svg" width="122" height="22" alt="Delivrie"></a>${badge(ROLE_LABEL[ROLE] || "Admin", "yellow")}<span class="grow"></span><span class="dim" style="font-size:calc(12.5px + var(--fs-up, 0px))">${esc(state.user?.email || "")}</span><a class="btn btn-ghost btn-sm" href="/emails">Back to app ${icon("arrow-right", 12)}</a></header>
-    <div class="page wide"><div class="ul-tabs">${TABS.filter((t) => can(t[2])).map(([k, l]) => `<a class="ul-tab ${k === tab ? "on" : ""}" href="/admin/${k === "overview" ? "" : k}">${l}${k === "support" ? '<span data-support-count></span>' : ""}</a>`).join("")}</div><div data-body><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div></div></div></div>`;
+  // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
+  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "admins"]]];
+  const NAME = { overview: "Overview", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", admins: "Admins" };
+  const ICON = { overview: "chart", teams: "layers", users: "users", blocked: "shield", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", admins: "key" };
+  const TITLE = { overview: "Platform overview" };
+  const vis = (k) => { const t = TABS.find((x) => x[0] === k); return t && can(t[2]); };
+  const nav = GROUPS.map(([g, ks]) => { const items = ks.filter(vis); if (!items.length) return ""; return (g ? `<div class="nav-sec">${g}</div>` : "") + items.map((k) => `<a class="nav-item${k === tab ? " on" : ""}" href="/admin/${k === "overview" ? "" : k}" data-ic="${ICON[k]}">${icon(ICON[k], 15)}<span>${NAME[k]}</span>${k === "support" ? "<span data-support-count></span>" : ""}</a>`).join(""); }).join("");
+  root.innerHTML = `<div class="shell admin-shell">
+    <nav class="side"><div class="ws"><span class="avatar sq adm">${icon("lock", 12)}</span><span class="n">Delivrie Admin</span><span class="grow"></span><a class="ibtn" href="/emails" title="Back to app">${icon("arrow-right", 14)}</a></div>
+      ${nav}<div class="side-spacer"></div>
+      <a class="nav-item" href="/help">${icon("help", 15)}<span>Help</span></a>
+      <div class="side-foot"><span class="who"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>Staff · ${esc(ROLE_LABEL[ROLE] || "Admin")}</small></span></span></div></nav>
+    <div class="main"><section class="panel"><div class="content"><div class="page wide">
+      <div class="page-head"><h1>${esc(TITLE[tab] || NAME[tab] || "Admin")}</h1>${tab === "overview" ? '<span class="badge red prod"><i></i>Production</span>' : ""}<div class="actions"></div></div>
+      <div data-body><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div></div></div></div></section></div></div>`;
   const body = root.querySelector("[data-body]");
 
   if (!ROLE) {
