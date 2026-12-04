@@ -1838,3 +1838,4 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 /* Phone menu: no focus ring on open, and the chat button steps aside while the menu is up. */
 .w-sheet .h:focus:not(:focus-visible) { outline: none; box-shadow: none; }
 body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .sc-tab { display: none; }
+.w-rot { display: inline-block; min-width: 1ch; }

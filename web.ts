@@ -392,6 +392,24 @@
 
   // ---------------------------------------------------------------- motion
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Hero (landing): the last word types itself through agents → team → customers → business.
+  $$<HTMLElement>(".w-rot[data-words]").forEach((el) => {
+    const words = el.dataset.words!.split(",");
+    let i = 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    (async () => {
+      for (;;) {
+        await wait(2400);
+        const next = words[(i + 1) % words.length];
+        if (still) { el.textContent = next; i++; continue; }
+        for (let n = el.textContent!.length; n > 0; n--) { el.textContent = el.textContent!.slice(0, -1); await wait(45); }
+        await wait(180);
+        for (const ch of next) { el.textContent += ch; await wait(85); }
+        i++;
+      }
+    })();
+  });
   // Headings that end in "_" get a blinking caret.
   $$<HTMLElement>(".w-site h1, .w-site h2").forEach((h) => {
     const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);

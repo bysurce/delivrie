@@ -1335,6 +1335,25 @@ async function insightsSettings(teamId: string) {
   const get = (k: string) => { try { return JSON.parse(String((data || []).find((r: Any) => r.key === k)?.value || "{}")); } catch { return {}; } };
   return { digest: { ...DIGEST_DEFAULT, ...get(`digest_cfg:${teamId}`) }, bounce_watch: { ...WATCH_DEFAULT, ...get(`bounce_watch:${teamId}`) } };
 }
+// Settings → Security (Figma 746:2892): require two-factor, session length, allowed email domains for invites.
+const SEC_DEFAULT = { require_2fa: false, session_days: 14, invite_domains: [] as string[] };
+async function teamSecurity(teamId: string) {
+  const { data } = await db.from("system_settings").select("value").eq("key", `team_security:${teamId}`).maybeSingle();
+  try { return { ...SEC_DEFAULT, ...JSON.parse(String(data?.value || "{}")) }; } catch { return { ...SEC_DEFAULT }; }
+}
+route("GET", "/dashboard/security", dash(async (_r, c) => teamSecurity(c.teamId)));
+route("PUT", "/dashboard/security", dash(async (_r, c, _p, _u, b) => {
+  const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
+  if (me?.role !== "admin") throw forbidden("Only admins can change security settings");
+  const cur = await teamSecurity(c.teamId);
+  const doms = b?.invite_domains === undefined ? cur.invite_domains : (Array.isArray(b.invite_domains) ? b.invite_domains : String(b.invite_domains || "").split(/[,\s]+/)).map((x: unknown) => String(x).trim().toLowerCase().replace(/^@/, "")).filter(Boolean).slice(0, 20);
+  for (const d of doms) if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) throw bad(`${d} isn't a domain`);
+  const days = b?.session_days === undefined ? cur.session_days : Math.trunc(+b.session_days);
+  if (![1, 7, 14, 30, 90, 0].includes(days)) throw bad("session_days must be 1, 7, 14, 30, 90 or 0 (never)");
+  const next = { require_2fa: b?.require_2fa === undefined ? cur.require_2fa : !!b.require_2fa, session_days: days, invite_domains: doms };
+  await db.from("system_settings").upsert({ key: `team_security:${c.teamId}`, value: JSON.stringify(next) });
+  return next;
+}));
 route("GET", "/insights/settings", dash(async (_r, c) => insightsSettings(c.teamId)));
 route("PUT", "/insights/settings", dash(async (_r, c, _p, _u, b) => {
   const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
@@ -1407,6 +1426,8 @@ route("POST", "/dashboard/invite", dash(async (_r, c, _p, _u, b) => {
   if (!EMAIL_RE.test(email)) throw bad("Enter a valid email address");
   const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
   if (me?.role !== "admin") throw forbidden("Only admins can invite people");
+  const sec = await teamSecurity(c.teamId);
+  if (sec.invite_domains.length && !sec.invite_domains.includes(email.split("@")[1])) throw bad(`This workspace only invites people from ${sec.invite_domains.map((d: string) => "@" + d).join(", ")}`);
   const { data: inv, error: invErr } = await db.from("team_invites").insert({ team_id: c.teamId, email, role: b?.role === "admin" ? "admin" : "member", invited_by: c.userId }).select().single();
   if (invErr || !inv) throw bad(invErr?.code === "23505" ? `${email} already has an invite to this team.` : `Couldn't create the invite: ${invErr?.message || "unknown error"}`);
   const { data: team } = await db.from("teams").select("name").eq("id", c.teamId).single();
