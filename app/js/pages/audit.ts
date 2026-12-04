@@ -5,6 +5,7 @@ import { sb, state } from "../lib/sb.js";
 import { esc, icon, fmtDateTime, ago, num, emptyState, badge, on, csv, download, toast } from "../lib/ui.js";
 
 const LABELS = {
+  "agent.blocked": "Blocked",
   "user.signed_in": "Signed in",
   "member.added": "Added a member", "member.removed": "Removed a member", "member.role_changed": "Changed a member's role",
   "invite.sent": "Sent an invite", "invite.revoked": "Revoked an invite", "invite.updated": "Updated an invite", "invite.created": "Sent an invite", "invite.deleted": "Revoked an invite",
@@ -71,7 +72,7 @@ export async function auditLog(body, view = "all") {
   if (state.role !== "admin") { body.innerHTML = `<div class="card">${emptyState({ icon: "lock", title: "Admins only", desc: "Ask a team admin to show you the audit log." })}</div>`; return; }
   // Every plan sees the last 30 days (the database enforces it); Enterprise sees the full history and can export it.
   const full = (state.team?.plan_transactional || "free") === "enterprise";
-  let filter = "", rows = [], done = false, loading = false, lastId = null;
+  let filter = "", rows = [], done = false, loading = false, lastId = null, agentF = "";
   const tab = view; // "all" (Settings → Audit log) or "ai" (Settings → AI activity)
 
   async function load(more) {
@@ -93,10 +94,14 @@ export async function auditLog(body, view = "all") {
 
   function drawAi() {
     // Figma 992:32832 · AI activity: tabs, then one row per action (agent, what it did, kind, when, outcome).
+    const agents = [...new Set(rows.map((r) => aiOf(r)?.name).filter(Boolean))].slice(0, 4);
     const tabsHtml = [["", "All activity"], ["email.|sending.", "Sent emails"], ["template.|broadcast.|automation.|domain.|contact.|segment.|webhook.|api_key.", "Changes"]]
-      .map(([v, l]) => `<button type="button" data-ai-tab="${esc(v)}"${v === filter ? ' class="on"' : ""}>${l}${v === "" && rows.length ? `<i>${rows.length}${done ? "" : "+"}</i>` : ""}</button>`).join("") + `<a href="/emails?tab=held">Needs approval</a>`;
-    const kind = (a) => /^(email|sending)\./.test(a) ? "Sent email" : "Change";
-    const list = rows.length ? `<div class="erows">${rows.map((r) => { const ai = aiOf(r); return `<div class="erow"><span class="to cell">${ai ? aiLogo(ai) : ""}<span class="ellipsis">${esc(ai?.name || r.actor_label || "Agent")}</span></span><span class="subj ellipsis">${esc(label(r.action))}${r.target_label ? ` <span class="dim">${esc(r.target_label)}</span>` : ""}</span><span class="grow"></span><span class="etag"><i></i>${kind(r.action)}</span><span class="when" title="${esc(fmtDateTime(r.created_at))}">${esc(ago(r.created_at))}</span><span class="badge green">Done</span></div>`; }).join("")}</div>${done ? "" : `<div style="text-align:center;margin:14px 0"><button class="btn btn-secondary btn-sm" data-more>Load older</button></div>`}`
+      .map(([v, l]) => `<button type="button" data-ai-tab="${esc(v)}"${v === filter && !agentF ? ' class="on"' : ""}>${l}${v === "" && rows.length ? `<i>${rows.length}${done ? "" : "+"}</i>` : ""}</button>`).join("")
+      + `<a href="/emails?tab=held">Needs approval</a><button type="button" data-ai-tab="agent.blocked"${filter === "agent.blocked" ? ' class="on"' : ""}>Blocked</button>`
+      + agents.map((n) => `<button type="button" data-ai-agent="${esc(n)}"${agentF === n ? ' class="on"' : ""}>${esc(n)}</button>`).join("");
+    const shown = agentF ? rows.filter((r) => aiOf(r)?.name === agentF) : rows;
+    const kind = (a) => a === "agent.blocked" ? "Guardrail" : /^(email|sending)\./.test(a) ? "Sent email" : "Change";
+    const list = shown.length ? `<div class="erows">${shown.map((r) => { const ai = aiOf(r); return `<div class="erow"><span class="to cell">${ai ? aiLogo(ai) : ""}<span class="ellipsis">${esc(ai?.name || r.actor_label || "Agent")}</span></span><span class="subj ellipsis">${esc(label(r.action))}${r.target_label ? ` <span class="dim">${esc(r.target_label)}</span>` : ""}</span><span class="grow"></span><span class="etag"><i></i>${kind(r.action)}</span><span class="when" title="${esc(fmtDateTime(r.created_at))}">${esc(ago(r.created_at))}</span>${r.action === "agent.blocked" ? `<span class="badge red" title="${esc(r.metadata?.reason || "")}">Blocked</span>` : `<span class="badge green">Done</span>`}</div>`; }).join("")}</div>${done ? "" : `<div style="text-align:center;margin:14px 0"><button class="btn btn-secondary btn-sm" data-more>Load older</button></div>`}`
       : emptyState({ icon: "sparkle", title: "No AI activity yet", desc: "When Claude, Cursor or another assistant sends or changes something in your team, it shows here with the assistant’s name." });
     body.innerHTML = `<div class="etabs">${tabsHtml}</div>${list}`;
     const c = document.querySelector("[data-ai-count]"); if (c) c.textContent = rows.length ? `(${rows.length}${done ? "" : "+"})` : "";
@@ -123,7 +128,8 @@ export async function auditLog(body, view = "all") {
   }
 
   on(body, "change", "[data-filter]", (_e, s) => { filter = s.value; rows = []; lastId = null; load(false); });
-  on(body, "click", "[data-ai-tab]", (_e, b) => { filter = b.dataset.aiTab; rows = []; lastId = null; load(false); });
+  on(body, "click", "[data-ai-tab]", (_e, b) => { filter = b.dataset.aiTab; agentF = ""; rows = []; lastId = null; load(false); });
+  on(body, "click", "[data-ai-agent]", (_e, b) => { agentF = b.dataset.aiAgent; draw(); });
   on(body, "click", "[data-more]", () => load(true));
   on(body, "click", "[data-export]", () => {
     const out = [["time", "actor_type", "actor", "action", "description", "target_type", "target", "details", "ip", "user_agent"],

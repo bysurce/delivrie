@@ -174,6 +174,13 @@ async function audit(c: Ctx, method: string, path: string, body: Any, out: Any) 
   }).then(({ error }) => { if (error) console.error("audit insert", error.message); });
 }
 
+/** AI activity → Blocked (Figma 992:32832): an agent or key tried something its guardrails don't allow. */
+async function agentBlocked(c: Ctx, method: string, path: string, why: string) {
+  const actor = c.app ? { actor_type: "app", actor_id: c.userId, actor_label: c.app } : { actor_type: "api_key", actor_id: c.apiKey?.id || null, actor_label: `${c.apiKey?.name || "API key"} (${c.apiKey?.prefix || "dlv_"}…)` };
+  await db.from("audit_logs").insert({ team_id: c.teamId, ...actor, action: "agent.blocked", target_type: "request", target_label: `${method} ${path}`.slice(0, 200), metadata: { reason: String(why || "").slice(0, 300) }, ip: c.ip || null, user_agent: (c.userAgent || "").slice(0, 200) || null })
+    .then(({ error }) => { if (error) console.error("blocked audit", error.message); });
+}
+
 async function logRequest(c: Ctx, endpoint: string, method: string, status: number, reqBody: unknown, resBody: unknown) {
   const clean = (b: Any) => {
     if (!b || typeof b !== "object") return b ?? null;
@@ -1644,7 +1651,7 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
     const match = path.match(re);
     if (!match) continue;
     const params = Object.fromEntries(keys.map((k, i) => [k, match[i + 1]]));
-    if (c.scopes && !scopeAllows(c.scopes, method, path)) throw new HttpError(403, "insufficient_scope", `This connected app wasn't given access to ${method} ${path}. Reconnect it and approve the ${method === "GET" ? "read" : path.startsWith("/emails") ? "send" : "manage"} scope.`);
+    if (c.scopes && !scopeAllows(c.scopes, method, path)) { waitUntil(agentBlocked(c, method, path, "Not in the app’s approved scopes")); throw new HttpError(403, "insufficient_scope", `This connected app wasn't given access to ${method} ${path}. Reconnect it and approve the ${method === "GET" ? "read" : path.startsWith("/emails") ? "send" : "manage"} scope.`); }
     const logged = c.via === "api" || /^\/(domains|emails|api-keys|broadcasts\/[^/]+\/send)/.test(path) && method !== "GET";
     try {
       const out = await h(req, c, params, url, body);
@@ -1653,6 +1660,7 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
       return out;
     } catch (e) {
       if (logged && e instanceof HttpError) waitUntil(logRequest(c, path, method, e.status, body, { statusCode: e.status, name: e.name, message: e.message }));
+      if (e instanceof HttpError && e.status === 403 && (c.app || c.apiKey) && method !== "GET") waitUntil(agentBlocked(c, method, path, e.message));
       throw e;
     }
   }
