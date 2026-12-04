@@ -55,3 +55,15 @@ export async function share(ctx) {
       <h3 class="section-title">Preview</h3><div class="card" style="overflow:hidden"><iframe class="preview-frame" sandbox style="height:640px;border-radius:0"></iframe></div></div></div>`;
   root.querySelector("iframe").srcdoc = e.html || `<pre style="font:14px/1.6 -apple-system,sans-serif;white-space:pre-wrap;padding:20px">${esc(e.text || "")}</pre>`;
 }
+
+// "View in browser" from a header block: the email as it was sent, full width.
+export async function viewEmail(ctx) {
+  const root = ctx.root;
+  root.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center"><span class="spinner" style="color:#62666d"></span></div>`;
+  let d;
+  try { d = await getJson(`/public/view?t=${encodeURIComponent(ctx.query.t || "")}`); }
+  catch (e) { root.innerHTML = `<div class="auth"><div class="auth-body"><div class="auth-card"><div class="mark">${MARK}</div><h1>Email not found</h1><p class="sub">${esc(e.message)}.</p></div></div></div>`; return; }
+  document.title = d.subject || "Email";
+  root.innerHTML = `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title="${esc(d.subject || "Email")}" style="display:block;width:100%;height:100vh;border:0;background:#fff"></iframe>`;
+  root.querySelector("iframe").srcdoc = (d.html || `<pre style="font:15px/1.6 -apple-system,sans-serif;white-space:pre-wrap;padding:24px;max-width:640px;margin:0 auto">${esc(d.text || "")}</pre>`).replace("<head>", '<head><base target="_blank">');
+}

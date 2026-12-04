@@ -60,8 +60,78 @@ function row(inner, st, defaults) {
 }
 const table = (inner, extra = "") => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${extra}>${inner}</table>`;
 
+// "View in browser" links point here; the sender swaps in a signed link for each email at delivery.
+export const VIEW_PLACEHOLDER = "https://view.delivrie.invalid/";
+
+// Header blocks (Figma Templates 5.x): eight layouts, coloured by `bg`, branded from the page and the brand kit.
+export const HEADER_LAYOUTS = [
+  { id: "minimal", name: "Minimal" }, { id: "centered", name: "Centered" }, { id: "links", name: "With links" }, { id: "hero", name: "Hero" },
+  { id: "order", name: "Order status" }, { id: "preheader", name: "Preheader" }, { id: "newsletter", name: "Newsletter" }, { id: "dark", name: "Dark minimal" },
+];
+const HEADER_BG = { white: "#ffffff", light: "#f4f4f6", dark: "#111113" };
+export function headerColors(b, page = {}) {
+  const accent = b.accent || page.accent || "#3e63dd";
+  const bgKey = b.layout === "dark" && !b.bg ? "dark" : b.layout === "hero" && !b.bg ? "brand" : (b.bg || "white");
+  const bg = bgKey === "brand" ? accent : HEADER_BG[bgKey] || bgKey;
+  const darkBg = bgKey === "brand" || bgKey === "dark" || /^#(0|1|2)/i.test(bg);
+  return { bg, accent, fg: darkBg ? "#ffffff" : (page.heading || "#18181b"), muted: darkBg ? "rgba(255,255,255,.72)" : (page.muted || "#71717a"), dark: darkBg };
+}
+export function renderHeader(b, page = {}) {
+  const c = headerColors(b, page);
+  const font = page.font || DEFAULT_STYLE.page.font;
+  const name = b.name || "Your company";
+  const center = b.align === "center" || b.layout === "centered";
+  const markBg = c.dark && c.bg === c.accent ? "#ffffff" : c.accent;
+  const markFg = c.dark && c.bg === c.accent ? c.accent : "#ffffff";
+  const mark = `<span style="display:inline-block;width:28px;height:28px;border-radius:7px;background:${markBg};color:${markFg};font-size:13px;font-weight:700;line-height:28px;text-align:center;vertical-align:middle">${esc(name.slice(0, 1).toUpperCase())}</span>`;
+  const img = (src, cls, hide) => `<img class="${cls}" src="${esc(src)}" alt="${esc(name)}" height="${parseInt(b.logo_height || 28)}" style="${hide ? "display:none;" : "display:inline-block;"}height:${parseInt(b.logo_height || 28)}px;width:auto;max-width:200px;border:0;vertical-align:middle">`;
+  const logo = b.logo_url
+    ? img(b.logo_url, "dlv-logo-l") + (b.logo_dark_url ? img(b.logo_dark_url, "dlv-logo-d", true) : "")
+    : `${mark}<span style="display:inline-block;vertical-align:middle;margin-left:9px;font-size:17px;font-weight:600;letter-spacing:-0.01em;color:${c.fg}">${esc(name.toLowerCase())}</span>`;
+  const darkCss = b.logo_dark_url ? `<style>@media (prefers-color-scheme:dark){.dlv-logo-l{display:none!important}.dlv-logo-d{display:inline-block!important}}[data-ogsc] .dlv-logo-l{display:none!important}[data-ogsc] .dlv-logo-d{display:inline-block!important}</style>` : "";
+  const small = (t, mono) => `font-size:12px;line-height:1.4;color:${c.muted}${mono ? ";font-family:SFMono-Regular,Menlo,Consolas,monospace" : ""};text-decoration:none`;
+  const view = b.view ? `<a href="${VIEW_PLACEHOLDER}" style="${small()}">View in browser</a>` : "";
+  const pad = "22px 32px";
+  const tbl = (inner, extra = "") => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${c.bg};font-family:${font}${extra}">${inner}</table>`;
+  const twoCol = (l, r) => `<tr><td style="padding:${pad}" align="left" valign="middle">${l}</td>${r ? `<td style="padding:${pad};padding-left:0" align="right" valign="middle">${r}</td>` : ""}</tr>`;
+  const pill = (t) => `<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#e9f9ef;color:#18794e;font-size:12px;font-weight:500;line-height:1.4">&#9679;&nbsp;${sanitizeInline(t)}</span>`;
+  let inner = "";
+  switch (b.layout) {
+    case "centered":
+      inner = `<tr><td align="center" style="padding:26px 32px 20px">${logo}<div style="width:40px;height:2px;background:${c.accent};margin:14px auto 0;line-height:2px;font-size:1px">&nbsp;</div>${view ? `<div style="padding-top:10px">${view}</div>` : ""}</td></tr>`; break;
+    case "links": {
+      const links = (b.links || []).filter((l) => l.label).map((l) => `<a href="${esc(l.href || "#")}" style="font-size:13px;font-weight:500;color:${c.fg};text-decoration:none;margin-left:18px">${esc(l.label)}</a>`).join("");
+      inner = twoCol(logo, links || view); break;
+    }
+    case "hero":
+      inner = `<tr><td style="padding:24px 32px 0" valign="middle">${logo}</td><td align="right" style="padding:24px 32px 0">${view}</td></tr>
+        <tr><td colspan="2" style="padding:22px 32px 30px"><div style="font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-0.01em;color:${c.fg}">${sanitizeInline(b.title || "")}</div>${b.sub ? `<div style="padding-top:8px;font-size:15px;line-height:1.5;color:${c.muted}">${sanitizeInline(b.sub)}</div>` : ""}${b.cta_text ? `<div style="padding-top:18px"><a href="${esc(b.cta_href || "#")}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#ffffff;color:${c.dark ? c.accent : "#18181b"};font-size:14px;font-weight:600;text-decoration:none">${esc(b.cta_text)}</a></div>` : ""}</td></tr>`; break;
+    case "order":
+      inner = `<tr><td style="padding:22px 32px 0" valign="middle">${logo}</td><td align="right" style="padding:22px 32px 0">${b.status === false ? view : pill(b.status_text || "Shipped")}</td></tr>
+        <tr><td colspan="2" style="padding:10px 32px 20px"><span style="${small("", true)}">${sanitizeInline(b.order_text || "")}</span>${b.meta ? `<span style="${small()};margin-left:14px">${sanitizeInline(b.meta)}</span>` : ""}</td></tr>`; break;
+    case "preheader":
+      inner = `<tr><td style="padding:8px 32px;background:${c.dark ? "rgba(255,255,255,.06)" : "#f4f4f6"}"><span style="${small()}">${sanitizeInline(b.pre || "")}</span></td><td align="right" style="padding:8px 32px;background:${c.dark ? "rgba(255,255,255,.06)" : "#f4f4f6"}">${view || ""}</td></tr>
+        <tr><td colspan="2" style="padding:20px 32px">${logo}</td></tr>`; break;
+    case "newsletter":
+      inner = `<tr><td style="padding:24px 32px 0"><span style="${small("", true)};letter-spacing:.06em;text-transform:uppercase">${sanitizeInline(b.issue || "")}</span></td><td align="right" style="padding:24px 32px 0"><span style="${small("", true)};letter-spacing:.06em;text-transform:uppercase">${sanitizeInline(b.date || "")}</span></td></tr>
+        <tr><td colspan="2" style="padding:12px 32px 22px"><div style="font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-0.02em;color:${c.fg};padding-bottom:10px;border-bottom:2px solid ${c.fg}">${sanitizeInline(b.title || name)}</div></td></tr>`; break;
+    default: // minimal, dark
+      inner = center ? `<tr><td align="center" style="padding:${pad}">${logo}${view ? `<div style="padding-top:8px">${view}</div>` : ""}</td></tr>` : twoCol(logo, view);
+  }
+  return darkCss + tbl(inner);
+}
+function htmlToText(html) {
+  return String(html || "").replace(/<(head|style|script)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, h, t) => `${t.replace(/<[^>]+>/g, "").trim()} (${h})`)
+    .replace(/<(br|\/p|\/h[1-6]|\/tr|\/li|\/div)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 /** Render blocks to a full HTML document. vars: substituted later by renderVars. */
 export function renderBlocks(doc, opts = {}) {
+  // An HTML template (written or imported by hand) is sent exactly as written.
+  if (typeof doc?.raw === "string") return doc.raw;
   const page = { ...DEFAULT_STYLE.page, ...(doc?.page || {}) };
   const blocks = doc?.blocks || [];
   const preview = opts.previewText ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.previewText)}${"&#8204;&nbsp;".repeat(60)}</div>` : "";
@@ -76,9 +146,22 @@ export function renderBlocks(doc, opts = {}) {
   }
   const cardBg = page.cardBackground || "#ffffff";
   const radius = page.radius != null ? parseInt(page.radius) : 12;
-  const zone = (z) => blocks.filter((b) => (b.zone || "body") === z).map((b) => renderBlock(b, page, opts)).join("");
+  const isTop = (b) => b.type === "header" && (b.zone || "body") === "body";
+  const zone = (z) => blocks.filter((b) => (b.zone || "body") === z && !isTop(b)).map((b) => renderBlock(b, page, opts)).join("");
   const header = zone("header"), footer = zone("footer");
   const border = page.cardBorder ? `border:1px solid ${page.cardBorder};` : "";
+  // A header block in the card sits flush across its top, above the padded body.
+  const top = blocks.filter(isTop).map((b) => renderHeader(b, page)).join("");
+  if (top) {
+    return head + `<body style="margin:0;padding:0;background:${page.background};font-family:${page.font};color:${page.text};-webkit-font-smoothing:antialiased">${preview}` +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${page.background}"><tr><td align="center" class="dlv-outer" style="padding:40px 16px">` +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:${page.width}px;font-family:${page.font};color:${page.text}">` +
+      (header ? `<tr><td style="padding:0 4px 24px">${table(header)}</td></tr>` : "") +
+      `<tr><td style="border-radius:${radius}px;${border}overflow:hidden;background:${cardBg}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-bottom:1px solid ${page.border || "#e8e8ec"};border-radius:${radius}px ${radius}px 0 0;overflow:hidden">${top}</td></tr>` +
+      `<tr><td class="dlv-card" style="background:${cardBg};border-radius:0 0 ${radius}px ${radius}px;padding:32px 44px 40px">${table(zone("body"))}</td></tr></table></td></tr>` +
+      (footer ? `<tr><td style="padding:28px 8px 0">${table(footer)}</td></tr>` : "") +
+      `</table></td></tr></table></body></html>`;
+  }
   return head + `<body style="margin:0;padding:0;background:${page.background};font-family:${page.font};color:${page.text};-webkit-font-smoothing:antialiased">${preview}` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${page.background}"><tr><td align="center" class="dlv-outer" style="padding:40px 16px">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:${page.width}px;font-family:${page.font};color:${page.text}">` +
@@ -158,6 +241,7 @@ export function renderBlock(b, page, opts = {}) {
       return row(`${reason}${links}${addr}`, st, { fontSize: 12, lineHeight: 1.6, color: page.muted, padding: "16 0 0 0", align: b.align });
     }
     case "html": return `<tr><td>${b.html || ""}</td></tr>`;
+    case "header": return `<tr><td style="padding:0 0 16px">${renderHeader(b, page)}</td></tr>`;
     case "code": return row(`<pre style="margin:0;white-space:pre-wrap;font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;background:#0f1011;color:#e6e6e6;padding:${parseInt(st.padding ?? 16)}px;border-radius:${parseInt(st.radius ?? 8)}px">${esc(b.code || "")}</pre>`, { padding: "0 0 12 0" });
     default: return "";
   }
@@ -195,6 +279,8 @@ export function usedVars(str) {
 }
 
 export function blocksToText(doc) {
+  if (doc?.plain) return doc.plain;
+  if (typeof doc?.raw === "string") return htmlToText(doc.raw);
   return (doc?.blocks || []).map((b) => {
     const strip = (h) => String(h ?? "").replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, "$2 ($1)").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     switch (b.type) {
@@ -208,6 +294,7 @@ export function blocksToText(doc) {
       case "otp": return b.code || "";
       case "rows": return [...(b.rows || []).map((r) => `${strip(r.label)}: ${strip(r.value)}`), b.total ? `${strip(b.total.label || "Total")}: ${strip(b.total.value)}` : ""].filter(Boolean).join("\n");
       case "logo": return "";
+      case "header": return [b.pre, b.layout === "order" ? [b.status !== false && b.status_text, b.order_text].filter(Boolean).join(" · ") : "", b.title, b.sub, b.cta_text && `${b.cta_text}: ${b.cta_href || ""}`].filter(Boolean).map(strip).join("\n");
       case "footer": return [b.reason, b.unsubscribe === false ? "" : "Unsubscribe: {{{unsubscribe_url}}}", b.address].filter(Boolean).join("\n");
       case "code": return b.code || "";
       case "image": return b.alt ? `[${b.alt}]` : "";

@@ -1,6 +1,6 @@
 // Shared document-style email editor used by Broadcasts and Templates.
 import { esc, icon, menu, popover, modal, toast, errToast, selectHtml, bindSelects, el } from "../lib/ui.js";
-import { renderBlocks, sanitizeInline, blocksToText, DEFAULT_STYLE, FONTS } from "../lib/blocks.js";
+import { renderBlocks, sanitizeInline, blocksToText, DEFAULT_STYLE, FONTS, renderHeader, HEADER_LAYOUTS } from "../lib/blocks.js";
 import { sb, state } from "../lib/sb.js";
 import { applyBrand, canBrand } from "../lib/template-library.js";
 
@@ -12,11 +12,24 @@ export const BLOCK_MENU = [
   { type: "text", label: "Text", icon: "list" }, { type: "title", label: "Title", icon: "edit" }, { type: "heading", label: "Heading", icon: "edit" }, { type: "eyebrow", label: "Eyebrow", icon: "edit" },
   { type: "bulleted", label: "Bulleted list", icon: "list" }, { type: "numbered", label: "Numbered list", icon: "list" },
   { header: "Blocks" },
-  { type: "logo", label: "Logo", icon: "sparkle" }, { type: "callout", label: "Callout", icon: "alert" }, { type: "rows", label: "Details table", icon: "list" }, { type: "otp", label: "Verification code", icon: "key" },
+  { type: "header", label: "Header", icon: "template" }, { type: "logo", label: "Logo", icon: "sparkle" }, { type: "callout", label: "Callout", icon: "alert" }, { type: "rows", label: "Details table", icon: "list" }, { type: "otp", label: "Verification code", icon: "key" },
   { type: "image", label: "Image", icon: "image" }, { type: "button", label: "Button", icon: "arrow-up-right" }, { type: "divider", label: "Divider", icon: "chevron-right" },
   { type: "columns", label: "Columns", icon: "sidebar" }, { type: "social", label: "Social links", icon: "globe" }, { type: "footer", label: "Unsubscribe footer", icon: "mail" },
   { type: "spacer", label: "Spacer", icon: "plus" }, { type: "html", label: "HTML", icon: "code" }, { type: "code", label: "Code block", icon: "terminal" },
 ];
+// A header block starts from what the team saved for that layout in its brand kit (Figma 5.3 · Brand it).
+const HEADER_COPY = {
+  hero: { title: "Black Friday is here", sub: "40% off everything until Monday.", cta_text: "Shop the sale", cta_href: "https://" },
+  order: { status_text: "{{status|Shipped}}", order_text: "Order {{order_id}}", meta: "Placed {{placed_at}}" },
+  preheader: { pre: "Your order is on its way, track it in one tap" },
+  newsletter: { issue: "Issue {{issue}}", date: "{{date}}", title: "" },
+  links: { links: [{ label: "Shop", href: "https://" }, { label: "Orders", href: "https://" }, { label: "Help", href: "https://" }] },
+};
+export function headerDefaults(layout: string) {
+  const br = state.team?.brand || {};
+  const saved = br.headers?.[layout] || {};
+  return { layout, name: br.name || state.team?.name || "Your company", logo_url: br.logo_url || "", accent: br.primary && br.primary !== "#18181b" ? br.primary : "", bg: "", align: layout === "centered" ? "center" : "left", view: layout !== "order", status: true, brand_font: true, ...HEADER_COPY[layout], ...saved };
+}
 /** One block of an email in the editor: its type plus whatever settings that type has (html, items, src…). */
 export interface Block { id: string; type: string; [setting: string]: any }
 
@@ -32,6 +45,7 @@ export function newBlock(type: string): Block {
   if (type === "html") b.html = '<table role="presentation" width="100%"><tr><td style="padding:16px">Your HTML</td></tr></table>';
   if (type === "code") Object.assign(b, { code: "", language: "JavaScript", style: { padding: 16, radius: 8 } });
   if (type === "spacer") b.height = 24;
+  if (type === "header") Object.assign(b, headerDefaults("minimal"));
   if (type === "logo") Object.assign(b, { src: "", text: state.team?.brand?.name || state.team?.name || "Your company", height: 32, align: "left", zone: "header" });
   if (type === "callout") Object.assign(b, { html: "Something worth highlighting." });
   if (type === "otp") Object.assign(b, { code: "{{code}}", size: 32, align: "left" });
@@ -77,6 +91,7 @@ export function mountEditor(container, opts) {
       case "social": return `<div class="row-flex" style="gap:14px;font-size:13px;color:var(--fg-2)">${(b.links || []).map((l) => `<span style="${l.url ? "" : "opacity:.45"}">${esc(l.label || l.network)}</span>`).join("")}</div>`;
       case "footer": return `<div class="footer-blk">${b.reason ? `<div>${esc(b.reason)}</div>` : ""}${b.unsubscribe === false ? "" : "<div><a>Unsubscribe</a> or <a>manage preferences</a></div>"}${b.address ? `<div style="margin-top:6px">${esc(b.address)}</div>` : b.unsubscribe === false ? "" : '<div style="margin-top:6px;color:var(--orange)">Add your postal address (required for bulk email)</div>'}</div>`;
       case "html": return `<div class="html-blk">${esc(b.html)}</div>`;
+      case "header": return `<div class="hdr-blk">${renderHeader(b, { ...(doc.page || {}), font: b.brand_font === false ? FONTS.System : doc.page?.font })}</div>`;
       case "code": return `<pre class="code-blk" contenteditable="true" data-f="code" data-ph="Write code">${esc(b.code)}</pre>`;
       default: return "";
     }
@@ -260,6 +275,7 @@ export function mountEditor(container, opts) {
     if (b.type === "button") s += `<div class="insp-sec"><h4>Button</h4>${row("Text", inp("text", b.text))}${row("Fill", color("fill", b.fill))}${row("Text", color("color", b.color))}${row("Radius", inp("radius", b.radius, "6"))}${row("Width", sel("width", b.width || "Auto", ["Auto", "Full"]))}${row("Align", sel("align", b.align || "left", ["left", "center", "right"]))}</div><div class="insp-sec"><h4>Link</h4>${row("URL", inp("href", b.href, "https://"))}</div>`;
     if (b.type === "image") s += `<div class="insp-sec"><h4>Image</h4><button class="btn btn-secondary btn-sm" data-act="upload">${icon("upload", 12)} Upload image</button>${row("URL", inp("src", b.src, "https://"))}${row("Alt text", inp("alt", b.alt))}${row("Width", inp("width", b.width, "600"))}${row("Link", inp("href", b.href, "https://"))}${row("Align", sel("align", b.align || "left", ["left", "center", "right"]))}${row("Radius", inp("style.radius", st.radius ?? 0, "0"))}</div>`;
     if (doc.page?.layout === "card") s += `<div class="insp-sec"><h4>Position</h4>${row("Place", sel("zone", b.zone || "body", [{ value: "header", label: "Above the card" }, { value: "body", label: "In the card" }, { value: "footer", label: "Below the card" }]))}</div>`;
+    if (b.type === "header") { h.innerHTML = headerInspector(b); bindSelects(h, (key, value) => applyHeader(key, value)); return; }
     if (b.type === "logo") s += `<div class="insp-sec"><h4>Logo</h4><button class="btn btn-secondary btn-sm" data-act="upload">${icon("upload", 12)} Upload logo</button>${row("Image URL", inp("src", b.src, "https://"))}${row("Brand name", inp("text", b.text))}${row("Height", inp("height", b.height, "32"))}${row("Link", inp("href", b.href, "https://"))}${row("Align", sel("align", b.align || "left", ["left", "center", "right"]))}<p class="hint">Without an image, the brand name is shown as text.</p></div>`;
     if (b.type === "callout") s += `<div class="insp-sec"><h4>Callout</h4>${row("Title", inp("title", b.title, "Optional"))}${row("Fill", color("background", b.background))}${row("Accent", color("accent", b.accent))}${row("Radius", inp("radius", b.radius ?? 10, "10"))}</div>`;
     if (b.type === "otp") s += `<div class="insp-sec"><h4>Verification code</h4>${row("Code", inp("code", b.code, "{{code}}"))}${row("Size", inp("size", b.size ?? 32, "32"))}${row("Fill", color("background", b.background))}${row("Align", sel("align", b.align || "left", ["left", "center"]))}<p class="hint">Use a variable like {{code}} and pass the code when you send.</p></div>`;
@@ -277,6 +293,40 @@ export function mountEditor(container, opts) {
     h.innerHTML = s;
     bindSelects(h, (key, value) => apply(key, value));
   }
+  // Figma 5.2 · Insert header and 5.3 · Brand it.
+  function headerInspector(b) {
+    const sw = (k, c, label) => `<button class="hi-sw${(b.bg || (b.layout === "dark" ? "dark" : b.layout === "hero" ? "brand" : "white")) === k ? " on" : ""}" data-hk="bg" data-hv="${k}" title="${label}" style="background:${c}"></button>`;
+    const tog = (k, label, on) => `<label class="hi-tog"><span>${label}</span><span class="switch"><input type="checkbox" data-hk="${k}" ${on ? "checked" : ""}><i></i></span></label>`;
+    const f = (k, label, ph = "") => `<div class="field"><label>${label}</label><input class="input" data-hk="${k}" value="${esc(b[k] ?? "")}" placeholder="${esc(ph)}"></div>`;
+    const accent = b.accent || doc.page?.accent || "#3e63dd";
+    const logoName = b.logo_url ? decodeURIComponent(b.logo_url.split("/").pop().replace(/^\d+-/, "")) : "Text logo";
+    return `<div class="hi"><div class="hi-head"><h3>Header</h3><span class="acts"><button class="ibtn" data-act="up" title="Move up">${icon("arrow-up", 13)}</button><button class="ibtn" data-act="del" title="Remove header">${icon("trash", 13)}</button></span></div>
+      <div class="field"><label>Layout</label>${selectHtml("layout", HEADER_LAYOUTS.map((l) => ({ value: l.id, label: l.name })), b.layout)}</div>
+      <div class="field"><label>Pick a layout</label><div class="hi-grid">${HEADER_LAYOUTS.map((l) => `<button class="hi-l${l.id === b.layout ? " on" : ""}" data-hk="layout" data-hv="${l.id}"><i class="${l.id}" style="${l.id === "hero" ? `background:${accent}` : ""}"></i><span>${l.name}</span></button>`).join("")}</div></div>
+      <div class="field"><label>Logo</label><div class="hi-logo"><button class="input hi-file" data-act="hlogo">${icon("image", 13)}<span class="ellipsis">${esc(logoName)}</span>${icon("chevron-down", 12)}</button></div></div>
+      <div class="field"><label>Background</label><div class="hi-sws">${sw("white", "#ffffff", "White")}${sw("light", "#f4f4f6", "Light grey")}${sw("brand", accent, "Brand colour")}${sw("dark", "#111113", "Dark")}</div></div>
+      <div class="field"><label>Alignment</label><div class="seg">${["left", "center"].map((a) => `<button class="${(b.align || "left") === a ? "on" : ""}" data-hk="align" data-hv="${a}">${a === "left" ? "Left" : "Center"}</button>`).join("")}</div></div>
+      ${b.layout === "hero" ? f("title", "Title") + f("sub", "Subtitle") + f("cta_text", "Button") + f("cta_href", "Button link", "https://") : ""}
+      ${b.layout === "order" ? f("order_text", "Order line", "Order {{order_id}}") + f("meta", "Detail", "Placed {{placed_at}}") + (b.status !== false ? f("status_text", "Status", "{{status|Shipped}}") : "") : ""}
+      ${b.layout === "preheader" ? f("pre", "Preheader text") : ""}
+      ${b.layout === "newsletter" ? f("issue", "Issue") + f("date", "Date") + f("title", "Title", b.name) : ""}
+      ${b.layout === "links" ? `<div class="field"><label>Links</label>${(b.links || []).map((l, i) => `<div class="hi-link"><input class="input" data-hk="links.${i}.label" value="${esc(l.label)}" placeholder="Label"><input class="input" data-hk="links.${i}.href" value="${esc(l.href)}" placeholder="https://"><button class="ibtn" data-hk="linkdel" data-hv="${i}" title="Remove">${icon("x", 12)}</button></div>`).join("")}<button class="btn btn-ghost btn-sm" data-hk="linkadd" data-hv="1">${icon("plus", 12)} Add link</button></div>` : ""}
+      <div class="hi-togs">${b.layout === "order" ? tog("status", "Show order status", b.status !== false) : ""}${tog("view", "Show “View in browser”", !!b.view)}${tog("brand_font", "Use brand kit fonts", b.brand_font !== false)}</div>
+      ${opts.headerNote ? `<div class="hi-note">${icon("layers", 13)}<span>${opts.headerNote(b)}</span></div>` : ""}</div>`;
+  }
+  function applyHeader(key, value) {
+    const b = find(selected); if (!b) return;
+    if (key === "layout" && value !== b.layout) { const keep = { logo_url: b.logo_url, logo_dark_url: b.logo_dark_url, name: b.name, accent: b.accent }; Object.keys(b).forEach((k) => { if (!["id", "type", "zone"].includes(k)) delete b[k]; }); Object.assign(b, headerDefaults(value), keep); }
+    else if (key.startsWith("links.")) { const [, i, f] = key.split("."); b.links[+i][f] = value; }
+    else if (key === "linkadd") b.links = [...(b.links || []), { label: "", href: "https://" }];
+    else if (key === "linkdel") b.links.splice(+value, 1);
+    else b[key] = value;
+    const node = host.querySelector(`[data-id="${b.id}"]`);
+    if (node) node.outerHTML = blkHtml(b);
+    host.querySelector(`[data-id="${b.id}"]`)?.classList.add("sel");
+    if (["layout", "bg", "align", "linkadd", "linkdel", "status"].includes(key)) renderInspector();
+    changed(); opts.onHeader?.(b);
+  }
   function apply(key, value) {
     const b = find(selected); if (!b) return;
     if (key === "columnsCount") { const n = +value; while (b.columns.length < n) b.columns.push({ html: "Column" }); b.columns.length = n; }
@@ -292,6 +342,9 @@ export function mountEditor(container, opts) {
     changed();
   }
   if (opts.inspectorHost) {
+    opts.inspectorHost.addEventListener("input", (e) => { const t = e.target as HTMLInputElement; if (t.dataset.hk && t.type !== "checkbox") applyHeader(t.dataset.hk, t.value); });
+    opts.inspectorHost.addEventListener("change", (e) => { const t = e.target as HTMLInputElement; if (t.dataset.hk && t.type === "checkbox") applyHeader(t.dataset.hk, t.checked); });
+    opts.inspectorHost.addEventListener("click", (e) => { const t = (e.target as Element).closest<HTMLElement>("button[data-hk]"); if (t) applyHeader(t.dataset.hk, t.dataset.hv); });
     opts.inspectorHost.addEventListener("input", (e) => { const k = e.target.dataset.k; if (k) { apply(k, e.target.value); const sw = e.target.parentElement.querySelector(".swatch"); if (sw) sw.style.background = e.target.value; } });
     opts.inspectorHost.addEventListener("click", async (e) => {
       const a = (e.target as Element).closest<HTMLElement>("[data-act]")?.dataset.act; if (!a) return;
@@ -304,13 +357,22 @@ export function mountEditor(container, opts) {
       if (a === "html") editHtml(b);
       if (a === "addsocial") { const net = prompt("Network name (e.g. YouTube, Website)"); if (net) { b.links.push({ network: net, label: net, url: "" }); renderInspector(); changed(); } }
       if (a === "upload") uploadImage(b);
+      if (a === "hlogo") {
+        const br = state.team?.brand || {};
+        menu((e.target as Element).closest("[data-act]"), [
+          ...(br.logo_url ? [{ label: "Brand kit logo", icon: "image", onClick: () => { b.logo_url = br.logo_url; applyHeader("logo_url", br.logo_url); } }] : []),
+          { label: "Upload logo", icon: "upload", onClick: () => uploadImage(b, "logo_url") },
+          { label: "Text logo", icon: "edit", onClick: () => applyHeader("logo_url", "") },
+          ...(b.logo_url ? [{ sep: true }, { label: b.logo_dark_url ? "Replace light logo for dark mode" : "Upload light logo for dark mode", icon: "upload", onClick: () => uploadImage(b, "logo_dark_url") }] : []),
+        ], { width: 260 });
+      }
       if (a === "rowadd") { b.rows.push({ label: "", value: "" }); renderInspector(); apply("rows", b.rows); }
       if (a === "rowdel") { b.rows.splice(+(e.target as Element).closest<HTMLElement>("[data-i]").dataset.i, 1); renderInspector(); apply("rows", b.rows); }
       if (a === "totaladd") { b.total = { label: "Total", value: "" }; renderInspector(); apply("total", b.total); }
       if (a === "totaldel") { delete b.total; renderInspector(); apply("rows", b.rows); }
     });
   }
-  async function uploadImage(b) {
+  async function uploadImage(b, field = "src") {
     const f = el('<input type="file" accept="image/png,image/jpeg,image/gif,image/webp">');
     f.onchange = async () => {
       const file = f.files[0]; if (!file) return;
@@ -319,7 +381,9 @@ export function mountEditor(container, opts) {
         const path = `${state.team.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
         const { error } = await sb.storage.from("email-assets").upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw error;
-        b.src = `${location.origin}/media/${path}`;
+        const url = `${location.origin}/media/${path}`;
+        if (b.type === "header") { applyHeader(field, url); renderInspector(); toast(field === "logo_dark_url" ? "Light logo added. It shows when the reader uses dark mode." : "Logo uploaded"); return; }
+        b.src = url;
         if (b.type !== "logo") b.alt ||= file.name.replace(/\.\w+$/, "");
         apply("src", b.src); renderInspector(); toast("Image uploaded");
       } catch (e) { errToast(e); }
@@ -344,7 +408,7 @@ export function mountEditor(container, opts) {
     renderAll(); opts.inspectorHost && renderInspector(); changed();
   }
   return {
-    getDoc, select, deselect, selectedIds, replaceBlocks,
+    getDoc, select, deselect, selectedIds, replaceBlocks, applyHeader, refreshInspector: () => opts.inspectorHost && renderInspector(),
     /** Saves after a programmatic change (setDoc doesn't fire onChange). */
     changedNow: changed,
     /** Applies a document from elsewhere (an agent's edit) without firing onChange. */

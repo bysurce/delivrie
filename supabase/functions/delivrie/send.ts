@@ -75,6 +75,16 @@ export async function attemptDelivery(d: Any, force = false) {
 export async function unsubscribeToken(emailId: string) {
   return `${emailId}.${await hmacUrl(await setting("link_secret"), "unsub:" + emailId)}`;
 }
+// "View in browser" links: header blocks write VIEW_PLACEHOLDER, swapped per email at delivery for a signed link.
+export const VIEW_PLACEHOLDER = "https://view.delivrie.invalid/";
+export async function viewToken(emailId: string) {
+  return `${emailId}.${await hmacUrl(await setting("link_secret"), "view:" + emailId)}`;
+}
+export async function verifyViewToken(t: string) {
+  const [id, sig] = String(t || "").split(".");
+  if (!id || !sig) return null;
+  return (await hmacUrl(await setting("link_secret"), "view:" + id)) === sig ? id : null;
+}
 export async function verifyUnsubscribeToken(t: string) {
   const [id, sig] = String(t || "").split(".");
   if (!id || !sig) return null;
@@ -186,6 +196,11 @@ export async function deliver(emailId: string) {
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
   headers["X-Entity-Ref-ID"] = e.id;
+  if (html?.includes(VIEW_PLACEHOLDER)) {
+    html = html.replaceAll(VIEW_PLACEHOLDER, `${APP_URL}/view?t=${await viewToken(e.id)}`);
+    // A broadcast's copy is personalised here, so keep it for the browser view.
+    if (e.broadcast_id) await db.from("emails").update({ html }).eq("id", e.id);
+  }
 
   const raw = buildMime({ from: e.from, to, cc, replyTo: e.reply_to || undefined, subject, html, text, headers, attachments: e.attachments?.filter((a: Any) => a.content) || [] });
   const rawB64 = btoa(raw); // MIME output is 7-bit ASCII

@@ -2,7 +2,7 @@ import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
-import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken } from "./send.ts";
+import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { blocksToText, renderBlocks, renderVars, usedVars } from "./blocks.js";
 import { DOCS, searchDocs } from "./docs.js";
@@ -1600,6 +1600,12 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     const { data: e } = await db.from("emails").select("id,from,to,subject,html,text,status,created_at").eq("id", s.email_id).single();
     const { data: events } = await db.from("email_events").select("type,created_at").eq("email_id", s.email_id).order("created_at");
     return json({ email: e, events, expires_at: s.expires_at });
+  }
+  if (path === "/public/view") {
+    const id = await verifyViewToken(url.searchParams.get("t") || "");
+    const { data: e } = id ? await db.from("emails").select("subject,html,text").eq("id", id).maybeSingle() : { data: null };
+    if (!e) return json({ statusCode: 404, name: "not_found", message: "This email isn’t available" }, 404);
+    return json({ subject: e.subject, html: e.html ? e.html.replaceAll(VIEW_PLACEHOLDER, "#") : null, text: e.text });
   }
   if (path === "/public/unsubscribe" || path === "/public/unsubscribe/one-click") {
     const t = url.searchParams.get("t") || "";
