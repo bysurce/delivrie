@@ -6,7 +6,7 @@
 // and the content routes agents use to edit an email live while someone has it open in the editor:
 //   GET/POST /templates/:id/content and /broadcasts/:id/content (block operations, see applyOps)
 // Content fetched from URLs is untrusted: it's passed to the model as data, never as instructions.
-import { type Any, bad, db, HttpError, notFound } from "./util.ts";
+import { type Any, bad, db, HttpError, notFound, noteUndo } from "./util.ts";
 import { sanitizeInline } from "./blocks.js";
 
 // deno-lint-ignore no-explicit-any
@@ -220,6 +220,7 @@ export function applyOps(blocks: Any[], ops: Any[], mode: "broadcast" | "templat
 async function writeDoc(c: Any, kind: "template" | "broadcast", row: Any, patch: Any, summary?: string) {
   const prev = row.agent_edit || {};
   const agent_edit = { by: whoIs(c), at: new Date().toISOString(), rev: (Number(prev.rev) || 0) + 1, ...(summary ? { summary: s(summary, 200) } : {}) };
+  noteUndo(c, kind === "template" ? "templates" : "broadcasts", row, patch, agent_edit.at);
   const { error } = await db.from(kind === "template" ? "templates" : "broadcasts").update({ ...patch, agent_edit, updated_at: agent_edit.at }).eq("id", row.id);
   if (error) throw bad(error.message);
   return agent_edit;

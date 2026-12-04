@@ -117,3 +117,12 @@ export function pageParams(url: URL) {
   const offset = Math.max(parseInt(url.searchParams.get("offset") || "0") || 0, 0);
   return { limit, offset };
 }
+
+// AI activity → Undo (Figma 992:32832): when an agent or API key changes a template or broadcast, the audit row keeps
+// what it replaced, so someone on the team can put it back. Called just before the update.
+export function noteUndo(c: Any, table: "templates" | "broadcasts", row: Any, patch: Any, afterAt: string) {
+  if (!c?.app && !c?.apiKey) return;
+  const before: Any = {};
+  for (const k of Object.keys(patch)) if (["content", "subject", "preview_text", "variables", "name", "from", "reply_to", "alias"].includes(k)) before[k] = row[k] ?? null;
+  if (Object.keys(before).length) c.undo = { table, id: row.id, before, after_at: afterAt };
+}

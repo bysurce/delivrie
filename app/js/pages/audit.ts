@@ -1,11 +1,11 @@
 // Settings → Audit log (every plan: the last 30 days; Enterprise: full history and CSV export). Who changed what in the team: members and access, API keys, domains, webhooks,
 // single sign-on, connected apps, billing and sign-ins. Entries are written by the API, by database triggers for
 // changes the dashboard makes directly, and on every sign-in; nobody can edit or delete them.
-import { sb, state } from "../lib/sb.js";
-import { esc, icon, fmtDateTime, ago, num, emptyState, badge, on, csv, download, toast } from "../lib/ui.js";
+import { sb, state, api } from "../lib/sb.js";
+import { esc, icon, fmtDateTime, ago, num, emptyState, badge, on, csv, download, toast, errToast, confirmModal } from "../lib/ui.js";
 
 const LABELS = {
-  "agent.blocked": "Blocked",
+  "agent.blocked": "Blocked", "agent.undone": "Undid an AI change",
   "user.signed_in": "Signed in",
   "member.added": "Added a member", "member.removed": "Removed a member", "member.role_changed": "Changed a member's role",
   "invite.sent": "Sent an invite", "invite.revoked": "Revoked an invite", "invite.updated": "Updated an invite", "invite.created": "Sent an invite", "invite.deleted": "Revoked an invite",
@@ -73,10 +73,22 @@ export async function auditLog(body, view = "all") {
   // Every plan sees the last 30 days (the database enforces it); Enterprise sees the full history and can export it.
   const full = (state.team?.plan_transactional || "free") === "enterprise";
   let filter = "", rows = [], done = false, loading = false, lastId = null, agentF = "";
+  // AI changes someone undid (Figma 992:32832 · Undone): the ids of the original entries.
+  let undone = new Map<number, any>();
+  const loadUndone = async () => {
+    const { data } = await sb.from("audit_logs").select("id,created_at,actor_label,metadata").eq("team_id", state.team.id).eq("action", "agent.undone").order("id", { ascending: false }).limit(500);
+    undone = new Map((data || []).filter((r) => Number.isFinite(Number(r.metadata?.of))).map((r) => [Number(r.metadata.of), r]));
+  };
   const tab = view; // "all" (Settings → Audit log) or "ai" (Settings → AI activity)
 
   async function load(more) {
     if (loading) return; loading = true;
+    if (tab === "ai" && !more) await loadUndone();
+    if (tab === "ai" && filter === "undone") {
+      const ids = [...undone.keys()].slice(0, 200);
+      const { data } = ids.length ? await sb.from("audit_logs").select("id,created_at,actor_type,actor_label,action,target_type,target_label,metadata,ip,user_agent").eq("team_id", state.team.id).in("id", ids).order("id", { ascending: false }) : { data: [] };
+      loading = false; rows = data || []; done = true; draw(); return;
+    }
     let q = sb.from("audit_logs").select("id,created_at,actor_type,actor_label,action,target_type,target_label,metadata,ip,user_agent").eq("team_id", state.team.id).order("id", { ascending: false }).limit(PAGE);
     if (tab === "ai") q = q.in("actor_type", ["app", "api_key"]);
     if (more && lastId) q = q.lt("id", lastId);
@@ -92,16 +104,23 @@ export async function auditLog(body, view = "all") {
     draw();
   }
 
+  // Done, Blocked or Undone; a change an agent made to a template or broadcast can be undone from here.
+  const outcome = (r) => {
+    if (r.action === "agent.blocked") return `<span class="badge red" title="${esc(r.metadata?.reason || "")}">Blocked</span>`;
+    const u = undone.get(Number(r.id));
+    if (u) return `<span class="badge outline" title="${esc(`Undone by ${u.actor_label || "someone on your team"} ${ago(u.created_at)}`)}">Undone</span>`;
+    return `${r.metadata?.undo ? `<button class="btn btn-ghost btn-sm ai-undo-btn" data-undo-id="${r.id}">${icon("refresh", 12)} Undo</button>` : ""}<span class="badge green">Done</span>`;
+  };
   function drawAi() {
     // Figma 992:32832 · AI activity: tabs, then one row per action (agent, what it did, kind, when, outcome).
     const agents = [...new Set(rows.map((r) => aiOf(r)?.name).filter(Boolean))].slice(0, 4);
     const tabsHtml = [["", "All activity"], ["email.|sending.", "Sent emails"], ["template.|broadcast.|automation.|domain.|contact.|segment.|webhook.|api_key.", "Changes"]]
       .map(([v, l]) => `<button type="button" data-ai-tab="${esc(v)}"${v === filter && !agentF ? ' class="on"' : ""}>${l}${v === "" && rows.length ? `<i>${rows.length}${done ? "" : "+"}</i>` : ""}</button>`).join("")
-      + `<a href="/emails?tab=held">Needs approval</a><button type="button" data-ai-tab="agent.blocked"${filter === "agent.blocked" ? ' class="on"' : ""}>Blocked</button>`
+      + `<a href="/emails?tab=held">Needs approval</a><button type="button" data-ai-tab="agent.blocked"${filter === "agent.blocked" ? ' class="on"' : ""}>Blocked</button><button type="button" data-ai-tab="undone"${filter === "undone" ? ' class="on"' : ""}>Undone${undone.size ? `<i>${undone.size}</i>` : ""}</button>`
       + agents.map((n) => `<button type="button" data-ai-agent="${esc(n)}"${agentF === n ? ' class="on"' : ""}>${esc(n)}</button>`).join("");
     const shown = agentF ? rows.filter((r) => aiOf(r)?.name === agentF) : rows;
     const kind = (a) => a === "agent.blocked" ? "Guardrail" : /^(email|sending)\./.test(a) ? "Sent email" : "Change";
-    const list = shown.length ? `<div class="erows">${shown.map((r) => { const ai = aiOf(r); return `<div class="erow"><span class="to cell">${ai ? aiLogo(ai) : ""}<span class="ellipsis">${esc(ai?.name || r.actor_label || "Agent")}</span></span><span class="subj ellipsis">${esc(label(r.action))}${r.target_label ? ` <span class="dim">${esc(r.target_label)}</span>` : ""}</span><span class="grow"></span><span class="etag"><i></i>${kind(r.action)}</span><span class="when" title="${esc(fmtDateTime(r.created_at))}">${esc(ago(r.created_at))}</span>${r.action === "agent.blocked" ? `<span class="badge red" title="${esc(r.metadata?.reason || "")}">Blocked</span>` : `<span class="badge green">Done</span>`}</div>`; }).join("")}</div>${done ? "" : `<div style="text-align:center;margin:14px 0"><button class="btn btn-secondary btn-sm" data-more>Load older</button></div>`}`
+    const list = shown.length ? `<div class="erows">${shown.map((r) => { const ai = aiOf(r); return `<div class="erow"><span class="to cell">${ai ? aiLogo(ai) : ""}<span class="ellipsis">${esc(ai?.name || r.actor_label || "Agent")}</span></span><span class="subj ellipsis">${esc(label(r.action))}${r.target_label ? ` <span class="dim">${esc(r.target_label)}</span>` : ""}</span><span class="grow"></span><span class="etag"><i></i>${kind(r.action)}</span><span class="when" title="${esc(fmtDateTime(r.created_at))}">${esc(ago(r.created_at))}</span>${outcome(r)}</div>`; }).join("")}</div>${done ? "" : `<div style="text-align:center;margin:14px 0"><button class="btn btn-secondary btn-sm" data-more>Load older</button></div>`}`
       : emptyState({ icon: "sparkle", title: "No AI activity yet", desc: "When Claude, Cursor or another assistant sends or changes something in your team, it shows here with the assistant’s name." });
     body.innerHTML = `<div class="etabs">${tabsHtml}</div>${list}`;
     const c = document.querySelector("[data-ai-count]"); if (c) c.textContent = rows.length ? `(${rows.length}${done ? "" : "+"})` : "";
@@ -131,6 +150,20 @@ export async function auditLog(body, view = "all") {
   on(body, "click", "[data-ai-tab]", (_e, b) => { filter = b.dataset.aiTab; agentF = ""; rows = []; lastId = null; load(false); });
   on(body, "click", "[data-ai-agent]", (_e, b) => { agentF = b.dataset.aiAgent; draw(); });
   on(body, "click", "[data-more]", () => load(true));
+  on(body, "click", "[data-undo-id]", async (_e, b) => {
+    const r = rows.find((x) => String(x.id) === b.dataset.undoId); if (!r) return;
+    const what = r.target_label ? `“${esc(r.target_label)}”` : "it";
+    if (!(await confirmModal({ title: "Undo this change?", desc: `This puts ${what} back the way it was before ${esc(aiOf(r)?.name || "the agent")} changed it.`, confirm: "Undo change", danger: false }))) return;
+    const go = async (force) => api("POST", `/dashboard/ai-activity/${r.id}/undo`, force ? { force: true } : {});
+    try { await go(false); }
+    catch (e) {
+      if (e?.status !== 409 && e?.name !== "changed_since") return errToast(e);
+      if (!(await confirmModal({ title: "It changed since", desc: esc(e.message), confirm: "Undo anyway" }))) return;
+      try { await go(true); } catch (e2) { return errToast(e2); }
+    }
+    toast(`Undone. ${r.target_label || "It"} is back to how it was.`, "ok");
+    await loadUndone(); draw();
+  });
   on(body, "click", "[data-export]", () => {
     const out = [["time", "actor_type", "actor", "action", "description", "target_type", "target", "details", "ip", "user_agent"],
       ...rows.map((r) => [r.created_at, aiOf(r) ? `${r.actor_type} (${aiOf(r).name})` : r.actor_type, r.actor_label || "", r.action, label(r.action), r.target_type || "", r.target_label || "", JSON.stringify(r.metadata || {}), r.ip || "", r.user_agent || ""].map(safeCell))];

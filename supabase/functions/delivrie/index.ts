@@ -170,7 +170,7 @@ async function audit(c: Ctx, method: string, path: string, body: Any, out: Any) 
   const fields = body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body).filter((k) => !/token|secret|password|key|html|content/i.test(k)).slice(0, 20) : [];
   await db.from("audit_logs").insert({
     team_id: c.teamId, ...actor, action, target_type: resource, target_id: targetId || out?.id || null, target_label: label ? String(label).slice(0, 200) : null,
-    metadata: fields.length ? { fields } : {}, ip: c.ip || null, user_agent: c.via === "dashboard" ? "Dashboard" : (c.userAgent || "").slice(0, 200) || null,
+    metadata: { ...(fields.length ? { fields } : {}), ...((c as Any).undo ? { undo: (c as Any).undo } : {}) }, ip: c.ip || null, user_agent: c.via === "dashboard" ? "Dashboard" : (c.userAgent || "").slice(0, 200) || null,
   }).then(({ error }) => { if (error) console.error("audit insert", error.message); });
 }
 
@@ -1373,6 +1373,30 @@ async function teamSecurity(teamId: string) {
   try { return { ...SEC_DEFAULT, ...JSON.parse(String(data?.value || "{}")) }; } catch { return { ...SEC_DEFAULT }; }
 }
 route("GET", "/dashboard/security", dash(async (_r, c) => teamSecurity(c.teamId)));
+// AI activity → Undo: put back what an agent changed in a template or broadcast. The original entry stays as it
+// was (the audit log is append-only); an "agent.undone" entry records who undid it, and the AI view shows it as Undone.
+route("POST", "/dashboard/ai-activity/:id/undo", dash(async (_r, c, p, _u, b) => {
+  // "latest" undoes the newest agent change to one template or broadcast (the editor's Undo, Figma Templates 3.3).
+  const q = db.from("audit_logs").select("id,action,target_label,metadata,actor_type,actor_label").eq("team_id", c.teamId);
+  const { data: row } = p.id === "latest"
+    ? await q.in("actor_type", ["app", "api_key"]).eq("metadata->undo->>id", String(b?.id || "")).order("id", { ascending: false }).limit(1).maybeSingle()
+    : /^\d+$/.test(p.id) ? await q.eq("id", p.id).maybeSingle() : { data: null };
+  const u = row?.metadata?.undo;
+  if (!row || !u?.table || !u?.id) throw bad("This change can’t be undone from here");
+  if (!["templates", "broadcasts"].includes(u.table)) throw bad("This change can’t be undone from here");
+  const { data: done } = await db.from("audit_logs").select("id").eq("team_id", c.teamId).eq("action", "agent.undone").contains("metadata", { of: row.id }).limit(1);
+  if (done?.length) throw bad("This change was already undone");
+  const { data: cur } = await db.from(u.table).select("id,name,status,updated_at").eq("team_id", c.teamId).eq("id", u.id).maybeSingle();
+  if (!cur) throw notFound(u.table === "templates" ? "Template" : "Broadcast");
+  if (u.table === "broadcasts" && cur.status !== "draft") throw bad(`The broadcast is ${cur.status} now, so it can’t be changed`);
+  // Someone changed it again since: undoing would throw that work away too, so ask first.
+  if (!b?.force && u.after_at && cur.updated_at && Math.abs(new Date(cur.updated_at).getTime() - new Date(u.after_at).getTime()) > 2000) throw new HttpError(409, "changed_since", `${cur.name} changed after this. Undoing puts back the version from before the agent’s edit and drops the later changes.`);
+  const now = new Date().toISOString();
+  const { error } = await db.from(u.table).update({ ...u.before, agent_edit: null, updated_at: now }).eq("id", u.id);
+  if (error) throw bad(error.message);
+  await db.from("audit_logs").insert({ team_id: c.teamId, actor_type: "user", actor_id: c.userId, actor_label: c.email || null, action: "agent.undone", target_type: u.table.slice(0, -1), target_id: u.id, target_label: cur.name, metadata: { of: row.id, agent: row.actor_label, change: row.action }, ip: c.ip || null, user_agent: "Dashboard" });
+  return { undone: true, id: u.id, kind: u.table.slice(0, -1), name: cur.name };
+}));
 route("PUT", "/dashboard/security", dash(async (_r, c, _p, _u, b) => {
   const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).single();
   if (me?.role !== "admin") throw forbidden("Only admins can change security settings");

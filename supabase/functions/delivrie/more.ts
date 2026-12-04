@@ -2,7 +2,7 @@
 // broadcasts, templates and segments, broadcast recipients and clicked links, contact imports, attachment downloads,
 // email share links and renaming API keys. Registered before the other route files so these paths win over
 // broader patterns like /automations/:id/:action and /emails/:id.
-import { type Any, APP_URL, bad, db, HttpError, notFound, waitUntil } from "./util.ts";
+import { type Any, APP_URL, bad, db, HttpError, notFound, noteUndo, waitUntil } from "./util.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
 import { attachmentLinks } from "./attachments.ts";
@@ -159,6 +159,8 @@ export function registerMore(route: Route, d: Deps) {
     for (const k of ["segment_id", "topic_id"]) if (patch[k] && !isUuid(String(patch[k]))) throw bad(`Invalid \`${k}\``);
     if (patch.segment_id) await getSegment(c.teamId, patch.segment_id);
     if (!Object.keys(patch).length) throw bad("Nothing to update. Pass name, from, reply_to, subject, preview_text, segment_id, topic_id, html, text or content.");
+    patch.updated_at = new Date().toISOString();
+    noteUndo(c, "broadcasts", bc, patch, patch.updated_at);
     const { data, error } = await db.from("broadcasts").update(patch).eq("id", bc.id).select().single();
     if (error) throw bad(error.message);
     await emit(c.teamId, "broadcast.updated", broadcastPayload(data));
@@ -250,6 +252,8 @@ export function registerMore(route: Route, d: Deps) {
     if (patch.variables !== undefined && !Array.isArray(patch.variables)) throw bad("`variables` is a list of { name, type, fallback }");
     if (!Object.keys(patch).length) throw bad("Nothing to update");
     // Changes are a draft: emails keep using the published version until the template is published again.
+    patch.updated_at = new Date().toISOString();
+    noteUndo(c, "templates", t, patch, patch.updated_at);
     const { error } = await db.from("templates").update(patch).eq("id", t.id);
     if (error) throw bad(error.message.includes("duplicate") ? "A template with this alias already exists" : error.message);
     return { object: "template", id: t.id, status: t.status, note: t.status === "published" ? "Saved. Publish the template to use these changes when sending." : undefined };

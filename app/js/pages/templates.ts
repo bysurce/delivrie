@@ -238,7 +238,22 @@ export async function editor(ctx) {
     setTimeout(() => document.querySelector(".ai-undo")?.classList.add("te-hide"), 0);
   } });
   $(".ai-live")?.remove();
-  on(root, "click", "[data-live-undo]", () => { (document.querySelector(".ai-undo [data-undo]") as HTMLElement)?.click(); $("[data-live]").hidden = true; });
+  // Figma 3.3 · Undone: the agent's change is put back on the server too, so AI activity shows it as Undone.
+  on(root, "click", "[data-live-undo]", async () => {
+    $("[data-live]").hidden = true;
+    try {
+      await flush();
+      await api("POST", "/dashboard/ai-activity/latest/undo", { id, force: true });
+      const { data: fresh } = await sb.from("templates").select("*").eq("id", id).single();
+      Object.assign(t, { content: fresh.content, subject: fresh.subject, variables: fresh.variables || [], updated_at: fresh.updated_at });
+      if (isHtml()) drawHtml(); else ed.applyRemote(t.content);
+      document.querySelector(".ai-undo")?.remove();
+      drawPane(); toast("Undone", "ok");
+    } catch {
+      // No record to undo on the server (an older edit): fall back to the editor's own undo.
+      (document.querySelector(".ai-undo [data-undo]") as HTMLElement)?.click();
+    }
+  });
 
   // Several blocks selected → Figma 3.1 · Rewrite blocks in the panel.
   $("[data-canvas]").addEventListener("click", () => setTimeout(() => {
