@@ -20,7 +20,7 @@ export interface FormModalOptions {
 }
 export interface ConfirmOptions { title: string; desc?: string; confirm?: string; danger?: boolean; typed?: string }
 /** A menu row: an item, a separator ({ sep: true }) or a heading ({ header }). */
-export interface MenuItem {
+export interface MenuItem { custom?: string;
   label?: string; html?: string; icon?: string; onClick?: (e: MouseEvent) => void; danger?: boolean; kbd?: string; checked?: boolean;
   right?: string; sep?: boolean; header?: string; disabled?: boolean; keepOpen?: boolean; [k: string]: any;
 }
@@ -177,6 +177,7 @@ export function menu(anchor: Element, items: MenuItem[], { align = "left", searc
     items.forEach((it, i) => {
       if (it.sep) { if (!q) m.appendChild(el('<div class="msep"></div>')); return; }
       if (it.header) { if (!q) m.appendChild(el(`<div class="mh">${esc(it.header)}</div>`)); return; }
+      if (it.custom) { if (!q) m.appendChild(el(`<div class="mi mi-custom">${it.icon ? icon(it.icon) : ""}${it.custom}</div>`)); return; }
       if (q && !String(it.label).toLowerCase().includes(ql)) return;
       const b = el(`<button class="mi ${it.danger ? "danger" : ""}" role="menuitem" ${it.disabled ? "disabled style='opacity:.45'" : ""}>${it.icon ? (it.icon.startsWith("<") ? it.icon : icon(it.icon)) : ""}<span class="ellipsis">${it.html || esc(it.label)}</span>${it.kbd ? `<span class="r">${it.kbd.split(" ").map((k) => `<span class="kbd">${esc(k)}</span>`).join("")}</span>` : ""}${it.checked ? `<span class="chk">${icon("check")}</span>` : it.right ? `<span class="r">${esc(it.right)}</span>` : ""}</button>`);
       b.addEventListener("click", (e) => { e.stopPropagation(); if (it.disabled) return; if (!it.keepOpen) close(); it.onClick?.(e); });

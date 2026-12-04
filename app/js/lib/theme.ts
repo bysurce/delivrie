@@ -1,17 +1,17 @@
 // System / Light / Dark theme. Stored per browser; "system" follows the OS.
 const KEY = "dlv_theme";
 const mq = matchMedia("(prefers-color-scheme: light)");
-// The app is dark only (the new design); a saved "light" or "system" choice no longer applies.
-export function getTheme() { return "dark"; }
-export function resolved(_t?: string) { return "dark"; }
+// Dark by default (Figma); the workspace menu's Theme switch can pick Light or follow the system.
+export function getTheme() { try { const t = localStorage.getItem(KEY); return t === "light" || t === "system" ? t : "dark"; } catch { return "dark"; } }
+export function resolved(t = getTheme()) { return t === "system" ? (mq.matches ? "light" : "dark") : t === "light" ? "light" : "dark"; }
 export function applyTheme(t = getTheme(), animate = false) {
   const el = document.documentElement;
   if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) { el.classList.add("theme-anim"); setTimeout(() => el.classList.remove("theme-anim"), 400); }
   (el as HTMLElement).dataset.theme = resolved(t);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0b0c0f");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved(t) === "light" ? "#ffffff" : "#0b0c0f");
   document.querySelectorAll<HTMLElement>("[data-theme-set]").forEach((b) => b.classList.toggle("on", b.dataset.themeSet === t));
 }
-export function setTheme(t) { try { localStorage.setItem(KEY, "dark"); } catch {} applyTheme("dark", true); window.dispatchEvent(new CustomEvent("themechange")); }
+export function setTheme(t) { const v = ["light", "system"].includes(t) ? t : "dark"; try { localStorage.setItem(KEY, v); } catch {} applyTheme(v, true); window.dispatchEvent(new CustomEvent("themechange")); }
 mq.addEventListener?.("change", () => { if (getTheme() === "system") { applyTheme("system", true); window.dispatchEvent(new CustomEvent("themechange")); } });
 export const THEME_ICONS = {
   system: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
@@ -20,6 +20,6 @@ export const THEME_ICONS = {
 };
 export function themeSwitch() {
   const cur = getTheme();
-  return `<div class="theme-sw" role="group" aria-label="Theme">${["system", "light", "dark"].map((t) => `<button data-theme-set="${t}" class="${t === cur ? "on" : ""}" title="${t[0].toUpperCase() + t.slice(1)}" aria-label="${t} theme">${THEME_ICONS[t]}</button>`).join("")}</div>`;
+  return `<div class="theme-sw" role="group" aria-label="Theme">${["light", "dark", "system"].map((t) => `<button data-theme-set="${t}" class="${t === cur ? "on" : ""}" title="${t[0].toUpperCase() + t.slice(1)}" aria-label="${t} theme">${THEME_ICONS[t]}</button>`).join("")}</div>`;
 }
 document.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-theme-set]"); if (b) { setTheme(b.dataset.themeSet); } });

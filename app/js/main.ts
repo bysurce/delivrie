@@ -1,7 +1,7 @@
 import { sb, state, loadSession, loadTeams, setTeam, api } from "./lib/sb.js";
 import { $, $$, esc, icon, menu, popover, toast, errToast, initials, on, modal } from "./lib/ui.js";
 import { MARK } from "./lib/icons.js";
-import { applyTheme } from "./lib/theme.js";
+import { applyTheme, themeSwitch } from "./lib/theme.js";
 import { intentFrom, rememberNext, nextAfterAuth } from "./lib/intent.js";
 applyTheme();
 
@@ -153,25 +153,36 @@ export function crumb(ic, label, parent) {
   document.title = `${label} · Delivrie`;
 }
 
+// Figma 3.1 · Workspace menu: who you are, your workspaces (⌘1–9 to switch), account links, help, theme, admin, log out.
+const PLAN_NAME = (t) => { const p = t?.plan_transactional || t?.plan || "free"; return p.replace(/^\w/, (c) => c.toUpperCase()); };
+function switchTeam(id) { if (id === state.team?.id) return; setTeam(id); navigate("/emails"); render(true); }
 function accountMenu(anchor) {
   const u = state.user;
   const name = state.profile?.full_name || u.email.split("@")[0];
+  const pill = (x) => `<span class="am-pill">${esc(x)}</span>`;
   menu(anchor, [
-    { html: `<span class="row-flex" style="gap:8px"><span class="avatar">${esc(initials(name))}</span><span style="display:flex;flex-direction:column;line-height:1.25"><span>${esc(name)}</span><span class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${esc(u.email)}</span></span></span>`, onClick: () => navigate("/profile") },
+    { html: `<span class="am-me"><span class="avatar me">${esc(initials(name))}</span><span><b>${esc(name)}</b><small>${esc(u.email)}</small></span></span>`, disabled: false, onClick: () => navigate("/profile") },
     { sep: true },
-    { label: "My profile", icon: "users", kbd: "G P", onClick: () => navigate("/profile") },
-    { label: "Team settings", icon: "gear", kbd: "G S", onClick: () => navigate("/settings/team") },
-    { header: "Teams" },
-    ...state.teams.map((t) => ({ html: `<span class="row-flex">${teamAvatar(t)}<span>${esc(t.name)}</span></span>`, checked: t.id === state.team?.id, onClick: () => { setTeam(t.id); navigate("/emails"); render(true); } })),
-    { label: "Create team", icon: "plus", onClick: () => createTeamModal() },
+    { header: "Workspaces" },
+    ...state.teams.map((t, i) => ({ html: `<span class="am-ws">${teamAvatar(t)}<span class="ellipsis">${esc(t.name)}</span>${pill(PLAN_NAME(t))}</span>`, checked: t.id === state.team?.id, kbd: t.id !== state.team?.id && i < 9 ? `⌘ ${i + 1}` : undefined, onClick: () => switchTeam(t.id) })),
+    { label: "New workspace", icon: "plus", onClick: () => createTeamModal() },
     { sep: true },
-    { label: "Documentation", icon: "book", onClick: () => navigate("/docs") },
-    { label: "Changelog", icon: "zap", onClick: () => navigate("/docs") },
-    { label: "Onboarding", icon: "terminal", onClick: () => navigate("/onboarding") },
-    ...(state.platformAdmin ? [{ sep: true }, { label: "Admin", icon: "shield", onClick: () => navigate("/admin") }] : []),
+    { label: "Profile", icon: "users", kbd: "G P", onClick: () => navigate("/profile") },
+    { label: "Workspace settings", icon: "gear", kbd: "G S", onClick: () => navigate("/settings") },
+    { label: "Invite people", icon: "plus", onClick: () => navigate("/settings/team?invite=1") },
     { sep: true },
-    { label: "Log out", icon: "logout", kbd: "⇧ Q", onClick: logout },
-  ], { width: 250 });
+    { html: `<span class="am-row">Docs<span class="r">${icon("arrow-up-right", 13)}</span></span>`, icon: "book", onClick: () => window.open("/docs", "_blank", "noopener") },
+    { html: `<span class="am-row">What’s new<span class="r">${pill("New")}</span></span>`, icon: "zap", onClick: () => window.open("/changelog", "_blank", "noopener") },
+    { label: "Keyboard shortcuts", icon: "help", kbd: "?", onClick: () => shortcuts() },
+    { custom: `<span class="am-row">Theme<span class="r">${themeSwitch()}</span></span>`, icon: "moon" },
+    { sep: true },
+    ...(state.platformAdmin ? [{ html: `<span class="am-row">Admin console<span class="r am-staff">Staff</span></span>`, icon: "lock", onClick: () => navigate("/admin") }] : []),
+    { label: "Log out", icon: "logout", kbd: "⇧ ⌘ Q", onClick: logout },
+  ], { width: 290 });
+}
+function shortcuts() {
+  const rows = [["⌘ K", "Search and jump anywhere"], ["⌘ 1–9", "Switch workspace"], ["G then E", "Emails"], ["G then B", "Broadcasts"], ["G then T", "Templates"], ["G then C", "Contacts"], ["G then D", "Domains"], ["G then M", "Metrics"], ["G then K", "API keys"], ["G then P", "Profile"], ["G then S", "Workspace settings"], ["?", "Keyboard shortcuts"], ["⇧ ⌘ Q", "Log out"]];
+  import("./lib/ui.js").then(({ modal }) => modal({ title: "Keyboard shortcuts", body: `<div class="kb-list">${rows.map(([k, l]) => `<div><span>${esc(l)}</span><span class="r">${k.split(" ").map((x) => x === "then" ? `<span class="dim">then</span>` : `<span class="kbd">${esc(x)}</span>`).join("")}</span></div>`).join("")}</div>`, foot: `<button class="btn btn-primary" data-cancel>Done</button>` }));
 }
 export async function logout() { await sb.auth.signOut(); state.team = null; state.teams = []; navigate("/login"); }
 export function createTeamModal() {
@@ -231,7 +242,9 @@ let gPending = 0;
 document.addEventListener("keydown", (e) => {
   if (!state.team || (e.target as Element).closest<HTMLElement>("input,textarea,[contenteditable]")) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
-  if (e.shiftKey && e.key === "Q") { logout(); return; }
+  if (e.shiftKey && e.key.toLowerCase() === "q" && (e.metaKey || e.ctrlKey || !e.altKey)) { e.preventDefault(); logout(); return; }
+  if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key) && state.teams[+e.key - 1]) { e.preventDefault(); switchTeam(state.teams[+e.key - 1].id); return; }
+  if (e.key === "?" && !e.metaKey && !e.ctrlKey) { e.preventDefault(); shortcuts(); return; }
   if (e.key.toLowerCase() === "g" && !e.metaKey && !e.ctrlKey) { gPending = Date.now(); return; }
   if (Date.now() - gPending < 1200) {
     const map = { p: "/profile", s: "/settings", $: "/billing", e: "/emails", b: "/broadcasts", t: "/templates", c: "/contacts", d: "/domains", k: "/api-keys", w: "/webhooks", m: "/metrics", l: "/logs" };
