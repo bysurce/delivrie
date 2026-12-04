@@ -1336,7 +1336,7 @@ async function insightsSettings(teamId: string) {
   return { digest: { ...DIGEST_DEFAULT, ...get(`digest_cfg:${teamId}`) }, bounce_watch: { ...WATCH_DEFAULT, ...get(`bounce_watch:${teamId}`) } };
 }
 // Settings → Security (Figma 746:2892): require two-factor, session length, allowed email domains for invites.
-const SEC_DEFAULT = { require_2fa: false, session_days: 14, invite_domains: [] as string[] };
+const SEC_DEFAULT = { require_2fa: false, session_days: 14, invite_domains: [] as string[], default_from: "" };
 async function teamSecurity(teamId: string) {
   const { data } = await db.from("system_settings").select("value").eq("key", `team_security:${teamId}`).maybeSingle();
   try { return { ...SEC_DEFAULT, ...JSON.parse(String(data?.value || "{}")) }; } catch { return { ...SEC_DEFAULT }; }
@@ -1350,7 +1350,9 @@ route("PUT", "/dashboard/security", dash(async (_r, c, _p, _u, b) => {
   for (const d of doms) if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) throw bad(`${d} isn't a domain`);
   const days = b?.session_days === undefined ? cur.session_days : Math.trunc(+b.session_days);
   if (![1, 7, 14, 30, 90, 0].includes(days)) throw bad("session_days must be 1, 7, 14, 30, 90 or 0 (never)");
-  const next = { require_2fa: b?.require_2fa === undefined ? cur.require_2fa : !!b.require_2fa, session_days: days, invite_domains: doms };
+  const from = b?.default_from === undefined ? cur.default_from : String(b.default_from || "").trim().slice(0, 200);
+  if (from && !EMAIL_RE.test(emailOnly(from))) throw bad("Default from must look like Name <you@yourdomain.com>");
+  const next = { require_2fa: b?.require_2fa === undefined ? cur.require_2fa : !!b.require_2fa, session_days: days, invite_domains: doms, default_from: from };
   await db.from("system_settings").upsert({ key: `team_security:${c.teamId}`, value: JSON.stringify(next) });
   return next;
 }));

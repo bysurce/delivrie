@@ -290,6 +290,7 @@ export async function render(forceShell = false) {
     import("./lib/chat.js").then((m) => m.mountChat()).catch(() => {});
     markNav();
     setupCard();
+    teamPolicy(path);
     const content = $("#content");
     content.innerHTML = "";
     content.scrollTop = 0;
@@ -302,6 +303,24 @@ export async function render(forceShell = false) {
     ctx.root = app();
     await safeRun(fn, ctx, app());
     if (id === renderId) enter(app());
+  }
+}
+/** Settings → Security, enforced in the browser: sign out after the team's session length, and send people without
+ *  two-factor to set it up when the team requires it. Checked once per team per page load. */
+let policyFor = "", need2fa = false;
+async function teamPolicy(path: string) {
+  if (need2fa && !path.startsWith("/profile")) { navigate("/profile?mfa=required#security"); return; }
+  if (!state.team || policyFor === state.team.id) return;
+  policyFor = state.team.id;
+  let s: any = null; try { s = await api("GET", "/dashboard/security"); } catch { return; }
+  const last = (() => { try { return +(localStorage.getItem("dlv_last_seen") || 0); } catch { return 0; } })();
+  if (s.session_days > 0 && last && Date.now() - last > s.session_days * 86400e3) { try { localStorage.removeItem("dlv_last_seen"); } catch {} toast("You were signed out after a period of inactivity", "info"); return logout(); }
+  const touch = () => { try { localStorage.setItem("dlv_last_seen", String(Date.now())); } catch {} };
+  touch(); ["click", "keydown"].forEach((ev) => document.addEventListener(ev, touch, { passive: true }));
+  if (s.require_2fa && !path.startsWith("/profile")) {
+    const { data } = await sb.auth.mfa.listFactors();
+    need2fa = !(data?.totp || []).some((f) => f.status === "verified");
+    if (need2fa) { toast(`${state.team.name} requires two-factor sign-in. Set it up to continue.`, "info"); navigate("/profile?mfa=required#security"); }
   }
 }
 /** Grouped sections (Developers, Settings) show their pages as tabs under the header, as in Figma. */

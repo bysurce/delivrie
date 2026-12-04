@@ -9,22 +9,82 @@ import { LIBRARY, DEFAULT_BRAND, applyBrand, canBrand, samples } from "../lib/te
 import { sendingCard } from "../lib/sending.js";
 
 const T = () => state.team.id;
-const TABS = [["usage", "Usage"], ["billing", "Billing"], ["team", "Team"], ["brand", "Brand"], ["brand-voice", "Brand voice"], ["security", "Security"], ["connected-apps", "Connected apps"], ["audit-log", "Audit log"], ["smtp", "SMTP"], ["dedicated-ips", "Dedicated IPs"], ["integrations", "Integrations"], ["unsubscribe", "Unsubscribe page"], ["documents", "Documents"]];
+// Figma Settings (746:688 and on): General, Team, Billing, Usage, Security, Audit log, Profile, Notifications.
+const TABS = [["general", "General"], ["team", "Team"], ["billing", "Billing"], ["usage", "Usage"], ["security", "Security"], ["audit-log", "Audit log"], ["profile", "Profile"], ["notifications", "Notifications"]];
+const MORE = [["brand", "Brand", "Logo, colours and fonts for your emails", "template"], ["brand-voice", "Brand voice", "How AI writes for you", "sparkle"], ["connected-apps", "Connected apps", "Agents and apps with access", "code"],
+  ["smtp", "SMTP", "Send from any app over SMTP", "mail"], ["dedicated-ips", "Dedicated IPs", "Your own sending IPs", "globe"], ["integrations", "Integrations", "Cloudflare, Vercel and more", "layers"],
+  ["unsubscribe", "Unsubscribe page", "What people see when they leave", "x-circle"], ["documents", "Documents", "Invoices, DPA and security papers", "book"], ["sso", "Single sign-on", "SAML with Okta, Google or Entra ID", "lock"]];
 const isAdmin = () => state.role === "admin";
+const tabHref = (k) => k === "billing" ? "/billing" : k === "profile" ? "/profile" : k === "notifications" ? "/profile#notifications" : k === "general" ? "/settings" : `/settings/${k}`;
 
 export default async function settings(ctx) {
-  const tab = ctx.params.tab || "usage";
+  const tab = ctx.params.tab || "general";
   if (tab === "unsubscribe") return ctx.navigate("/settings/unsubscribe-page", { replace: true });
   if (tab === "suppressions") return ctx.navigate("/suppressions", { replace: true });
   if (tab === "billing") return ctx.navigate("/billing" + location.search, { replace: true });
   if (tab === "ai-activity") return ctx.navigate("/ai-activity", { replace: true });
   ctx.crumb("gear", "Settings");
   const root = ctx.root;
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Settings</h1></div><div class="ul-tabs" style="margin-bottom:22px">${TABS.map(([k, l]) => `<a class="ul-tab ${k === tab ? "on" : ""}" href="${k === "billing" ? "/billing" : `/settings/${k === "unsubscribe" ? "unsubscribe-page" : k}`}">${l}</a>`).join("")}</div><div data-body></div></div>`;
+  const title = TABS.find((t) => t[0] === tab)?.[1] || MORE.find((t) => t[0] === tab)?.[1] || "Settings";
+  root.innerHTML = `<div class="page wide set-page"><div class="page-head"><h1>${esc(title)} <span class="cnt" data-count></span></h1><div class="actions" data-actions></div></div>
+    <div class="etabs">${TABS.map(([k, l]) => `<a href="${tabHref(k)}"${k === tab ? ' class="on"' : ""}>${l}${k === "team" ? "<i data-tcount></i>" : ""}</a>`).join("")}</div><div data-body class="set-body"></div></div>`;
   const body = root.querySelector("[data-body]");
-  const fn = { usage, team, brand, suppressions, smtp, integrations, documents, security: sso, "connected-apps": connectedApps, "audit-log": auditLog, "dedicated-ips": dedicatedIps, "brand-voice": brandVoice }[tab];
+  sb.from("team_members").select("user_id", { count: "exact", head: true }).eq("team_id", T()).then(({ count }) => { const el = root.querySelector("[data-tcount]"); if (el && count) el.textContent = String(count); if (tab === "team" && count) root.querySelector("[data-count]").textContent = `(${count})`; });
+  const fn = { general, usage, team, brand, suppressions, smtp, integrations, documents, security: securityTab, sso, "connected-apps": connectedApps, "audit-log": auditLog, "dedicated-ips": dedicatedIps, "brand-voice": brandVoice }[tab];
   if (!fn) return ctx.navigate("/settings", { replace: true });
   await fn(body, ctx);
+  if (tab === "team") {
+    // Figma 746:688: Invite sits in the header; the workspace name moved to General.
+    root.querySelector(".set-page").setAttribute("data-tab", "team");
+    if (body.querySelector("[data-invite]")) { root.querySelector("[data-actions]").innerHTML = `<button class="btn btn-primary" data-invite-h>${icon("plus", 13)} Invite</button>`; root.querySelector("[data-invite-h]").addEventListener("click", () => (body.querySelector("[data-invite]") as HTMLElement).click()); }
+  }
+}
+
+// General (Figma 746:3872): workspace name and default sender, pause all sending, and the rest of the settings.
+async function general(body) {
+  const admin = isAdmin();
+  const [{ data: t }, sec, sending] = await Promise.all([sb.from("teams").select("id,name,created_at").eq("id", T()).single(), api("GET", "/dashboard/security").catch(() => ({})), api("GET", "/sending").catch(() => ({}))]);
+  const paused = !!(sending?.paused || sending?.paused_at);
+  body.innerHTML = `<h3 class="set-h">Workspace</h3>
+    <label class="field"><span class="label">Name</span><input class="input" data-g="name" value="${esc(t.name)}" ${admin ? "" : "disabled"}></label>
+    <label class="field"><span class="label">Default from</span><input class="input" data-g="default_from" value="${esc(sec.default_from || "")}" placeholder="${esc(t.name)} <hello@yourdomain.com>" ${admin ? "" : "disabled"}><span class="hint">Used when an email, broadcast or test doesn’t say who it’s from.</span></label>
+    <div class="kv" style="margin:4px 0 8px"><span class="k">Workspace ID</span><span class="mono dim"><button data-copy="${t.id}">${t.id} ${icon("copy", 11)}</button></span><span class="k">Created</span><span>${fmtDate(t.created_at)}</span></div>
+    <h3 class="set-h">Emergency</h3>
+    <div class="set-row"><div><b>${paused ? "Sending is paused" : "Pause all sending"}</b><span>${paused ? "Nothing leaves Delivrie until you resume. Emails wait and send when you do." : "Hold every outgoing email, from the API, broadcasts and automations."}</span></div>
+      ${admin ? (paused ? `<button class="btn btn-primary" data-resume>${icon("play", 13)} Resume sending</button>` : `<button class="btn btn-danger" data-pause>${icon("pause", 13)} Pause sending</button>`) : ""}</div>
+    <h3 class="set-h">More settings</h3>
+    <div class="set-more">${MORE.map(([k, l, d, ic]) => `<a href="${k === "unsubscribe" ? "/settings/unsubscribe-page" : `/settings/${k}`}">${icon(ic, 15)}<span><b>${l}</b><small>${d}</small></span>${icon("chevron-right", 13)}</a>`).join("")}<a href="/suppressions">${icon("shield", 15)}<span><b>Suppressions</b><small>Addresses we won’t send to</small></span>${icon("chevron-right", 13)}</a></div>`;
+  const save = async (k, v) => {
+    try {
+      if (k === "name") { if (!v.trim()) return; const { error } = await sb.from("teams").update({ name: v.trim() }).eq("id", T()); if (error) throw error; state.team.name = v.trim(); }
+      else await api("PUT", "/dashboard/security", { [k]: v });
+      toast("Saved");
+    } catch (e) { errToast(e); }
+  };
+  body.querySelectorAll("[data-g]").forEach((i: any) => i.addEventListener("change", () => save(i.dataset.g, i.value)));
+  on(body, "click", "[data-copy]", (_e, b) => navigator.clipboard.writeText(b.dataset.copy).then(() => toast("Copied")));
+  on(body, "click", "[data-pause]", async () => {
+    if (!(await confirmModal({ title: "Pause all sending", desc: "Every outgoing email waits, from the API, broadcasts and automations, until you resume. Nothing is lost.", confirm: "Pause sending", danger: true }))) return;
+    try { await api("POST", "/sending/pause"); toast("Sending paused"); general(body); } catch (e) { errToast(e); }
+  });
+  on(body, "click", "[data-resume]", async () => { try { await api("POST", "/sending/resume"); toast("Sending resumed"); general(body); } catch (e) { errToast(e); } });
+}
+
+// Security (Figma 746:2892): require two-factor, single sign-on, session length, allowed email domains.
+async function securityTab(body) {
+  const admin = isAdmin();
+  const s = await api("GET", "/dashboard/security");
+  body.innerHTML = `<h3 class="set-h">Sign-in</h3>
+    <div class="set-row"><div><b>Require two-factor</b><span>Everyone must set up 2FA at next sign-in.</span></div><label class="switch"><input type="checkbox" data-s="require_2fa" ${s.require_2fa ? "checked" : ""} ${admin ? "" : "disabled"}><i></i></label></div>
+    <div class="set-row"><div><b>Single sign-on (SAML)</b><span>Sign in with Okta, Google Workspace or Entra ID.</span></div><a class="btn btn-secondary btn-sm" href="/settings/sso">Set up</a></div>
+    <div class="set-row"><div><b>Session length</b><span>Sign people out after inactivity.</span></div><select class="input" data-s="session_days" style="width:140px" ${admin ? "" : "disabled"}>${[[1, "1 day"], [7, "7 days"], [14, "14 days"], [30, "30 days"], [90, "90 days"], [0, "Never"]].map(([v, l]) => `<option value="${v}"${+s.session_days === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+    <h3 class="set-h">Access</h3>
+    <div class="set-row"><div><b>Allowed email domains</b><span>Only these can be invited. Leave empty to allow any.</span></div><input class="input" data-s="invite_domains" style="width:280px" value="${esc((s.invite_domains || []).join(", "))}" placeholder="yourcompany.com" ${admin ? "" : "disabled"}></div>
+    ${admin ? "" : `<p class="hint">Only admins can change these.</p>`}`;
+  body.querySelectorAll("[data-s]").forEach((i: any) => i.addEventListener("change", async () => {
+    const v = i.type === "checkbox" ? i.checked : i.dataset.s === "session_days" ? +i.value : i.value;
+    try { await api("PUT", "/dashboard/security", { [i.dataset.s]: v }); toast("Saved"); } catch (e) { errToast(e); if (i.type === "checkbox") i.checked = !i.checked; }
+  }));
 }
 
 export { usage as usageTab };
@@ -317,7 +377,7 @@ export async function profile(ctx) {
       foot: `<button class="btn btn-ghost" data-x2>Cancel</button><button class="btn btn-primary" data-ok>Verify</button>`,
       onMount(m, close) {
         m.querySelector("[data-x2]").onclick = async () => { await sb.auth.mfa.unenroll({ factorId: data.id }); close(); };
-        const ok = async () => { const code = m.querySelector("[data-code]").value.trim(); if (!/^\d{6}$/.test(code)) return toast("Enter the 6-digit code", "err"); const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code }); if (e) return toast("That code didn’t work — try the next one", "err"); toast("Two-factor enabled"); close(); reload(); };
+        const ok = async () => { const code = m.querySelector("[data-code]").value.trim(); if (!/^\d{6}$/.test(code)) return toast("Enter the 6-digit code", "err"); const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code }); if (e) return toast("That code didn’t work — try the next one", "err"); toast("Two-factor enabled"); close(); if (location.search.includes("mfa=required")) { location.href = "/emails"; return; } reload(); };
         m.querySelector("[data-ok]").onclick = ok; m.querySelector("[data-code]").addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); });
       } });
   });

@@ -367,3 +367,30 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .kb-list .r { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
 .menu { max-height: calc(100vh - 24px); overflow-y: auto; }
 .menu .mi .chk { background: none; border: 0; padding: 0; display: inline-flex; }
+
+/* Settings (Figma 746:688 and on) */
+.set-page > .set-body { padding: 16px 20px 40px; margin: 0 !important; display: flex; flex-direction: column; gap: 12px; max-width: none; }
+.set-page .etabs a i { font-style: normal; font-size: 12px; color: var(--dim-2); margin-left: 6px; }
+.set-h { margin: 10px 0 0; font-size: 14px; font-weight: 500; color: var(--fg); }
+.set-row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.set-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.set-row b { font-weight: 400; font-size: 14px; color: var(--fg); }
+.set-row span { font-size: 13px; color: var(--fg-2); }
+.set-body .field .input { max-width: none; }
+.set-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.set-more a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--fg-soft); }
+.set-more a:hover { border-color: var(--border-strong); }
+.set-more a > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-more b { font-weight: 400; color: var(--fg); font-size: 14px; }
+.set-more small { font-size: 12px; color: var(--fg-2); }
+.btn-danger, .btn.btn-danger { background: #e5484d; border-color: #e5484d; color: #fff; }
+.switch { position: relative; width: 36px; height: 20px; flex: none; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch i { position: absolute; inset: 0; border-radius: 999px; background: var(--chip-2); border: 1px solid var(--border); transition: background .15s; }
+.switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg-2); transition: transform .15s, background .15s; }
+.switch input:checked + i { background: var(--fg); border-color: var(--fg); }
+.switch input:checked + i::after { transform: translateX(16px); background: var(--panel); }
+.set-page[data-tab="team"] .set-body > .card:first-child, .set-page[data-tab="team"] .set-body > .row-flex:has([data-invite]) { display: none; }
+.set-page[data-tab="team"] .set-body > .table-wrap { margin: 0 -20px !important; }
+.etabs a { border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.etabs a.on { color: var(--fg); border-bottom-color: var(--fg); }
