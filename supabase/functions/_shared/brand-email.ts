@@ -139,22 +139,32 @@ export type Rendered = { subject: string; html: string; text: string };
  * Makes every inline colour survive the Gmail apps' dark mode, which recolours plain colours but not background
  * images (tested on Gmail iOS, Dec 2026):
  *  - a box with a background colour also gets that colour as a one-colour gradient;
- *  - text gets its colour painted by a gradient clipped to the letters (-webkit-text-fill-color: transparent), with
- *    the normal colour kept for clients that can't do that (Outlook on Windows ignores both and uses the colour).
- * Text inside a coloured box (badges, the button) keeps the plain colour on its own element so the box survives.
+ *  - text is painted by a one-colour gradient clipped to the letters, with color:transparent. (Gmail drops
+ *    -webkit-text-fill-color, so the colour itself has to be transparent.)
+ * Outlook on Windows can't clip backgrounds to text, so each recoloured element gets a class (dp-RRGGBB) and an
+ * Outlook-only style block puts its real colour back.
  */
 function darkProof(html: string) {
-  const solid = (v: string) => /^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(v.trim());
-  return html.replace(/style="([^"]*)"/g, (m, css: string) => {
+  const used = new Set<string>();
+  const solid = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i;
+  const out = html.replace(/<([a-z][a-z0-9]*)\b([^>]*?)\sstyle="([^"]*)"([^>]*)>/gi, (m, tag: string, pre: string, css: string, post: string) => {
     if (/background-image|background-clip|transparent|display:none/i.test(css)) return m;
     const bg = css.match(/background(?:-color)?:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
     const col = css.match(/(?:^|;)\s*color:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
-    let out = css.replace(/;\s*$/, "");
-    if (bg && solid(bg[1])) out += `;background-image:linear-gradient(${bg[1]},${bg[1]})`;
-    else if (col && solid(col[1])) out += `;-webkit-text-fill-color:transparent;background-image:linear-gradient(${col[1]},${col[1]});-webkit-background-clip:text;background-clip:text`;
-    else return m;
-    return `style="${out}"`;
+    let style = css.replace(/;\s*$/, ""), cls = "";
+    if (bg && solid.test(bg[1])) style += `;background-image:linear-gradient(${bg[1]},${bg[1]})`;
+    else if (col && /^#[0-9a-f]{6}$/i.test(col[1])) {
+      const c = col[1].toLowerCase();
+      used.add(c);
+      cls = `dp-${c.slice(1)}`;
+      style = style.replace(/(^|;)\s*color:\s*#[0-9a-f]{6}/i, "$1color:transparent") + `;background-image:linear-gradient(${c},${c});-webkit-background-clip:text;background-clip:text`;
+    } else return m;
+    let attrs = `${pre} style="${style}"${post}`;
+    if (cls) attrs = /\sclass="/.test(attrs) ? attrs.replace(/\sclass="/, ` class="${cls} `) : ` class="${cls}"${attrs}`;
+    return `<${tag}${attrs}>`;
   });
+  const mso = [...used].map((c) => `.dp-${c.slice(1)}{color:${c}!important;background-image:none!important}`).join("");
+  return mso ? out.replace("</head>", `<!--[if mso]><style>${mso}</style><![endif]--></head>`) : out;
 }
 
 export function renderEmail(o: EmailParts): Rendered {
@@ -168,7 +178,7 @@ export function renderEmail(o: EmailParts): Rendered {
   // Black as a one-colour gradient: the Gmail apps in dark mode recolour background colours but not background
   // images (tested on Gmail iOS), and a gradient is an image. The plain colour covers clients without gradients.
   const BLACK = "background-color:#000000;background-image:linear-gradient(#000000,#000000)";
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
 :root{color-scheme:dark only;supported-color-schemes:dark only}
 @media (max-width:620px){.dlv-pad{padding-left:24px!important;padding-right:24px!important}.dlv-top{padding-top:48px!important}.dlv-h{font-size:32px!important;line-height:38px!important}}</style></head>
@@ -181,7 +191,7 @@ ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0
 <div style="margin:48px 0 0">${keep(`<h1 class="dlv-h dlv-ink" style="margin:0;font:400 40px/46px ${FONT};letter-spacing:-0.8px;color:${C.ink}">${headline}</h1>`)}</div></td></tr>
 <tr><td class="dlv-pad" align="left" style="padding:20px 64px 0">${blocks.map((b, i) => `<div style="${i ? `margin-top:${b.m ?? blocks[i - 1].after ?? 24}px` : ""}">${b.h}</div>`).join("")}</td></tr>
 <tr><td class="dlv-pad" align="left" style="padding:72px 64px 72px">
-${keep(`<p class="dlv-mu" style="margin:0;font:400 13px/22px ${FONT};color:${C.mute}">8 The Green, Suite R<br>Dover, DE 19901, United States</p>
+${keep(`<p class="dlv-mu" style="margin:0;font:400 13px/22px ${FONT};color:${C.mute}">8 The&#8203; Green, Suite&#8203; R<br>Dover,&#8203; DE&#8203; 19901, United&#8203; States</p>
 <p class="dlv-mu" style="margin:14px 0 0;font:400 13px/16px ${FONT};color:${C.mute}">${foot(unsub, "Unsubscribe")}<span style="padding:0 8px;color:${C.mute}">&middot;</span>${foot(prefs, "Update preferences")}</p>`)}
 </td></tr></table>
 </td></tr></table></body></html>`;
