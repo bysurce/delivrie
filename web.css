@@ -560,6 +560,11 @@ html.w-lock, html.w-lock body { overflow: hidden; }
   .w-skills .top .l { gap: 18px; }
   .w-skills .p { width: auto; font-size: 15px; line-height: 23.5px; word-spacing: 0; }
   .w-skills .grid { grid-template-columns: 1fr; gap: 18px; }
+  .w-skills .top .r { display: none; }
+  .w-stack .grid { flex-direction: column; }
+  .w-stack .c { width: 100%; flex: none; }
+  .w-hero .copy .btns { flex-direction: column; gap: 10px; }
+  .w-hero .copy .btns .w-btn { justify-content: center; padding: 12px 18px; font-size: 14px; }
   .w-skill { width: 100%; height: auto; padding: 17px; gap: 6px; }
   .w-skill p { width: auto; font-size: 13.5px; line-height: 19px; color: var(--w-dim); }
   .w-guard .head, .w-teams { gap: 18px; }

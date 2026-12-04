@@ -109,6 +109,7 @@ def hero():
     <div class="copy">
       <h1>Email API and skills<br>for your agents_</h1>
       <p class="lede">Send, receive and automate email with one API. Set it up from your coding agent in a minute.</p>
+      <div class="w-m">{install_pill()}</div>
       <div class="btns"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/docs">Read the docs</a></div>
       <div class="avail"><span class="w-eyebrow">Available in</span>{marks}</div>
     </div>
