@@ -394,3 +394,12 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .set-page[data-tab="team"] .set-body > .table-wrap { margin: 0 -20px !important; }
 .etabs a { border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .etabs a.on { color: var(--fg); border-bottom-color: var(--fg); }
+/* Developers → MCP (Figma 744:3865) */
+.page > .mcp-p { padding: 16px 20px 40px; margin: 0 !important; }
+.mcp-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.mcp-c { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.mcp-c .av { width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; font-size: 11px; font-weight: 500; margin-bottom: 6px; }
+.mcp-c b { font-weight: 500; font-size: 14px; }
+.mcp-c .muted { font-size: 13px; margin-bottom: 8px; }
+.steps-ol { margin: 0 0 12px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+@media (max-width: 900px) { .mcp-cards { grid-template-columns: 1fr 1fr; } }

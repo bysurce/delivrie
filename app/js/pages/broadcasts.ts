@@ -9,6 +9,7 @@ const sBadge = (s) => badge(...(STATUS[s] || [s, "gray"]));
 export async function createDraft(navigate, extra = {}) {
   const { data: last } = await sb.from("broadcasts").select("from,reply_to,segment_id").eq("team_id", state.team.id).order("created_at", { ascending: false }).limit(1);
   const prev = last?.[0] || {};
+  if (!prev.from) { try { prev.from = (await api("GET", "/dashboard/security")).default_from || null; } catch {} }
   const { data, error } = await sb.from("broadcasts").insert({
     team_id: state.team.id, name: "Untitled", status: "draft", created_by: state.user.id,
     from: prev.from || null, reply_to: prev.reply_to || null, segment_id: prev.segment_id || null,

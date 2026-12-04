@@ -21,7 +21,7 @@ const ROUTES = [
   ["/segments", "audience", "segments", "app"], ["/segments/:id", "audience", "segment", "app"],
   ["/metrics", "insights", "metrics", "app"], ["/logs", "insights", "logs", "app"], ["/logs/:id", "insights", "log", "app"], ["/ai-activity", "audit", "aiActivity", "app"],
   ["/domains", "domains", "list", "app"], ["/domains/new", "domains", "add", "app"], ["/domains/:id", "domains", "detail", "app"], ["/domains/:id/receiving", "receiving", "setup", "app"],
-  ["/api-keys", "keys", "apiKeys", "app"], ["/webhooks", "keys", "webhooks", "app"], ["/suppressions", "suppressions", "default", "app"], ["/webhooks/:id", "keys", "webhook", "app"],
+  ["/api-keys", "keys", "apiKeys", "app"], ["/mcp", "keys", "mcpPage", "app"], ["/connected-apps", "security", "connectedAppsPage", "app"], ["/webhooks", "keys", "webhooks", "app"], ["/suppressions", "suppressions", "default", "app"], ["/webhooks/:id", "keys", "webhook", "app"],
   ["/billing", "billing", "default", "app"], ["/billing/:tab", "billing", "default", "app"],
   ["/settings/unsubscribe-page", "settings", "unsubscribeEditor", "full"], ["/settings", "settings", "default", "app"], ["/settings/:tab", "settings", "default", "app"],
   ["/oauth/authorize", "security", "authorize", "full"], ["/integrations/vercel", "integrations", "vercel", "full"], ["/profile", "settings", "profile", "app"], ["/help", "help", "help", "app"],
@@ -75,10 +75,10 @@ const NAV: NavEntry[] = [
   { section: "Configure", items: [{ href: "/domains", label: "Domains", icon: "globe" }, { href: "/api-keys", label: "Developers", icon: "code" }, { href: "/settings", label: "Settings", icon: "gear" }] },
 ];
 /** Pages a sidebar entry also covers, so it stays highlighted on them. */
-const NAV_ALSO: Record<string, string[]> = { "/api-keys": ["/webhooks", "/logs", "/integrations", "/mcp"], "/settings": ["/billing", "/security", "/suppressions", "/team", "/audit", "/usage"] };
+const NAV_ALSO: Record<string, string[]> = { "/api-keys": ["/webhooks", "/logs", "/integrations", "/mcp", "/connected-apps"], "/settings": ["/billing", "/security", "/suppressions", "/team", "/audit", "/usage"] };
 /** The tabs shown along the top of grouped sections (Figma Developers 744:595, Settings 746:688). */
 const SECTION_TABS: { match: string[]; tabs: [string, string][] }[] = [
-  { match: ["/api-keys", "/webhooks", "/logs", "/integrations"], tabs: [["/api-keys", "API keys"], ["/webhooks", "Webhooks"], ["/logs", "Logs"], ["/integrations", "MCP server"]] },
+  { match: ["/api-keys", "/webhooks", "/logs", "/mcp", "/connected-apps"], tabs: [["/api-keys", "API keys"], ["/webhooks", "Webhooks"], ["/logs", "Logs"], ["/mcp", "MCP"], ["/connected-apps", "Connected apps"]] },
 ];
 function teamAvatar(t, cls = "") {
   return t?.avatar_url ? `<span class="avatar sq ${cls}"><img src="${esc(t.avatar_url)}" alt=""></span>` : `<span class="avatar sq yellow ${cls}">${esc((t?.name || "?")[0].toUpperCase())}</span>`;

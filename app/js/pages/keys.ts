@@ -199,3 +199,33 @@ export async function webhook(ctx) {
   });
   await load();
 }
+
+
+// Developers → MCP (Figma 744:3865): connect Claude, Cursor, Claude Code or any MCP client to Delivrie.
+export async function mcpPage(ctx) {
+  ctx.crumb("code", "MCP");
+  const URL_ = `${location.origin}/api/mcp`;
+  const cursor = `cursor://anysphere.cursor-deeplink/mcp/install?name=delivrie&config=${btoa(JSON.stringify({ url: URL_ }))}`;
+  const cards = [
+    ["C", "#d97757", "Claude", "Add as a connector", "claude"],
+    ["Cu", "#f2f2f4", "Cursor", "One-click install", "cursor"],
+    ["CC", "#d97757", "Claude Code", "Run one command", "code"],
+    ["…", "#5f626c", "Other", "Use the server URL.", "other"],
+  ];
+  ctx.root.innerHTML = `<div class="page wide"><div class="page-head"><h1>MCP</h1><div class="actions"><a class="btn btn-ghost" href="/docs/mcp">${icon("plus", 12)} Docs</a></div></div>
+    <div class="set-body mcp-p"><p class="muted" style="margin:0">Let AI agents send email, read logs and manage your audience.</p>
+      <div class="mcp-cards">${cards.map(([a, c, n, d, k]) => `<div class="mcp-c"><span class="av" style="background:${c};color:${c === "#f2f2f4" ? "#141414" : "#fff"}">${a}</span><b>${n}</b><span class="muted">${d}</span><button class="btn btn-secondary btn-sm" data-mcp="${k}">Connect</button></div>`).join("")}</div>
+      <div class="field"><span class="label">Server URL</span><div class="row-flex" style="gap:8px"><input class="input mono" readonly value="${esc(URL_)}"><button class="btn btn-secondary" data-copy-url>${icon("copy", 13)} Copy</button></div></div>
+      <p class="hint">Sign-in happens in the browser with your Delivrie account, and you choose what the agent may do. You can revoke access any time in Connected apps.</p></div></div>`;
+  const copy = (t, msg) => navigator.clipboard.writeText(t).then(() => toast(msg));
+  ctx.root.querySelector("[data-copy-url]").addEventListener("click", () => copy(URL_, "Server URL copied"));
+  ctx.root.querySelectorAll("[data-mcp]").forEach((b) => b.addEventListener("click", () => {
+    const k = (b as HTMLElement).dataset.mcp;
+    if (k === "cursor") { location.href = cursor; return; }
+    const steps = k === "claude"
+      ? `<ol class="steps-ol"><li>In Claude, open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li><li>Name it Delivrie and paste the server URL.</li><li>Sign in with your Delivrie account and approve what Claude may do.</li></ol>${codeBlock(URL_)}<a class="btn btn-secondary" href="https://claude.ai/settings/connectors" target="_blank" rel="noopener">Open Claude ${icon("arrow-up-right", 12)}</a>`
+      : k === "code" ? `<p class="desc">Run this in your terminal, then start Claude Code and sign in when it asks.</p>${codeBlock(`claude mcp add --transport http delivrie ${URL_}`, { lang: "sh" })}`
+      : `<p class="desc">Add a remote MCP server in your client with this URL. It signs in with OAuth, or send <span class="mono">Authorization: Bearer dlv_…</span> with an API key.</p>${codeBlock(URL_)}`;
+    modal({ title: `Connect ${cards.find((c) => c[4] === k)[2]}`, body: steps, foot: `<button class="btn btn-primary" data-cancel>Done</button>` });
+  }));
+}

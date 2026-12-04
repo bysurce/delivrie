@@ -126,3 +126,11 @@ export async function authorize(ctx) {
   on(root, "click", "[data-deny]", (_e, b) => go(true, b));
   on(root, "click", "[data-switch]", async (e) => { e.preventDefault(); await sb.auth.signOut(); location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`; });
 }
+
+
+// Developers → Connected apps (Figma 744:595 tabs): agents and apps with access to this workspace.
+export async function connectedAppsPage(ctx) {
+  ctx.crumb("code", "Connected apps");
+  ctx.root.innerHTML = `<div class="page wide"><div class="page-head"><h1>Connected apps</h1><div class="actions"><a class="btn btn-secondary" href="/mcp">${icon("plus", 12)} Connect an agent</a></div></div><div class="set-body" data-body></div></div>`;
+  await connectedApps(ctx.root.querySelector("[data-body]"));
+}
