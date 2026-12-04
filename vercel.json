@@ -210,7 +210,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https://auth.delivrie.io wss://auth.delivrie.io https://hnjejflinvaoxbduxeiu.supabase.co wss://hnjejflinvaoxbduxeiu.supabase.co https://cloudflare-dns.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https:; connect-src 'self' https://auth.delivrie.io wss://auth.delivrie.io https://hnjejflinvaoxbduxeiu.supabase.co wss://hnjejflinvaoxbduxeiu.supabase.co https://cloudflare-dns.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "Strict-Transport-Security",

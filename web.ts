@@ -450,3 +450,6 @@
     setInterval(tick, 3800);
   }
 })();
+
+// "Print or save as PDF" on the legal pages (no inline onclick: the Content-Security-Policy forbids it).
+document.addEventListener("click", (e) => { if ((e.target as Element).closest?.("[data-print]")) print(); });

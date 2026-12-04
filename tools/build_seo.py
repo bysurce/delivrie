@@ -225,7 +225,7 @@ def docs():
     # The plain copy is for crawlers and visitors without JavaScript. With JavaScript it stays invisible while the docs
     # app draws the real page (so the page doesn't jump from one layout to the other); if the app hasn't replaced it
     # after 2.5 s (a script failed to load), it shows anyway.
-    PRERENDER_HIDE = ('<script>document.documentElement.classList.add("js-on")</script>'
+    PRERENDER_HIDE = ('<script src="/assets/js/js-on.js"></script>'
                       '<style>html.js-on [data-prerender]{visibility:hidden;animation:dlv-pre 0s 2.5s forwards}'
                       '@keyframes dlv-pre{to{visibility:visible}}</style>')
     for path, title, desc, body, cr in pages:

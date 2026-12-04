@@ -13,23 +13,8 @@ except Exception:
     LATEST = ""
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BOOT = ('<script data-theme-boot>document.documentElement.dataset.theme="dark";'
-        ''
-    # Prices are in US dollars for everyone.
-    'document.documentElement.dataset.cur="USD";'
-        # Signed in already (a Supabase session is stored on this origin): the nav offers Dashboard instead of
-        # Log in / Get started. Hidden before first paint; the button is relabelled as soon as the page is parsed.
-        'try{var a=JSON.parse(localStorage.getItem("sb-hnjejflinvaoxbduxeiu-auth-token")||"null");if(a&&(a.refresh_token||a.currentSession)){'
-        'document.documentElement.dataset.auth="in";'
-        # Every sign-up link: plan buttons open Billing with that plan; "Start for free" / "Get started" go to the dashboard.
-        'var f=function(){document.querySelectorAll(\'a[href^="/signup"]\').forEach(function(a){var h=a.getAttribute("href"),m=/[?&]plan=([a-z]+)/.exec(h);'
-        'if(m){a.href="/billing?upgrade="+m[1]+(/interval=yearly/.test(h)?"&interval=yearly":"");return}var t=a.textContent.trim();'
-        'a.href=/^(Emails|Broadcasts|Templates)$/.test(t)?"/"+t.toLowerCase():"/emails";'
-        'if(a.matches(".btn-signup,.mm-btn"))a.textContent="Dashboard";else if(/^(Start|Get started|Sign up)/i.test(t)){a.textContent="Go to dashboard";a.classList.add("go-dash")}})};'
-        'document.addEventListener("DOMContentLoaded",function(){f();new MutationObserver(f).observe(document.body,{childList:true,subtree:true})})}}catch(e){}'
-        '</script><style>html[data-auth=in] .nav-link.keep[href="/login"],html[data-auth=in] .mm-btn.sec[href="/login"]{display:none}'
-        # "Go to dashboard" is the main action for a signed-in visitor: Delivrie yellow wherever it appears.
-        'a.go-dash{background:#fad600!important;color:#1f1d1e!important;border-color:#fad600!important;box-shadow:none!important}a.go-dash:hover{background:#ffe033!important;border-color:#ffe033!important}</style>')
+# The boot script itself lives in assets/js/boot.js (no inline scripts, so the Content-Security-Policy can forbid them).
+BOOT = ('<script data-theme-boot src="/assets/js/boot.js"></script>' + '<style>html[data-auth=in] .nav-link.keep[href="/login"],html[data-auth=in] .mm-btn.sec[href="/login"]{display:none}a.go-dash{background:#fad600!important;color:#1f1d1e!important;border-color:#fad600!important;box-shadow:none!important}a.go-dash:hover{background:#ffe033!important;border-color:#ffe033!important}</style>')
 ICONS = {
     "system": '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
     "light": '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -145,7 +130,7 @@ def files():
     return out
 
 def apply(s):
-    s = re.sub(r'\s*<script data-theme-boot>.*?</script>(<style>html\[data-auth=in\].*?</style>)?', "", s, flags=re.S)
+    s = re.sub(r'\s*<script data-theme-boot[^>]*>.*?</script>(<style>html\[data-auth=in\].*?</style>)?', "", s, flags=re.S)
     s = re.sub(r'\s*<script>try\{var t=localStorage\.getItem\("dlv_theme"\).*?</script>', "", s, flags=re.S)  # older app.html boot
     s = re.sub(r'<meta name="theme-color" content="[^"]*">', '<meta name="theme-color" content="#ffffff">', s)
     s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  ' + BOOT, 1)

@@ -100,7 +100,7 @@ def page(path, title, desc, body, extra_script="", jsonld=None, noindex=False, o
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-  <script>document.documentElement.classList.add("js")</script>
+  <script src="/assets/js/js-class.js"></script>
   {head_extra}
 </head>
 <body>
@@ -157,7 +157,7 @@ def legal(doc):
     <div class="crumb"><a href="/terms">Legal</a> › <span>{E(doc["nav"])}</span></div>
     <h1>{E(doc["title"])}</h1>
     <p class="lede">{E(doc["lede"])}</p>
-    <div class="lg-meta"><span><em>Last updated</em> {UPDATED}</span><span><em>Effective</em> {EFFECTIVE}</span><span class="grow"></span><button class="b-ghost sm" onclick="print()">{ICON["print"]} Print or save as PDF</button></div>
+    <div class="lg-meta"><span><em>Last updated</em> {UPDATED}</span><span><em>Effective</em> {EFFECTIVE}</span><span class="grow"></span><button class="b-ghost sm" data-print>{ICON["print"]} Print or save as PDF</button></div>
     <nav class="lg-tabs">{tabs}</nav>
   </div></section>
   <section class="lg-body"><div class="wrap lg-grid">

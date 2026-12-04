@@ -110,7 +110,7 @@ def legal_doc_body(doc):
     return legal_hero("Legal", doc["title"], doc["lede"]) + f"""
 <section class="w-legal">
   <aside class="toc"><p class="w-eyebrow">On this page</p><nav>{toc}</nav>
-    <button type="button" class="w-btn sm secondary" onclick="print()">{icon("download")}Print or save as PDF</button></aside>
+    <button type="button" class="w-btn sm secondary" data-print>{icon("download")}Print or save as PDF</button></aside>
   <article class="art"><div class="meta"><span class="w-badge n">Last updated {UPDATED}</span><span>Effective {EFFECTIVE}</span></div>{short}{glance}{body}
     <div class="ask"><div><b>Questions about this page?</b><span>Email <a href="mailto:{contact}">{contact}</a>, or write to Surce Inc., 8 The Green, Suite R, Dover, DE 19901, United States.</span></div><span class="sp"></span>
       <a class="w-btn sm secondary" href="mailto:{contact}">Contact us</a></div></article>

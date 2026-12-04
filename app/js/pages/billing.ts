@@ -267,8 +267,11 @@ function printInvoice(s, i) {
     <div class="grid" style="margin:0"><div><h1>${i.status === "success" ? "Receipt" : "Invoice"}</h1><div class="muted">${esc(i.reference)}</div></div><div class="r"><b>Delivrie</b><br><span class="muted">Surce Inc · delivrie.io<br>billing@delivrie.io</span></div></div>
     <div class="grid"><div><div class="muted">Billed to</div>${addr || esc(state.team?.name || "")}${d.tax_id ? `<br>Tax ID: ${esc(d.tax_id)}` : ""}${d.email ? `<br>${esc(d.email)}` : ""}</div><div class="r"><div class="muted">Date</div>${fullDate(i.paid_at)}<div class="muted" style="margin-top:8px">Status</div>${i.status === "success" ? "Paid" : cap1(i.status)}${i.card ? `<div class="muted" style="margin-top:8px">Payment</div>${esc(i.card)}` : ""}</div></div>
     <table><thead><tr><th>Description</th><th>Type</th><th class="r">Amount</th></tr></thead><tbody><tr><td>${esc(i.description || cap1(i.plan))}</td><td>${TYPE[i.kind] || "Subscription"}</td><td class="r">${money(i.amount, i.currency, true)}</td></tr><tr class="tot"><td>Total</td><td></td><td class="r">${money(i.amount, i.currency, true)}</td></tr></tbody></table>
-    <p class="muted">Team: ${esc(state.team?.name || "")}. ${i.currency === "USD" ? "Payments are processed by Stripe." : ""}</p><button onclick="print()">Print or save as PDF</button><script>setTimeout(()=>print(),300)<\/script></body></html>`);
+    <p class="muted">Team: ${esc(state.team?.name || "")}. ${i.currency === "USD" ? "Payments are processed by Stripe." : ""}</p><button data-print>Print or save as PDF</button></body></html>`);
   w.document.close();
+  // The invoice window inherits this page's Content-Security-Policy (no inline scripts), so it's wired up from here.
+  w.document.querySelector("[data-print]")?.addEventListener("click", () => w.print());
+  setTimeout(() => w.print(), 300);
 }
 
 // ------------------------------------------------------------ Payment methods

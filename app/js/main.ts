@@ -317,7 +317,7 @@ async function safeRun(fn, ctx, root) {
       root.innerHTML = `<div class="page narrow"><div class="empty"><div class="head-ico">${icon("search", 16)}</div><h3>Not found</h3><p>This item doesn’t exist, or it was deleted.</p><a class="btn btn-secondary" href="${esc(back)}">Go back</a></div></div>`;
       return;
     }
-    root.innerHTML = `<div class="page narrow"><div class="empty"><div class="head-ico">${icon("alert", 16)}</div><h3>Something went wrong</h3><p>${esc(e?.message || e)}</p><button class="btn btn-secondary" onclick="location.reload()">Reload</button></div></div>`;
+    root.innerHTML = `<div class="page narrow"><div class="empty"><div class="head-ico">${icon("alert", 16)}</div><h3>Something went wrong</h3><p>${esc(e?.message || e)}</p><button class="btn btn-secondary" data-reload>Reload</button></div></div>`;
   }
 }
 
@@ -328,4 +328,12 @@ sb.auth.onAuthStateChange((event, session) => {
 });
 
 window.DLV = { MARK };
+// Clickable rows ([data-href]) and the error page's Reload button: wired here because the
+// Content-Security-Policy forbids inline onclick handlers.
+document.addEventListener("click", (e) => {
+  const t = e.target as Element;
+  if (t.closest("[data-reload]")) { location.reload(); return; }
+  const row = t.closest("[data-href]") as HTMLElement | null;
+  if (row && !t.closest("a,button,input,select,textarea,label")) navigate(row.dataset.href!);
+});
 render();
