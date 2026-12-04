@@ -1427,7 +1427,9 @@ Deno.serve(async (req) => {
       if (!allowed.has(to)) return json({ error: "previews only go to platform owners and admins" }, 422);
       const list = emailPreviews();
       let sent = 0;
-      for (const [i, [, r]] of list.entries()) if (await sendBrand([to], { ...r, subject: `[Preview ${i + 1}/${list.length}] ${r.subject}` }, "preview")) sent++;
+      // Each preview goes out from the sender its real email uses, so the inbox shows the real From line.
+      const KIND: Record<string, string> = { "01-verify": "welcome", "02-welcome": "welcome", "03-signin-code": "welcome", "04-reset": "welcome", "05-team-invite": "invite", "06-new-signin": "security", "07-api-key": "security", "08-2fa": "security", "09-domain-verified": "domains", "10-dns-failed": "domains", "11-bounce": "deliverability", "12-paused": "deliverability", "13-receipt": "billing", "14-payment-failed": "billing", "15-usage": "billing", "16-upgraded": "billing", "17-webhook": "developers", "18-support-reply": "support", "19-resolved": "support", "20-whats-new": "updates", "20b-changelog": "updates", "21-survey": "updates", "22-admin-request": "support" };
+      for (const [i, [k, r]] of list.entries()) if (await sendBrand([to], { ...r, subject: `[Preview ${i + 1}/${list.length}] ${r.subject}` }, KIND[k] || "preview")) sent++;
       return json({ sent, of: list.length });
     }
     if (path === "/cron" && req.method === "POST") {
