@@ -57,3 +57,25 @@ let copied = 0;
 })(root);
 
 console.log(`Built out/: compiled the TypeScript and copied ${copied} files.`);
+
+// The Content-Security-Policy (vercel.json) forbids inline scripts and inline event handlers, so the browser would
+// silently skip them. Fail the build instead, pointing at the file. Data scripts (JSON-LD) are fine.
+const inline = [];
+(function scan(dir) {
+  for (const name of fs.readdirSync(dir)) {
+    const abs = path.join(dir, name);
+    if (fs.statSync(abs).isDirectory()) { scan(abs); continue; }
+    if (!name.endsWith(".html")) continue;
+    const html = fs.readFileSync(abs, "utf8"), rel = path.relative(out, abs);
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
+      const attrs = m[1] || "", type = /type="([^"]+)"/i.exec(attrs)?.[1];
+      if (/\ssrc=/i.test(attrs) || (type && !/^(module|text\/javascript)$/i.test(type)) || !m[2].trim()) continue;
+      inline.push(`${rel}: inline <script> "${m[2].trim().slice(0, 60)}…"`);
+    }
+    for (const m of html.matchAll(/<[a-z][^>]*\son[a-z]+\s*=\s*["'][^>]*>/gi)) inline.push(`${rel}: inline event handler ${m[0].slice(0, 80)}`);
+  }
+})(out);
+if (inline.length) {
+  console.error(`The Content-Security-Policy blocks inline scripts. Move these into a .js file:\n  ${inline.slice(0, 20).join("\n  ")}`);
+  process.exit(1);
+}
