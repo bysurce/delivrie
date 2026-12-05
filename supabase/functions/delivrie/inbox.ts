@@ -1,6 +1,6 @@
 // Inboxes for people and agents (REST + the hook for new mail): named inboxes on receiving domains, Gmail-style
 // search, threads with spam and trash, assignment, internal notes, shared drafts, and the inbox agent (agent.ts).
-import { type Any, bad, db, HttpError, notFound, waitUntil } from "./util.ts";
+import { type Any, AGENT_DOMAIN, bad, db, HttpError, inboxLimit, notFound, RESERVED_LOCAL_PARTS, waitUntil } from "./util.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
 import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, copilot, runAgent, textToHtml } from "./agent.ts";
@@ -10,7 +10,9 @@ type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<
 interface Deps { needFull: (c: Any) => void; sendEmails: (c: Any, bodies: Any[], idem: string | null) => Promise<{ id: string }[]> }
 
 const STATUSES = ["open", "archived", "spam", "trash"];
-const MAX_INBOXES = 50;
+/** An API key limited to one inbox (api_keys.inbox_id): it only ever sees and acts on that inbox. */
+const sc = (c: Any): string | null => c?.apiKey?.inbox_id || null;
+const scopedOut = (c: Any) => { if (sc(c)) throw new HttpError(403, "restricted_api_key", "This API key is limited to one inbox and can't create or delete inboxes"); };
 const clampLimit = (url: URL, d = 20, max = 100) => Math.min(Math.max(parseInt(url.searchParams.get("limit") || String(d)) || d, 1), max);
 const lower = (s: unknown) => String(s ?? "").trim().toLowerCase();
 // Safe inside PostgREST or()/ilike filters: no separators, wildcards or brackets from the caller.
@@ -65,17 +67,17 @@ const inboxOut = (i: Any, counts?: Any) => ({
 const draftOut = (d: Any) => ({ object: "inbox_draft", id: d.id, thread_id: d.thread_id, inbox_id: d.inbox_id, from: d.from, to: d.to, cc: d.cc, bcc: d.bcc, subject: d.subject, text: d.text, html: d.html, source: d.source, note: d.note, status: d.status, sent_email_id: d.sent_email_id, created_at: d.created_at, updated_at: d.updated_at });
 
 // ------------------------------------------------------------------ lookups
-async function getThread(teamId: string, id: string) {
+async function getThread(teamId: string, id: string, scope: string | null = null) {
   if (!isUuid(id)) throw notFound("Thread");
   const { data: t } = await db.from("inbox_threads").select("*").eq("team_id", teamId).eq("id", id).maybeSingle();
-  if (!t) throw notFound("Thread");
+  if (!t || (scope && t.inbox_id !== scope)) throw notFound("Thread");
   return t;
 }
 /** An inbox by id or address. */
-async function getInbox(teamId: string, ref: string) {
+async function getInbox(teamId: string, ref: string, scope: string | null = null) {
   const r = String(ref || "").trim();
   const { data } = await db.from("inboxes").select("*").eq("team_id", teamId).eq(isUuid(r) ? "id" : "address", isUuid(r) ? r : r.toLowerCase()).maybeSingle();
-  if (!data) throw notFound("Inbox");
+  if (!data || (scope && data.id !== scope)) throw notFound("Inbox");
   return data;
 }
 /** A team member by "me", email or user id. */
@@ -119,12 +121,33 @@ export async function onInboundMail(e: Any, spam: boolean) {
   waitUntil(runAgent(t.team_id, t.id, { emailId: e.id }).catch((err) => console.error("inbox agent", t.id, err)));
 }
 
+// ------------------------------------------------------------------ the shared agent domain
+/** The shared agent domain's row (owned by Delivrie's own team). Inboxes on it belong to whichever team made them. */
+async function agentDomain() {
+  const { data } = await db.from("domains").select("id,name,status,receiving_enabled,sending_enabled").eq("name", AGENT_DOMAIN).limit(1);
+  const d = data?.[0];
+  if (!d || !d.receiving_enabled || d.status !== "verified") throw new HttpError(503, "agent_domain_unavailable", `Instant ${AGENT_DOMAIN} addresses aren't available right now. Use an address on your own receiving domain.`);
+  return d;
+}
+/** 3 to 40 characters: lowercase letters, numbers, dots, dashes and underscores, starting and ending with a letter or number. */
+function checkUsername(u: string) {
+  if (!/^[a-z0-9](?:[a-z0-9._-]{1,38})[a-z0-9]$/.test(u) || /[._-]{2}/.test(u))
+    throw bad("A username is 3 to 40 characters: lowercase letters, numbers, dots, dashes and underscores, starting and ending with a letter or number");
+  if (RESERVED_LOCAL_PARTS.has(u) || /^(delivrie|surce|admin|support|security|abuse|billing|postmaster|noreply|no-reply)/.test(u))
+    throw new HttpError(409, "address_taken", `${u}@${AGENT_DOMAIN} is reserved. Try another username.`);
+}
+const WORDS = ["amber", "brisk", "cedar", "delta", "ember", "fable", "gamma", "harbor", "indigo", "juniper", "kepler", "lumen", "maple", "nova", "orbit", "pixel", "quartz", "river", "sable", "tidal", "umber", "vivid", "willow", "xenon", "yonder", "zephyr"];
+function randomUsername() {
+  const r = crypto.getRandomValues(new Uint32Array(2));
+  return `agent-${WORDS[r[0] % WORDS.length]}-${(r[1] % 1_000_000).toString(36).padStart(4, "0")}`;
+}
+
 export function registerInbox(route: Route, d: Deps) {
   // ------------------------------------------------------------ inboxes
   route("GET", "/inboxes", async (_r, c) => {
     d.needFull(c);
     const [{ data: rows }, { data: th }] = await Promise.all([
-      db.from("inboxes").select("*").eq("team_id", c.teamId).order("name"),
+      sc(c) ? db.from("inboxes").select("*").eq("team_id", c.teamId).eq("id", sc(c)) : db.from("inboxes").select("*").eq("team_id", c.teamId).order("name"),
       db.from("inbox_threads").select("inbox_id,status,unread,last_inbound_at,last_outbound_at").eq("team_id", c.teamId).in("status", ["open"]).limit(10000),
     ]);
     const counts = (id: string) => { const mine = (th || []).filter((t: Any) => t.inbox_id === id); return { open: mine.length, unread: mine.filter((t: Any) => t.unread).length, needs_reply: mine.filter(needsReply).length }; };
@@ -132,24 +155,36 @@ export function registerInbox(route: Route, d: Deps) {
   });
   route("POST", "/inboxes", async (_r, c, _p, _u, b) => {
     d.needFull(c);
-    const address = lower(b?.address);
-    if (!EMAIL_RE.test(address)) throw bad("Give the inbox an address, like support@in.yourdomain.com");
+    scopedOut(c);
+    // An address on your own receiving domain, or an instant one on the shared agent domain: pass `username`
+    // (or nothing, for a generated one) to get username@agents.delivrie.io with no DNS to set up.
+    let address = lower(b?.address);
+    if (!address) address = `${b?.username !== undefined ? lower(b.username) : randomUsername()}@${AGENT_DOMAIN}`;
+    if (!EMAIL_RE.test(address)) throw bad(`Give the inbox an address, like support@in.yourdomain.com, or a username for ${AGENT_DOMAIN}`);
+    const shared = address.split("@")[1] === AGENT_DOMAIN;
+    if (shared) checkUsername(address.split("@")[0]);
+    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).maybeSingle();
+    const cap = inboxLimit(t?.plan_transactional || "free");
     const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).eq("team_id", c.teamId);
-    if ((count || 0) >= MAX_INBOXES) throw bad(`A team can have up to ${MAX_INBOXES} inboxes`);
-    const dom = await receivingDomain(c.teamId, address);
+    if (cap && (count || 0) >= cap) throw new HttpError(403, "plan_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} inboxes. Upgrade in Billing for more: https://delivrie.io/billing`);
+    const dom = shared ? await agentDomain() : await receivingDomain(c.teamId, address);
+    if (shared) {
+      const { data: taken } = await db.from("inboxes").select("id").eq("address", address).limit(1);
+      if (taken?.length) throw new HttpError(409, "address_taken", `${address} is taken. Try another username.`);
+    }
     const name = String(b?.name || address.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (x) => x.toUpperCase())).trim().slice(0, 60);
     const { data: i, error } = await db.from("inboxes").insert({
       team_id: c.teamId, domain_id: dom.id, address, name: name || "Inbox", description: b?.description ? String(b.description).slice(0, 300) : null,
       agent: agentConfig(b?.agent || {}), created_by: c.userId,
     }).select().single();
-    if (error) throw bad(/duplicate|unique/.test(error.message) ? `There's already an inbox for ${address}` : error.message);
+    if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "address_taken", shared ? `${address} is taken. Try another username.` : `There's already an inbox for ${address}`) : bad(error.message);
     await emit(c.teamId, "inbox.created", { inbox_id: i.id, address: i.address, name: i.name });
     return inboxOut(i);
   });
-  route("GET", "/inboxes/:id", async (_r, c, p) => { d.needFull(c); return inboxOut(await getInbox(c.teamId, decodeURIComponent(p.id))); });
+  route("GET", "/inboxes/:id", async (_r, c, p) => { d.needFull(c); return inboxOut(await getInbox(c.teamId, decodeURIComponent(p.id), sc(c))); });
   route("PATCH", "/inboxes/:id", async (_r, c, p, _u, b) => {
     d.needFull(c);
-    const i = await getInbox(c.teamId, decodeURIComponent(p.id));
+    const i = await getInbox(c.teamId, decodeURIComponent(p.id), sc(c));
     const patch: Any = {};
     if (b?.name !== undefined) { const n = String(b.name || "").trim().slice(0, 60); if (!n) throw bad("name can't be empty"); patch.name = n; }
     if (b?.description !== undefined) patch.description = b.description ? String(b.description).slice(0, 300) : null;
@@ -161,14 +196,15 @@ export function registerInbox(route: Route, d: Deps) {
   });
   route("DELETE", "/inboxes/:id", async (_r, c, p) => {
     d.needFull(c);
-    const i = await getInbox(c.teamId, decodeURIComponent(p.id));
+    scopedOut(c);
+    const i = await getInbox(c.teamId, decodeURIComponent(p.id), sc(c));
     await db.from("inboxes").delete().eq("id", i.id);
     await emit(c.teamId, "inbox.deleted", { inbox_id: i.id, address: i.address });
     return { object: "inbox", id: i.id, deleted: true, note: "Its conversations stay in the Inbox under Other mail." };
   });
   route("GET", "/inboxes/:id/agent-runs", async (_r, c, p, url) => {
     d.needFull(c);
-    const i = await getInbox(c.teamId, decodeURIComponent(p.id));
+    const i = await getInbox(c.teamId, decodeURIComponent(p.id), sc(c));
     const { data } = await db.from("inbox_agent_runs").select("*").eq("inbox_id", i.id).order("created_at", { ascending: false }).limit(clampLimit(url));
     return { object: "list", data: data || [], limits: { actions: AGENT_ACTIONS, tones: AGENT_TONES, runs_per_month: AGENT_RUNS } };
   });
@@ -181,12 +217,13 @@ export function registerInbox(route: Route, d: Deps) {
     const limit = clampLimit(url);
     const post = Q.has.size > 0 || sp.get("needs_reply") === "true" || Q.is.has("needs-reply");
     let q = db.from("inbox_threads").select("*").eq("team_id", c.teamId).order("last_at", { ascending: false }).limit(post ? Math.min(limit * 5, 500) : limit);
+    if (sc(c)) q = q.eq("inbox_id", sc(c));
     // folder: status param, then in:/is: in the query, else open mail
     const status = sp.get("status") || (Q.in ? IN_STATUS[Q.in] : null) || ["archived", "spam", "trash"].find((s) => Q.is.has(s)) || "open";
     if (status !== "all") { if (!STATUSES.includes(status)) throw bad("status must be open, archived, spam, trash or all"); q = q.eq("status", status); }
     const inboxRef = sp.get("inbox");
     if (inboxRef === "none") q = q.is("inbox_id", null);
-    else if (inboxRef) q = q.eq("inbox_id", (await getInbox(c.teamId, inboxRef)).id);
+    else if (inboxRef) q = q.eq("inbox_id", (await getInbox(c.teamId, inboxRef, sc(c)), sc(c)).id);
     const mailbox = sp.get("mailbox"); if (mailbox) q = q.eq("mailbox", lower(mailbox));
     if (sp.get("unread") === "true" || Q.is.has("unread")) q = q.eq("unread", true);
     if (Q.is.has("read")) q = q.eq("unread", false);
@@ -225,7 +262,7 @@ export function registerInbox(route: Route, d: Deps) {
   });
   route("GET", "/inbox/threads/:id", async (_r, c, p) => {
     d.needFull(c);
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const [{ byId }, { data: msgs }, { data: notes }, { data: drafts }, { data: runs }] = await Promise.all([
       labelMap(c.teamId),
       db.from("emails").select("id,direction,from,to,cc,subject,text,html,status,created_at,headers,attachments").eq("thread_id", t.id).order("created_at").limit(100),
@@ -244,7 +281,7 @@ export function registerInbox(route: Route, d: Deps) {
     };
   });
   route("POST", "/inbox/threads/:id/reply", async (_r, c, p, _u, b) => {
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const text = String(b?.text || "").trim();
     const html = b?.html ? String(b.html) : text ? textToHtml(text) : "";
     if (!text && !html) throw bad("Write a reply in `text` or `html`");
@@ -258,7 +295,7 @@ export function registerInbox(route: Route, d: Deps) {
   });
   route("PATCH", "/inbox/threads/:id", async (_r, c, p, _u, b) => {
     d.needFull(c);
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const patch: Any = {};
     if (b?.status) { if (!STATUSES.includes(b.status)) throw bad("status must be open, archived, spam or trash"); patch.status = b.status; }
     if (typeof b?.unread === "boolean") patch.unread = b.unread;
@@ -281,14 +318,14 @@ export function registerInbox(route: Route, d: Deps) {
   route("GET", "/inbox/labels", async (_r, c) => { d.needFull(c); const { rows } = await labelMap(c.teamId); return { object: "list", data: rows }; });
   route("POST", "/inbox/threads/:id/agent", async (_r, c, p) => {
     d.needFull(c);
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const run = await runAgent(c.teamId, t.id, { manual: true });
     return { object: "inbox_agent_run", ...(run || { status: "skipped" }) };
   });
 
   route("POST", "/inbox/threads/:id/copilot", async (_r, c, p, _u, b) => {
     d.needFull(c);
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const q = String(b?.question || "").trim().slice(0, 2000);
     if (!q) throw bad("Ask a question in `question`");
     try { return { object: "inbox_copilot", answer: await copilot(c.teamId, t.id, q) }; } catch (e) { throw bad((e as Error).message); }
@@ -297,14 +334,14 @@ export function registerInbox(route: Route, d: Deps) {
   // ------------------------------------------------------------ notes (internal, never emailed)
   route("GET", "/inbox/threads/:id/notes", async (_r, c, p) => {
     d.needFull(c);
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const { data } = await db.from("inbox_notes").select("*").eq("thread_id", t.id).order("created_at");
     const who = await people((data || []).map((n: Any) => n.author_id));
     return { object: "list", data: (data || []).map((n: Any) => ({ object: "inbox_note", id: n.id, body: n.body, author: n.author_kind === "agent" ? { agent: true } : who.get(n.author_id) || null, created_at: n.created_at })) };
   });
   route("POST", "/inbox/threads/:id/notes", async (_r, c, p, _u, b) => {
     d.needFull(c);
-    const t = await getThread(c.teamId, p.id);
+    const t = await getThread(c.teamId, p.id, sc(c));
     const body = String(b?.body || "").trim();
     if (!body || body.length > 5000) throw bad("A note needs a body of 1 to 5,000 characters");
     const { data: n } = await db.from("inbox_notes").insert({ team_id: c.teamId, thread_id: t.id, author_id: c.userId, author_kind: "member", body }).select().single();
@@ -314,18 +351,19 @@ export function registerInbox(route: Route, d: Deps) {
   route("DELETE", "/inbox/notes/:id", async (_r, c, p) => {
     d.needFull(c);
     if (!isUuid(p.id)) throw notFound("Note");
-    const { data: n } = await db.from("inbox_notes").select("id,author_id,author_kind").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
+    const { data: n } = await db.from("inbox_notes").select("id,author_id,author_kind,thread_id").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
     if (!n) throw notFound("Note");
+    if (sc(c)) await getThread(c.teamId, n.thread_id, sc(c));
     if (c.userId && n.author_kind === "member" && n.author_id !== c.userId) throw new HttpError(403, "forbidden", "You can only delete your own notes");
     await db.from("inbox_notes").delete().eq("id", n.id);
     return { object: "inbox_note", id: n.id, deleted: true };
   });
 
   // ------------------------------------------------------------ drafts (shared by the team; the agent writes them too)
-  const getDraft = async (teamId: string, id: string) => {
+  const getDraft = async (teamId: string, id: string, scope: string | null = null) => {
     if (!isUuid(id)) throw notFound("Draft");
     const { data } = await db.from("inbox_drafts").select("*").eq("team_id", teamId).eq("id", id).maybeSingle();
-    if (!data) throw notFound("Draft");
+    if (!data || (scope && data.inbox_id !== scope)) throw notFound("Draft");
     return data;
   };
   const addrList = (v: unknown, field: string) => {
@@ -337,8 +375,9 @@ export function registerInbox(route: Route, d: Deps) {
   route("GET", "/inbox/drafts", async (_r, c, _p, url) => {
     d.needFull(c);
     let q = db.from("inbox_drafts").select("*").eq("team_id", c.teamId).eq("status", url.searchParams.get("status") || "draft").order("updated_at", { ascending: false }).limit(clampLimit(url));
+    if (sc(c)) q = q.eq("inbox_id", sc(c));
     const th = url.searchParams.get("thread_id"); if (th) q = q.eq("thread_id", th);
-    const ib = url.searchParams.get("inbox"); if (ib) q = q.eq("inbox_id", (await getInbox(c.teamId, ib)).id);
+    const ib = url.searchParams.get("inbox"); if (ib) q = q.eq("inbox_id", (await getInbox(c.teamId, ib, sc(c)), sc(c)).id);
     const src = url.searchParams.get("source"); if (src) q = q.eq("source", src);
     const { data } = await q;
     return { object: "list", data: (data || []).map(draftOut) };
@@ -347,13 +386,14 @@ export function registerInbox(route: Route, d: Deps) {
     d.needFull(c);
     const row: Any = { team_id: c.teamId, created_by: c.userId, source: "user" };
     if (b?.thread_id) {
-      const t = await getThread(c.teamId, String(b.thread_id));
+      const t = await getThread(c.teamId, String(b.thread_id, sc(c)));
       Object.assign(row, { thread_id: t.id, inbox_id: t.inbox_id, from: t.mailbox, to: [t.contact], subject: reSubject(t.subject) });
     } else if (b?.inbox) {
-      const i = await getInbox(c.teamId, String(b.inbox));
+      const i = await getInbox(c.teamId, String(b.inbox), sc(c));
       Object.assign(row, { inbox_id: i.id, from: i.address });
     } else if (!b?.from) throw bad("Pass thread_id to reply in a conversation, or inbox (or from) to start a new email");
-    if (b?.from) row.from = String(b.from);
+    if (sc(c) && !row.inbox_id) { const i = await getInbox(c.teamId, sc(c) as string); Object.assign(row, { inbox_id: i.id, from: i.address }); }
+    if (b?.from && !sc(c)) row.from = String(b.from);
     if (b?.to !== undefined) row.to = addrList(b.to, "to");
     if (b?.cc !== undefined) row.cc = addrList(b.cc, "cc");
     if (b?.bcc !== undefined) row.bcc = addrList(b.bcc, "bcc");
@@ -365,10 +405,10 @@ export function registerInbox(route: Route, d: Deps) {
     await emit(c.teamId, "inbox.draft.created", { draft_id: dr.id, thread_id: dr.thread_id, inbox_id: dr.inbox_id, source: "user" });
     return draftOut(dr);
   });
-  route("GET", "/inbox/drafts/:id", async (_r, c, p) => { d.needFull(c); return draftOut(await getDraft(c.teamId, p.id)); });
+  route("GET", "/inbox/drafts/:id", async (_r, c, p) => { d.needFull(c); return draftOut(await getDraft(c.teamId, p.id, sc(c))); });
   route("PATCH", "/inbox/drafts/:id", async (_r, c, p, _u, b) => {
     d.needFull(c);
-    const dr = await getDraft(c.teamId, p.id);
+    const dr = await getDraft(c.teamId, p.id, sc(c));
     if (dr.status !== "draft") throw bad(`This draft was already ${dr.status}`);
     const patch: Any = {};
     if (b?.to !== undefined) patch.to = addrList(b.to, "to");
@@ -384,14 +424,14 @@ export function registerInbox(route: Route, d: Deps) {
   });
   route("DELETE", "/inbox/drafts/:id", async (_r, c, p) => {
     d.needFull(c);
-    const dr = await getDraft(c.teamId, p.id);
+    const dr = await getDraft(c.teamId, p.id, sc(c));
     await db.from("inbox_drafts").update({ status: "discarded" }).eq("id", dr.id);
     await emit(c.teamId, "inbox.draft.discarded", { draft_id: dr.id, thread_id: dr.thread_id, inbox_id: dr.inbox_id });
     return { object: "inbox_draft", id: dr.id, discarded: true };
   });
   route("POST", "/inbox/drafts/:id/send", async (_r, c, p) => {
     d.needFull(c);
-    const dr = await getDraft(c.teamId, p.id);
+    const dr = await getDraft(c.teamId, p.id, sc(c));
     if (dr.status !== "draft") throw bad(`This draft was already ${dr.status}`);
     if (!dr.to?.length) throw bad("Add at least one recipient (to) before sending");
     if (!dr.text && !dr.html) throw bad("The draft is empty");

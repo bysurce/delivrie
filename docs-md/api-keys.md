@@ -30,6 +30,8 @@ The response contains the key in `token`. It's shown once: Delivrie stores only 
 
 Add `domain_id` to a sending key to limit it to one domain. Sending from any other domain then fails with `403 restricted_api_key`. Calling an endpoint a sending key can't use also returns `403 restricted_api_key`.
 
+Add `inbox` (an inbox's id or address) to limit a key to one inbox, which suits a key per agent. It can read and answer that inbox's conversations, save and send its drafts, send from its address and read emails to or from it, and nothing else. See [instant addresses for agents](/docs/inbox).
+
 ## Guardrails for AI agents
 
 Before you give a key to an AI agent, or to any code you don't fully trust, add guardrails. Each one is optional, and you set them when you create the key or later from its menu in [API keys](https://delivrie.io/api-keys).

@@ -12,7 +12,7 @@ For a human team answering mail, use the Delivrie Inbox and the inbox-triage ski
 
 | Need | Notes |
 | --- | --- |
-| A domain in Delivrie with receiving on | Preferably a subdomain like `in.acme.com` (domain-setup skill for DNS) |
+| An address to receive on | A subdomain like `in.acme.com` with receiving on (domain-setup skill for DNS), or an instant `name@agents.delivrie.io` inbox with no DNS (below) |
 | `DELIVRIE_API_KEY` (full access) | To fetch received messages and attachments |
 | `DELIVRIE_WEBHOOK_SECRET` (`whsec_…`) | From the webhook endpoint, shown once when it's created |
 | A public HTTPS endpoint | For local work, a tunnel (`ngrok http 3000`, `cloudflared tunnel --url http://localhost:3000`) |
@@ -37,6 +37,8 @@ For a human team answering mail, use the Delivrie Inbox and the inbox-triage ski
 5. **Write the handler** (below): verify, check the sender, enqueue, answer 200 fast.
 6. **Process in a job:** fetch the message, strip it, act within the security level, reply or draft.
 7. **Test** from a real mail app, then with a sender that should be rejected, then an auto-reply.
+
+**No domain yet, or an address just for an agent?** `create_inbox` with `username` (or no arguments for a random one) gives `name@agents.delivrie.io`, receiving straight away with no DNS; skip step 3. It can send up to 100 emails a day from its own address, not broadcasts; for more volume or the user's own brand, use their domain. Give the agent a key that only reaches that inbox: `POST /api-keys` with `{ "name": "...", "inbox": "<address>" }` (or `delivrie keys create <name> --inbox <address>`). Errors: `409 address_taken` (pick another username), `403 plan_limit_reached` (plan's inbox count: Basic 10, Starter 50, Pro 500, Scale 5,000).
 
 **Never** point the root domain's MX at Delivrie if it already receives mail (Google Workspace, Microsoft 365, Zoho): that moves the company's inbox. Use a subdomain.
 

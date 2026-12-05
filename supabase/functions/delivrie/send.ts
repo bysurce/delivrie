@@ -1,7 +1,7 @@
 import { AwsError, sesv2 } from "./aws.ts";
 import { buildMime, EMAIL_RE, parseAddress, parseMime, b64ToBytes } from "./mime.ts";
 import { creds } from "./ses.ts";
-import { type Any, APP_URL, db, domainOf, emailOnly, FUNCTION_URL, hmacB64, hmacUrl, HttpError, randomToken, setting, SYSTEM_FROM, SYSTEM_REGION } from "./util.ts";
+import { type Any, APP_URL, db, domainOf, emailOnly, FUNCTION_URL, hmacB64, hmacUrl, HttpError, randomToken, setting, SYSTEM_FROM, SYSTEM_REGION, AGENT_DOMAIN } from "./util.ts";
 import { renderVars } from "./blocks.js";
 import { addGlobalSuppression, screenRecipients } from "./hygiene.ts";
 import { storeAttachments } from "./attachments.ts";
@@ -380,7 +380,14 @@ async function handleInbound(msg: Any) {
     const dom = domainOf(rcpt);
     const { data: doms } = await db.from("domains").select("id,team_id,name,status,sending_enabled,receiving_subdomain,receiving_mode,receiving_addresses,receiving_forward_to").eq("receiving_enabled", true);
     // Longest match first so a subdomain set up on its own wins over its parent.
-    const d = (doms || []).sort((a: Any, b: Any) => b.name.length - a.name.length).find((x: Any) => dom === x.name || dom.endsWith("." + x.name));
+    let d = (doms || []).sort((a: Any, b: Any) => b.name.length - a.name.length).find((x: Any) => dom === x.name || dom.endsWith("." + x.name));
+    // The shared agent domain: mail belongs to the team whose inbox has this exact address; anything else is dropped.
+    if (d && d.name === AGENT_DOMAIN) {
+      if (dom !== AGENT_DOMAIN) continue;
+      const { data: ib } = await db.from("inboxes").select("team_id").eq("address", String(rcpt).toLowerCase()).limit(1);
+      if (!ib?.length) continue;
+      d = { ...d, team_id: ib[0].team_id, receiving_subdomain: null, receiving_mode: "all", receiving_forward_to: [] };
+    }
     if (!d || seenTeams.has(d.team_id)) continue;
     if (d.receiving_subdomain && dom !== `${d.receiving_subdomain}.${d.name}`) continue;
     // "Only specific addresses": mail to anything not on the list is dropped.

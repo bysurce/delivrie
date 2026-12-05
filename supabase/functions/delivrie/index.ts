@@ -1,6 +1,6 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom } from "./util.ts";
+import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -206,6 +206,7 @@ async function resolveTemplate(teamId: string, ref: Any) {
 async function checkFrom(c: Ctx, from: string, recipients: string[]) {
   const fromDomain = domainOf(from);
   if (!fromDomain || !EMAIL_RE.test(emailOnly(from))) throw bad("Invalid `from` field. Use \"Name <you@yourdomain.com>\" or you@yourdomain.com");
+  if (fromDomain === AGENT_DOMAIN) return await checkAgentFrom(c, from, recipients);
   const { data: doms } = await db.from("domains").select("*").eq("team_id", c.teamId);
   const owned = (doms || []).find((x: Any) => x.name === fromDomain) || (doms || []).find((x: Any) => fromDomain.endsWith("." + x.name));
   if (fromDomain === await systemDomain() && owned?.status !== "verified") {
@@ -225,6 +226,34 @@ async function checkFrom(c: Ctx, from: string, recipients: string[]) {
   if (d.status !== "verified") throw bad(`The from domain ${fromDomain} is not verified yet (status: ${d.status}).`);
   if (!d.sending_enabled) throw bad(`Sending is turned off for ${d.name}.`);
   if (c.apiKey?.domain_id && c.apiKey.domain_id !== d.id) throw forbidden(`This API key can only send from its assigned domain`);
+  return d;
+}
+
+/**
+ * Sending from an instant agent address (name@agents.delivrie.io): only the team that owns that inbox, at most
+ * AGENT_SEND_DAILY emails a day from the address, and a free sandbox only to its own team and the test addresses.
+ * Returns the shared domain row, so the email is signed and sent as agents.delivrie.io.
+ */
+async function checkAgentFrom(c: Ctx, from: string, recipients: string[]) {
+  const address = emailOnly(from).toLowerCase();
+  const { data: ib } = await db.from("inboxes").select("id").eq("team_id", c.teamId).eq("address", address).maybeSingle();
+  if (!ib) throw bad(`${address} isn't one of your inboxes. Create it with POST /inboxes first.`);
+  if (c.apiKey?.inbox_id && c.apiKey.inbox_id !== ib.id) throw forbidden("This API key can only send from its own inbox");
+  const { data: d } = await db.from("domains").select("*").eq("name", AGENT_DOMAIN).limit(1).maybeSingle();
+  if (!d || d.status !== "verified" || d.sending_enabled === false) throw new HttpError(503, "agent_domain_unavailable", `Sending from ${AGENT_DOMAIN} isn't available right now`);
+  if (ENFORCE_LIMITS && await teamSandboxed(c.teamId)) {
+    const outside = recipients.filter((r) => !/@test\.delivrie\.io$/i.test(emailOnly(r)));
+    if (outside.length) {
+      const { data: members } = await db.from("team_members").select("user_id").eq("team_id", c.teamId);
+      const emails = new Set<string>();
+      for (const m of members || []) { const { data } = await db.auth.admin.getUserById(m.user_id); if (data?.user?.email) emails.add(data.user.email.toLowerCase()); }
+      if (outside.some((r) => !emails.has(emailOnly(r).toLowerCase()))) throw new HttpError(402, "plan_required", SANDBOX_MSG);
+    }
+  }
+  const since = new Date(Date.now() - 86400_000).toISOString();
+  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).eq("direction", "outbound").eq("domain_id", d.id).ilike("from", `%${address}%`).gte("created_at", since);
+  if ((count || 0) + Math.max(1, recipients.length) > AGENT_SEND_DAILY)
+    throw new HttpError(429, "agent_address_limit_reached", `${address} can send ${AGENT_SEND_DAILY} emails a day. Use an address on your own domain for more.`);
   return d;
 }
 
@@ -486,6 +515,13 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
 async function getEmail(c: Ctx, id: string) {
   const { data: e } = await db.from("emails").select("*").eq("team_id", c.teamId).eq("id", id).maybeSingle();
   if (!e) throw notFound("Email");
+  if (c.apiKey?.inbox_id) {
+    // An inbox key sees only email sent from or to its own address.
+    const { data: ib } = await db.from("inboxes").select("address").eq("id", c.apiKey.inbox_id).maybeSingle();
+    const a = String(ib?.address || "").toLowerCase();
+    const all = [e.from, ...(Array.isArray(e.to) ? e.to : [e.to]), ...(e.cc || [])].map((x: Any) => emailOnly(String(x || "")).toLowerCase());
+    if (!a || !all.includes(a)) throw notFound("Email");
+  }
   const { data: events } = await db.from("email_events").select("type,data,created_at").eq("email_id", id).order("created_at");
   return { object: "email", id: e.id, from: e.from, to: e.to, cc: e.cc, bcc: e.bcc, reply_to: e.reply_to, subject: e.subject, html: e.html, text: e.text, last_event: e.status, created_at: e.created_at, scheduled_at: e.scheduled_at, tags: e.tags, error: e.error, events };
 }
@@ -584,6 +620,7 @@ async function scheduleBroadcast(c: Ctx, id: string, when?: string | null) {
   if (!b.from) throw bad("Choose a sender before sending");
   if (!b.subject) throw bad("Add a subject before sending");
   // checkFrom only returns no domain for the shared onboarding sender, which may only email the team's own members.
+  if (domainOf(b.from) === AGENT_DOMAIN) throw bad(`Broadcasts need your own verified domain; ${AGENT_DOMAIN} addresses are for one-to-one email.`);
   if (!(await checkFrom(c, b.from, []))) throw bad(`Broadcasts need your own verified domain. ${domainOf(b.from)} can only send test emails to your team.`);
   const { list } = await recipientsFor(c.teamId, b);
   checkBroadcastApproval(c.apiKey, list.length);
@@ -1119,7 +1156,17 @@ route("POST", "/api-keys", async (_r, c, _p, _u, b) => {
   if (hasGuardrails(c.apiKey)) needPerson(c);
   const rules = keyRulesFrom(b);
   if (rules.recipient_rule === "domains" && !rules.recipient_domains?.length) throw bad("Add at least one domain to `recipient_domains`, or choose another `recipient_rule`");
-  const { data, error } = await db.from("api_keys").insert({ team_id: c.teamId, name, prefix: token.slice(0, 8), key_hash: await sha256(token), permission, domain_id: b?.domain_id || null, created_by: c.userId, ...rules }).select("id").single();
+  // An inbox key (inbox: id or address) only sees and acts on that inbox: its threads, drafts and replies, and sending
+  // from its address. Only a person or an unscoped key can make one.
+  let inboxId: string | null = null;
+  if (b?.inbox || b?.inbox_id) {
+    if (c.apiKey?.inbox_id) needPerson(c);
+    const ref = String(b.inbox_id || b.inbox).trim().toLowerCase();
+    const { data: ib } = await db.from("inboxes").select("id").eq("team_id", c.teamId).eq(/^[0-9a-f-]{36}$/.test(ref) ? "id" : "address", ref).maybeSingle();
+    if (!ib) throw notFound("Inbox");
+    inboxId = ib.id;
+  }
+  const { data, error } = await db.from("api_keys").insert({ team_id: c.teamId, name, prefix: token.slice(0, 8), key_hash: await sha256(token), permission: inboxId ? "full" : permission, domain_id: b?.domain_id || null, inbox_id: inboxId, created_by: c.userId, ...rules }).select("id").single();
   if (error) throw bad(error.message);
   waitUntil((async () => {
     const [to, { data: team }, { data: dom }, { data: prof }] = await Promise.all([teamAdminEmails(c.teamId), db.from("teams").select("name").eq("id", c.teamId).single(), b?.domain_id ? db.from("domains").select("name").eq("id", b.domain_id).maybeSingle() : Promise.resolve({ data: null }), c.userId ? db.from("profiles").select("full_name,email").eq("id", c.userId).maybeSingle() : Promise.resolve({ data: null })]);
@@ -1840,12 +1887,20 @@ Deno.serve(async (req) => {
   }
 });
 
+// What an inbox-scoped API key may call. The inbox routes filter everything to its inbox; sending checks the address.
+const INBOX_KEY_ROUTES: [string, RegExp][] = [
+  ["*", /^\/inboxes(\/[^/]+(\/agent-runs)?)?$/], ["*", /^\/inbox\//], ["POST", /^\/emails(\/batch)?$/],
+  ["GET", /^\/emails\/(?!received$|batch$)[^/]+$/],
+];
 async function dispatch(req: Request, c: Ctx, method: string, path: string, body: Any, url: URL) {
   for (const [m, re, keys, h] of routes) {
     if (m !== method) continue;
     const match = path.match(re);
     if (!match) continue;
     const params = Object.fromEntries(keys.map((k, i) => [k, match[i + 1]]));
+    if (c.apiKey?.inbox_id && !INBOX_KEY_ROUTES.some(([mm, r]) => (mm === "*" || mm === method) && r.test(path))) {
+      throw new HttpError(403, "restricted_api_key", "This API key is limited to one inbox. It can use /inboxes, /inbox/*, and send or read emails from its address.");
+    }
     if (c.scopes && !scopeAllows(c.scopes, method, path)) { waitUntil(agentBlocked(c, method, path, "Not in the app’s approved scopes")); throw new HttpError(403, "insufficient_scope", `This connected app wasn't given access to ${method} ${path}. Reconnect it and approve the ${method === "GET" ? "read" : path.startsWith("/emails") ? "send" : "manage"} scope.`); }
     const logged = c.via === "api" || /^\/(domains|emails|api-keys|broadcasts\/[^/]+\/send)/.test(path) && method !== "GET";
     // Each call gets its own copy of the context: an MCP session runs many calls on one, and what a handler notes for

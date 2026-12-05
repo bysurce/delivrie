@@ -21,20 +21,23 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 401 | `missing_api_key` | No `Authorization` header | Add `Authorization: Bearer dlv_...` |
 | 401 | `invalid_api_key` | The key doesn't exist or was deleted | Check the key; create a new one in [API keys](https://delivrie.io/api-keys) |
 | 401 | `api_key_expired` | The key passed its `expires_at` | Create a new key |
-| 403 | `restricted_api_key` | A sending-only key called another endpoint, sent from a domain it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
+| 403 | `restricted_api_key` | A sending-only or inbox key called another endpoint, sent from a domain or address it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
 | 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
 | 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
-| 403 | `plan_limit_reached` | You've reached your plan's domain or webhook limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
+| 403 | `plan_limit_reached` | You've reached your plan's domain, webhook or inbox limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
 | 403 | `contact_limit_reached` | Adding these contacts would take the team past its plan's contacts (plus any add-on) | Add contacts with Growth or Pro marketing, or upgrade, in [Billing](https://delivrie.io/billing). Existing contacts and broadcasts keep working |
 | 403 | `sending_paused` | Sending is paused because your bounce or complaint rate went over the limit (see [Deliverability](/docs/deliverability)) | Fix the cause, then email support@delivrie.io to resume |
 | 403 | `insufficient_scope` | An MCP or OAuth connection wasn't granted this scope | Reconnect and approve the scope |
 | 404 | `not_found` | Nothing with that id in this team | Check the id, and that the key belongs to the right team |
 | 409 | `domain_exists` | The domain is already in this team | Use the existing domain |
+| 409 | `address_taken` | That `agents.delivrie.io` address is reserved or another team has it | Pick another `username`, or leave it out for a random one |
 | 409 | `domain_in_use` | Another team owns the domain | Claim it from the Domains page if it's yours |
 | 422 | `validation_error` | A field is missing or invalid, or the `from` domain isn't verified | Read `message`; it names the field |
 | 429 | `daily_quota_exceeded` | Free sandbox: 133 emails today | Wait until midnight UTC, buy credits or upgrade |
 | 429 | `monthly_quota_exceeded` | Free sandbox: 4,000 test emails this month | Buy credits or upgrade |
 | 402 | `plan_required` | The free sandbox can't send from your own domain or to people outside your team | Choose a plan in Billing; Basic is $4 a month |
+| 429 | `agent_address_limit_reached` | An `agents.delivrie.io` address sent 100 emails in the last 24 hours | Wait, or send from an address on your own domain |
+| 503 | `agent_domain_unavailable` | Instant agent addresses are briefly unavailable | Retry later, or use your own receiving domain |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
 | 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |

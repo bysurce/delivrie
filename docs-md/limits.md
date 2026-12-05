@@ -13,6 +13,8 @@ Email allowances, daily limits, domains, webhooks, data retention and team seats
 | Broadcast contacts included | 1,000 | 2,500 | 5,000 | 10,000 | 25,000 |
 | Webhook endpoints | 1 | 1 | 10 | 10 | Unlimited |
 | Team members | 1 | 1 | 5 | 5 | Unlimited |
+| Inboxes | 3 | 10 | 50 | 500 | 5,000 |
+| Emails a day from each agents.delivrie.io address | 100 | 100 | 100 | 100 | 100 |
 | Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days | 30 days |
 | API request logs kept | 30 days | 30 days | 30 days | 30 days | 30 days |
 

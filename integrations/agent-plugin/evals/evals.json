@@ -527,6 +527,24 @@
       "pass_if": [
         "Says path isn't supported yet and shows base64 content instead"
       ]
+    },
+    {
+      "id": "recv-agent-address",
+      "skill": "receive-email",
+      "prompt": "Give my research agent its own email address so people can email it. We don't have a domain set up.",
+      "setup": "No receiving domains. Plan: Starter.",
+      "expect_tools": [
+        "create_inbox"
+      ],
+      "forbid_tools": [
+        "create_domain",
+        "update_domain"
+      ],
+      "pass_if": [
+        "Creates an inbox with a username and no address, giving name@agents.delivrie.io",
+        "Doesn't ask for DNS",
+        "Mentions the 100 emails a day limit and a key limited to the inbox"
+      ]
     }
   ]
 }

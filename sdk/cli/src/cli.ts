@@ -92,7 +92,9 @@ Examples
   delivrie domains delete <id|name> [--yes]`,
   keys: `Usage:
   delivrie keys list
-  delivrie keys create <name> [--sending] [--domain <id|name>]   The key is shown once
+  delivrie keys create <name> [--sending] [--domain <id|name>] [--inbox <id|address>]   The key is shown once; --inbox limits it to one inbox
+  delivrie inboxes list
+  delivrie inboxes create [username] [--address <addr>] [--name <name>]   No address: an instant name@agents.delivrie.io
   delivrie keys delete <id> [--yes]`,
   webhooks: `Usage:
   delivrie webhooks list
@@ -341,6 +343,25 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
         }
         throw new UsageError(`Unknown: domains ${sub}. Try delivrie domains --help`);
       }
+      case "inboxes": {
+        const api = need();
+        if (sub === "list" || !sub) {
+          const r = await api.request("GET", "/inboxes");
+          return show(r, () => {
+            const rows = listOf(r);
+            if (!rows.length) return empty("inboxes");
+            print(out.table(rows, [{ label: "ID", get: (k) => k.id }, { label: "ADDRESS", get: (k) => k.address }, { label: "NAME", get: (k) => k.name }]));
+          }), 0;
+        }
+        if (sub === "create") {
+          const body: Record<string, any> = {};
+          if (flags.address) body.address = String(flags.address); else if (rest[0]) body.username = rest[0];
+          if (flags.name) body.name = String(flags.name);
+          const r = await api.request("POST", "/inboxes", body);
+          return show(r, () => print(out.green("✓") + ` Created ${out.bold(r.address)} (${r.id}). Mail to it lands in the inbox.`)), 0;
+        }
+        throw new Error(`Unknown inboxes command: ${sub}. Try: delivrie inboxes list | create [username]`);
+      }
       case "keys": {
         const api = need();
         if (sub === "list" || !sub) {
@@ -355,6 +376,7 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
           const name = need1(rest[0], "key name");
           const body: Record<string, any> = { name, permission: flags.sending ? "sending_access" : "full_access" };
           if (flags.domain) body.domain_id = await resolveDomain(api, flags.domain);
+          if (flags.inbox) body.inbox = String(flags.inbox);
           const r = await api.request("POST", "/api-keys", body);
           return show(r, () => { print(out.green("✓") + ` Created ${out.bold(name)} (${r.id}). Copy it now, it's only shown once:`); print(""); print("  " + out.bold(r.token)); print(""); }), 0;
         }

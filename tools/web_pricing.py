@@ -79,6 +79,9 @@ COMPARE = [
         ("Approvals for big sends", [Y] * 4),
         ("AI activity with Undo", [Y] * 4),
         ("Inbox with agent-drafted replies", [Y] * 4),
+        ("Inboxes", [n(P[k]["inboxes"]) for k in P]),
+        ("Instant agent addresses (@agents.delivrie.io)", [Y] * 4),
+        ("Inbox-scoped API keys", [Y] * 4),
     ]),
     ("Design and content", [
         ("Templates and visual editor", [Y] * 4),

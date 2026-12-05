@@ -30,7 +30,7 @@ NOT_TOOLS = re.compile(r"^(?:[a-z]+_(?:id|ids|at|url|to|name|key|limit|rule|doma
                        r"user_id|email_id|webhook_id|thread_id|inbox_id|download_url|idempotency_key|api_token|approval_over|recipient_rule|"
                        r"recipient_domains|expires_at|daily_limit|monthly_limit|trial_ends_at|cart_url|item_count|app_url|order_id|reset_url|"
                        r"unsubscribe_url|plan_url|ai_unavailable|ai_limit_reached|ai_error|insufficient_scope|restricted_api_key|"
-                       r"approval_required|plan_required|plan_limit_reached|spending_cap_reached|key_limit_reached|rate_limit_exceeded|"
+                       r"approval_required|plan_required|plan_limit_reached|address_taken|spending_cap_reached|key_limit_reached|rate_limit_exceeded|"
                        r"missing_api_key|invalid_api_key|api_key_expired|validation_error|contact_limit_reached|sending_not_configured|domain_exists|domain_in_use|"
                        r"invalid_from_address|not_found|email_bounced|send_holding_reply|create_ticket|add_label|add_note|draft_reply|"
                        r"verify_webhook|send_email_request|receiving_forward_to|receiving_enabled|receiving_subdomain|receiving_mode|"

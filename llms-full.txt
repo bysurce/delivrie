@@ -509,6 +509,8 @@ The response contains the key in `token`. It's shown once: Delivrie stores only 
 
 Add `domain_id` to a sending key to limit it to one domain. Sending from any other domain then fails with `403 restricted_api_key`. Calling an endpoint a sending key can't use also returns `403 restricted_api_key`.
 
+Add `inbox` (an inbox's id or address) to limit a key to one inbox, which suits a key per agent. It can read and answer that inbox's conversations, save and send its drafts, send from its address and read emails to or from it, and nothing else. See [instant addresses for agents](/docs/inbox).
+
 ## Guardrails for AI agents
 
 Before you give a key to an AI agent, or to any code you don't fully trust, add guardrails. Each one is optional, and you set them when you create the key or later from its menu in [API keys](https://delivrie.io/api-keys).
@@ -600,6 +602,8 @@ Email allowances, daily limits, domains, webhooks, data retention and team seats
 | Broadcast contacts included | 1,000 | 2,500 | 5,000 | 10,000 | 25,000 |
 | Webhook endpoints | 1 | 1 | 10 | 10 | Unlimited |
 | Team members | 1 | 1 | 5 | 5 | Unlimited |
+| Inboxes | 3 | 10 | 50 | 500 | 5,000 |
+| Emails a day from each agents.delivrie.io address | 100 | 100 | 100 | 100 | 100 |
 | Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days | 30 days |
 | API request logs kept | 30 days | 30 days | 30 days | 30 days | 30 days |
 
@@ -2976,20 +2980,23 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 401 | `missing_api_key` | No `Authorization` header | Add `Authorization: Bearer dlv_...` |
 | 401 | `invalid_api_key` | The key doesn't exist or was deleted | Check the key; create a new one in [API keys](https://delivrie.io/api-keys) |
 | 401 | `api_key_expired` | The key passed its `expires_at` | Create a new key |
-| 403 | `restricted_api_key` | A sending-only key called another endpoint, sent from a domain it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
+| 403 | `restricted_api_key` | A sending-only or inbox key called another endpoint, sent from a domain or address it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
 | 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
 | 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
-| 403 | `plan_limit_reached` | You've reached your plan's domain or webhook limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
+| 403 | `plan_limit_reached` | You've reached your plan's domain, webhook or inbox limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
 | 403 | `contact_limit_reached` | Adding these contacts would take the team past its plan's contacts (plus any add-on) | Add contacts with Growth or Pro marketing, or upgrade, in [Billing](https://delivrie.io/billing). Existing contacts and broadcasts keep working |
 | 403 | `sending_paused` | Sending is paused because your bounce or complaint rate went over the limit (see [Deliverability](/docs/deliverability)) | Fix the cause, then email support@delivrie.io to resume |
 | 403 | `insufficient_scope` | An MCP or OAuth connection wasn't granted this scope | Reconnect and approve the scope |
 | 404 | `not_found` | Nothing with that id in this team | Check the id, and that the key belongs to the right team |
 | 409 | `domain_exists` | The domain is already in this team | Use the existing domain |
+| 409 | `address_taken` | That `agents.delivrie.io` address is reserved or another team has it | Pick another `username`, or leave it out for a random one |
 | 409 | `domain_in_use` | Another team owns the domain | Claim it from the Domains page if it's yours |
 | 422 | `validation_error` | A field is missing or invalid, or the `from` domain isn't verified | Read `message`; it names the field |
 | 429 | `daily_quota_exceeded` | Free sandbox: 133 emails today | Wait until midnight UTC, buy credits or upgrade |
 | 429 | `monthly_quota_exceeded` | Free sandbox: 4,000 test emails this month | Buy credits or upgrade |
 | 402 | `plan_required` | The free sandbox can't send from your own domain or to people outside your team | Choose a plan in Billing; Basic is $4 a month |
+| 429 | `agent_address_limit_reached` | An `agents.delivrie.io` address sent 100 emails in the last 24 hours | Wait, or send from an address on your own domain |
+| 503 | `agent_domain_unavailable` | Instant agent addresses are briefly unavailable | Retry later, or use your own receiving domain |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
 | 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |
@@ -3286,6 +3293,42 @@ An inbox is an address on a receiving domain, like `support@in.acme.com` or `sal
 
 If the domain only accepts specific addresses, creating an inbox adds its address to that list. If the domain receives on a subdomain (like `in.acme.com`), the inbox has to use an address there.
 
+## Instant addresses for agents
+
+An agent can have its own email address in one call, with no domain and no DNS. Create an inbox without an `address` and it gets one on `agents.delivrie.io`:
+
+```bash
+curl -X POST https://delivrie.io/api/inboxes \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "username": "acme-research", "name": "Research agent" }'
+# → { "address": "acme-research@agents.delivrie.io", ... }
+```
+
+- Leave out `username` for a random address like `agent-otter-k3x9p2@agents.delivrie.io`. A username is 3 to 40 lowercase letters, numbers, `.`, `_` or `-`; common role names (`admin`, `support`, `billing` and the like) are reserved, and each address belongs to one team (`409 address_taken`).
+- Mail to the address lands in the inbox straight away, threaded like any other conversation.
+- It can send from its own address, up to 100 emails a day (`429 agent_address_limit_reached`). Broadcasts need your own domain. On the free sandbox it sends only to your team and the test addresses, like the shared sender.
+- For higher volume or your own brand, use an address on your own [receiving domain](/docs/receiving).
+
+### One key per inbox
+
+Give each agent a key that can only touch its own inbox: create it with `inbox` (the inbox's id or address).
+
+```bash
+curl -X POST https://delivrie.io/api/api-keys \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "name": "Research agent", "inbox": "acme-research@agents.delivrie.io" }'
+```
+
+That key sees only its inbox's threads, drafts and notes, sends only from its address (`POST /emails` and replies), and reads only emails to or from that address. Everything else, including creating or deleting inboxes, returns `403 restricted_api_key`.
+
+### How many inboxes
+
+| | Free sandbox | Basic | Starter | Pro | Scale | Enterprise |
+| --- | --- | --- | --- | --- | --- | --- |
+| Inboxes | 3 | 10 | 50 | 500 | 5,000 | Unlimited |
+
+Past the limit, `POST /inboxes` returns `403 plan_limit_reached`. Inboxes on your own domains and on `agents.delivrie.io` count together.
+
 ## The inbox agent
 
 Each inbox can have an agent that reads every new email and acts on it within the limits you set. Turn it on in the inbox's settings. Write instructions in plain language: what the inbox is for, your policies, links to share, and who handles what. Then pick a tone and choose what the agent may do:
@@ -3336,7 +3379,7 @@ The search box and the API's `q` parameter take Gmail-style syntax. Combine as m
 | Request | What it does |
 | --- | --- |
 | `GET /inboxes` | List inboxes with open, unread and needs-reply counts and their agent settings |
-| `POST /inboxes` | Create an inbox: `{ "address": "support@in.acme.com", "name": "Support" }` |
+| `POST /inboxes` | Create an inbox: `{ "address": "support@in.acme.com", "name": "Support" }`, or `{ "username": "acme-research" }` (or `{}`) for an instant `agents.delivrie.io` address |
 | `PATCH /inboxes/:id` | Change `name`, `description` or `agent` (see below). `:id` can be the inbox's id or address |
 | `DELETE /inboxes/:id` | Remove an inbox. Its conversations move to Other mail |
 | `GET /inboxes/:id/agent-runs` | The agent's recent runs, with what it did |

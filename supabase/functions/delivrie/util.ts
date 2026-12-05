@@ -86,6 +86,20 @@ export const LIMITS: Record<string, { month: number; day: number; domains: numbe
   enterprise: { month: 0, day: 0, domains: 0, members: 0, webhooks: 0, retention_days: 30, contacts: 0, segments: 0, overage: null },
 };
 // Marketing add-on: contacts allowed per tier.
+/**
+ * The shared agent domain: any team can create an instant inbox like my-agent@agents.delivrie.io with no DNS to set
+ * up. Delivrie's own team owns the domain row; each inbox on it belongs to the team that made it. Inbound mail is
+ * routed by the inbox's address, and only that team can send from it, within AGENT_SEND_DAILY a day per address.
+ */
+export const AGENT_DOMAIN = (env("AGENT_INBOX_DOMAIN") || "agents.delivrie.io").toLowerCase();
+export const AGENT_SEND_DAILY = 100;
+export const RESERVED_LOCAL_PARTS = new Set(["admin", "administrator", "root", "postmaster", "hostmaster", "webmaster", "abuse", "security",
+  "support", "help", "info", "billing", "sales", "legal", "privacy", "noreply", "no-reply", "mailer-daemon", "team", "hello", "contact",
+  "agent", "agents", "bot", "test", "www", "mail", "api", "status", "updates", "notifications", "onboarding"]);
+/** Inboxes a team can have (own domains and the agent domain together). 0 = no limit. */
+const INBOX_LIMITS: Record<string, number> = { free: 3, basic: 10, starter: 50, pro: 500, scale: 5000, enterprise: 0 };
+export const inboxLimit = (plan: string) => INBOX_LIMITS[plan] ?? INBOX_LIMITS.free;
+
 /** Broadcast emails count toward the plan's monthly emails from the first day of this billing month. Before it they didn't. */
 export const BROADCASTS_COUNT_FROM = "2027-01-01T00:00:00Z";
 /** PostgREST filter: emails that count toward usage (API sends always; broadcast emails from BROADCASTS_COUNT_FROM). */

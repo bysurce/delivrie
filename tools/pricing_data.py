@@ -13,24 +13,24 @@ CHECKED = "2026-12-05"
 # None = no limit / unlimited.
 PLANS = [
     {"id": "basic", "name": "Basic", "monthly_usd": 4, "yearly_usd": 40, "emails_per_month": 8000, "daily_limit": None,
-     "overage_usd_per_1000": 0.45, "custom_domains": 1, "team_members": 1, "webhook_endpoints": 1, "contacts_included": 2500,
+     "overage_usd_per_1000": 0.45, "custom_domains": 1, "team_members": 1, "webhook_endpoints": 1, "inboxes": 10, "contacts_included": 2500,
      "retention_days": 30, "brand_kit": False, "dedicated_ip": False, "ai_writing_requests": 100, "support": "email",
      "free_test_mode": True},
     {"id": "starter", "name": "Starter", "monthly_usd": 10, "yearly_usd": 100, "emails_per_month": 20000, "daily_limit": None,
-     "overage_usd_per_1000": 0.45, "custom_domains": 12, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 5000,
+     "overage_usd_per_1000": 0.45, "custom_domains": 12, "team_members": 5, "webhook_endpoints": 10, "inboxes": 50, "contacts_included": 5000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "ai_writing_requests": 300, "support": "email", "free_test_mode": False},
     {"id": "pro", "name": "Pro", "monthly_usd": 20, "yearly_usd": 200, "emails_per_month": 60000, "daily_limit": None,
-     "overage_usd_per_1000": 0.45, "custom_domains": 250, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 10000,
+     "overage_usd_per_1000": 0.45, "custom_domains": 250, "team_members": 5, "webhook_endpoints": 10, "inboxes": 500, "contacts_included": 10000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "ai_writing_requests": 1000, "support": "email", "free_test_mode": False},
     {"id": "scale", "name": "Scale", "monthly_usd": 80, "yearly_usd": 800, "emails_per_month": 100000, "daily_limit": None,
-     "overage_usd_per_1000": 0.40, "custom_domains": 1000, "team_members": None, "webhook_endpoints": None, "contacts_included": 25000,
+     "overage_usd_per_1000": 0.40, "custom_domains": 1000, "team_members": None, "webhook_endpoints": None, "inboxes": 5000, "contacts_included": 25000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": "on request", "ai_writing_requests": 3000, "support": "priority", "free_test_mode": False},
 ]
 
 ENTERPRISE = {"id": "enterprise", "name": "Enterprise", "price": "custom", "for": "Over 1M emails a month, SSO, dedicated IPs, custom terms and a named contact.",
               "contact": "https://delivrie.io/contact-sales"}
 
-TEST_MODE = {"price_usd": 0, "card_needed": False, "emails_per_month": 4000, "daily_limit": 133,
+TEST_MODE = {"price_usd": 0, "card_needed": False, "emails_per_month": 4000, "inboxes": 3, "daily_limit": 133,
              "who_you_can_email": "Your own team and the test addresses (delivered@, bounced@ and complained@test.delivrie.io)",
              "sender": "A shared Delivrie sender; no custom domain"}
 
@@ -43,7 +43,7 @@ CONTACT_ADDONS = [
 CREDITS = [{"usd": 5, "emails": 8300}, {"usd": 25, "emails": 41600}, {"usd": 100, "emails": 172400}, {"usd": 500, "emails": 925900}]
 
 EVERY_PLAN = ["REST API, SMTP relay and SDKs", "Batch and scheduled sends", "Spending cap", "Claude Code plugin and skills", "MCP server",
-              "Per-key limits, expiry and recipient rules", "Approvals for big sends", "AI activity with Undo", "Inbox with agent-drafted replies",
+              "Per-key limits, expiry and recipient rules", "Approvals for big sends", "AI activity with Undo", "Inbox with agent-drafted replies", "Instant agent addresses on agents.delivrie.io (100 emails a day each)", "Inbox-scoped API keys",
               "Templates and visual editor", "AI writing in your brand voice", "HTML import with checks", "Header blocks and designed templates", "Automations", "Unlimited broadcasts",
               "Audit log (30 days)", "Two-factor sign-in"]
 
@@ -74,6 +74,7 @@ def markdown():
             ("Team members", [n(p["team_members"]) for p in PLANS]),
             ("Webhook endpoints", [n(p["webhook_endpoints"]) for p in PLANS]),
             ("Contacts included", [n(p["contacts_included"]) for p in PLANS]),
+            ("Inboxes", [n(p["inboxes"]) for p in PLANS]),
             ("AI writing requests a month", [n(p["ai_writing_requests"]) for p in PLANS]),
             ("Brand kit", ["Yes" if p["brand_kit"] else "No" for p in PLANS]),
             ("Dedicated IP", ["On request" if p["dedicated_ip"] else "No" for p in PLANS]),
@@ -117,6 +118,8 @@ Example: Pro with 30,000 contacts is $20 + Pro marketing $40 (20,000 contacts in
 {chr(10).join('- ' + x for x in EVERY_PLAN)}
 
 ## For agents
+
+Every plan can give each agent its own address in one call (`create_inbox` with no address gives name@agents.delivrie.io, no DNS), plus a key that only reaches that inbox. Inboxes: Basic 10, Starter 50, Pro 500, Scale 5,000 (free sandbox 3).
 
 The Delivrie MCP server has `get_pricing` (this data) and `recommend_plan` (compares plans against your last 30 days of sending). Upgrades always wait for a person to confirm.
 """

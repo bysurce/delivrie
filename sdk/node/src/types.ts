@@ -217,6 +217,8 @@ export interface CreateApiKeyRequest {
   permission?: "full_access" | "sending_access";
   /** Limit a sending key to one domain. */
   domain_id?: string;
+  /** Limit the key to one inbox (id or address): its threads, drafts and replies, and sending from its address. */
+  inbox?: string;
 }
 
 export interface CreateApiKeyResponse {

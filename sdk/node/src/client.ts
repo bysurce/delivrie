@@ -353,7 +353,7 @@ export class Delivrie {
   /** Inboxes (addresses on receiving domains) and their agent settings. */
   readonly inboxes = {
     list: () => this.request<List<Record<string, unknown>>>("GET", "/inboxes"),
-    create: (params: { address: string; name?: string; description?: string }) => this.request<Record<string, unknown>>("POST", "/inboxes", params),
+    create: (params: { address?: string; username?: string; name?: string; description?: string } = {}) => this.request<Record<string, unknown>>("POST", "/inboxes", params),
     get: (idOrAddress: string) => this.request<Record<string, unknown>>("GET", `/inboxes/${enc(idOrAddress)}`),
     update: (idOrAddress: string, params: Record<string, unknown>) => this.request<Record<string, unknown>>("PATCH", `/inboxes/${enc(idOrAddress)}`, params),
     remove: (idOrAddress: string) => this.request<Deleted>("DELETE", `/inboxes/${enc(idOrAddress)}`),
