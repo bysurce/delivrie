@@ -2057,6 +2057,76 @@ async function agentMailSelfTest(req: Request) {
       const otherInbox = await call(inboxCtx, "GET", `/imap/folders?inbox=${encodeURIComponent(withMail.address)}`);
       check("imap respects key scope", !otherInbox.ok && otherInbox.status === 404, otherInbox);
     }
+    // ---- over the network, with a key that exists only inside this run
+    if (withMail) {
+      const secret = "dlv_" + randomToken(24);
+      const { data: rb } = await db.from("inboxes").select("id,address,receive_rules").eq("team_id", teamId).eq("address", "research-bot@agents.delivrie.io").single();
+      const { data: lk } = await db.from("api_keys").insert({ team_id: teamId, name: `selftest live ${tag}`, prefix: secret.slice(0, 8), key_hash: await sha256(secret), permission: "full" }).select("id").single();
+      made.keys.push(lk.id);
+      // WebSocket: connect with the key as a subprotocol (the browser way), wait for ready, then see a new event arrive.
+      const wsResult = await new Promise<string>((resolve) => {
+        const host = new URL(Deno.env.get("SUPABASE_URL") || "https://hnjejflinvaoxbduxeiu.supabase.co").host;
+        const ws = new WebSocket(`wss://${host}/functions/v1/delivrie/events/live?events=pod.created`, ["delivrie", secret]);
+        const done = (r: string) => { try { ws.close(); } catch { /* closed */ } resolve(r); };
+        const timer = setTimeout(() => done("timeout"), 20000);
+        ws.onmessage = async (m) => {
+          const msg = JSON.parse(String(m.data));
+          if (msg.type === "ready") { const r = await call(full, "POST", "/pods", { name: `Selftest ws ${tag}` }); if (r.ok) made.pods.push(r.v.id); }
+          if (msg.type === "event" && msg.event === "pod.created") { clearTimeout(timer); done("event"); }
+          if (msg.type === "error") { clearTimeout(timer); done("error " + msg.message); }
+        };
+        ws.onerror = () => { clearTimeout(timer); done("socket error"); };
+      });
+      check("websocket streams events", wsResult === "event", wsResult);
+      // A small line-based client for IMAP and SMTP over TLS.
+      const talk = async (hostname: string, port: number, steps: [string | null, RegExp][]) => {
+        const conn = await Deno.connectTls({ hostname, port });
+        const dec = new TextDecoder(), enc = new TextEncoder(); let buf = "";
+        const readUntil = async (re: RegExp) => { const t0 = Date.now(); while (!re.test(buf)) { if (Date.now() - t0 > 15000) throw new Error(`timeout waiting for ${re} in ${buf.slice(-300)}`); const b = new Uint8Array(16384); const n = await conn.read(b); if (n === null) throw new Error("closed: " + buf.slice(-300)); buf += dec.decode(b.subarray(0, n)); } const out = buf; buf = ""; return out; };
+        const log: string[] = [];
+        try { for (const [send, expect] of steps) { if (send !== null) await conn.write(enc.encode(send + "\r\n")); log.push(await readUntil(expect)); } }
+        finally { try { conn.close(); } catch { /* closed */ } }
+        return log;
+      };
+      try {
+        const imap = await talk("imap.delivrie.io", 993, [
+          [null, /^\* OK/m], [`a1 LOGIN ${rb.address} ${secret}`, /^a1 (OK|NO|BAD).*$/m], ["a2 SELECT INBOX", /^a2 (OK|NO|BAD).*$/m],
+          ["a3 UID FETCH 1:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (SUBJECT)])", /^a3 (OK|NO|BAD).*$/m], ["a4 LOGOUT", /^a4 OK/m]]);
+        check("imap login over TLS", /^a1 OK/m.test(imap[1]), imap[1]);
+        check("imap select and fetch", /EXISTS/.test(imap[2]) && /FETCH \(UID \d+/.test(imap[3]) && /Subject:/i.test(imap[3]), imap.slice(2, 4).join("|").slice(0, 300));
+        const badImap = await talk("imap.delivrie.io", 993, [[null, /^\* OK/m], [`b1 LOGIN ${rb.address} dlv_wrongwrongwrong`, /^b1 (OK|NO|BAD).*$/m]]);
+        check("imap refuses a wrong key", /^b1 NO/m.test(badImap[1]), badImap[1]);
+      } catch (e) { check("imap over TLS", false, String(e)); }
+      try {
+        const plain = btoa(`\u0000${rb.address}\u0000${secret}`);
+        const smtp = await talk("smtp.delivrie.io", 465, [
+          [null, /^220 /m], ["EHLO selftest.delivrie.io", /^250 [^\r\n]*\r?\n/m], [`AUTH PLAIN ${plain}`, /^(235|5\d\d)/m],
+          [`MAIL FROM:<${rb.address}>`, /^(250|5\d\d)/m], ["RCPT TO:<delivered@test.delivrie.io>", /^(250|5\d\d)/m], ["DATA", /^354/m],
+          [`From: Research bot <${rb.address}>\r\nTo: delivered@test.delivrie.io\r\nSubject: selftest smtp ${tag}\r\n\r\nSent over SMTP from an agent address.\r\n.`, /^(250|4\d\d|5\d\d)/m],
+          ["QUIT", /^221/m]]);
+        check("smtp send from an agent address", /^235/m.test(smtp[2]) && /^250/m.test(smtp[6]), smtp.slice(2).join("|").slice(0, 300));
+      } catch (e) { check("smtp over TLS", false, String(e)); }
+      // Receive list: block a sender, mail from it lands in Spam. Deactivated inbox: mail to it isn't delivered.
+      const prevRules = rb.receive_rules || {};
+      await db.from("inboxes").update({ receive_rules: { allow: [], block: ["hello@delivrie.io"] } }).eq("id", rb.id);
+      const deadAddr = a.v?.address;
+      if (deadAddr) await call(full, "PATCH", `/inboxes/${a.v.id}`, { status: "deactivated", send_rules: null });
+      const subj = `selftest receive ${tag}`;
+      const s1 = await call(full, "POST", "/emails", { from: "Delivrie Test <hello@delivrie.io>", to: rb.address, subject: subj, text: "blocked sender test" });
+      const s2 = deadAddr ? await call(full, "POST", "/emails", { from: "Delivrie Test <hello@delivrie.io>", to: deadAddr, subject: subj + " dead", text: "deactivated inbox test" }) : null;
+      let thread: Any = null, deadArrived = false;
+      for (let i = 0; i < 25 && !thread; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const { data: got } = await db.from("emails").select("thread_id").eq("team_id", teamId).eq("direction", "inbound").eq("subject", subj).limit(1);
+        if (got?.[0]?.thread_id) { const { data: t } = await db.from("inbox_threads").select("status").eq("id", got[0].thread_id).single(); thread = t; }
+      }
+      await new Promise((r) => setTimeout(r, 4000));
+      const { data: dead } = await db.from("emails").select("id").eq("direction", "inbound").eq("subject", subj + " dead").limit(1);
+      deadArrived = !!dead?.length;
+      await db.from("inboxes").update({ receive_rules: prevRules }).eq("id", rb.id);
+      check("receive list sends blocked mail to Spam", s1.ok && thread?.status === "spam", { sent: s1.ok, thread });
+      if (s2) check("deactivated inbox doesn't receive", s2.ok && !deadArrived, { sent: s2.ok, deadArrived });
+    }
   } catch (e) {
     check("selftest crashed", false, String((e as Any)?.stack || e));
   } finally {
