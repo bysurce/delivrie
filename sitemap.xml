@@ -83,6 +83,8 @@
   <url><loc>https://delivrie.io/docs/contacts</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/docs/automations</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/docs/audit-logs</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://delivrie.io/docs/sub-accounts</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://delivrie.io/docs/sso</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/docs/troubleshooting</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/docs/mcp</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/docs/api</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -123,6 +125,12 @@
   <url><loc>https://delivrie.io/docs/api/list-drafts</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://delivrie.io/docs/api/create-draft</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://delivrie.io/docs/api/send-draft</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://delivrie.io/docs/api/list-sub-accounts</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://delivrie.io/docs/api/create-sub-account</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://delivrie.io/docs/api/retrieve-sub-account</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://delivrie.io/docs/api/update-sub-account</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://delivrie.io/docs/api/delete-sub-account</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://delivrie.io/docs/api/create-sub-account-key</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://delivrie.io/docs/api/list-pods</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://delivrie.io/docs/api/create-pod</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://delivrie.io/docs/api/retrieve-pod</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>

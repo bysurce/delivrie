@@ -15,6 +15,7 @@ export async function sso(body) {
     sb.from("domains").select("name,status").eq("team_id", state.team.id).eq("status", "verified"),
   ]);
   let cfg = cfgR.data || { provider: "okta", enforce: false, jit: true, status: "draft" };
+  let lastErr = "";
   const roots = [...new Set<string>((domsR.data || []).flatMap((d) => [rootDomain(d.name), d.name]))];
   const admin = isAdmin();
   const draw = () => {
@@ -22,7 +23,7 @@ export async function sso(body) {
     const copyIn = (v) => `<div class="input-wrap"><input class="input mono" readonly value="${esc(v)}"><button class="ibtn trail" data-copy="${esc(v)}" title="Copy">${icon("copy", 13)}</button></div>`;
     const dis = admin ? "" : "disabled";
     body.innerHTML = `<div class="card sso-card"><div class="row-flex" style="align-items:flex-start"><div><h3>Single sign-on (SAML)</h3><p class="sub">Let members sign in with your identity provider.</p></div><span class="grow"></span>${status}</div>
-      ${cfg.status === "requested" ? `<div class="banner" style="margin:14px 0 0">${icon("info", 14)} Saved. Delivrie turns SAML on for ${esc(cfg.domain || "your domain")} within one business day and emails the admins. Test connection works once it’s active.</div>` : ""}
+      ${cfg.status === "requested" ? `<div class="banner ${lastErr ? "warn" : ""}" style="margin:14px 0 0">${icon("info", 14)} ${lastErr ? esc(lastErr) : `Saved. Turn it on with <b>Activate</b>; single sign-on is on the Enterprise plan.`}</div>` : ""}
       <div class="sso-grid"><div><div class="eyebrow">1 · Your identity provider</div>
           <div class="field"><label>Provider</label>${selectHtml("provider", PROVIDERS.map(([v, l]) => ({ value: v, label: l })), cfg.provider)}</div>
           <div class="field"><label for="sso_url">SSO URL</label><input class="input mono" id="sso_url" value="${esc(cfg.sso_url || "")}" placeholder="https://yourco.okta.com/app/delivrie/sso/saml" ${dis}></div>
@@ -36,7 +37,7 @@ export async function sso(body) {
           <p class="hint">Attributes: send <span class="mono">email</span> (NameID) and optionally <span class="mono">name</span>.</p></div></div>
       <div class="sso-row"><div><b>Require SSO for all members</b><span class="dim">Password and Google sign-in are turned off for @${esc(cfg.domain || roots[0] || "your domain")}</span></div><input type="checkbox" class="toggle" data-enforce ${cfg.enforce ? "checked" : ""} ${dis}></div>
       <div class="sso-row"><div><b>Just-in-time provisioning</b><span class="dim">New people from your identity provider join as members</span></div><input type="checkbox" class="toggle" data-jit ${cfg.jit ? "checked" : ""} ${dis}></div>
-      ${admin ? `<div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn btn-secondary btn-sm" data-test>${icon("play", 12)} Test connection</button><button class="btn btn-primary btn-sm" data-save>${cfg.status === "draft" ? "Enable SSO" : "Save"}</button></div>` : `<p class="hint" style="margin-top:14px">Only team admins can change single sign-on.</p>`}</div>`;
+      ${admin ? `<div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px">${cfg.status === "active" ? `<button class="btn btn-ghost btn-sm" data-sso-off style="margin-right:auto;color:var(--red)">Turn off SSO</button>` : ""}<button class="btn btn-secondary btn-sm" data-test>${icon("play", 12)} Test connection</button><button class="btn btn-primary btn-sm" data-save>${cfg.status === "draft" ? "Enable SSO" : "Save"}</button></div>` : `<p class="hint" style="margin-top:14px">Only team admins can change single sign-on.</p>`}</div>`;
     bindSelects(body);
   };
   draw();
@@ -47,6 +48,10 @@ export async function sso(body) {
     if (error) return errToast(error);
     window.open(data.url, "_blank", "noopener");
   });
+  on(body, "click", "[data-sso-off]", async () => {
+    if (!(await confirmModal({ title: "Turn off single sign-on", desc: `People at ${esc(cfg.domain || "your domain")} go back to signing in with a password or Google. Your setup stays saved.`, confirm: "Turn off" }))) return;
+    try { await api("POST", "/dashboard/sso/deactivate"); cfg.status = "draft"; cfg.enforce = false; toast("Single sign-on is off"); draw(); } catch (e) { errToast(e); }
+  });
   on(body, "click", "[data-save]", async (_e, b) => {
     const v = (id) => body.querySelector("#" + id).value.trim();
     const row = { team_id: state.team.id, provider: body.querySelector("input[name=provider]").value, sso_url: v("sso_url") || null, entity_id: v("entity_id") || null, metadata_url: v("metadata_url") || null, certificate: v("cert") || null, domain: body.querySelector("input[name=domain]")?.value || null, enforce: body.querySelector("[data-enforce]").checked, jit: body.querySelector("[data-jit]").checked, status: cfg.status === "active" ? "active" : "requested", updated_by: state.user.id };
@@ -55,7 +60,9 @@ export async function sso(body) {
     b.disabled = true;
     try {
       cfg = must(await sb.from("sso_configs").upsert(row).select().single());
-      toast(cfg.status === "active" ? (cfg.enforce ? `SSO enforced for ${cfg.domain}` : "SSO settings saved") : "Saved. We’ll turn SSO on and email your admins.");
+      // Turn it on (or update it) in Supabase Auth straight away.
+      try { await api("POST", "/dashboard/sso/activate"); cfg.status = "active"; lastErr = ""; toast(cfg.enforce ? `SSO is on and required for ${cfg.domain}` : `SSO is on for ${cfg.domain}`); }
+      catch (err) { lastErr = (err as Error).message; toast(lastErr, "err", 7000); }
       draw();
     } catch (e) { errToast(e); b.disabled = false; }
   });

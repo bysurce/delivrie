@@ -7,6 +7,7 @@ import { allowedBy, inboxStatus, normRules } from "./inbox-rules.ts";
 import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, copilot, runAgent, textToHtml } from "./agent.ts";
 import { embedEmail, extractFromEmail, matchLabelRules, normLabelRules, semanticSearch } from "./smart.ts";
 import { eventOut, respondToInvite } from "./calendar.ts";
+import { family } from "./subaccounts.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -257,9 +258,10 @@ export function registerInbox(route: Route, d: Deps) {
     if (!name) throw bad("Give the pod a name");
     const client_id = b?.client_id ? String(b.client_id).trim().slice(0, 128) : null;
     if (client_id) { const { data: had } = await db.from("pods").select("*").eq("team_id", c.teamId).eq("client_id", client_id).maybeSingle(); if (had) return podOut(had); }
-    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).maybeSingle();
+    const fam = await family(c.teamId);
+    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", fam.root).maybeSingle();
     const cap = POD_LIMITS[t?.plan_transactional || "free"] ?? POD_LIMITS.free;
-    const { count } = await db.from("pods").select("id", { count: "exact", head: true }).eq("team_id", c.teamId);
+    const { count } = await db.from("pods").select("id", { count: "exact", head: true }).in("team_id", fam.ids);
     if (cap && (count || 0) >= cap) throw new HttpError(403, "plan_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} pod${cap === 1 ? "" : "s"}. Upgrade in Billing for more: https://delivrie.io/billing`);
     const { data: p, error } = await db.from("pods").insert({ team_id: c.teamId, name, client_id, metadata: b?.metadata !== undefined ? metaFrom(b.metadata) : {} }).select().single();
     if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "pod_exists", `A pod with client_id ${client_id} already exists`) : bad(error.message);
@@ -327,9 +329,10 @@ export function registerInbox(route: Route, d: Deps) {
     if (!EMAIL_RE.test(address)) throw bad(`Give the inbox an address, like support@in.yourdomain.com, or a username for ${AGENT_DOMAIN}`);
     const shared = address.split("@")[1] === AGENT_DOMAIN;
     if (shared) checkUsername(address.split("@")[0]);
-    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).maybeSingle();
+    const fam = await family(c.teamId); // sub-accounts share the parent's limit
+    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", fam.root).maybeSingle();
     const cap = inboxLimit(t?.plan_transactional || "free");
-    const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).eq("team_id", c.teamId);
+    const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).in("team_id", fam.ids);
     if (cap && (count || 0) >= cap) throw new HttpError(403, "plan_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} inboxes. Upgrade in Billing for more: https://delivrie.io/billing`);
     const dom = shared ? await agentDomain() : await receivingDomain(c.teamId, address);
     if (shared) {

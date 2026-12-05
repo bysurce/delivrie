@@ -33,7 +33,7 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 ## Integrations
 
 - [Claude Code, Cursor and Codex](https://delivrie.io/docs/agent-plugins.md): Install the Delivrie plugin in Claude Code, Cursor or Codex to add email to your app with the right SDK, and to send test emails, check domains and logs, and edit templates from your coding agent.
-- [Agent skills](https://delivrie.io/docs/skills.md): 15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 757 reference files. What each one does and how to install them.
+- [Agent skills](https://delivrie.io/docs/skills.md): 15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 759 reference files. What each one does and how to install them.
 - [Zapier](https://delivrie.io/docs/zapier.md): Connect Delivrie to 7,000+ apps with Zapier: send emails and templates, sync contacts and segments, start automations, and trigger Zaps from deliveries, bounces, received mail, the Inbox and broadcasts.
 - [n8n](https://delivrie.io/docs/n8n.md): Use Delivrie in n8n workflows with the n8n-nodes-delivrie community package: send emails and templates, manage contacts and segments, start automations, reply in the Inbox, and trigger workflows on Delivrie events.
 - [Auth0](https://delivrie.io/docs/auth0.md): Send Auth0's verification, password reset, welcome, MFA and invitation emails through Delivrie, with a custom email provider Action or over SMTP.
@@ -71,6 +71,8 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [Contacts, segments and topics](https://delivrie.io/docs/contacts.md): Store your audience in Delivrie: create and import contacts, custom properties, segments for broadcasts and automations, and topics for granular unsubscribes.
 - [Automations and events](https://delivrie.io/docs/automations.md): Send emails automatically when something happens: record events with POST /events, build automations with waits, conditions and branches, and create simple flows with the API.
 - [Audit logs](https://delivrie.io/docs/audit-logs.md): See who changed what in your Delivrie team and when: sign-ins, members, API keys, domains, webhooks, single sign-on, connected apps, billing and content. Every plan; Enterprise keeps the full history.
+- [Sub-accounts](https://delivrie.io/docs/sub-accounts.md): Give each customer of your product their own Delivrie account, with its own domains, inboxes, contacts and keys, managed from yours with one API key.
+- [Single sign-on (SAML)](https://delivrie.io/docs/sso.md): Let your team sign in to Delivrie through Okta, Microsoft Entra ID, Google Workspace or any SAML 2.0 identity provider, and require it for your domain.
 
 ## Help
 
@@ -115,6 +117,12 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [List drafts](https://delivrie.io/docs/api/list-drafts.md): `GET /inbox/drafts`. Open drafts in the Inbox, including the ones the inbox agent wrote.
 - [Create draft](https://delivrie.io/docs/api/create-draft.md): `POST /inbox/drafts`. Save a draft for the team: a reply in a thread (thread_id), or a new email from an inbox. Nothing is sent.
 - [Send draft](https://delivrie.io/docs/api/send-draft.md): `POST /inbox/drafts/:id/send`. Send a draft. Replies keep their Message-ID threading. Also available: PATCH /inbox/drafts/:id to edit and DELETE /inbox/drafts/:id to discard.
+- [List sub-accounts](https://delivrie.io/docs/api/list-sub-accounts.md): `GET /sub-accounts`. Your customers' accounts. Send Delivrie-Account: <id or client_id> with your key to act inside one.
+- [Create sub-account](https://delivrie.io/docs/api/create-sub-account.md): `POST /sub-accounts`. A separate account for one of your customers, on your plan. Creating again with the same client_id returns the same one. The response includes a full access key for it, shown once.
+- [Retrieve sub-account](https://delivrie.io/docs/api/retrieve-sub-account.md): `GET /sub-accounts/:id`. One sub-account with this month's emails, and how many domains and inboxes it has.
+- [Update sub-account](https://delivrie.io/docs/api/update-sub-account.md): `PATCH /sub-accounts/:id`. Rename it, change its metadata, or close it (its keys stop working and it can't send; data stays) and reopen it.
+- [Delete sub-account](https://delivrie.io/docs/api/delete-sub-account.md): `DELETE /sub-accounts/:id`. Delete it and everything in it. Remove its domains first.
+- [Create sub-account key](https://delivrie.io/docs/api/create-sub-account-key.md): `POST /sub-accounts/:id/api-keys`. A new full access key for a sub-account, shown once.
 - [List pods](https://delivrie.io/docs/api/list-pods.md): `GET /pods`. Pods: groups of inboxes kept apart, e.g. one per customer of your product. A key limited to a pod sees only its own.
 - [Create pod](https://delivrie.io/docs/api/create-pod.md): `POST /pods`. Create a pod. Put inboxes in it with Create inbox { pod }, and give its owner a key limited to it with Create API key { pod }. Creating again with the same client_id returns the same pod.
 - [Retrieve pod](https://delivrie.io/docs/api/retrieve-pod.md): `GET /pods/:id`. A pod by id or client_id, with how many inboxes it has.

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script data-theme-boot src="/assets/js/boot.js"></script><style>html[data-auth=in] .nav-link.keep[href="/login"],html[data-auth=in] .mm-btn.sec[href="/login"]{display:none}a.go-dash{background:#fad600!important;color:#1f1d1e!important;border-color:#fad600!important;box-shadow:none!important}a.go-dash:hover{background:#ffe033!important;border-color:#ffe033!important}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sub-accounts · Delivrie Docs</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Give each customer of your product their own Delivrie account, with its own domains, inboxes, contacts and keys, managed from yours with one API key.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Delivrie">
+  <link rel="canonical" href="https://delivrie.io/docs/sub-accounts">
+  <link rel="alternate" type="text/markdown" href="https://delivrie.io/docs/sub-accounts.md">
+  <meta property="og:url" content="https://delivrie.io/docs/sub-accounts">
+  <meta property="og:title" content="Sub-accounts · Delivrie Docs">
+  <meta property="og:description" content="Give each customer of your product their own Delivrie account, with its own domains, inboxes, contacts and keys, managed from yours with one API key.">
+  <meta property="og:image" content="https://delivrie.io/assets/og-image.jpg?v=7"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Email API and skills for your agents, beside the Delivrie emails dashboard."><meta name="twitter:image" content="https://delivrie.io/assets/og-image.jpg?v=7"><meta name="twitter:image:alt" content="Email API and skills for your agents, beside the Delivrie emails dashboard.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=3">
+  <link rel="manifest" href="/site.webmanifest">
+  <style>img[src="/assets/logo.svg"]{width:122px;height:22px}.auth-card .mark svg{width:40px;height:29px}</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app/css/app.css">
+  <link rel="stylesheet" href="/app/css/chat.css">
+  <link rel="stylesheet" href="/app/css/app2.css">
+  <link rel="stylesheet" href="/web.css?v=1">
+  <link rel="modulepreload" href="/app/vendor/supabase-js.js">
+  <script src="/assets/js/dlv-app.js"></script>
+  <script type="application/ld+json" data-seo>{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "Sub-accounts", "description": "Give each customer of your product their own Delivrie account, with its own domains, inboxes, contacts and keys, managed from yours with one API key.", "url": "https://delivrie.io/docs/sub-accounts", "publisher": {"@id": "https://delivrie.io/#org"}, "dateModified": "2026-12-06"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://delivrie.io/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://delivrie.io/docs"}, {"@type": "ListItem", "position": 3, "name": "Sub-accounts", "item": "https://delivrie.io/docs/sub-accounts"}]}, {"@type": "Organization", "@id": "https://delivrie.io/#org", "name": "Delivrie", "legalName": "Surce Inc", "url": "https://delivrie.io", "logo": "https://delivrie.io/assets/delivrie-icon.png", "email": "support@delivrie.io", "address": {"@type": "PostalAddress", "streetAddress": "8 The Green, Suite R", "addressLocality": "Dover", "addressRegion": "DE", "postalCode": "19901", "addressCountry": "US"}, "sameAs": ["https://x.com/delivrie", "https://www.youtube.com/@Delivrie", "https://www.linkedin.com/company/delivrie"]}]}</script>
+  <script src="/assets/js/js-on.js"></script><style>html.js-on [data-prerender]{visibility:hidden;animation:dlv-pre 0s 2.5s forwards}@keyframes dlv-pre{to{visibility:visible}}</style>
+</head>
+<body>
+  <div id="app"><div data-prerender style="max-width:760px;margin:0 auto;padding:56px 24px;font:15px/1.65 Inter,system-ui,sans-serif;color:#d0d6e0"><nav aria-label="Breadcrumb"><a href="/docs">Docs</a></nav><h1>Sub-accounts</h1><p>Give each customer of your product their own Delivrie account, with its own domains, inboxes, contacts and keys, managed from yours with one API key.</p><p>Building a product on Delivrie? Give each of your customers a <b>sub-account</b>: a separate account with its own domains, inboxes, contacts, templates, webhooks, API keys and logs, kept apart from every other customer. You create and manage them from your account with your own API key.</p>
+<p>Sub-accounts have no members and no billing of their own. They&#39;re on your plan, their sending counts toward your monthly allowance and your invoice, and plan limits (domains, inboxes, pods, webhooks) apply to your account and its sub-accounts together.</p>
+<div class="d-table"><table><thead><tr><th>Plan</th><th>Sub-accounts</th></tr></thead><tbody><tr><td>Free sandbox, Basic</td><td>None</td></tr><tr><td>Starter</td><td>3</td></tr><tr><td>Pro</td><td>25</td></tr><tr><td>Scale</td><td>250</td></tr><tr><td>Enterprise</td><td>Unlimited</td></tr></tbody></table></div>
+<h2 id="create-one">Create one</h2>
+<pre><code class="language-bash">curl -X POST https://delivrie.io/api/sub-accounts \
+  -H &quot;Authorization: Bearer $DELIVRIE_API_KEY&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{ &quot;name&quot;: &quot;Acme Corp&quot;, &quot;client_id&quot;: &quot;cus_123&quot;, &quot;metadata&quot;: { &quot;plan&quot;: &quot;pro&quot; } }&#39;</code></pre>
+<p><code>client_id</code> is your own reference (for example your customer&#39;s ID). Creating again with the same <code>client_id</code> returns the existing sub-account, so it&#39;s safe to retry. The response includes <code>api_key.token</code>: a full access key for that sub-account only, shown once. Keep it, hand it to your customer, or pass <code>&quot;create_api_key&quot;: false</code> to skip it.</p>
+<p>In the dashboard: <b>Settings → Sub-accounts</b>.</p>
+<h2 id="act-inside-one">Act inside one</h2>
+<p>Use your own key and name the sub-account in the <code>Delivrie-Account</code> header (its id or your <code>client_id</code>). Every endpoint then works inside that sub-account:</p>
+<pre><code class="language-bash"># Add your customer&#39;s domain
+curl -X POST https://delivrie.io/api/domains \
+  -H &quot;Authorization: Bearer $DELIVRIE_API_KEY&quot; -H &quot;Delivrie-Account: cus_123&quot; \
+  -H &quot;Content-Type: application/json&quot; -d &#39;{ &quot;name&quot;: &quot;mail.acme.com&quot; }&#39;
+
+# Send from it
+curl -X POST https://delivrie.io/api/emails \
+  -H &quot;Authorization: Bearer $DELIVRIE_API_KEY&quot; -H &quot;Delivrie-Account: cus_123&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{ &quot;from&quot;: &quot;Acme &lt;hello@mail.acme.com&gt;&quot;, &quot;to&quot;: &quot;ada@example.com&quot;, &quot;subject&quot;: &quot;Hi&quot;, &quot;text&quot;: &quot;Hello&quot; }&#39;</code></pre>
+<p>Only a full access key that isn&#39;t limited to a domain, inbox or pod can use the header. Connected apps (OAuth) can&#39;t.</p>
+<h2 id="manage-them">Manage them</h2>
+<div class="d-table"><table><thead><tr><th>Request</th><th>What it does</th></tr></thead><tbody><tr><td><code>GET /sub-accounts</code></td><td>List them. Filters: <code>client_id</code>, <code>status=active</code></td></tr><tr><td><code>GET /sub-accounts/{id}</code></td><td>One, with this month&#39;s emails, domains and inboxes</td></tr><tr><td><code>PATCH /sub-accounts/{id}</code></td><td>Change <code>name</code> or <code>metadata</code>, or <code>status</code>: <code>closed</code> (its keys stop working and it can&#39;t send; data stays) or <code>active</code></td></tr><tr><td><code>POST /sub-accounts/{id}/api-keys</code></td><td>A new full access key for it</td></tr><tr><td><code>DELETE /sub-accounts/{id}</code></td><td>Delete it and everything in it. Remove its domains first</td></tr></tbody></table></div>
+<p><code>{id}</code> takes the sub-account&#39;s id or your <code>client_id</code>.</p><h2>More guides</h2><ul><li><a href="/docs/getting-started">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/quickstart-claude-code">Quickstart: Claude Code</a></li><li><a href="/docs/build-with-ai">Build with AI</a></li><li><a href="/docs/migrate-from-resend">Migrate from Resend</a></li><li><a href="/docs/api-keys">API keys</a></li><li><a href="/docs/limits">Plans and limits</a></li><li><a href="/docs/sdks">Node.js SDK</a></li><li><a href="/docs/cli">CLI</a></li><li><a href="/docs/nextjs">Next.js</a></li><li><a href="/docs/express">Node.js and Express</a></li><li><a href="/docs/python">Python</a></li><li><a href="/docs/php">PHP and Laravel</a></li><li><a href="/docs/ruby">Ruby and Rails</a></li><li><a href="/docs/go">Go</a></li><li><a href="/docs/rust">Rust</a></li><li><a href="/docs/java">Java and Spring</a></li><li><a href="/docs/supabase">Supabase</a></li><li><a href="/docs/dotnet">.NET and C#</a></li><li><a href="/docs/cloudflare-workers">Cloudflare Workers</a></li><li><a href="/docs/agent-plugins">Claude Code, Cursor and Codex</a></li><li><a href="/docs/skills">Agent skills</a></li><li><a href="/docs/zapier">Zapier</a></li><li><a href="/docs/n8n">n8n</a></li><li><a href="/docs/auth0">Auth0</a></li><li><a href="/docs/vercel">Vercel</a></li><li><a href="/docs/send-email">Send an email</a></li><li><a href="/docs/idempotency">Idempotency and retries</a></li><li><a href="/docs/templates">Templates</a></li><li><a href="/docs/ai-writing">AI writing</a></li><li><a href="/docs/test-mode">Test addresses</a></li><li><a href="/docs/email-status">Statuses and events</a></li><li><a href="/docs/errors">Errors</a></li><li><a href="/docs/cors">CORS and browser apps</a></li><li><a href="/docs/smtp">SMTP</a></li><li><a href="/docs/receiving">Receiving email</a></li><li><a href="/docs/inbox">Inbox</a></li><li><a href="/docs/imap">IMAP</a></li><li><a href="/docs/live-events">Live events</a></li><li><a href="/docs/domains">Domains and DNS</a></li><li><a href="/docs/domain-not-verifying">Why isn&#x27;t my domain verifying?</a></li><li><a href="/docs/dmarc">DMARC</a></li><li><a href="/docs/deliverability">Deliverability guide</a></li><li><a href="/docs/dedicated-ips">Dedicated IPs</a></li><li><a href="/docs/suppressions">Suppression list</a></li><li><a href="/docs/webhooks">Webhooks</a></li><li><a href="/docs/broadcasts">Broadcasts</a></li><li><a href="/docs/contacts">Contacts, segments and topics</a></li><li><a href="/docs/automations">Automations and events</a></li><li><a href="/docs/audit-logs">Audit logs</a></li><li><a href="/docs/sub-accounts">Sub-accounts</a></li><li><a href="/docs/sso">Single sign-on (SAML)</a></li><li><a href="/docs/troubleshooting">Troubleshooting and FAQ</a></li></ul></div></div>
+  <script type="module" src="/app/js/main.js"></script>
+  <script src="/web.js?v=1" defer></script>
+</body>
+</html>

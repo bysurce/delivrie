@@ -2,6 +2,7 @@ import { sb, state, api, API_BASE, loadTeams, setTeam } from "../lib/sb.js";
 import { sso, connectedApps } from "./security.js";
 import { auditLog } from "./audit.js";
 import { dedicatedIps } from "./dedicated.js";
+import { subAccounts } from "./subaccounts.js";
 import { esc, icon, ago, fmtDate, num, plural, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, selectHtml, bindSelects, codeBlock, initials, EMAIL_RE, on, debounce, csv, download } from "../lib/ui.js";
 import { brandIcon } from "../lib/icons.js";
 import { renderBlocks, renderVars, FONTS } from "../lib/blocks.js";
@@ -12,7 +13,7 @@ const T = () => state.team.id;
 // Figma Settings (746:688 and on): General, Team, Billing, Usage, Security, Audit log, Profile, Notifications.
 const TABS = [["general", "General"], ["team", "Team"], ["billing", "Billing"], ["usage", "Usage"], ["security", "Security"], ["audit-log", "Audit log"], ["profile", "Profile"], ["notifications", "Notifications"]];
 const MORE = [["brand", "Brand", "Logo, colours and fonts for your emails", "template"], ["brand-voice", "Brand voice", "How AI writes for you", "sparkle"], ["connected-apps", "Connected apps", "Agents and apps with access", "code"],
-  ["smtp", "SMTP", "Send from any app over SMTP", "mail"], ["dedicated-ips", "Dedicated IPs", "Your own sending IPs", "globe"], ["integrations", "Integrations", "Cloudflare, Vercel and more", "layers"],
+  ["smtp", "SMTP", "Send from any app over SMTP", "mail"], ["dedicated-ips", "Dedicated IPs", "Your own sending IPs", "globe"], ["sub-accounts", "Sub-accounts", "Separate accounts for your customers", "layers"], ["integrations", "Integrations", "Cloudflare, Vercel and more", "layers"],
   ["unsubscribe", "Unsubscribe page", "What people see when they leave", "x-circle"], ["documents", "Documents", "Invoices, DPA and security papers", "book"], ["sso", "Single sign-on", "SAML with Okta, Google or Entra ID", "lock"]];
 const isAdmin = () => state.role === "admin";
 const tabHref = (k) => k === "billing" ? "/billing" : k === "profile" ? "/profile" : k === "notifications" ? "/profile#notifications" : k === "general" ? "/settings" : `/settings/${k}`;
@@ -30,7 +31,7 @@ export default async function settings(ctx) {
     <div class="etabs">${TABS.map(([k, l]) => `<a href="${tabHref(k)}"${k === tab ? ' class="on"' : ""}>${l}${k === "team" ? "<i data-tcount></i>" : ""}</a>`).join("")}</div><div data-body class="set-body"></div></div>`;
   const body = root.querySelector("[data-body]");
   sb.from("team_members").select("user_id", { count: "exact", head: true }).eq("team_id", T()).then(({ count }) => { const el = root.querySelector("[data-tcount]"); if (el && count) el.textContent = String(count); if (tab === "team" && count) root.querySelector("[data-count]").textContent = `(${count})`; });
-  const fn = { general, usage, team, brand, suppressions, smtp, integrations, documents, security: securityTab, sso, "connected-apps": connectedApps, "audit-log": auditLog, "dedicated-ips": dedicatedIps, "brand-voice": brandVoice }[tab];
+  const fn = { general, usage, team, brand, suppressions, smtp, integrations, documents, security: securityTab, sso, "connected-apps": connectedApps, "audit-log": auditLog, "dedicated-ips": dedicatedIps, "sub-accounts": subAccounts, "brand-voice": brandVoice }[tab];
   if (!fn) return ctx.navigate("/settings", { replace: true });
   await fn(body, ctx);
   if (tab === "team") {

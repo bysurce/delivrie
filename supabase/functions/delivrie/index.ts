@@ -15,6 +15,8 @@ import { handleMcp } from "./mcp.ts";
 import { registerExtra } from "./extra.ts";
 import { onInboundMail, registerInbox } from "./inbox.ts";
 import { embedBacklog } from "./smart.ts";
+import { actAs, family, registerSubAccounts } from "./subaccounts.ts";
+import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS } from "./sso.ts";
 import { screenEmail } from "./armor.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
@@ -154,8 +156,11 @@ async function authenticate(req: Request): Promise<Ctx> {
     if (!key) throw new HttpError(401, "invalid_api_key", "API key is invalid");
     if (key.expires_at && new Date(key.expires_at).getTime() <= Date.now()) throw new HttpError(401, "api_key_expired", `This API key expired on ${new Date(key.expires_at).toUTCString()}. Create a new one in API keys.`);
     await rateCheck(`key:${key.id}`, RATE.key);
+    const { data: owner } = await db.from("teams").select("closed_at").eq("id", key.team_id).maybeSingle();
+    if (owner?.closed_at) throw new HttpError(401, "account_closed", "This account is closed. Its keys no longer work.");
     waitUntil(db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", key.id));
-    return { teamId: key.team_id, userId: null, apiKey: key, permission: key.permission, via: "api", userAgent: ua, ip, ...(await keyScope(key)) };
+    // Delivrie-Account: a parent account's key acting inside one of its sub-accounts (subaccounts.ts).
+    return await actAs({ teamId: key.team_id, userId: null, apiKey: key, permission: key.permission, via: "api", userAgent: ua, ip, ...(await keyScope(key)) }, req.headers.get("delivrie-account"));
   }
   // Connected apps (OAuth access tokens for MCP clients)
   if (token.startsWith("dlvo_")) {
@@ -170,6 +175,7 @@ async function authenticate(req: Request): Promise<Ctx> {
   if (!teamId) throw new HttpError(400, "missing_team", "x-team-id header is required");
   const { data: m } = await db.from("team_members").select("role").eq("team_id", teamId).eq("user_id", u.user.id).maybeSingle();
   if (!m) throw new HttpError(403, "forbidden", "You are not a member of this team");
+  await assertSsoSession(teamId, u.user.email, token); // "Require SSO" (sso.ts)
   // Only addresses that really are the visitor's: signed by delivrie.io, or a direct call (not one of our proxies).
   if (req.headers.get("x-dlv-client-ip") ? ip === req.headers.get("x-dlv-client-ip")?.trim() : true) noteIp(u.user.id, teamId, ip, ua, req.headers.get("x-dlv-country") || "");
   return { teamId, userId: u.user.id, apiKey: null, permission: "full", via: "dashboard", userAgent: "Dashboard", email: u.user.email, ip };
@@ -293,20 +299,22 @@ async function teamSandboxed(teamId: string) {
 }
 async function checkQuota(c: Ctx, n: number) {
   if (!ENFORCE_LIMITS) return;
-  const { data: t } = await db.from("teams").select("plan_transactional,billing,credits").eq("id", c.teamId).single();
+  // A sub-account sends on its parent's plan: the allowance, cap and credits are the parent's, shared by all of them.
+  const fam = await family(c.teamId);
+  const { data: t } = await db.from("teams").select("plan_transactional,billing,credits").eq("id", fam.root).single();
   const plan = t?.plan_transactional || "free";
   const L = LIMITS[plan] || LIMITS.free;
   const name = plan.charAt(0).toUpperCase() + plan.slice(1);
   const now = new Date();
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const count = async (from: string) => (await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).or(COUNTED).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", from)).count || 0;
+  const count = async (from: string) => (await db.from("emails").select("id", { count: "exact", head: true }).in("team_id", fam.ids).or(COUNTED).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", from)).count || 0;
 
   // Paid plans never hard-stop at the monthly allowance: emails over it are billed as overage at month end,
   // unless the team set a spending cap in Billing. A paid plan with a daily limit (none today) stops for the day
   // when it's reached; credits don't lift it.
   if (L.overage) {
-    if (L.day && (await count(day)) + n > L.day) { quotaHit(c.teamId); throw new HttpError(429, "daily_quota_exceeded", `You've reached the ${name} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`); }
+    if (L.day && (await count(day)) + n > L.day) { quotaHit(fam.root); throw new HttpError(429, "daily_quota_exceeded", `You've reached the ${name} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`); }
     const cap = Number(t?.billing?.spend_cap || 0);
     if (!cap || !L.month) return;
     // The cap and the overage price are both in US cents.
@@ -323,11 +331,11 @@ async function checkQuota(c: Ctx, n: number) {
   if (within && L.month && (await count(month)) + n > L.month) within = false;
   if (within) return;
   if (Number(t?.credits || 0) >= n) {
-    const { data: ok } = await db.rpc("use_credits", { p_team: c.teamId, p_n: n });
+    const { data: ok } = await db.rpc("use_credits", { p_team: fam.root, p_n: n });
     if (ok) return;
   }
   const which = L.day && (await count(day)) + n > L.day ? `daily limit of ${L.day.toLocaleString("en-US")}` : `monthly limit of ${L.month.toLocaleString("en-US")}`;
-  if (which.startsWith("daily")) quotaHit(c.teamId);
+  if (which.startsWith("daily")) quotaHit(fam.root);
   throw new HttpError(429, L.day && which.startsWith("daily") ? "daily_quota_exceeded" : "monthly_quota_exceeded", `You've reached the ${name} plan's ${which} emails. Upgrade or buy credits in Billing.`);
 }
 
@@ -348,13 +356,14 @@ const quotaHit = (teamId: string) => waitUntil(dailyQuotaNotice(teamId).catch((e
 // After saving a send: is a paid plan with a daily limit (Starter) now over it? Returns the error message if so.
 async function overDailyLimit(teamId: string): Promise<string | null> {
   if (!ENFORCE_LIMITS) return null;
-  const { data: t } = await db.from("teams").select("plan_transactional").eq("id", teamId).single();
+  const fam = await family(teamId);
+  const { data: t } = await db.from("teams").select("plan_transactional").eq("id", fam.root).single();
   const plan = t?.plan_transactional || "free";
   const L = LIMITS[plan];
   if (!L?.overage || !L.day) return null;
   const now = new Date();
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
-  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).or(COUNTED).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", day);
+  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).in("team_id", fam.ids).or(COUNTED).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", day);
   if ((count || 0) <= L.day) return null;
   return `You've reached the ${plan.charAt(0).toUpperCase() + plan.slice(1)} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`;
 }
@@ -366,10 +375,11 @@ setOnBadSignal((teamId) => bounceBreaker(teamId));
 
 async function checkLimit(c: Ctx, table: "domains" | "webhooks", key: "domains" | "webhooks", label: string) {
   if (!ENFORCE_LIMITS) return;
-  const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).single();
+  const fam = await family(c.teamId);
+  const { data: t } = await db.from("teams").select("plan_transactional").eq("id", fam.root).single();
   const max = (LIMITS[t?.plan_transactional || "free"] || LIMITS.free)[key];
   if (!max) return;
-  const { count } = await db.from(table).select("id", { count: "exact", head: true }).eq("team_id", c.teamId);
+  const { count } = await db.from(table).select("id", { count: "exact", head: true }).in("team_id", fam.ids);
   if ((count || 0) >= max) throw new HttpError(403, "plan_limit_reached", `Your plan includes ${max} ${label}${max === 1 ? "" : "s"}. Upgrade in Billing to add more.`);
 }
 
@@ -978,6 +988,7 @@ registerMore(route, { needFull, upsertContacts, recipientsFor });
 registerWriter(route, { needFull });
 registerVercel(route);
 registerInbox(route, { needFull, sendEmails });
+registerSubAccounts(route, needFull);
 registerImap(route, { needFull });
 route("GET", "/events/live", async (_r, c, _p, url) => await liveList(c, url));
 registerDedicated(route, { needFull });
@@ -1373,6 +1384,20 @@ route("GET", "/logs/:id", async (_r, c, p) => { needFull(c); const { data } = aw
 // ---------------------------------------------------------------- dashboard-only helpers
 const dash = (h: Handler): Handler => (req, c, p, u, b) => { if (c.via !== "dashboard") throw forbidden("This endpoint is only available from the dashboard"); return h(req, c, p, u, b); };
 
+const isPlatformAdmin = async (userId: string | null) => { if (!userId) return false; const { data } = await db.from("platform_admins").select("role").eq("user_id", userId).in("role", ["owner", "admin"]).maybeSingle(); return !!data; };
+// Single sign-on: turn the saved setup on in Supabase Auth, or off again (team admins; SSO is on Enterprise).
+route("POST", "/dashboard/sso/activate", dash(async (_r, c) => {
+  const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).maybeSingle();
+  if (me?.role !== "admin") throw forbidden("Only admins can change single sign-on");
+  const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).single();
+  if (!SSO_PLANS.has(t?.plan_transactional || "") && !(await isPlatformAdmin(c.userId))) throw new HttpError(402, "plan_required", "Single sign-on is on the Enterprise plan. Talk to sales to turn it on: https://delivrie.io/contact-sales");
+  return await activateSso(c.teamId);
+}));
+route("POST", "/dashboard/sso/deactivate", dash(async (_r, c) => {
+  const { data: me } = await db.from("team_members").select("role").eq("team_id", c.teamId).eq("user_id", c.userId).maybeSingle();
+  if (me?.role !== "admin") throw forbidden("Only admins can change single sign-on");
+  return await deactivateSso(c.teamId);
+}));
 route("GET", "/dashboard/status", dash(async (_r, c) => {
   const { data: d } = await db.from("domains").select("region").eq("team_id", c.teamId).limit(1);
   const { data: t } = await db.from("teams").select("plan_transactional,credits,created_at").eq("id", c.teamId).single();
@@ -1994,7 +2019,7 @@ async function agentMailSelfTest(req: Request) {
   const teamId = sys?.[0]?.team_id;
   if (!teamId) return { ok: false, results: [{ check: "system team", ok: false }] };
   const tag = Date.now().toString(36);
-  const made: { keys: string[]; inboxes: string[]; pods: string[] } = { keys: [], inboxes: [], pods: [] };
+  const made: { keys: string[]; inboxes: string[]; pods: string[]; subs: string[] } = { keys: [], inboxes: [], pods: [], subs: [] };
   const url = (p: string) => new URL("https://selftest" + p);
   const call = async (c: Ctx, method: string, p: string, body: Any = null) => {
     try { return { ok: true, v: await dispatch(req, c, method, p.split("?")[0], body, url(p)) }; }
@@ -2078,6 +2103,27 @@ async function agentMailSelfTest(req: Request) {
     check("live events recorded", ev.ok && types.includes("inbox.created") && types.includes("pod.created"), types);
     const podEv = await call(podCtx, "GET", `/events/live?since=${since}`);
     check("pod key sees only its pod's events", podEv.ok && (podEv.v?.data || []).every((x: Any) => x.pod_id === pod.v?.id) && (podEv.v?.data || []).length > 0, podEv.v?.data?.map((x: Any) => [x.event, x.pod_id]));
+    // Sub-accounts: create (idempotent), act inside one, kept apart from the parent, close, delete
+    const sa = await call(full, "POST", "/sub-accounts", { name: `Selftest ${tag}`, client_id: `selftest-${tag}` });
+    check("create sub-account with its key", sa.ok && !!sa.v?.id && /^dlv_/.test(sa.v?.api_key?.token || ""), sa.ok ? { id: sa.v.id, key: !!sa.v.api_key } : sa);
+    if (sa.ok) {
+      made.subs.push(sa.v.id);
+      const saAgain = await call(full, "POST", "/sub-accounts", { name: "again", client_id: `selftest-${tag}` });
+      check("sub-account client_id is idempotent", saAgain.ok && saAgain.v?.id === sa.v.id, saAgain);
+      const inner = await actAs(full, `selftest-${tag}`);
+      const sib = await call(inner, "POST", "/inboxes", { username: `selftest-sa-${tag}` });
+      if (sib.ok) made.inboxes.push(sib.v.id);
+      const { data: sibRow } = sib.ok ? await db.from("inboxes").select("team_id").eq("id", sib.v.id).single() : { data: null };
+      check("acting inside a sub-account", sib.ok && sibRow?.team_id === sa.v.id, sib);
+      const outer = await call(full, "GET", "/inboxes");
+      check("sub-account kept apart from the parent", outer.ok && !(outer.v?.data || []).some((x: Any) => x.id === sib.v?.id), outer.v?.data?.length);
+      const nested = await call(inner, "POST", "/sub-accounts", { name: "nested" });
+      check("no sub-accounts inside a sub-account", !nested.ok && nested.status === 403, nested);
+      const closed = await call(full, "PATCH", `/sub-accounts/selftest-${tag}`, { status: "closed" });
+      let refused = "";
+      try { await actAs(full, `selftest-${tag}`); } catch (e) { refused = (e as Any)?.name; }
+      check("closed sub-account refuses requests", closed.ok && closed.v?.status === "closed" && refused === "account_closed", { closed: closed.v?.status, refused });
+    }
     // AI on received mail: label rules, search by meaning, extraction
     const badRules = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { label_rules: [{ label: "" }] });
     check("invalid label rule refused", !badRules.ok && badRules.status === 422, badRules);
@@ -2212,6 +2258,7 @@ async function agentMailSelfTest(req: Request) {
     for (const id of made.inboxes) await db.from("inboxes").delete().eq("id", id);
     for (const id of made.keys) await db.from("api_keys").delete().eq("id", id);
     for (const id of made.pods) await db.from("pods").delete().eq("id", id);
+    for (const id of made.subs) { await db.from("api_keys").delete().eq("team_id", id); await db.from("teams").delete().eq("id", id).eq("parent_team_id", teamId); }
   }
   return { ok: results.every((r) => r.ok), passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok), results: results.map((r) => `${r.ok ? "PASS" : "FAIL"} ${r.check}`) };
 }

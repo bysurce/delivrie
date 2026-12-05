@@ -104,6 +104,14 @@ RESOURCES = [
         ("list", "GET", "/events", "query", "Event names your app has sent, or recent events with { name }."),
         ("live", "GET", "/events/live", "query", "Live events after { since } (polling). For a stream, open a WebSocket to /events/live."),
     ]),
+    ("sub_accounts", "SubAccounts", "Sub-accounts: separate accounts for your customers, on your plan.", [
+        ("list", "GET", "/sub-accounts", "query", "Your sub-accounts. Filters: client_id, status."),
+        ("create", "POST", "/sub-accounts", "body", "Create one: { name, client_id, metadata }. Returns its key once."),
+        ("get", "GET", "/sub-accounts/{id}", "id", "One sub-account with this month's usage."),
+        ("update", "PATCH", "/sub-accounts/{id}", "id,body", "Change name or metadata, or status (closed or active)."),
+        ("delete", "DELETE", "/sub-accounts/{id}", "id", "Delete it (remove its domains first)."),
+        ("create_api_key", "POST", "/sub-accounts/{id}/api-keys", "id?body", "A new full access key for it."),
+    ]),
     ("pods", "Pods", "Pods: groups of inboxes kept apart, e.g. one per customer.", [
         ("list", "GET", "/pods", "query", "Pods with their inbox counts. Filter: client_id."),
         ("create", "POST", "/pods", "body", "Create a pod: { name, client_id, metadata }."),
