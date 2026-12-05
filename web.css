@@ -2185,3 +2185,29 @@ html.dai-open .w-chat-tab { visibility: hidden; }
 /* Phones: API reference columns and long inline code stay inside the screen. */
 .w-docs .d-main.api > * { min-width: 0; max-width: 100%; }
 .w-docs .d-md :not(pre) > code { overflow-wrap: anywhere; }
+
+/* Customers · Become our customer */
+.w-become { height: 560px; }
+.w-become .in { max-width: 620px; }
+.w-become .w-eyebrow { margin: 0; }
+.w-become .cta { display: flex; gap: 10px; margin-top: 8px; }
+.w-becomes { display: flex; flex-direction: column; align-items: center; gap: 48px; padding-top: 24px; padding-bottom: 110px; }
+.w-becomes .wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; max-width: 960px; }
+.w-becomes .slot { height: 88px; border: 1px dashed #2a2b33; border-radius: 12px; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(255,255,255,.015) 10px 20px); }
+.w-becomes .slot.you { display: grid; place-items: center; border: 1px solid rgba(253,224,80,.55); background: rgba(253,224,80,.06); box-shadow: 0 0 40px rgba(253,224,80,.08); }
+.w-becomes .slot.you span { font-size: 14px; font-weight: 500; color: #fde050; }
+.w-becomes .perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; max-width: 960px; }
+.w-becomes .perks .c { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--w-border); border-radius: 14px; background: #0e0f13; }
+.w-becomes .perks .i { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: rgba(253,224,80,.1); color: #fde050; }
+.w-becomes .perks b { font-size: 16px; font-weight: 500; color: var(--w-text); margin-top: 4px; }
+.w-becomes .perks p { margin: 0; font-size: 14px; line-height: 22px; color: var(--w-text-2); }
+.w-becomes .story { margin: 0; font-size: 15px; color: var(--w-text-2); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+@media (max-width: 900px) {
+  .w-become { height: auto; padding-bottom: 48px; }
+  .w-become h1 { white-space: normal; font-size: 40px; line-height: 44px; }
+  .w-become .cta { flex-direction: column; align-self: stretch; }
+  .w-becomes { padding-top: 8px; padding-bottom: 64px; gap: 32px; }
+  .w-becomes .wall { grid-template-columns: repeat(2, 1fr); }
+  .w-becomes .slot:nth-child(n+5) { display: none; }
+  .w-becomes .perks { grid-template-columns: 1fr; }
+}

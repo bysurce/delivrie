@@ -50,8 +50,8 @@ def product():
          PD.emails_body(), out="pages/product/emails.html")
 
 def customers():
-    page("/customers", "Customers", "What startups, shops and developer tools send with Delivrie: order email, login links, support inboxes with agents, journeys and approvals.",
-         PG.customers_body(), out="pages/customers.html")
+    page("/customers", "Become our customer", "We're welcoming our first teams. Start free with Delivrie, the email API for apps and AI agents, and get your story featured here.",
+         PG.customers_body(), cta=False, out="pages/customers.html")
 
 def changelog():
     page("/changelog", "Changelog", "Everything new in Delivrie: the Claude Code plugin, MCP tools, guardrails, pricing, inbox, automations and API updates, newest first.",

@@ -17,23 +17,24 @@ FILTERS = [("all", "All"), ("startups", "Startups"), ("commerce", "Commerce"), (
 
 
 def customers_body():
-    hero = """<section class="w-chero">
+    """We're welcoming our first customers, so the page invites teams in rather than showing an empty showcase."""
+    hero = """<section class="w-chero w-become">
   <div class="w-glow" style="--wash:520px;--sweep:370px;--hz:402px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
-  <div class="in"><h1>Teams that ship email<br class="w-d"> with their agents</h1><p>What startups, shops and developer tools send with Delivrie.</p></div>
+  <div class="in"><p class="w-eyebrow">Customers</p><h1>Become our customer</h1>
+    <p>We’re welcoming our first teams. Start free today, send your first email in minutes, and your logo could be the first one here.</p>
+    <div class="cta"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/contact-sales" data-sales>Talk to sales</a></div></div>
 </section>"""
-    facts = [("$4", "a month for 8,000 emails"), ("30 days", "of email history on every plan"), ("96", "MCP tools for your agents")]
-    st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in facts)
-    featured = f"""<section class="w-feat-story">
-  <div class="story"><div class="l"><p class="w-eyebrow">Customer stories · Your team here</p>
-    <p class="big">We’re featuring our first customers. If Delivrie and your agents send your email, we’d love to tell your story, with your approval on every word.</p>
-    <a class="w-link" href="mailto:hello@delivrie.io?subject=Customer%20story">Share your story <span>→</span></a></div>
-  <div class="r">{st}</div></div>
+    slots = "".join(f'<div class="slot{" you" if i == 0 else ""}">{"<span>Your logo here</span>" if i == 0 else ""}</div>' for i in range(8))
+    perks = [("sparkle", "Start free", "The sandbox costs nothing and needs no card. Paid plans start at $4 a month."),
+             ("users", "Talk to the team", "Questions or bigger volumes? We reply within one working day."),
+             ("check", "Get featured", "Tell us how you ship email with Delivrie and we’ll share your story here, with your approval on every word.")]
+    cards = "".join(f'<div class="c"><span class="i">{icon(ic)}</span><b>{E(t)}</b><p>{E(d)}</p></div>' for ic, t, d in perks)
+    body = f"""<section class="w-sec w-becomes">
+  <div class="wall" aria-label="Logo wall, waiting for its first customers">{slots}</div>
+  <div class="perks">{cards}</div>
+  <p class="story">Already sending with Delivrie? <a class="w-link" href="mailto:hello@delivrie.io?subject=Customer%20story">Share your story <span>→</span></a></p>
 </section>"""
-    chips = "".join(f'<button type="button" class="chip{" on" if k == "all" else ""}" aria-pressed="{"true" if k == "all" else "false"}" data-filter="{k}">{t}</button>' for k, t in FILTERS)
-    cards = "".join(f"""<div class="c" data-kind="{k}"><div class="h"><span class="av">{a}</span><b>{E(t)}</b><span class="sp"></span><span class="kind">{kind}</span></div>
-  <p>{E(d)}</p><span class="w-badge green"><i></i>{E(b)}</span></div>""" for k, kind, a, t, d, b in USES)
-    grid = f"""<section class="w-sec w-stories" id="use-cases"><div class="chips" role="group" aria-label="Filter by team">{chips}</div><div class="grid">{cards}</div></section>"""
-    return hero + featured + grid
+    return hero + body
 
 
 def changelog_body():

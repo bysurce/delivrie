@@ -183,7 +183,9 @@ export async function deliver(emailId: string) {
     const outside = [...to, ...cc, ...bcc].map(emailOnly).filter((a) => !members.has(a) && !/@(simulator\.amazonses\.com|test\.delivrie\.io)$/i.test(a));
     if (outside.length) { await fail(e, `${fromDomain} can only send to members of your team. Verify your own domain to send to anyone.`); return; }
   }
-  if (fromDomain && fromDomain !== await systemDomain()) {
+  // Delivrie's own team sends from its system domain like any other verified domain, so its emails count under that
+  // domain in metrics and use its configuration (open and click tracking). Other teams on the shared sender don't.
+  if (fromDomain && (fromDomain !== await systemDomain() || await ownsSystemDomain(e.team_id))) {
     const { data: dom } = await db.from("domains").select("*").eq("team_id", e.team_id).eq("name", fromDomain).maybeSingle();
     const parent = dom || (await db.from("domains").select("*").eq("team_id", e.team_id).eq("status", "verified")).data?.find((d: Any) => fromDomain.endsWith("." + d.name));
     if (!parent || parent.status !== "verified") {
