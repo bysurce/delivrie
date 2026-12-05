@@ -5,12 +5,53 @@ placeholder figures in the design: Scale is $80, Starter has 12 domains and a 1,
 """
 from web import E, icon
 
-# id, name, monthly, yearly (per year), emails, button label, href, features
+# id, name, monthly, yearly (per year), emails, button label, href, then the card's detail in groups.
+# Every figure matches the live limits: supabase/functions/delivrie/util.ts LIMITS and billing/index.ts.
 PLANS = [
-    ("free", "Free", 0, 0, "4,000", "Start free", "/signup", ["133 a day", "1 domain", "1 member", "Claude Code plugin + MCP"]),
-    ("starter", "Starter", 10, 100, "20,000", "Get started", "/signup?plan=starter", ["1,500 a day", "12 domains", "5 members", "Brand kit"]),
-    ("pro", "Pro", 20, 200, "60,000", "Choose Pro", "/signup?plan=pro", ["Everything in Starter", "No daily limit", "250 domains", "$0.45 per extra 1,000"]),
-    ("scale", "Scale", 80, 800, "100,000", "Get started", "/signup?plan=scale", ["Everything in Pro", "1,000 domains", "Unlimited members", "Dedicated IP on request"]),
+    ("free", "Free", 0, 0, "4,000", "Start free", "/signup", "For trying everything and small side projects.", [
+        ("Sending", ["4,000 emails a month", "Up to 133 a day", "Sending pauses at the limit, so you never pay"]),
+        ("Your setup", ["1 custom domain", "1 team member", "1 webhook endpoint", "Logs and email content kept 30 days"]),
+        ("Agents", ["Claude Code plugin and skills", "MCP server for Claude, Cursor and Codex", "Per-key limits and approvals"]),
+        ("Also included", ["Broadcasts free up to 1,000 contacts", "Everything under “Every plan includes” below"]),
+    ]),
+    ("starter", "Starter", 10, 100, "20,000", "Get started", "/signup?plan=starter", "For a product with real users.", [
+        ("Sending", ["20,000 emails a month", "Up to 1,500 a day", "Extra emails $0.45 per 1,000, so sending never stops"]),
+        ("Your setup", ["12 custom domains", "5 team members", "10 webhook endpoints", "Logs and email content kept 30 days"]),
+        ("Design", ["Brand kit: your logo, colours, fonts and footer on every email"]),
+        ("Support", ["Email support"]),
+        ("Also included", ["Claude Code plugin, MCP server and agent guardrails", "Broadcasts free up to 1,000 contacts", "Everything under “Every plan includes” below"]),
+    ]),
+    ("pro", "Pro", 20, 200, "60,000", "Choose Pro", "/signup?plan=pro", "For growing products and busy agents.", [
+        ("Sending", ["60,000 emails a month", "No daily limit", "Extra emails $0.45 per 1,000, so sending never stops"]),
+        ("Your setup", ["250 custom domains", "5 team members", "10 webhook endpoints", "Logs and email content kept 30 days"]),
+        ("Design", ["Brand kit: your logo, colours, fonts and footer on every email"]),
+        ("Support", ["Email support"]),
+        ("Also included", ["Claude Code plugin, MCP server and agent guardrails", "Broadcasts free up to 1,000 contacts", "Everything under “Every plan includes” below"]),
+    ]),
+    ("scale", "Scale", 80, 800, "100,000", "Get started", "/signup?plan=scale", "For high volume and bigger teams.", [
+        ("Sending", ["100,000 emails a month", "No daily limit", "Extra emails $0.40 per 1,000, our lowest rate", "Dedicated IP on request"]),
+        ("Your setup", ["1,000 custom domains", "Unlimited team members", "Unlimited webhook endpoints", "Logs and email content kept 30 days"]),
+        ("Design", ["Brand kit: your logo, colours, fonts and footer on every email"]),
+        ("Support", ["Priority support"]),
+        ("Also included", ["Claude Code plugin, MCP server and agent guardrails", "Broadcasts free up to 1,000 contacts", "Everything under “Every plan includes” below"]),
+    ]),
+]
+
+# What every plan has, Free included.
+EVERY_PLAN = [
+    ("code", "Send from your code", ["REST API with idempotency keys", "SMTP relay on ports 587 and 465", "SDKs for Node, Python, Go, Ruby, PHP, Java, .NET and Rust", "Command-line tool: delivrie-cli", "Batch sending and scheduled sends"]),
+    ("sparkle", "Built for AI agents", ["Claude Code plugin and email skills", "MCP server with 96 tools, signed in with OAuth", "Per-key daily and monthly limits, expiry and recipient rules", "Big sends held for a person to approve", "AI activity: every agent action, with Undo"]),
+    ("mail", "Write and design", ["Templates with a visual editor", "Import your own HTML, checked before you publish", "Header blocks and 22 designed templates", "Variables, versions and test sends", "AI writing and rewriting"]),
+    ("inbox", "Receive and reply", ["Inbound email to your domains", "Shared inbox with agent-drafted replies", "Labels and notes on every thread", "Forward and reply from the dashboard or the API"]),
+    ("zap", "Automate and announce", ["Automations triggered by your app’s events", "Broadcasts with segments and topics", "One-click unsubscribe, as Gmail and Yahoo require", "Contacts and CSV imports"]),
+    ("shield", "Deliverability and safety", ["DKIM, SPF and DMARC records for each domain", "Bounce and complaint handling, with suppressions", "Weekly deliverability digest and bounce watch", "Signed webhooks for every event", "Audit log and two-factor sign-in"]),
+]
+
+# Broadcasts are priced by contacts, on top of any plan above (billing/index.ts MARKETING).
+CONTACT_TIERS = [
+    ("Starter", "Free", "", "Up to 1,000 contacts", ["Unlimited broadcasts", "Segments, topics and CSV imports", "Scheduling and test sends", "One-click unsubscribe and an unsubscribe page with topics", "Delivered, opened, clicked and unsubscribed, per person"]),
+    ("Growth", "$20", "$200 a year", "Up to 5,000 contacts", ["Everything in Starter", "Five times the contacts", "Works out at $4 per 1,000 contacts"]),
+    ("Pro marketing", "$40", "$400 a year", "10,000 contacts included", ["Everything in Starter", "Then $3.50 per extra 1,000 contacts", "No cap on how big your list grows"]),
 ]
 
 CHECK = icon("check")
@@ -20,20 +61,42 @@ COMPARE = [
     ("Sending", [
         ("Emails a month", ["4,000", "20,000", "60,000", "100,000"]),
         ("Daily limit", ["133", "1,500", "None", "None"]),
-        ("Extra emails, per 1,000", [DASH, "$0.45", "$0.45", "$0.40"]),
-        ("Domains", ["1", "12", "250", "1,000"]),
+        ("Extra emails, per 1,000", ["Pauses at the limit", "$0.45", "$0.45", "$0.40"]),
+        ("Pay-as-you-go credits", [CHECK] * 4),
+        ("Spending cap", [DASH, CHECK, CHECK, CHECK]),
         ("Dedicated IP", [DASH, DASH, DASH, "On request"]),
+        ("REST API, SMTP and SDKs", [CHECK] * 4),
+        ("Batch and scheduled sends", [CHECK] * 4),
+    ]),
+    ("Your setup", [
+        ("Custom domains", ["1", "12", "250", "1,000"]),
+        ("Team members", ["1", "5", "5", "Unlimited"]),
+        ("Webhook endpoints", ["1", "10", "10", "Unlimited"]),
+        ("Logs and email content kept", ["30 days", "30 days", "30 days", "30 days"]),
+        ("Audit log", ["30 days", "30 days", "30 days", "30 days"]),
+        ("Two-factor sign-in", [CHECK] * 4),
+        ("SSO", [DASH, DASH, DASH, "Enterprise"]),
     ]),
     ("Agents", [
         ("Claude Code plugin and skills", [CHECK] * 4),
-        ("MCP server", [CHECK] * 4),
-        ("Guardrails and approvals", [CHECK] * 4),
+        ("MCP server (96 tools)", [CHECK] * 4),
+        ("Per-key limits, expiry and recipient rules", [CHECK] * 4),
+        ("Approvals for big sends", [CHECK] * 4),
+        ("AI activity with Undo", [CHECK] * 4),
         ("Inbox with agent-drafted replies", [CHECK] * 4),
     ]),
-    ("Team", [
-        ("Members", ["1", "5", "5", "Unlimited"]),
-        ("Audit log", ["30 days", "30 days", "30 days", "30 days"]),
-        ("SSO", [DASH, DASH, DASH, DASH]),
+    ("Design and content", [
+        ("Templates and visual editor", [CHECK] * 4),
+        ("HTML import with checks", [CHECK] * 4),
+        ("Header blocks and designed templates", [CHECK] * 4),
+        ("Brand kit", [DASH, CHECK, CHECK, CHECK]),
+        ("Automations", [CHECK] * 4),
+        ("Broadcasts", ["Free to 1,000 contacts", "Free to 1,000 contacts", "Free to 1,000 contacts", "Free to 1,000 contacts"]),
+    ]),
+    ("Support", [
+        ("Docs and help in the dashboard", [CHECK] * 4),
+        ("Email support", [DASH, CHECK, CHECK, CHECK]),
+        ("Priority support", [DASH, DASH, DASH, CHECK]),
     ]),
 ]
 
@@ -66,22 +129,34 @@ def hero():
 
 def plans():
     cards = ""
-    for pid, name, mo, yr, emails, cta, href, feats in PLANS:
+    for pid, name, mo, yr, emails, cta, href, blurb, groups in PLANS:
         pop = pid == "pro"
         per_y = money(round(yr / 12, 2)) if yr else "$0"
-        f = "".join(f'<li>{CHECK}<span>{E(x)}</span></li>' for x in feats)
+        detail = "".join(f'<div class="grp"><p class="gh">{E(g)}</p><ul>' + "".join(f'<li>{CHECK}<span>{E(x)}</span></li>' for x in items) + "</ul></div>" for g, items in groups)
         cards += f"""<div class="w-plan{" pop" if pop else ""}">
   <div class="h"><h2>{name}</h2>{'<span class="w-badge">Popular</span>' if pop else ""}</div>
   <div class="p"><b data-m="{money(mo)}" data-y="{per_y}">{money(mo)}</b><span>/ month</span></div>
   <p class="v" data-m="{emails} emails / month" data-y="{(emails + ' a month · ' + money(yr) + ' a year') if yr else emails + ' emails / month'}">{emails} emails / month</p>
+  <p class="bl">{E(blurb)}</p>
   <a class="w-btn {"primary" if pop else "secondary"}" href="{href}" data-href-m="{href}" data-href-y="{href + ("&interval=yearly" if "?" in href else "")}"><span class="w-d">{cta}</span><span class="w-m">{"Start free" if pid == "free" else "Choose " + name}</span></a>
-  <hr><ul>{f}</ul>
+  <hr>{detail}
 </div>"""
+    every = "".join(f'<div class="c"><p class="t">{icon(ic)}<span>{E(t)}</span></p><ul>' + "".join(f'<li>{CHECK}<span>{E(x)}</span></li>' for x in items) + "</ul></div>" for ic, t, items in EVERY_PLAN)
+    tiers = "".join(f"""<div class="w-tier"><p class="n">{E(n)}</p><div class="p"><b>{E(price)}</b>{'<span>/ month</span>' if price != "Free" else ""}</div><p class="v">{E(size)}{f' · {E(yr)}' if yr else ''}</p><hr><ul>""" + "".join(f'<li>{CHECK}<span>{E(x)}</span></li>' for x in items) + "</ul></div>" for n, price, yr, size, items in CONTACT_TIERS)
     return f"""<section class="w-plans">
   <div class="grid">{cards}</div>
   <div class="w-ent"><div><h2>Enterprise</h2><p>Over 1M emails a month, SSO, dedicated IPs, custom terms and a named contact.</p></div><span class="sp"></span>
     <a class="w-btn secondary" href="/contact-sales" data-sales>Talk to sales</a></div>
   <p class="note">Prices in US dollars, before tax. Pay as you go credits start at $5 for 8,300 emails and never expire. <a href="/docs/limits">Limits</a></p>
+</section>
+<section class="w-sec w-every" id="included">
+  <div class="hd"><h2 class="w-h2">Every plan includes</h2><p class="sub">Free too. Plans differ in how much you send, how many domains and people you have, and support, not in what you can build.</p></div>
+  <div class="grid">{every}</div>
+</section>
+<section class="w-sec w-tiers" id="broadcasts">
+  <div class="hd"><h2 class="w-h2">Broadcasts and contacts</h2><p class="sub">Newsletters and announcements are priced by how many contacts you keep, on top of any plan. Each email a broadcast sends counts toward your plan’s monthly emails. Sending from your code needs no contacts at all.</p></div>
+  <div class="grid">{tiers}</div>
+  <p class="note">Example: 2,000 contacts is $20 a month, and so is anything up to 5,000. 12,000 contacts is $40 + 2 × $3.50 = $47 a month.</p>
 </section>"""
 
 

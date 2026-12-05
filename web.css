@@ -1870,3 +1870,34 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 500; }
 .w-sheet .h:focus:not(:focus-visible) { outline: none; box-shadow: none; }
 body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .sc-tab { display: none; }
 .w-rot { display: inline-block; min-width: 1ch; }
+
+/* Pricing: every plan card spelled out (what you send, your setup, design, support), what all plans share, and
+   the broadcast contact tiers. */
+.w-plans .grid { align-items: stretch; }
+.w-plan .bl { margin: -4px 0 2px; font-size: 13px; color: var(--w-dim); line-height: 1.45; min-height: 2.9em; }
+@media (max-width: 1099px) { .w-plan .bl { min-height: 0; } }
+.w-plan .grp { display: flex; flex-direction: column; gap: 10px; }
+.w-plan .grp + .grp { padding-top: 4px; }
+.w-plan .gh { margin: 0; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--w-dim); }
+.w-plan .grp ul { gap: 10px; }
+.w-plan li { align-items: flex-start; line-height: 1.4; }
+.w-plan li .w-ic { flex: none; margin-top: 3px; }
+.w-every, .w-tiers { max-width: 1440px; margin: 0 auto; padding: 20px var(--w-pad) 90px; display: flex; flex-direction: column; gap: 32px; }
+.w-every .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.w-every .c { padding: 22px; background: #0e0f13; border: 1px solid var(--w-border); border-radius: 12px; display: flex; flex-direction: column; gap: 14px; }
+.w-every .t { margin: 0; display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 500; color: var(--w-text); }
+.w-every .t .w-ic { width: 16px; height: 16px; color: var(--w-accent, #fde050); }
+.w-every ul, .w-tier ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.w-every li, .w-tier li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--w-text-2); line-height: 1.4; }
+.w-every li .w-ic, .w-tier li .w-ic { flex: none; width: 13px; height: 13px; margin-top: 3px; color: var(--w-green); }
+.w-tiers .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.w-tier { padding: 24px 22px; background: #0e0f13; border: 1px solid var(--w-border); border-radius: 12px; display: flex; flex-direction: column; gap: 12px; }
+.w-tier .n { margin: 0; font-size: 16px; font-weight: 500; color: var(--w-text); }
+.w-tier .p { display: flex; align-items: flex-end; gap: 6px; }
+.w-tier .p b { font-size: 34px; font-weight: 500; line-height: 1; }
+.w-tier .p span { font-size: 13px; color: var(--w-dim); padding-bottom: 3px; }
+.w-tier .v { margin: 0; font-size: 14px; color: var(--w-text-2); }
+.w-tier hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--w-line); }
+.w-tiers .note { margin: -8px 0 0; font-size: 13px; color: var(--w-dim); }
+@media (max-width: 1099px) { .w-every .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .w-every .grid, .w-tiers .grid { grid-template-columns: 1fr; } .w-every, .w-tiers { padding-bottom: 60px; } }
