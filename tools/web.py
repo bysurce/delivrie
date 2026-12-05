@@ -9,7 +9,7 @@ import html, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E = lambda s: html.escape(str(s), quote=True)
 SITE = "https://delivrie.io"
-VER = "2"  # bump to bust web.css / web.js caches
+VER = "3"  # bump to bust web.css / web.js caches
 
 # ---------------------------------------------------------------- icons
 def _load_icons():
@@ -87,15 +87,16 @@ def nav(current=""):
 </header>{MENUS}{sheet()}</div>"""
 
 SHEET = [
-    ("Product", [("mail", "Emails", "Transactional API and SMTP relay", "/product/emails"), ("inbox", "Inbox", "Threads with agent-drafted replies", "/product/inbox"),
-                 ("send", "Broadcasts", "Newsletters and announcements", "/product/broadcasts"), ("zap", "Automations", "Journeys that start on an event", "/product/automations"),
-                 ("sparkle", "Agents", "Claude Code plugin, skills and MCP", "/product/agents")]),
+    ("Product", [("mail", "Emails", "Transactional API and SMTP relay", "/product/emails"), ("inbox", "Inbox", "Shared inbox with agent-drafted replies", "/product/inbox"),
+                 ("template", "Templates", "Design once, send from code or agents", "/product/templates"), ("send", "Broadcasts", "Newsletters and announcements", "/product/broadcasts"), ("zap", "Automations", "Journeys that start on an event", "/product/automations"),
+                 ("sparkle", "Agents", "Inboxes for agents, plugin, skills and MCP", "/product/agents")]),
     ("Solutions", [("lock", "Sign-in and security email", "Codes, magic links and alerts", "/docs/send-email"), ("card", "Commerce email", "Receipts, shipping and carts", "/docs/templates"),
                    ("inbox", "Support inbox", "Answer customers with an agent", "/docs/inbox"), ("code", "Developers", "One API, every language", "/docs/quickstart"),
                    ("sparkle", "AI-native teams", "Agents that send and reply", "/product/agents"), ("layers", "Enterprise", "SSO, audit logs and approvals", "/contact-sales")]),
-    ("Resources", [("book", "Docs", "Guides and API reference", "/docs"), ("sparkle", "Quickstart: Claude Code", "Your agent’s first email in two minutes", "/docs/quickstart-claude-code"),
+    ("Resources", [("book", "Docs", "Guides, API reference and Ask AI", "/docs"), ("sparkle", "Quickstart: Claude Code", "Your agent’s first email in two minutes", "/docs/quickstart-claude-code"),
                    ("check", "Deliverability guide", "Land in the inbox, not spam", "/docs/deliverability"), ("list", "Changelog", "What’s new every week", "/changelog"),
-                   ("code", "MCP server", "Tools for any agent", "/docs/mcp"), ("chart", "Status", "Live uptime and incidents", "/status")]),
+                   ("code", "MCP server", "Tools for any agent", "/docs/mcp"), ("bolt", "Agent skills", "15 email playbooks for coding agents", "/docs/skills"),
+                   ("chart", "Status", "Live uptime and incidents", "/status")]),
 ]
 
 def sheet():
@@ -178,9 +179,9 @@ def sales_dialog():
 
 def whats_new():
     """We've improved Delivrie (Figma 834:4304), shown by web.ts to returning visitors once per release."""
-    items = [("sparkle", "Claude Code plugin", "Give your coding agent email in one command."),
-             ("zap", "One-click DNS", "Set up domains on Cloudflare in one step."),
-             ("layers", "A cleaner website", "Clearer navigation, pricing and docs.")]
+    items = [("inbox", "Inboxes for agents", "An address on agents.delivrie.io in one API call, with IMAP and live events."),
+             ("sparkle", "Ask AI in the docs", "Ask a question and get an answer with links to the docs."),
+             ("chart", "Clearer metrics", "Opens and clicks tracked by default, per domain.")]
     rows = "".join(f'<div class="r"><span class="i">{icon(ic)}</span><span class="t"><b>{t}</b><span>{d}</span></span></div>' for ic, t, d in items)
     return f"""<template id="w-whatsnew"><div class="w-wn" role="dialog" aria-modal="true" aria-labelledby="w-wn-t"><div class="card">
   <div class="top"><img class="logo" src="/assets/favicon.svg?v=3" width="52" height="52" alt=""><span class="sp"></span><button type="button" class="x" data-wn-close aria-label="Close">{icon("x")}</button></div>

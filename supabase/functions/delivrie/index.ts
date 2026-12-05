@@ -6,7 +6,7 @@ import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnIn
 import { EMAIL_RE } from "./mime.ts";
 import { checkInboxSend, inboxForAddress, withDisplayName, withSignature } from "./inbox-rules.ts";
 import { liveList, liveRoute } from "./live.ts";
-import { docsAsk, docsSearch } from "./docs-ai.ts";
+import { docsAsk, docsSearch, searchSections } from "./docs-ai.ts";
 import { registerImap } from "./imap-api.ts";
 import { blocksToText, renderBlocks, renderVars, usedVars } from "./blocks.js";
 import { DOCS, searchDocs } from "./docs.js";
@@ -1674,27 +1674,28 @@ async function accountRoutes(req: Request, path: string): Promise<Response | nul
 // ---------------------------------------------------------------- ask
 async function askDelivrie(question: string) {
   if (!question.trim()) throw bad("Ask a question");
-  const hits = searchDocs(question, 3);
-  const sources = hits.map((d: Any) => ({ id: d.id, title: d.title, url: `${APP_URL}/docs#${d.id}` }));
+  // The same search as the docs' Ask AI (every guide, API page, skill and the pricing, with typo correction).
+  const hits = searchSections(question, "", 4);
+  const sources = hits.map((d: Any) => ({ id: d.u, title: d.t, url: d.u.startsWith("/") ? `${APP_URL}${d.u}` : d.u }));
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (key && hits.length) {
     try {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: Deno.env.get("ASK_MODEL") || "claude-haiku-5-5", max_tokens: 500, system: "You are Delivrie's support assistant. Answer in 2-5 plain sentences using only the documentation provided. If the docs don't cover it, say so and suggest contacting support.", messages: [{ role: "user", content: `Documentation:\n${hits.map((d: Any) => `## ${d.title}\n${d.body}`).join("\n\n")}\n\nQuestion: ${question}` }] }),
+        body: JSON.stringify({ model: Deno.env.get("ASK_MODEL") || "claude-haiku-5-5", max_tokens: 500, system: "You are Delivrie's support assistant. Answer in 2-5 plain sentences using only the documentation provided. If the docs don't cover it, say so and suggest contacting support.", messages: [{ role: "user", content: `Documentation:\n\n${hits.map((d: Any) => `## ${d.t}\n${d.x}`).join("\n\n")}\n\nQuestion: ${question}` }] }),
       });
       const j = await res.json();
-      const text = j?.content?.[0]?.text;
+      const text = j?.content?.find?.((b: Any) => b.type === "text")?.text;
       if (text) return { answer: text, sources, mode: "ai" };
     } catch (e) { console.error(e); }
   }
   if (!hits.length) return { answer: "I couldn't find that in the docs. Try rephrasing, or contact support and the team will reply within one business day.", sources: [], mode: "search" };
-  const best = hits[0];
   const terms = (question.toLowerCase().match(/[a-z0-9]{4,}/g) || []);
-  const paras = best.body.split(/\n+/).filter(Boolean);
+  const plain = (p: string) => p.replace(/\*\*|__/g, "").replace(/`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
+  const paras = String(hits[0].x).split(/\n+/).filter((p: string) => p.length > 40 && !/^(#|```|\||>|[-*] |\d+\. )/.test(p.trim()) && !/:\s*$/.test(p)).map(plain);
   const scored = paras.map((p: string) => ({ p, s: terms.reduce((n: number, t: string) => n + (p.toLowerCase().includes(t) ? 1 : 0), 0) })).sort((a: Any, b: Any) => b.s - a.s);
   const answer = (scored[0]?.s ? [scored[0].p, scored[1]?.s ? scored[1].p : ""] : paras.slice(0, 2)).filter(Boolean).join(" ");
-  return { answer, sources, mode: "search" };
+  return { answer: answer || "I couldn't find a clear answer in the docs. Try rephrasing, or contact support.", sources, mode: "search" };
 }
 
 // ---------------------------------------------------------------- public endpoints

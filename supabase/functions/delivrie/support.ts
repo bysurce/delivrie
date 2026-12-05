@@ -5,7 +5,7 @@
 import { type Any, APP_URL, bad, db, domainOf, forbidden, HttpError, hmacUrl, json, LIMITS, notFound, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
 import { hasAws } from "./ses.ts";
 import { deliver } from "./send.ts";
-import { searchDocs } from "./docs.js";
+import { searchSections } from "./docs-ai.ts";
 import { senderFor, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
 import { notice, type Rendered, supportNewRequest, supportReply, supportResolved } from "../_shared/emails.ts";
 
@@ -159,7 +159,8 @@ const guessTopic = (q: string) => (Object.entries(TOPIC_WORDS).find(([, re]) => 
 async function answer(question: string, teamId: string | null, history: Any[], guest = false) {
   const ctx = await accountContext(teamId);
   const topic = guessTopic(question);
-  const hits = searchDocs(question.replace(NOISE, " "), 3);
+  // The same search as the docs' Ask AI: every guide, API page, skill and the pricing, with typo correction.
+  const hits = searchSections(question.replace(NOISE, " "), "", 4);
   const pricing = PRICING_Q.test(question);
   const relevant = ctx.findings.filter((f: Any) => f.topic === topic || (topic === "deliverability" && f.topic === "domains") || (topic === "domains" && f.domain));
   // Chips: the account objects the answer is about, then the docs it drew on.
@@ -173,7 +174,7 @@ async function answer(question: string, teamId: string | null, history: Any[], g
     else sources.push({ kind: "email", label: `Email · ${STATUS_LABEL[ctx.problem.status] || ctx.problem.status}`, href: `/emails/${ctx.problem.id}` });
   }
   if (pricing) sources.push({ kind: "doc", label: "Pricing", href: PRICING_KB.href });
-  for (const d of hits.slice(0, pricing ? 0 : 2)) sources.push({ kind: "doc", label: `Docs · ${d.title}`.slice(0, 40), href: `/docs#${d.id}` });
+  for (const d of hits.filter((h) => h.u !== "/pricing").slice(0, pricing ? 0 : 2)) sources.push({ kind: "doc", label: `Docs · ${d.t.split(" › ").pop()}`.slice(0, 40), href: d.u });
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (key) {
@@ -199,7 +200,7 @@ async function answer(question: string, teamId: string | null, history: Any[], g
         method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: Deno.env.get("ASK_MODEL") || "claude-haiku-5-5", max_tokens: 600,
-          system: `You are the Delivrie assistant inside the Delivrie dashboard (an email API). Answer the customer's question in plain text, 2 to 6 short lines. Use numbered lines for separate points. Use facts from their account below when they're relevant, and say exactly what to do next. Only use the documentation and account facts provided; if they don't cover it, say so and suggest "Talk to a person". Never invent numbers, settings or features. No markdown headings, no bold.\n\nTheir account:\n${account}\n\nDocumentation:\n${pricing ? `## ${PRICING_KB.title}\n${PRICING_KB.body}\n\n` : ""}${hits.map((d: Any) => `## ${d.title}\n${String(d.body).slice(0, 3500)}`).join("\n\n")}`,
+          system: `You are the Delivrie assistant inside the Delivrie dashboard (an email API). Answer the customer's question in plain text, 2 to 6 short lines. Use numbered lines for separate points. Use facts from their account below when they're relevant, and say exactly what to do next. Only use the documentation and account facts provided; if they don't cover it, say so and suggest "Talk to a person". Never invent numbers, settings or features. No markdown headings, no bold.\n\nTheir account:\n${account}\n\nDocumentation:\n${pricing ? `## ${PRICING_KB.title}\n${PRICING_KB.body}\n\n` : ""}${hits.map((d: Any) => `## ${d.t}\n${d.x}`).join("\n\n")}`,
           messages,
         }),
       });
@@ -219,13 +220,15 @@ async function answer(question: string, teamId: string | null, history: Any[], g
   if (pricing) lines.push(PRICING_KB.body);
   else if (hits.length) {
     const terms = question.replace(NOISE, " ").toLowerCase().match(/[a-z0-9]{4,}/g) || [];
-    const paras = String(hits[0].body).split(/\n+/).filter((p: string) => p && !p.startsWith("#") && !p.startsWith("```") && p.length > 40);
+    // Plain sentences only: no headings, code, tables, notes or list items, and never one that ends by introducing a list.
+    const plain = (p: string) => p.replace(/\*\*|__/g, "").replace(/`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
+    const paras = String(hits[0].x).split(/\n+/).filter((p: string) => p.length > 40 && !/^(#|```|\||>|[-*] |\d+\. )/.test(p.trim()) && !/:\s*$/.test(p)).map(plain);
     const best = paras.map((p: string) => ({ p, s: terms.reduce((n: number, t: string) => n + (p.toLowerCase().includes(t) ? 1 : 0), 0) })).sort((a: Any, b: Any) => b.s - a.s)[0];
     // Only quote the docs when the paragraph is actually about the question.
-    if (best && best.s > 0) { lines.push(`From the docs (${hits[0].title}): ${best.p.replace(/`/g, "")}`); quoted = hits[0]; }
+    if (best && best.s > 0) { lines.push(`${best.p}\n\nMore in the docs: ${hits[0].t}.`); quoted = hits[0]; }
   }
   if (!lines.length) lines.push(guest ? "I couldn’t find that in the docs. A person on the team can answer it: choose Talk to a person." : "I couldn’t find that in the docs or your account. A person on the team can take a look.");
-  const used = sources.filter((x: Any) => x.kind !== "doc" || x.href === PRICING_KB.href || (quoted && x.href === `/docs#${quoted.id}`));
+  const used = sources.filter((x: Any) => x.kind !== "doc" || x.href === PRICING_KB.href || (quoted && x.href === quoted.u));
   return { body: lines.join("\n\n"), meta: { sources: used, feedback: true, mode: "search", topic } };
 }
 

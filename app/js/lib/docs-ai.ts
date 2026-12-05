@@ -35,8 +35,29 @@ function tidyCites(text: string) {
     .replace(/((?:\[\d{1,2}\](?!\())+)([.,;:!?])/g, "$2$1")
     .replace(/(\[\d{1,2}\])\1+/g, "$1");
 }
+/** While an answer streams in, its last lines are often half-written Markdown (an open code block, half a table row,
+ * "**bo", "[3"). Shows only what renders cleanly, so the text doesn't jump between raw symbols and formatting. */
+function settle(text: string) {
+  let t = text.replace(/\[\d{0,2}$/, "");
+  const fences = (t.match(/^```/gm) || []).length;
+  if (fences % 2) return t + "\n```";
+  const lines = t.split("\n");
+  // A table shows once its header and separator rows are in; a half-written row waits for its end.
+  let k = lines.length;
+  while (k > 0 && /^\s*\|/.test(lines[k - 1])) k--;
+  if (k < lines.length) {
+    const rows = lines.slice(k);
+    if (rows.length < 2 || !/^\s*\|[\s:|-]+\|\s*$/.test(rows[1])) lines.length = k;
+    else if (!/\|\s*$/.test(rows[rows.length - 1])) lines.length = lines.length - 1;
+    t = lines.join("\n");
+  }
+  const last = t.slice(t.lastIndexOf("\n") + 1);
+  if ((last.match(/\*\*/g) || []).length % 2) t = t.slice(0, t.lastIndexOf("**"));
+  if ((last.replace(/``+/g, "").match(/`/g) || []).length % 2) t = t.slice(0, t.lastIndexOf("`"));
+  return t.replace(/\[([^\]\n]*)\]\([^)\n]*$/, "$1").replace(/\[([^\]\n]*)$/, "$1");
+}
 function answerHtml(m: Msg) {
-  const src = tidyCites(m.content).replace(/\[(\d{1,2})\](?!\()/g, (all, n) => { const s = m.sources?.find((x) => x.n === +n); return s ? `[${n}](${s.url})` : ""; });
+  const src = tidyCites(m.done ? m.content : settle(m.content)).replace(/\[(\d{1,2})\](?!\()/g, (all, n) => { const s = m.sources?.find((x) => x.n === +n); return s ? `[${n}](${s.url})` : ""; });
   const { html } = renderMarkdown(src);
   const box = document.createElement("div"); box.innerHTML = html;
   box.querySelectorAll("a").forEach((a) => {
@@ -66,7 +87,7 @@ function msgHtml(m: Msg, i: number) {
   const used = (m.sources || []).filter((s) => m.content.includes(`[${s.n}]`));
   const shown = used.length ? used : (m.sources || []).slice(0, 3);
   return `<div class="dai-a" data-i="${i}">
-    ${thinking ? `<div class="dai-thinking"><span></span><span></span><span></span> Reading the docs</div>` : `<div class="dai-md d-md">${answerHtml(m)}</div>`}
+    ${thinking ? `<div class="dai-thinking"><span></span><span></span><span></span> Reading the docs</div>` : `<div class="dai-md">${answerHtml(m)}</div>`}
     ${m.error ? `<div class="dai-err">${icon("alert", 13)} ${esc(m.error)}</div>` : ""}
     ${m.done && shown.length ? `<div class="dai-src"><span class="dim">Sources</span>${shown.map((s) => `<a href="${esc(s.url)}" ${/^https?:/.test(s.url) ? 'target="_blank" rel="noopener" data-native' : ""}><b>${s.n}</b>${esc(s.title)}</a>`).join("")}</div>` : ""}
     ${m.done && m.content ? `<div class="dai-acts"><button data-dai-copy="${i}">${icon("copy", 12)} Copy</button><button data-dai-retry="${i}">${icon("refresh", 12)} Ask again</button></div>` : ""}
@@ -109,8 +130,19 @@ export async function askDocsAI(question: string) {
   msgs.push(a);
   render(); save();
   ctrl = new AbortController();
-  let pending = false;
-  const paint = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; renderLast(); }); };
+  // Text arrives in uneven bursts; show it at a steady pace, a few words at a time, so it reads like typing.
+  let target = "", streaming = true, ticking = false;
+  const tick = () => {
+    const left = target.length - a.content.length;
+    if (left <= 0) { ticking = false; return; }
+    let n = Math.max(4, Math.ceil(left / 5));
+    const sp = target.slice(a.content.length + n).search(/\s/);
+    if (sp >= 0 && sp < 12) n += sp;
+    a.content = target.slice(0, a.content.length + n);
+    renderLast();
+    requestAnimationFrame(tick);
+  };
+  const paint = () => { if (!ticking && streaming) { ticking = true; requestAnimationFrame(tick); } };
   try {
     const res = await fetch("/api/public/docs/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history, page: location.pathname }), signal: ctrl.signal });
     if (!res.ok || !res.body) throw new Error(`The docs AI didn't answer (${res.status}). Try again.`);
@@ -127,7 +159,7 @@ export async function askDocsAI(question: string) {
         if (!ev || data == null) continue;
         const d = JSON.parse(data);
         if (ev === "sources") a.sources = d;
-        else if (ev === "delta") { a.content += d.t; paint(); }
+        else if (ev === "delta") { target += d.t; paint(); }
         else if (ev === "error") a.error = d.message;
       }
     }
@@ -135,6 +167,7 @@ export async function askDocsAI(question: string) {
     if ((e as Error).name !== "AbortError") a.error = (e as Error).message || "Something went wrong. Try again.";
     else if (!a.content) a.error = "Stopped.";
   }
+  streaming = false; if (target.length > a.content.length) a.content = target;
   a.done = true; busy = false; ctrl = null;
   render(); save();
   host?.querySelector<HTMLTextAreaElement>(".dai-input textarea")?.focus();
@@ -146,7 +179,10 @@ export function openDocsAI(prefill = "") {
 }
 
 /** Adds the button and panel to a docs page (call after each docs render; the conversation carries over). */
-export function mountDocsAI(root: HTMLElement) {
+export function mountDocsAI(_root?: HTMLElement) {
+  // One panel per page, straight under <body>: inside the page's layout a closed (off-screen) panel made the page
+  // scroll sideways, and each docs page change would add another.
+  host?.remove(); document.querySelectorAll("body > .dai").forEach((x) => x.remove());
   host = document.createElement("div");
   host.className = "dai";
   host.innerHTML = `
@@ -158,7 +194,7 @@ export function mountDocsAI(root: HTMLElement) {
       <form class="dai-input"><textarea rows="1" maxlength="2000" placeholder="Ask about sending, inboxes, pricing, the API…" aria-label="Your question"></textarea><button type="submit" data-dai-send title="Ask">${icon("send", 14)}</button></form>
       <p class="dai-note dim">AI can make mistakes. Check the linked docs before you rely on it.</p>
     </section>`;
-  (root.querySelector(".w-docs") || root).appendChild(host);
+  document.body.appendChild(host);
   const ta = host.querySelector<HTMLTextAreaElement>("textarea"), form = host.querySelector<HTMLFormElement>(".dai-input");
   const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px"; };
   ta.addEventListener("input", grow);

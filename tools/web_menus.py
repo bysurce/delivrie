@@ -37,8 +37,8 @@ def product():
     feat = f"""<a class="w-mfeat" href="/docs/agent-plugins"><span class="txt"><b>{icon("sparkle")}Delivrie for Claude Code</b>
 <small>Give your coding agent an email address</small></span>{_editor_preview()}</a>"""
     right = _col("Receive and agents", [
-        _tile_item("inbox", "Inbox", "Threads with agent-drafted replies", "/product/inbox"),
-        _tile_item("sparkle", "Agents", "Claude Code plugin, skills and MCP", "/product/agents"),
+        _tile_item("inbox", "Inbox", "Shared inbox with agent-drafted replies", "/product/inbox"),
+        _tile_item("sparkle", "Agents", "Inboxes for agents, plugin, skills and MCP", "/product/agents"),
         '<span class="sp8"></span>', feat,
     ], "w520")
     return f'<div class="w-menu" id="w-menu-product" data-menu-panel="product" hidden><div class="w-menu-card prod">{left}{right}</div></div>'
@@ -87,26 +87,26 @@ def _dots():
 
 def resources():
     learn = _col("Learn", [
-        _text_item("Docs", "Guides and API reference", "/docs"),
+        _text_item("Docs", "Guides, API reference and Ask AI", "/docs"),
         _text_item("Quickstart: Claude Code", "Your agent’s first email in two minutes", "/docs/quickstart-claude-code"),
         _text_item("Deliverability guide", "Land in the inbox, not spam", "/docs/deliverability"),
-        _text_item("Template gallery", "Ready-made emails to start from", "/docs/templates"),
+        _text_item("Email templates", "Design, version and send by alias", "/docs/templates"),
         _text_item("Blog", "News and how-tos", "/blog"),
     ], "w360 g4")
     comm = _col("Community", [
         _text_item("Customers", "How teams ship email", "/customers"),
         _text_item("Changelog", "What’s new every week", "/changelog"),
-        _text_item("Community", "Builders using Delivrie", "https://github.com/bysurce/delivrie"),
-        _text_item("Events", "Meet us online and in person", "/blog"),
+        _text_item("Community", "Builders using Delivrie", "https://github.com/bysurce/delivrie/discussions"),
+        _text_item("Agent skills", "15 email playbooks for coding agents", "/docs/skills"),
     ], "g4 flex1")
     start = _col("Get started", [
-        _text_item("Integrations", "Connect your stack", "/docs/sdks"),
+        _text_item("SDKs and integrations", "Eight SDKs, Vercel, Supabase, Zapier", "/docs/sdks"),
         _text_item("MCP server", "Tools for any agent", "/docs/mcp"),
         _text_item("Status", "Live uptime and incidents", "/status"),
         _text_item("Help center", "Guides and troubleshooting", "/support"),
     ], "g4 flex1")
     feat = f"""<div class="w-mres-feat"><p class="lbl">Featured</p><a class="w-mlaunch" href="/docs/agent-plugins">{_dots()}
-<span class="t"><span class="r">Claude Code plugin <span class="v">1.0</span> <em>is live</em></span>
+<span class="t"><span class="r">Claude Code plugin <span class="v">1.3</span> <em>is live</em></span>
 <small>Install with /plugin install delivrie@delivrie and give your agent email.</small></span></a></div>"""
     right = f'<div class="w-mres-right"><div class="top">{comm}{start}</div>{feat}</div>'
     return f'<div class="w-menu" id="w-menu-resources" data-menu-panel="resources" hidden><div class="w-menu-card res">{learn}{right}</div></div>'

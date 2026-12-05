@@ -829,7 +829,7 @@ html.w-lock, html.w-lock body { overflow: hidden; }
 
 /* ---------------------------------------------------------------- docs (5.1 · Docs quickstart 762:489): the docs app
    (app/js/pages/docs.ts) under the website nav, always in the website's palette (whatever theme the dashboard uses). */
-.w-docs, html[data-theme] .w-docs, body.w-site > .dai {
+.w-docs, html[data-theme] .w-docs, body > .dai {
   --bg: #0a0b0d; --bg-2: #0b0c0f; --panel: #0e0f13; --surface: #121318; --muted: #1c1d24; --active: #121318; --hover: #101116;
   --border: #1e1f26; --border-strong: #25262e; --line: #1e1f26; --fg: #f2f2f4; --fg-2: #c4c6ce; --fg-3: #8b8e99; --fg-4: #5f626c; --fg-soft: #c4c6ce;
   --yellow: #fde050; --yellow-ink: #141414; --green: #5ed08f; --green-2: #5ed08f; --code-bg: #0b0c0f; --code-fg: #c4c6ce; --glass: rgba(10,11,13,.92);
@@ -2116,14 +2116,6 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
 .dai-md sup.dai-cites { display: inline-flex; gap: 2px; margin-left: 1px; vertical-align: super; line-height: 0; font-size: 0; }
 .dai-md a.dai-cite { display: inline-block; min-width: 14px; padding: 2px 3px; border-radius: 4px; background: rgba(253,224,80,.12); color: var(--yellow); font: 600 10px/10px var(--sans); text-align: center; text-decoration: none; }
 .dai-md a.dai-cite:hover { background: rgba(253,224,80,.24); }
-.dai-md table { border: 1px solid #1e1f26; border-radius: 8px; }
-.dai-md th { color: var(--fg); font-weight: 500; background: #121318; }
-.dai-md table { display: table; width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
-.dai-md th, .dai-md td { border: 0; border-bottom: 1px solid #1e1f26; }
-.dai-md tr:last-child td { border-bottom: 0; }
-.dai-md h1, .dai-md h2, .dai-md h3 { font-size: 14px; margin: 12px 0 6px; }
-.dai-md table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 12px; display: block; overflow-x: auto; }
-.dai-md th, .dai-md td { border: 1px solid #1e1f26; padding: 5px 8px; text-align: left; }
 .dai-thinking { display: flex; align-items: center; gap: 4px; color: var(--fg-3); font-size: 13px; }
 .dai-thinking span { width: 5px; height: 5px; border-radius: 50%; background: var(--yellow); animation: dai-dot 1s infinite ease-in-out; }
 .dai-thinking span:nth-child(2) { animation-delay: .15s; } .dai-thinking span:nth-child(3) { animation-delay: .3s; margin-right: 6px; }
@@ -2166,7 +2158,30 @@ body.w-site .toast .ico { flex: none; color: #5ed08f; }
 .w-ticks li .ico { flex: none; margin-top: 4px; color: #fde050; }
 .dai .dim { color: #8b8e99; }
 /* On website pages the "Chat with us" tab sits in the corner, so Ask AI goes just above it. */
-body.w-site > .dai .dai-fab { bottom: 84px; }
-@media (max-width: 760px) { body.w-site > .dai .dai-fab { bottom: 74px; right: 16px; } }
+body.w-site > .dai .dai-fab, body:has(.w-chat-tab) > .dai .dai-fab { bottom: 84px; }
+@media (max-width: 760px) { body.w-site > .dai .dai-fab, body:has(.w-chat-tab) > .dai .dai-fab { bottom: 74px; right: 16px; } }
+/* Only on the docs and website pages: if the app moves on to another page, the panel goes with the docs. */
+body:not(.w-site):not(:has(.w-docs)) > .dai { display: none; }
 /* While Ask AI is open, the chat tab would sit on its question box: hide it until the panel closes. */
 html.dai-open .w-chat-tab { visibility: hidden; }
+
+/* Ask AI answers: one consistent text style on the docs and the website (no docs-article spacing). */
+.dai-md { font-size: 14px; line-height: 1.6; color: var(--fg-2); overflow-wrap: anywhere; }
+.dai-md strong, .dai-md b { color: var(--fg); font-weight: 600; }
+.dai-md li { margin: 0 0 4px; padding-left: 2px; }
+.dai-md li > p { margin: 0; }
+.dai-md li::marker { color: var(--fg-3); }
+.dai-md h1, .dai-md h2, .dai-md h3, .dai-md h4 { font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--fg); margin: 14px 0 6px; letter-spacing: 0; }
+.dai-md blockquote { margin: 0 0 10px; padding: 8px 12px; border-left: 2px solid rgba(253,224,80,.5); background: #121318; border-radius: 0 8px 8px 0; color: var(--fg-2); }
+.dai-md blockquote p { margin: 0; }
+.dai-md hr { border: 0; border-top: 1px solid #1e1f26; margin: 12px 0; }
+.dai-md pre code { background: none; border: 0; padding: 0; color: var(--code-fg, #c4c6ce); white-space: pre; }
+.dai-md :not(pre) > code { padding: 1px 5px; font-size: .88em; white-space: nowrap; }
+.dai-md table { display: block; width: max-content; max-width: 100%; overflow-x: auto; margin: 6px 0 12px; border: 1px solid #1e1f26; border-radius: 8px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; line-height: 1.4; }
+.dai-md th, .dai-md td { padding: 6px 10px; text-align: left; border: 0; border-bottom: 1px solid #1e1f26; white-space: nowrap; }
+.dai-md th { color: var(--fg); font-weight: 500; background: #121318; }
+.dai-md tr:last-child td { border-bottom: 0; }
+.dai-input textarea:focus, .dai-input textarea:focus-visible { outline: none !important; box-shadow: none; }
+/* Phones: API reference columns and long inline code stay inside the screen. */
+.w-docs .d-main.api > * { min-width: 0; max-width: 100%; }
+.w-docs .d-md :not(pre) > code { overflow-wrap: anywhere; }

@@ -32,7 +32,7 @@ export async function metrics(ctx) {
   const MANAGED = "agents.delivrie.io";
   function domainCard(D) {
     const admin = state.role === "admin";
-    const rows = (domains || []).filter((d) => !f.domain || d.id === f.domain).map((d) => {
+    const rows = (domains || []).filter((d) => d.id in D.byDomain).map((d) => {
       const r = D.byDomain[d.id] || [], t = (k) => D.tot(r, k), sent = t("sent"), del = t("delivered");
       const lock = !admin || d.name === MANAGED;
       const why = d.name === MANAGED ? "Managed by Delivrie" : !admin ? "Only team admins can change this" : "";
@@ -80,7 +80,9 @@ export async function metrics(ctx) {
     ]);
     if (cur.error) throw cur.error;
     // Totals per sending domain for the "By domain" card (one small query each; teams have a handful of domains).
-    const doms = (domains || []).filter((d) => !f.domain || d.id === f.domain);
+    // Domains that sent in the period first; at most 25, so a team with hundreds of domains doesn't run hundreds of queries.
+    const sentFrom = new Set((sample.data || []).map((e) => e.domain_id));
+    const doms = (domains || []).filter((d) => !f.domain || d.id === f.domain).sort((a, b) => Number(sentFrom.has(b.id)) - Number(sentFrom.has(a.id))).slice(0, 25);
     const per = await Promise.all(doms.map((d) => sb.rpc("email_metrics", { p_team: T(), p_since: since.toISOString(), p_domain: d.id }).then((r) => [d.id, r.data || []]).catch(() => [d.id, []])));
     const byDomain = Object.fromEntries(per);
     const map = Object.fromEntries((cur.data || []).map((r) => [String(r.day).slice(0, 10), r]));

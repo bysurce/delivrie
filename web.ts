@@ -341,7 +341,7 @@
   // ---------------------------------------------------------------- What's new (834:4304) for returning visitors
   // Shown once per release, only to people who have been here before (or are signed in). Under 480px it's a slim
   // banner instead of a dialog. "Maybe later" leaves a short toast (834:5569) pointing at the Changelog.
-  const RELEASE = "ux-2026-12";
+  const RELEASE = "agents-2026-12";
   const seenBefore = !!store.get("dlv_seen") || (() => { try { return Object.keys(localStorage).some((k) => /-auth-token$/.test(k)); } catch { return false; } })();
   store.set("dlv_seen", "1");
   const toastNew = () => {
