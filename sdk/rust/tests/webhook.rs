@@ -1,12 +1,13 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use delivrie::webhook::{verify_at, WebhookError};
+use hmac::digest::KeyInit;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
 const BODY: &str = r#"{"type":"email.delivered","data":{"email_id":"e1"}}"#;
 
 fn sign(key: &[u8], ts: i64, body: &str) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(key).unwrap();
+    let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key).unwrap();
     mac.update(format!("msg_1.{ts}.{body}").as_bytes());
     format!("v1,{}", STANDARD.encode(mac.finalize().into_bytes()))
 }
