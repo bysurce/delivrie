@@ -1901,6 +1901,11 @@ Deno.serve(async (req) => {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       return json(await runCron());
     }
+    // Runs the agent-mail checks against the live API in Delivrie's own team (scheduler secret required).
+    if (path === "/selftest/agent-mail" && req.method === "POST") {
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
+      return json(await agentMailSelfTest(req));
+    }
     if (path === "/docs") return json({ docs: DOCS });
     const oauth = await oauthPublic(req, path);
     if (oauth) return oauth;
@@ -1933,6 +1938,134 @@ Deno.serve(async (req) => {
     return errorJson(e);
   }
 });
+
+/**
+ * End-to-end checks for agent mail, run inside the API with real (temporary) keys whose secret nobody holds:
+ * pods and pod keys, inbox keys, display name and signature, send and receive lists, deactivation, live events, IMAP.
+ * Everything it makes is deleted at the end. Returns each check and whether it passed.
+ */
+async function agentMailSelfTest(req: Request) {
+  const results: { check: string; ok: boolean; detail?: string }[] = [];
+  const check = (name: string, ok: boolean, detail?: unknown) => { results.push({ check: name, ok, ...(ok ? {} : { detail: typeof detail === "string" ? detail : JSON.stringify(detail)?.slice(0, 300) }) }); };
+  const { data: sys } = await db.from("domains").select("team_id").eq("name", domainOf(SYSTEM_FROM)).eq("status", "verified").limit(1);
+  const teamId = sys?.[0]?.team_id;
+  if (!teamId) return { ok: false, results: [{ check: "system team", ok: false }] };
+  const tag = Date.now().toString(36);
+  const made: { keys: string[]; inboxes: string[]; pods: string[] } = { keys: [], inboxes: [], pods: [] };
+  const url = (p: string) => new URL("https://selftest" + p);
+  const call = async (c: Ctx, method: string, p: string, body: Any = null) => {
+    try { return { ok: true, v: await dispatch(req, c, method, p.split("?")[0], body, url(p)) }; }
+    catch (e) { return { ok: false, status: (e as Any)?.status, name: (e as Any)?.name, message: (e as Any)?.message }; }
+  };
+  const keyRow = async (extra: Any) => {
+    const { data } = await db.from("api_keys").insert({ team_id: teamId, name: `selftest ${tag}`, prefix: "dlv_self", key_hash: await sha256(randomToken(32)), permission: "full", ...extra }).select("*").single();
+    made.keys.push(data.id); return data;
+  };
+  const ctxFor = async (key: Any): Promise<Ctx> => ({ teamId, userId: null, apiKey: key, permission: "full", via: "api", userAgent: "selftest", ip: "127.0.0.1", ...(await keyScope(key)) });
+  try {
+    const full = await ctxFor(await keyRow({}));
+    check("agent daily limit by plan", agentSendDaily("pro") === 2500 && agentSendDaily("free") === 100);
+    const sinceRow = await db.from("live_events").select("id").eq("team_id", teamId).order("id", { ascending: false }).limit(1);
+    const since = sinceRow.data?.[0]?.id || 0;
+    // pods
+    const pod = await call(full, "POST", "/pods", { name: `Selftest ${tag}`, client_id: `selftest-${tag}` });
+    check("create pod", pod.ok && !!pod.v?.id, pod); if (pod.ok) made.pods.push(pod.v.id);
+    const podAgain = await call(full, "POST", "/pods", { name: "again", client_id: `selftest-${tag}` });
+    check("pod client_id is idempotent", podAgain.ok && podAgain.v?.id === pod.v?.id, podAgain);
+    // inboxes with settings
+    const a = await call(full, "POST", "/inboxes", { username: `selftest-a-${tag}`, pod: pod.v?.id, display_name: "Selftest Bot", signature: { text: "Sent by the selftest bot" }, metadata: { customer: "acme" }, send_rules: { allow: ["test.delivrie.io"] }, client_id: `selftest-a-${tag}` });
+    check("create inbox in pod with settings", a.ok && a.v?.pod_id === pod.v?.id && a.v?.display_name === "Selftest Bot" && a.v?.metadata?.customer === "acme" && a.v?.status === "active", a);
+    if (a.ok) made.inboxes.push(a.v.id);
+    const aAgain = await call(full, "POST", "/inboxes", { username: `selftest-x-${tag}`, client_id: `selftest-a-${tag}` });
+    check("inbox client_id is idempotent", aAgain.ok && aAgain.v?.id === a.v?.id, aAgain);
+    const b = await call(full, "POST", "/inboxes", { username: `selftest-b-${tag}` });
+    check("create inbox outside pod", b.ok, b); if (b.ok) made.inboxes.push(b.v.id);
+    const meta = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { metadata: { plan: "pro", customer: null } });
+    check("metadata merges and removes", meta.ok && meta.v?.metadata?.plan === "pro" && !("customer" in (meta.v?.metadata || {})), meta);
+    const badRule = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { send_rules: { allow: ["not an address"] } });
+    check("invalid rule refused", !badRule.ok && badRule.status === 422, badRule);
+    // pod key
+    const podCtx = await ctxFor(await keyRow({ pod_id: pod.v?.id }));
+    const podList = await call(podCtx, "GET", "/inboxes");
+    check("pod key lists only its pod's inboxes", podList.ok && podList.v?.data?.length === 1 && podList.v.data[0].id === a.v?.id, podList.v?.data?.map((x: Any) => x.address));
+    const podSeesB = await call(podCtx, "GET", `/inboxes/${b.v?.id}`);
+    check("pod key can't see other inboxes", !podSeesB.ok && podSeesB.status === 404, podSeesB);
+    const podDomains = await call(podCtx, "GET", "/domains");
+    check("pod key refused elsewhere", !podDomains.ok && podDomains.name === "restricted_api_key", podDomains);
+    const podCreates = await call(podCtx, "POST", "/inboxes", { username: `selftest-c-${tag}` });
+    check("pod key creates inboxes in its pod", podCreates.ok && podCreates.v?.pod_id === pod.v?.id, podCreates);
+    if (podCreates.ok) made.inboxes.push(podCreates.v.id);
+    const podPods = await call(podCtx, "GET", "/pods");
+    check("pod key sees only its pod", podPods.ok && podPods.v?.data?.length === 1 && podPods.v.data[0].id === pod.v?.id, podPods.v);
+    // sending: scope, display name, signature, send list
+    const aAddr = a.v?.address, bAddr = b.v?.address;
+    const sendB = await call(podCtx, "POST", "/emails", { from: bAddr, to: "delivered@test.delivrie.io", subject: "selftest", text: "x" });
+    check("pod key can't send from another inbox", !sendB.ok && sendB.name === "restricted_api_key", sendB);
+    const sendA = await call(podCtx, "POST", "/emails", { from: aAddr, to: "delivered@test.delivrie.io", subject: `selftest ${tag}`, text: "Hello" });
+    check("pod key sends from its inbox", sendA.ok && !!sendA.v?.id, sendA);
+    if (sendA.ok) {
+      const { data: e } = await db.from("emails").select("from,text").eq("id", sendA.v.id).single();
+      check("display name applied", /^"?Selftest Bot"? </.test(e?.from || ""), e?.from);
+      check("signature applied", String(e?.text || "").includes("Sent by the selftest bot"), e?.text);
+    }
+    const blockedTo = await call(podCtx, "POST", "/emails", { from: aAddr, to: "someone@example.com", subject: "selftest", text: "x" });
+    check("send list blocks other recipients", !blockedTo.ok && blockedTo.name === "recipient_not_allowed", blockedTo);
+    // inbox key
+    const inboxCtx = await ctxFor(await keyRow({ inbox_id: b.v?.id }));
+    const ibList = await call(inboxCtx, "GET", "/inboxes");
+    check("inbox key lists only its inbox", ibList.ok && ibList.v?.data?.length === 1 && ibList.v.data[0].id === b.v?.id, ibList.v?.data?.length);
+    const ibDelete = await call(inboxCtx, "DELETE", `/inboxes/${b.v?.id}`);
+    check("inbox key can't delete inboxes", !ibDelete.ok && ibDelete.name === "restricted_api_key", ibDelete);
+    const ibPods = await call(inboxCtx, "GET", "/pods");
+    check("inbox key sees no pods", ibPods.ok && ibPods.v?.data?.length === 0, ibPods.v);
+    const ibKeys = await call(inboxCtx, "GET", "/api-keys");
+    check("inbox key refused elsewhere", !ibKeys.ok && ibKeys.name === "restricted_api_key", ibKeys);
+    // deactivation
+    const deact = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { status: "deactivated" });
+    check("deactivate inbox", deact.ok && deact.v?.status === "deactivated", deact);
+    const sendDeact = await call(full, "POST", "/emails", { from: aAddr, to: "delivered@test.delivrie.io", subject: "selftest", text: "x" });
+    check("deactivated inbox can't send", !sendDeact.ok && sendDeact.name === "inbox_deactivated", sendDeact);
+    const react = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { status: "active" });
+    check("reactivate inbox", react.ok && react.v?.status === "active", react);
+    const sched = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { deactivate_at: new Date(Date.now() + 3600e3).toISOString() });
+    check("schedule deactivation", sched.ok && !!sched.v?.deactivate_at && sched.v?.status === "active", sched);
+    // live events
+    const ev = await call(full, "GET", `/events/live?since=${since}`);
+    const types = (ev.v?.data || []).map((x: Any) => x.event);
+    check("live events recorded", ev.ok && types.includes("inbox.created") && types.includes("pod.created"), types);
+    const podEv = await call(podCtx, "GET", `/events/live?since=${since}`);
+    check("pod key sees only its pod's events", podEv.ok && (podEv.v?.data || []).every((x: Any) => x.pod_id === pod.v?.id) && (podEv.v?.data || []).length > 0, podEv.v?.data?.map((x: Any) => [x.event, x.pod_id]));
+    // IMAP endpoints on an inbox with mail
+    const { data: withMail } = await db.from("inboxes").select("address").eq("team_id", teamId).eq("address", "research-bot@agents.delivrie.io").maybeSingle();
+    if (withMail) {
+      const folders = await call(full, "GET", `/imap/folders?inbox=${encodeURIComponent(withMail.address)}`);
+      const inboxF = folders.v?.data?.find((f: Any) => f.name === "INBOX");
+      check("imap folders", folders.ok && inboxF?.messages > 0, folders);
+      const msgs = await call(full, "GET", `/imap/messages?inbox=${encodeURIComponent(withMail.address)}&folder=INBOX`);
+      const first = msgs.v?.data?.[0];
+      check("imap messages", msgs.ok && !!first?.uid, msgs.v?.data?.length);
+      if (first) {
+        const raw = await call(full, "GET", `/imap/raw?inbox=${encodeURIComponent(withMail.address)}&ids=${first.id}`);
+        const r1 = raw.v?.data?.[0]?.raw || "";
+        const raw2 = await call(full, "GET", `/imap/raw?inbox=${encodeURIComponent(withMail.address)}&ids=${first.id}`);
+        check("imap raw message", /\r\nSubject: /.test(r1) && /Message-ID: </i.test(r1), r1.slice(0, 200));
+        check("imap raw is stable", r1 === raw2.v?.data?.[0]?.raw);
+        const fl = await call(full, "POST", "/imap/flags", { inbox: withMail.address, ids: [first.id], add: ["\\Flagged"] });
+        const fl2 = await call(full, "POST", "/imap/flags", { inbox: withMail.address, ids: [first.id], remove: ["\\Flagged"] });
+        check("imap flags", fl.ok && fl.v?.data?.[0]?.flags?.includes("\\Flagged") && fl2.ok && !fl2.v?.data?.[0]?.flags?.includes("\\Flagged"), [fl, fl2]);
+      }
+      const otherInbox = await call(inboxCtx, "GET", `/imap/folders?inbox=${encodeURIComponent(withMail.address)}`);
+      check("imap respects key scope", !otherInbox.ok && otherInbox.status === 404, otherInbox);
+    }
+  } catch (e) {
+    check("selftest crashed", false, String((e as Any)?.stack || e));
+  } finally {
+    for (const id of made.inboxes) await db.from("inboxes").delete().eq("id", id);
+    for (const id of made.keys) await db.from("api_keys").delete().eq("id", id);
+    for (const id of made.pods) await db.from("pods").delete().eq("id", id);
+  }
+  return { ok: results.every((r) => r.ok), passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok), results: results.map((r) => `${r.ok ? "PASS" : "FAIL"} ${r.check}`) };
+}
 
 // What an inbox or pod API key may call. The inbox routes filter everything to its inboxes; sending checks the
 // address; /pods shows only its own pod; /events/live streams only its inboxes' events.
