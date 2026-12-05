@@ -1280,6 +1280,31 @@ body:has(.overlay) .sc { display: none; } /* the support chat button would cover
 .cf-list li { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: calc(12.5px + var(--fs-up, 0px)); overflow-wrap: anywhere; }
 .cf-list li.ok { border-color: rgba(63,166,114,.35); }
 .cf-list li.warn { border-color: rgba(230,150,60,.45); }
+.cf-list li svg { vertical-align: -2px; margin-right: 4px; }
+.cf-list li.ok svg { color: var(--green, #3fa672); }
+.cf-progress { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.cf-step { display: flex; gap: 10px; align-items: flex-start; color: var(--fg-3); }
+.cf-step .cf-dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; margin-top: 1px; }
+.cf-step .cf-dot .spinner { width: 12px; height: 12px; }
+.cf-step.busy, .cf-step.done, .cf-step.fail, .cf-step.wait { color: var(--fg); }
+.cf-step.busy .cf-dot { border-color: transparent; }
+.cf-step.done .cf-dot { background: var(--green); border-color: var(--green); color: #fff; }
+.cf-step.fail .cf-dot { background: var(--red, #e5484d); border-color: var(--red, #e5484d); color: #fff; }
+.cf-step.wait .cf-dot { border-color: var(--orange, #e6963c); color: var(--orange, #e6963c); }
+.cf-step .cf-label { font-weight: 500; }
+.cf-step .cf-note { font-size: calc(12.5px + var(--fs-up, 0px)); color: var(--fg-2); margin-top: 2px; }
+.cf-step .cf-note:empty { display: none; }
+.cf-step .cf-note b { color: var(--fg); font-weight: 500; }
+.cf-step.fail .cf-note { color: var(--red, #e5484d); }
+.cf-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; border: 1px solid; }
+.cf-banner.ok { border-color: rgba(63,166,114,.4); background: rgba(63,166,114,.08); }
+.cf-banner.ok > svg { color: var(--green, #3fa672); flex: none; }
+.cf-banner.fail { border-color: rgba(229,72,77,.4); background: rgba(229,72,77,.07); }
+.cf-banner.fail > svg { color: var(--red, #e5484d); flex: none; }
+.cf-banner .muted { font-size: calc(12.5px + var(--fs-up, 0px)); margin-top: 2px; }
+.cf-details { margin-top: 12px; }
+.cf-details summary { cursor: pointer; font-size: calc(13px + var(--fs-up, 0px)); margin-bottom: 8px; }
+.cf-err { margin-top: 6px; color: var(--red, #e5484d); font-size: calc(12.5px + var(--fs-up, 0px)); }
 
 /* ---- Phones: readable text and no zoom-on-focus ------------------------------------------------------------
    The dashboard is sized for desktop density. On phones every font size under 14px grows by 2px and 14–15.5px

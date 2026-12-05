@@ -157,12 +157,7 @@ export async function detail(ctx) {
   on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; history.replaceState({}, "", `/domains/${id}${tab === "configuration" ? "?tab=configuration" : ""}`); draw(); });
   on(root, "change", "[data-cfg]", (_e, cb) => patch({ [cb.dataset.cfg]: cb.checked }));
   on(root, "click", "[data-saverp]", () => patch({ return_path: root.querySelector("[data-rp]").value.trim().toLowerCase() }));
-  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, async (u) => {
-    d = u; ctx.query.new = null; draw();
-    toast(u.cloudflare?.created?.length ? `Added ${u.cloudflare.created.length} DNS records on Cloudflare. Checking them now…` : "Your Cloudflare DNS is already set up. Checking it now…");
-    // Check straight away rather than leaving the domain on Pending until the next background check.
-    const v = await verify(id).catch(() => null); if (v) { d = v; draw(); }
-  }));
+  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, (u) => { d = { ...d, ...u }; ctx.query.new = null; draw(); }));
   on(root, "click", "[data-verify]", async (_e, b) => { b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`; const u = await verify(id); if (u) d = u; ctx.query.new = null; draw(); });
   on(root, "click", "[data-more]", (_e, b) => menu(b, [
     { label: "Copy records as text", icon: "copy", onClick: () => navigator.clipboard.writeText((d.records || []).map((r) => `${r.type}\t${r.name}.${d.name}\t${r.priority ? r.priority + " " : ""}${r.value}`).join("\n")).then(() => toast("Records copied")) },
@@ -195,37 +190,76 @@ const CF_TOKEN_URL = "https://dash.cloudflare.com/profile/api-tokens?" + new URL
 }).toString();
 
 function cloudflareModal(d, done) {
-  const list = (rows, cls) => rows.map((r) => `<li class="${cls}"><span class="mono">${esc(r.type)}</span> <span class="mono">${esc(r.name)}</span>${r.reason ? `<div class="dim" style="font-size:calc(12px + var(--fs-up, 0px));margin-top:2px">${esc(r.reason)}</div>` : ""}</li>`).join("");
+  const list = (rows, cls) => rows.map((r) => `<li class="${cls}">${cls === "ok" ? icon("check", 13) : cls === "warn" ? icon("alert", 13) : icon("check", 13)} <span class="mono">${esc(r.type)}</span> <span class="mono">${esc(r.name)}</span>${r.reason ? `<div class="dim" style="font-size:calc(12px + var(--fs-up, 0px));margin-top:2px">${esc(r.reason)}</div>` : ""}</li>`).join("");
+  const zoneGuess = d.name.split(".").slice(-2).join(".");
+  // The three things that happen, shown as they happen, so people can see the token worked (or exactly where it didn't).
+  const STEPS = [["token", "Checking your token"], ["zone", `Finding ${zoneGuess} in your Cloudflare account`], ["records", "Adding the DNS records"], ["verify", "Checking the records are live"]];
+  const stepRow = ([k, label]) => `<li class="cf-step" data-s="${k}"><span class="cf-dot"></span><div><div class="cf-label">${esc(label)}</div><div class="cf-note"></div></div></li>`;
   return modal({ title: "Set up DNS with Cloudflare", body: `<div data-step="form">
       <ol class="cf-steps" style="margin:0 0 14px;padding-left:18px;display:flex;flex-direction:column;gap:10px">
         <li><a class="btn btn-secondary btn-sm" href="${esc(CF_TOKEN_URL)}" target="_blank" rel="noopener"><img src="/assets/cloudflare.png" width="24" height="11" alt="" style="display:block"> Create a Cloudflare token ${icon("external", 12)}</a>
-          <div class="hint" style="margin-top:6px">The permissions are filled in for you. Under <b>Zone Resources</b>, choose <b>Specific zone</b> and pick <b>${esc(d.name.split(".").slice(-2).join("."))}</b>, then create the token and copy it.</div></li>
-        <li><div class="field" style="margin:0"><label for="cftok">Paste the token</label><input class="input mono" id="cftok" type="password" autocomplete="off" spellcheck="false" placeholder="Cloudflare API token"></div></li>
+          <div class="hint" style="margin-top:6px">The permissions are filled in for you. Under <b>Zone Resources</b>, choose <b>Specific zone</b> and pick <b>${esc(zoneGuess)}</b>, then create the token and copy it.</div></li>
+        <li><div class="field" style="margin:0"><label for="cftok">Paste the token</label><input class="input mono" id="cftok" type="password" autocomplete="off" spellcheck="false" placeholder="Cloudflare API token"></div>
+          <div class="cf-err" data-err hidden></div></li>
       </ol>
       <p class="hint" style="margin:0">We use the token once to add the records and don't keep it. Existing records are never changed or deleted. You can delete the token in Cloudflare afterwards.</p></div>
-      <div data-step="done" hidden></div>`,
+      <div data-step="work" hidden><ul class="cf-progress">${STEPS.map(stepRow).join("")}</ul><div data-result></div></div>`,
     foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Add records</button>`,
     onMount(m, close) {
-      const input = m.querySelector("#cftok"), go = m.querySelector("[data-go]");
+      const input = m.querySelector("#cftok"), go = m.querySelector("[data-go]"), cancel = m.querySelector("[data-cancel]");
+      const form = m.querySelector('[data-step="form"]'), work = m.querySelector('[data-step="work"]'), result = m.querySelector("[data-result]"), err = m.querySelector("[data-err]");
+      const row = (k) => m.querySelector(`[data-s="${k}"]`);
+      const mark = (k, state, note = "") => {
+        const r = row(k); r.className = `cf-step ${state}`;
+        r.querySelector(".cf-dot").innerHTML = state === "busy" ? `<span class="spinner"></span>` : state === "done" ? icon("check", 12) : state === "fail" ? icon("x", 12) : state === "wait" ? icon("info", 12) : "";
+        r.querySelector(".cf-note").innerHTML = note;
+      };
+      let timers = [];
+      const reset = () => { timers.forEach(clearTimeout); timers = []; STEPS.forEach(([k]) => mark(k, "")); result.innerHTML = ""; };
       go.onclick = async () => {
         if (go.dataset.finished) { close(); return; }
+        if (go.dataset.retry) { delete go.dataset.retry; work.hidden = true; form.hidden = false; go.textContent = "Add records"; input.select(); input.focus(); return; }
         const token = input.value.trim();
-        if (!token) { input.focus(); return toast("Paste the Cloudflare token first", "err"); }
-        go.disabled = true; go.innerHTML = `<span class="spinner"></span> Adding records`;
+        err.hidden = true;
+        if (!token) { input.focus(); err.textContent = "Paste the Cloudflare token first."; err.hidden = false; return; }
+        form.hidden = true; work.hidden = false; reset();
+        go.disabled = true; go.innerHTML = `<span class="spinner"></span> Working`; cancel.hidden = true;
+        mark("token", "busy");
+        timers.push(setTimeout(() => { mark("token", "done"); mark("zone", "busy"); }, 700));
+        timers.push(setTimeout(() => { mark("zone", "done"); mark("records", "busy"); }, 1500));
+        let u;
         try {
-          const u = await api("POST", `/domains/${d.id}/cloudflare`, { api_token: token });
-          input.value = "";
-          const r = u.cloudflare;
-          m.querySelector('[data-step="form"]').hidden = true;
-          const box = m.querySelector('[data-step="done"]'); box.hidden = false;
-          box.innerHTML = `${r.created.length ? `<p style="margin:0 0 8px"><b>Added ${r.created.length} record${r.created.length === 1 ? "" : "s"}</b> to ${esc(r.zone)} on Cloudflare.</p><ul class="cf-list">${list(r.created, "ok")}</ul>` : `<p style="margin:0 0 8px">No new records were needed.</p>`}
-            ${r.existing.length ? `<p class="muted" style="margin:12px 0 6px">Already there</p><ul class="cf-list">${list(r.existing, "")}</ul>` : ""}
-            ${r.skipped.length ? `<p style="margin:12px 0 6px;color:var(--orange)">Needs your attention</p><ul class="cf-list">${list(r.skipped, "warn")}</ul>` : ""}
-            <p class="hint" style="margin:12px 0 0">${u.status === "verified" ? "The domain is verified and ready to send." : "Verification usually finishes within a few minutes. We keep checking in the background; click Verify DNS to check now."}</p>`;
-          m.querySelector("[data-cancel]").hidden = true;
-          go.disabled = false; go.dataset.finished = "1"; go.textContent = "Done";
-          done(u);
-        } catch (e) { errToast(e); go.disabled = false; go.textContent = "Add records"; }
+          u = await api("POST", `/domains/${d.id}/cloudflare`, { api_token: token });
+        } catch (e) {
+          timers.forEach(clearTimeout);
+          const code = e?.name || e?.body?.name || "";
+          const at = code === "cloudflare_token_invalid" || code === "validation_error" ? "token" : code === "cloudflare_zone_not_found" ? "zone" : "records";
+          let before = true;
+          for (const [k] of STEPS) { if (k === at) before = false; else mark(k, before ? "done" : ""); }
+          mark(at, "fail", esc(e?.message || "Something went wrong."));
+          result.innerHTML = `<div class="cf-banner fail">${icon("x-circle", 18)}<div><b>${at === "token" ? "That token didn't work" : at === "zone" ? "The token works, but it can't see this domain" : "The records weren't added"}</b><div class="muted">Nothing was changed in Cloudflare. Fix the token and try again.</div></div></div>`;
+          go.disabled = false; go.textContent = "Try again"; cancel.hidden = false;
+          go.dataset.retry = "1";
+          return;
+        }
+        input.value = "";
+        timers.forEach(clearTimeout);
+        const r = u.cloudflare;
+        mark("token", "done", "Token accepted");
+        mark("zone", "done", `Found <b>${esc(r.zone)}</b>`);
+        mark("records", "done", r.created.length ? `Added ${r.created.length} record${r.created.length === 1 ? "" : "s"}${r.existing.length ? `, ${r.existing.length} already there` : ""}` : "All records were already there");
+        mark("verify", "busy");
+        done(u);
+        let v = u;
+        if (u.status !== "verified") { try { v = await api("POST", `/domains/${d.id}/verify`); done(v); } catch { /* keep the setup result */ } }
+        const live = (v.records || []).filter((x) => x.status === "verified" || x.status === "optional").length, total = (v.records || []).length;
+        if (v.status === "verified") mark("verify", "done", "All records found. The domain is verified.");
+        else mark("verify", "wait", `${live} of ${total} records are live. The email provider usually confirms within a few minutes; we keep checking in the background.`);
+        result.innerHTML = `<div class="cf-banner ok">${icon("check-circle", 20)}<div><b>${v.status === "verified" ? `${esc(d.name)} is connected and verified` : "Connected to Cloudflare"}</b><div class="muted">${v.status === "verified" ? "You're ready to send." : "Your records are in Cloudflare. You can close this; the domain turns Verified on its own."}</div></div></div>
+          ${r.created.length ? `<details class="cf-details"><summary>Records added</summary><ul class="cf-list">${list(r.created, "ok")}</ul></details>` : ""}
+          ${r.skipped.length ? `<p style="margin:12px 0 6px;color:var(--orange)">Needs your attention</p><ul class="cf-list">${list(r.skipped, "warn")}</ul>` : ""}`;
+        toast(v.status === "verified" ? `${d.name} is verified` : "Cloudflare connected. DNS records added", "ok");
+        go.disabled = false; go.dataset.finished = "1"; go.textContent = "Done";
       };
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
       setTimeout(() => input.focus(), 50);
