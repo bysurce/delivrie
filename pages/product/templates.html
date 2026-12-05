@@ -49,7 +49,7 @@
 </section>
 <section class="w-sec w-send" id="how">
   <h2 class="w-h2">Publish it. Send it by name</h2>
-  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl3738-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl3738-1">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl3738-2">Claude Code</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl3738-0" role="tabpanel"><code><span class="c"># Create it once…</span>
+  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl3214-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl3214-1">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl3214-2">Claude Code</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl3214-0" role="tabpanel"><code><span class="c"># Create it once…</span>
 curl -X POST https://delivrie.io/api/templates \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
   -d <span class="s">&#x27;{&quot;alias&quot;: &quot;order-confirmation&quot;,
@@ -58,13 +58,13 @@ curl -X POST https://delivrie.io/api/templates \
 
 <span class="c"># …publish a version, then send it by alias</span>
 curl -X POST https://delivrie.io/api/templates/order-confirmation/publish \
-  -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span></code></pre><pre id="cb-curl3738-1" role="tabpanel" hidden><code><span class="k">await</span> delivrie.emails.send({
+  -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span></code></pre><pre id="cb-curl3214-1" role="tabpanel" hidden><code><span class="k">await</span> delivrie.emails.send({
   to: <span class="s">&#x27;ada@northwind.io&#x27;</span>,
   template: {
     id: <span class="s">&#x27;order-confirmation&#x27;</span>,
     variables: { first_name: <span class="s">&#x27;Ada&#x27;</span>, order_id: <span class="s">&#x27;KR-20931&#x27;</span> },
   },
-});</code></pre><pre id="cb-curl3738-2" role="tabpanel" hidden><code>&gt; Make an order confirmation template in our brand
+});</code></pre><pre id="cb-curl3214-2" role="tabpanel" hidden><code>&gt; Make an order confirmation template in our brand
   with the order number, total and a track button
 
 ● delivrie.create_template  alias: <span class="s">&#x27;order-confirmation&#x27;</span>
