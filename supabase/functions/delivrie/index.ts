@@ -16,7 +16,7 @@ import { registerExtra } from "./extra.ts";
 import { onInboundMail, registerInbox } from "./inbox.ts";
 import { embedBacklog } from "./smart.ts";
 import { actAs, family, registerSubAccounts } from "./subaccounts.ts";
-import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS } from "./sso.ts";
+import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable } from "./sso.ts";
 import { screenEmail } from "./armor.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
@@ -2124,6 +2124,8 @@ async function agentMailSelfTest(req: Request) {
       try { await actAs(full, `selftest-${tag}`); } catch (e) { refused = (e as Any)?.name; }
       check("closed sub-account refuses requests", closed.ok && closed.v?.status === "closed" && refused === "account_closed", { closed: closed.v?.status, refused });
     }
+    const samlOn = await ssoAvailable();
+    check("SAML single sign-on is switched on in Supabase Auth", samlOn.ok, samlOn.message);
     // AI on received mail: label rules, search by meaning, extraction
     const badRules = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { label_rules: [{ label: "" }] });
     check("invalid label rule refused", !badRules.ok && badRules.status === 422, badRules);

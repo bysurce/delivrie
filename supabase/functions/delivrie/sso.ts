@@ -70,3 +70,10 @@ export async function assertSsoSession(teamId: string, email: string | undefined
   try { amr = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).amr || []; } catch { /* not a JWT */ }
   if (!amr.some((m: Any) => /sso/i.test(m?.method || ""))) throw new HttpError(403, "sso_required", `${cfg.domain} requires single sign-on. Log out and sign in with SSO.`);
 }
+
+/** Whether SAML is switched on for the project's Supabase Auth (for the self-test and the settings page). */
+export async function ssoAvailable() {
+  const res = await admin("/providers").catch(() => null);
+  const j = await res?.json().catch(() => ({}));
+  return { ok: !!res?.ok, status: res?.status || 0, message: res?.ok ? "SAML is on" : explain(res?.status || 0, j?.msg || j?.message || j?.error || "") };
+}
