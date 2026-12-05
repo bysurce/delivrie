@@ -10,7 +10,7 @@
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
       "sha256": "6bcb7360f1fe1236ea776deee44b4b3054c703f0ca80758231ee4f4f26fe9ffc",
-      "bundle_sha256": "3acf308f01370bd850375ddba11f7653025ab9abe9d1096652c4bfb41794c20a",
+      "bundle_sha256": "0c60023897179fa6e7833d850ef39b94a5390ef42dcacf3f9c8bd336239ca5aa",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
@@ -745,7 +745,7 @@
         },
         {
           "path": "references/docs-skills.md",
-          "sha256": "fd17c7b50b1e0ea7a27e5e00c804d742aafbda501a4b4cbd67cd77218979349b",
+          "sha256": "9dd0c61b4826069e67a068e36ceea874013416aadbf3ed140323e48518abb15e",
           "url": "https://delivrie.io/skills/delivrie/references/docs-skills.md"
         },
         {

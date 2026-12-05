@@ -1,11 +1,11 @@
 <!-- Generated from https://delivrie.io/docs/skills by tools/skills_publish.py. Edit the docs, not this file. -->
 # Agent skills
 
-15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 721 reference files. What each one does and how to install them.
+15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 739 reference files. What each one does and how to install them.
 
 Skills are playbooks your coding agent follows: when you ask it to add password-reset emails, set up a domain or answer the support inbox, it loads the matching skill and does the job the way an email engineer would, with the right SDK, safe retries, consent rules and checks at the end. Each skill carries the docs pages and API references it needs, so the agent doesn't guess fields or invent endpoints.
 
-There are **15 skills** with **721 files** in all (version 1.3.0). They work best with the [MCP server](/docs/mcp) connected, so the agent can also act on your account: send a test, check a domain, read logs.
+There are **15 skills** with **739 files** in all (version 1.3.0). They work best with the [MCP server](/docs/mcp) connected, so the agent can also act on your account: send a test, check a domain, read logs.
 
 ## Install
 
@@ -26,10 +26,10 @@ npx delivrie-cli skills update   # refreshes them, leaving ones you've edited al
 
 | Skill | What it does | Files |
 | --- | --- | --- |
-| [`delivrie`](#delivrie) | The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference | 150 |
+| [`delivrie`](#delivrie) | The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference | 156 |
 | [`send-email`](#send-email) | Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests | 57 |
-| [`inbox-triage`](#inbox-triage) | Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human | 39 |
-| [`receive-email`](#receive-email) | Receive and process inbound email with Delivrie - a receiving address, a verified email.received webhook, fetching the message and attachments, replying in the thread, and letting incoming email safely trigger code or an AI agent (sender checks, security levels, human approval, loop protection) | 45 |
+| [`inbox-triage`](#inbox-triage) | Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human | 45 |
+| [`receive-email`](#receive-email) | Receive and process inbound email with Delivrie - a receiving address, a verified email.received webhook, fetching the message and attachments, replying in the thread, and letting incoming email safely trigger code or an AI agent (sender checks, security levels, human approval, loop protection) | 51 |
 | [`broadcasts`](#broadcasts) | Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review | 48 |
 | [`domain-setup`](#domain-setup) | Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it | 27 |
 | [`deliverability-check`](#deliverability-check) | Investigate why Delivrie emails bounce, get blocked, are delayed or land in spam - sending status, metrics, failing emails grouped by provider and reason, suppressions, DNS authentication and content - then explain the cause in plain words and fix what can safely be fixed | 44 |
@@ -54,7 +54,7 @@ The whole Delivrie email platform in one place - sending, batch and scheduled em
 
 **What it walks through:** Start with the right skill, Basics, Reference map, Safety rules for agents, Errors at a glance.
 
-**Inside:** `SKILL.md`, plus 53 docs pages, 96 API endpoint references.
+**Inside:** `SKILL.md`, plus 53 docs pages, 102 API endpoint references.
 
 **Try asking:**
 
@@ -88,7 +88,7 @@ Work through a Delivrie Inbox - read new conversations, draft replies for a pers
 
 **What it walks through:** Ground rules, Steps, Replies, Report back.
 
-**Inside:** `SKILL.md`, plus 1 hand-written guide (`reply-playbook`), 7 docs pages, 30 API endpoint references.
+**Inside:** `SKILL.md`, plus 1 hand-written guide (`reply-playbook`), 7 docs pages, 36 API endpoint references.
 
 **Try asking:**
 
@@ -105,7 +105,7 @@ Receive and process inbound email with Delivrie - a receiving address, a verifie
 
 **What it walks through:** Quick start (in order), Security levels, The webhook handler, The job, Loop protection, Reply or forward, Test it.
 
-**Inside:** `SKILL.md`, plus 2 hand-written guides (`agent-pipeline`, `security-levels`), 6 docs pages, 36 API endpoint references.
+**Inside:** `SKILL.md`, plus 2 hand-written guides (`agent-pipeline`, `security-levels`), 6 docs pages, 42 API endpoint references.
 
 **Try asking:**
 
