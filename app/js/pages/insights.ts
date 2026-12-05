@@ -15,7 +15,7 @@ export async function metrics(ctx) {
   ctx.crumb("chart", "Metrics");
   const root = ctx.root;
   const f = { days: ctx.query.days || "30", domain: ctx.query.domain || "", tab: MTABS.some((t) => t[0] === ctx.query.tab) ? ctx.query.tab : "overview" };
-  const { data: domains } = await sb.from("domains").select("id,name").eq("team_id", T());
+  const { data: domains } = await sb.from("domains").select("id,name,open_tracking,click_tracking").eq("team_id", T());
   root.innerHTML = `<div class="page wide m-page"><div class="m-wrap"><div class="m-main">
     <div class="page-head"><h1 data-mtitle></h1><div class="actions">
       <div class="range-sel">${selectHtml("days", [["7", "Last 7 days"], ["14", "Last 14 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]].map(([v, l]) => ({ value: v, label: l })), f.days)}</div>
@@ -36,7 +36,7 @@ export async function metrics(ctx) {
     const [cur, before, sample] = await Promise.all([
       sb.rpc("email_metrics", { p_team: T(), p_since: since.toISOString(), p_domain: f.domain || null }),
       sb.rpc("email_metrics", { p_team: T(), p_since: prev.toISOString(), p_domain: f.domain || null }),
-      (() => { let q = sb.from("emails").select("id,to,subject,status,created_at,broadcast_id,tags,error").eq("team_id", T()).eq("direction", "outbound").gte("created_at", since.toISOString()).order("created_at", { ascending: false }).limit(5000); if (f.domain) q = q.eq("domain_id", f.domain); return q; })(),
+      (() => { let q = sb.from("emails").select("id,to,subject,status,created_at,broadcast_id,tags,error,domain_id").eq("team_id", T()).eq("direction", "outbound").gte("created_at", since.toISOString()).order("created_at", { ascending: false }).limit(5000); if (f.domain) q = q.eq("domain_id", f.domain); return q; })(),
     ]);
     if (cur.error) throw cur.error;
     const map = Object.fromEntries((cur.data || []).map((r) => [String(r.day).slice(0, 10), r]));
@@ -54,6 +54,22 @@ export async function metrics(ctx) {
   const group = (rows, key) => { const m = new Map(); for (const e of rows) { const k = key(e); if (!k) continue; const r = m.get(k) || { total: 0, delivered: 0, opened: 0, clicked: 0, bounced: 0, complained: 0 }; r.total++; if (DELIVERED.includes(e.status)) r.delivered++; if (e.status === "opened" || e.status === "clicked") r.opened++; if (e.status === "clicked") r.clicked++; if (e.status === "bounced") r.bounced++; if (e.status === "complained") r.complained++; m.set(k, r); } return [...m.entries()].sort((a, z) => z[1].total - a[1].total); };
   const table = (head, rows) => `<div class="table-wrap"><table class="t"><thead><tr>${head.map((h, i) => `<th${i ? ' class="r"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${head.length}" class="dim">Nothing in this period.</td></tr>`}</tbody></table></div>`;
 
+  // Opens and clicks only count for domains with tracking on, so say so rather than show a misleading 0%.
+  function tracking(sample) {
+    const used = new Set(sample.map((e) => e.domain_id).filter(Boolean));
+    const doms = (domains || []).filter((d) => used.has(d.id));
+    const off = (k) => doms.filter((d) => !d[k]);
+    return { doms, opensOff: off("open_tracking"), clicksOff: off("click_tracking"),
+      noOpens: doms.length > 0 && off("open_tracking").length === doms.length, noClicks: doms.length > 0 && off("click_tracking").length === doms.length };
+  }
+  function trackingNote(tr) {
+    if (!tr.opensOff.length && !tr.clicksOff.length) return "";
+    const names = (list) => list.slice(0, 4).map((d) => `<a href="/domains/${d.id}">${esc(d.name)}</a>`).join(", ") + (list.length > 4 ? ` and ${list.length - 4} more` : "");
+    const lines = [tr.opensOff.length ? `Opens aren’t counted for email from ${names(tr.opensOff)}: open tracking is off there.` : "",
+      tr.clicksOff.length ? `Clicks aren’t counted for email from ${names(tr.clicksOff)}: click tracking is off there.` : ""].filter(Boolean);
+    return `<div class="banner warn" style="margin-bottom:14px;align-items:flex-start">${icon("info", 14)}<span>${lines.join(" ")} Turn tracking on in the domain’s settings and it counts from then on (not for earlier email).</span></div>`;
+  }
+
   async function draw() {
     history.replaceState({}, "", "/metrics?" + new URLSearchParams(Object.entries({ tab: f.tab === "overview" ? "" : f.tab, days: f.days === "30" ? "" : f.days, domain: f.domain }).filter(([, v]) => v)));
     root.querySelector("[data-mtitle]").textContent = MTABS.find((t) => t[0] === f.tab)[1];
@@ -67,9 +83,10 @@ export async function metrics(ctx) {
     const pSent = D.tot(p, "sent"), pDel = D.tot(p, "delivered");
     if (!sent && f.tab !== "watch") { body.innerHTML = emptyState({ icon: "chart", title: "No email activity yet", desc: "Once you send email, delivery, bounce and engagement trends show up here.", action: `<a class="btn btn-secondary" href="/emails?compose=1">Send your first email</a>` }); return; }
     const ticks = (D.labels.length > 1 ? [0, Math.round(D.labels.length / 4), Math.round(D.labels.length / 2), Math.round(D.labels.length * 3 / 4), D.labels.length - 1] : [0]).map((i) => `<span>${esc(D.labels[i])}</span>`).join("");
+    const tr = tracking(D.sample);
     if (f.tab === "overview") {
       const subj = group(D.sample, (e) => e.subject).slice(0, 5);
-      body.innerHTML = `<div class="m-stats">${stat("Sent", num(sent), delta(sent, pSent))}${stat("Delivered", pct(rate(del, sent)), num(del))}${stat("Opened", pct(rate(op, del)), delta(rate(op, del), rate(D.tot(p, "opened"), pDel), true))}${stat("Clicked", pct(rate(cl, del)), delta(rate(cl, del), rate(D.tot(p, "clicked"), pDel), true))}${stat("Bounced", pct(rate(bo, sent)), delta(rate(bo, sent), rate(D.tot(p, "bounced"), pSent), true), rate(bo, sent) > 0.02 ? "bad" : "")}</div>
+      body.innerHTML = `${trackingNote(tr)}<div class="m-stats">${stat("Sent", num(sent), delta(sent, pSent))}${stat("Delivered", pct(rate(del, sent)), num(del))}${tr.noOpens ? stat("Opened", "Not tracked", "Open tracking is off") : stat("Opened", pct(rate(op, del)), delta(rate(op, del), rate(D.tot(p, "opened"), pDel), true))}${tr.noClicks ? stat("Clicked", "Not tracked", "Click tracking is off") : stat("Clicked", pct(rate(cl, del)), delta(rate(cl, del), rate(D.tot(p, "clicked"), pDel), true))}${stat("Bounced", pct(rate(bo, sent)), delta(rate(bo, sent), rate(D.tot(p, "bounced"), pSent), true), rate(bo, sent) > 0.02 ? "bad" : "")}</div>
         ${card("Sent and opened", `<div data-chart class="m-chart"></div>`, `<span class="m-leg"><i style="background:#c4c6ce"></i>Sent</span><span class="m-leg"><i style="background:#7fa8f5"></i>Opened</span>`)}
         <div class="m-two">${card("Bounces by day", bars(D.series("bounced"), "#c4c6ce") + `<div class="m-ticks">${ticks}</div>`)}${card("Top emails", `<div class="m-top">${subj.map(([k, r]) => `<div><span class="ellipsis">${esc(k)}</span><span class="mono dim">${num(r.total)}</span><span class="mono">${pct(rate(r.opened, r.delivered), 0)}</span></div>`).join("") || `<p class="dim">No emails yet.</p>`}</div>`)}</div>`;
       lineChart(body.querySelector("[data-chart]"), { labels: D.labels, series: [{ name: "Sent", color: "#c4c6ce", values: D.series("sent") }, { name: "Opened", color: "#7fa8f5", values: D.series("opened") }] });
@@ -81,7 +98,7 @@ export async function metrics(ctx) {
       lineChart(body.querySelector("[data-chart]"), { labels: D.labels, series: [{ name: "Delivered", color: "#5ed08f", values: D.series("delivered") }, { name: "Bounced", color: "#f2777b", values: D.series("bounced") }, { name: "Complained", color: "#f0b34a", values: D.series("complained") }] });
     } else if (f.tab === "engagement") {
       const subj = group(D.sample, (e) => e.subject).filter(([, r]) => r.delivered).slice(0, 12);
-      body.innerHTML = `<div class="m-stats">${stat("Opened", num(op), `${pct(rate(op, del))} of delivered`)}${stat("Clicked", num(cl), `${pct(rate(cl, del))} of delivered`)}${stat("Click-to-open", pct(rate(cl, op)), "")}${stat("Open rate", pct(rate(op, del)), delta(rate(op, del), rate(D.tot(p, "opened"), pDel), true))}${stat("Click rate", pct(rate(cl, del)), delta(rate(cl, del), rate(D.tot(p, "clicked"), pDel), true))}</div>
+      body.innerHTML = `${trackingNote(tr)}<div class="m-stats">${stat("Opened", tr.noOpens ? "Not tracked" : num(op), tr.noOpens ? "Open tracking is off" : `${pct(rate(op, del))} of delivered`)}${stat("Clicked", tr.noClicks ? "Not tracked" : num(cl), tr.noClicks ? "Click tracking is off" : `${pct(rate(cl, del))} of delivered`)}${stat("Click-to-open", pct(rate(cl, op)), "")}${stat("Open rate", pct(rate(op, del)), delta(rate(op, del), rate(D.tot(p, "opened"), pDel), true))}${stat("Click rate", pct(rate(cl, del)), delta(rate(cl, del), rate(D.tot(p, "clicked"), pDel), true))}</div>
         ${card("Opens and clicks", `<div data-chart class="m-chart"></div>`)}
         ${card("By email", table(["Subject", "Delivered", "Opened", "Clicked"], subj.map(([k, r]) => `<tr><td class="ellipsis" style="max-width:420px">${esc(k)}</td><td class="r">${num(r.delivered)}</td><td class="r">${pct(rate(r.opened, r.delivered))}</td><td class="r">${pct(rate(r.clicked, r.delivered))}</td></tr>`)))}
         <p class="hint">Opens are approximate because some mail apps load images on their own. Clicks need click tracking on the sending domain.</p>`;
