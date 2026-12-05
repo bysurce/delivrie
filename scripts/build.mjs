@@ -79,3 +79,22 @@ if (inline.length) {
   console.error(`The Content-Security-Policy blocks inline scripts. Move these into a .js file:\n  ${inline.slice(0, 20).join("\n  ")}`);
   process.exit(1);
 }
+
+// Every page the dashboard's router knows must also be served by Vercel, or opening or refreshing it gives the 404 page.
+{
+  const main = fs.readFileSync(path.join(root, "app/js/main.ts"), "utf8");
+  const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  const served = new Set();
+  for (const r of vercel.rewrites || []) {
+    const m = /^\/(?::page)?\(([^)]*)\)/.exec(r.source);
+    if (m) m[1].split("|").forEach((x) => served.add(x));
+    else { const m2 = /^\/([a-z0-9-]+)/.exec(r.source); if (m2) served.add(m2[1]); }
+  }
+  const files = new Set(fs.readdirSync(root).filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, "")));
+  const missing = [...new Set([...main.matchAll(/\["(\/[a-z0-9-]+)[^"]*",\s*"[a-z-]+",/g)].map((m) => m[1].slice(1)))]
+    .filter((p) => p && !served.has(p) && !files.has(p));
+  if (missing.length) {
+    console.error(`These dashboard pages have no rewrite to /app.html in vercel.json, so they 404 when opened directly:\n  /${missing.join("\n  /")}`);
+    process.exit(1);
+  }
+}

@@ -89,11 +89,11 @@
       "destination": "/$1.html"
     },
     {
-      "source": "/(inbox|automations|events|reset|confirm|verify|mfa|new-team|unsubscribe|view|docs|onboarding|emails|broadcasts|templates|contacts|segments|metrics|logs|domains|api-keys|webhooks|suppressions|billing|settings|profile|help|admin)",
+      "source": "/(inbox|automations|events|reset|confirm|verify|mfa|new-team|workspaces|welcome|ai-activity|mcp|connected-apps|wrapped|unsubscribe|view|docs|onboarding|emails|broadcasts|templates|contacts|segments|metrics|logs|domains|api-keys|webhooks|suppressions|billing|settings|profile|help|admin)",
       "destination": "/app.html"
     },
     {
-      "source": "/(inbox|automations|events|docs|reset|invite|share|emails|broadcasts|templates|contacts|segments|logs|domains|webhooks|billing|settings|admin|oauth|integrations)/:rest*",
+      "source": "/(inbox|automations|events|docs|reset|invite|share|wrapped|emails|broadcasts|templates|contacts|segments|logs|domains|webhooks|billing|settings|admin|oauth|integrations)/:rest*",
       "destination": "/app.html"
     }
   ],
