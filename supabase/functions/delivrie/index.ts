@@ -14,6 +14,7 @@ import { oauthAuthorize, oauthGrantFromToken, oauthPublic, scopeAllows } from ".
 import { handleMcp } from "./mcp.ts";
 import { registerExtra } from "./extra.ts";
 import { onInboundMail, registerInbox } from "./inbox.ts";
+import { embedBacklog } from "./smart.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore } from "./more.ts";
@@ -713,6 +714,8 @@ async function runCron() {
   await db.from("live_events").delete().lt("created_at", new Date(Date.now() - 3 * 86400e3).toISOString()).then(() => {}, (e: Any) => console.error("live events cleanup", e));
   // 3. queue (retries + broadcast batches)
   await drainQueue(25_000);
+  // 3b. make recent conversation emails searchable by meaning (new mail is embedded as it arrives; this catches the rest)
+  await embedBacklog(40, Date.now() + 15_000).catch((e) => console.error("embed backlog", e));
   // 4. finish broadcasts with nothing left to send
   const { data: sending } = await db.from("broadcasts").select("id,team_id").eq("status", "sending");
   for (const b of sending || []) {

@@ -5,6 +5,7 @@ import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
 import { allowedBy, inboxStatus, normRules } from "./inbox-rules.ts";
 import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, copilot, runAgent, textToHtml } from "./agent.ts";
+import { embedEmail, extractFromEmail, matchLabelRules, normLabelRules, semanticSearch } from "./smart.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -66,7 +67,7 @@ const inboxOut = (i: Any, counts?: Any) => ({
   pod_id: i.pod_id || null, client_id: i.client_id || null, status: inboxStatus(i), deactivate_at: i.deactivate_at || null,
   signature: { text: i.signature_text || null, html: i.signature_html || null }, metadata: i.metadata || {},
   send_rules: { allow: i.send_rules?.allow || [], block: i.send_rules?.block || [] }, receive_rules: { allow: i.receive_rules?.allow || [], block: i.receive_rules?.block || [] },
-  agent: agentConfig({}, i.agent), created_at: i.created_at, updated_at: i.updated_at, ...(counts ? { counts } : {}),
+  label_rules: i.label_rules || [], agent: agentConfig({}, i.agent), created_at: i.created_at, updated_at: i.updated_at, ...(counts ? { counts } : {}),
 });
 // ------------------------------------------------------------------ settings shared by create and update
 const MAX_META = 256;
@@ -87,6 +88,7 @@ function metaFrom(input: Any, current: Any = {}) {
 }
 function settingsFrom(b: Any, current: Any = null) {
   const out: Any = {};
+  if (b?.label_rules !== undefined) out.label_rules = normLabelRules(b.label_rules);
   if (b?.display_name !== undefined) out.display_name = b.display_name ? String(b.display_name).replace(/[\r\n<>"]/g, "").trim().slice(0, 80) || null : null;
   const sig = b?.signature;
   if (sig !== undefined) {
@@ -169,10 +171,30 @@ export async function onInboundMail(e: Any, spam: boolean) {
     if (ib && !allowedBy(ib.receive_rules, e.from)) { blocked = true; if (t.status !== "spam") { await db.from("inbox_threads").update({ status: "spam" }).eq("id", t.id); t.status = "spam"; } }
   }
   await emit(t.team_id, "inbox.email.received", { email_id: e.id, thread_id: t.id, inbox_id: t.inbox_id, from: e.from, to: e.to, subject: e.subject, status: t.status, ...(blocked ? { blocked: true } : {}), created_at: e.created_at });
+  // Searchable by meaning from now on.
+  waitUntil(embedEmail({ ...e, team_id: t.team_id }).catch((err) => console.error("embed", e.id, err)));
   if (!t.inbox_id || t.status === "spam" || t.status === "trash") return;
-  const { data: inbox } = await db.from("inboxes").select("agent").eq("id", t.inbox_id).maybeSingle();
+  const { data: inbox } = await db.from("inboxes").select("agent,label_rules").eq("id", t.inbox_id).maybeSingle();
+  if (inbox?.label_rules?.length) await applyLabelRules(t, e, inbox.label_rules).catch((err) => console.error("label rules", t.id, err));
   if (!inbox?.agent?.enabled) return;
   waitUntil(runAgent(t.team_id, t.id, { emailId: e.id }).catch((err) => console.error("inbox agent", t.id, err)));
+}
+
+/** Label rules: the inbox's plain-language rules decide which labels a new email's conversation gets. */
+async function applyLabelRules(t: Any, e: Any, rules: Any[]) {
+  const names = await matchLabelRules(t.team_id, e, rules);
+  if (!names.length) return;
+  const { rows } = await labelMap(t.team_id);
+  const ids: string[] = [];
+  for (const n of names) {
+    let l = rows.find((x: Any) => x.name.toLowerCase() === n.toLowerCase());
+    if (!l) { const { data } = await db.from("inbox_labels").insert({ team_id: t.team_id, name: n.slice(0, 40), color: "#a774f2" }).select("id,name").single(); l = data; }
+    if (l) ids.push(l.id);
+  }
+  const { data: cur } = await db.from("inbox_threads").select("labels").eq("id", t.id).maybeSingle();
+  const labels = [...new Set([...(cur?.labels || []), ...ids])];
+  await db.from("inbox_threads").update({ labels }).eq("id", t.id);
+  await emit(t.team_id, "inbox.thread.labeled", { thread_id: t.id, inbox_id: t.inbox_id, email_id: e.id, labels: names, by: "label_rules" });
 }
 
 // ------------------------------------------------------------------ the shared agent domain
@@ -329,7 +351,7 @@ export function registerInbox(route: Route, d: Deps) {
       if (c.podId) throw new HttpError(403, "restricted_api_key", "This API key can't move inboxes between pods");
       const ref = b.pod_id ?? b.pod; patch.pod_id = ref ? (await getPod(c, String(ref))).id : null;
     }
-    if (!Object.keys(patch).length) throw bad("Nothing to change. Pass name, display_name, description, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent.");
+    if (!Object.keys(patch).length) throw bad("Nothing to change. Pass name, display_name, description, signature, metadata, send_rules, receive_rules, label_rules, status, deactivate_at, pod or agent.");
     const { data: out } = await db.from("inboxes").update(patch).eq("id", i.id).select().single();
     await emit(c.teamId, "inbox.updated", { inbox_id: i.id, changes: Object.keys(patch) });
     return inboxOut(out);
@@ -400,6 +422,37 @@ export function registerInbox(route: Route, d: Deps) {
     list = list.slice(0, limit);
     const who = await people(list.map((t: Any) => t.assignee_id));
     return { object: "list", data: list.map((t: Any) => threadOut(t, byId, who)) };
+  });
+  // Search by meaning: "customers asking for a refund" finds them however they phrased it.
+  route("GET", "/inbox/search", async (_r, c, _p, url) => {
+    d.needFull(c);
+    const sp = url.searchParams;
+    let inboxes = sc(c);
+    if (sp.get("inbox")) { const i = await getInbox(c.teamId, sp.get("inbox")!, sc(c)); inboxes = [i.id]; }
+    const hits = await semanticSearch(c.teamId, sp.get("q") || "", { inboxes, limit: Number(sp.get("limit")) || 10 });
+    if (!hits.length) return { object: "list", data: [] };
+    const [{ byId }, { data: threads }, { data: mails }] = await Promise.all([
+      labelMap(c.teamId),
+      db.from("inbox_threads").select("*").eq("team_id", c.teamId).in("id", hits.map((h: Any) => h.thread_id)),
+      db.from("emails").select("id,subject,text,html,from,created_at").in("id", hits.map((h: Any) => h.email_id)),
+    ]);
+    const who = await people((threads || []).map((t: Any) => t.assignee_id));
+    const out = hits.map((h: Any) => {
+      const t = (threads || []).find((x: Any) => x.id === h.thread_id); if (!t) return null;
+      const m = (mails || []).find((x: Any) => x.id === h.email_id);
+      const snip = String(m?.text || (m?.html || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 200);
+      return { ...threadOut(t, byId, who), match: { email_id: h.email_id, score: Math.round(h.similarity * 1000) / 1000, from: m?.from || null, subject: m?.subject || null, snippet: snip, created_at: m?.created_at || null } };
+    }).filter(Boolean);
+    return { object: "list", data: out };
+  });
+  // Structured data from one email: pass the fields you want, or a JSON Schema.
+  route("POST", "/emails/:id/extract", async (_r, c, p, _u, b) => {
+    d.needFull(c);
+    if (!isUuid(p.id)) throw notFound("Email");
+    const { data: e } = await db.from("emails").select("id,team_id,thread_id,from,to,subject,text,html,attachments,created_at").eq("team_id", c.teamId).eq("id", p.id).maybeSingle();
+    if (!e) throw notFound("Email");
+    if (sc(c)) { const { data: t } = e.thread_id ? await db.from("inbox_threads").select("inbox_id").eq("id", e.thread_id).maybeSingle() : { data: null }; if (!t || !sc(c)!.includes(t.inbox_id)) throw notFound("Email"); }
+    return { object: "extraction", email_id: e.id, data: await extractFromEmail(c.teamId, e, b) };
   });
   route("GET", "/inbox/threads/:id", async (_r, c, p) => {
     d.needFull(c);

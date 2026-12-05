@@ -364,3 +364,4 @@ export function registerWriter(route: Route, d: { needFull: (c: Any) => void }) 
     });
   }
 }
+export { claude as aiTool };
