@@ -78,7 +78,7 @@ function systemPrompt(inbox: Any, cfg: AgentConfig) {
 export async function runAgent(teamId: string, threadId: string, opts: { emailId?: string | null; manual?: boolean } = {}) {
   const { data: t } = await db.from("inbox_threads").select("*").eq("team_id", teamId).eq("id", threadId).maybeSingle();
   if (!t) throw new HttpError(404, "not_found", "Thread not found");
-  if (!t.inbox_id) throw new HttpError(422, "validation_error", "This conversation isn't in an inbox. Create an inbox for its address first.");
+  if (!t.inbox_id) throw new HttpError(422, "validation_error", "This conversation isn't in an inbox yet. Create an inbox for its address (POST /inboxes with that address) and it moves in, then run the agent.");
   const { data: inbox } = await db.from("inboxes").select("*").eq("id", t.inbox_id).single();
   let cfg = agentConfig({}, inbox.agent);
   const log = (row: Any) => db.from("inbox_agent_runs").insert({ team_id: teamId, inbox_id: inbox.id, thread_id: t.id, email_id: opts.emailId || null, ...row }).select().single().then((r: Any) => r.data);

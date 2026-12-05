@@ -194,7 +194,7 @@ export default async function inbox(ctx) {
     });
     if (openSecs.has("runs")) sb.from("inbox_agent_runs").select("id,status,actions,summary,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(8).then(({ data: rs }) => fill("runs",
       (rs || []).map((r) => `<div class="ibx-run"><span class="badge ${r.status === "done" ? "green" : r.status === "failed" ? "red" : "gray"}">${esc(r.status)}</span><span class="grow ellipsis">${esc(r.summary || (r.actions || []).map((x) => RUN_LABEL[x.type] || x.type).join(", ") || "No action")}</span><span class="dim">${short(r.created_at)}</span></div>`).join("")
-      || `<p class="dim">The agent hasn’t run on this conversation.</p>${t.inbox_id ? `<button class="link" data-act="agent">Run it now</button>` : ""}`));
+      || `<p class="dim">The agent hasn’t run on this conversation.</p><button class="link" data-act="agent">${t.inbox_id ? "Run it now" : `Create an inbox for ${esc(t.mailbox)} to use it`}</button>`));
   }
 
   async function openThread(id, push = true) {
@@ -379,6 +379,15 @@ export default async function inbox(ctx) {
       } });
   };
   const runAgentNow = async (t, btn?) => {
+    // Mail to an address with no inbox yet: offer to make one (its past conversations move into it), then run.
+    if (!t.inbox_id) {
+      if (!(await confirmModal({ title: `Create an inbox for ${esc(t.mailbox)}?`, desc: `The AI agent works inside an inbox. This makes one for <b>${esc(t.mailbox)}</b>, moves this conversation and earlier ones into it, and then asks the agent to draft a reply. Turn on <b>Run the agent on new mail</b> in the inbox's settings to have it draft a reply to every new email.`, confirm: "Create inbox and run", danger: false }))) return;
+      try { await api("POST", "/inboxes", { address: t.mailbox }); toast(`Inbox created for ${t.mailbox}`); }
+      catch (e) { errToast(e); return; }
+      await load();
+      t = threads.find((x) => x.id === t.id) || t;
+      if (!t.inbox_id) { await openThread(t.id, false); return; }
+    }
     if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`; }
     try {
       const r = await api("POST", `/inbox/threads/${t.id}/agent`, {});
@@ -661,7 +670,7 @@ export default async function inbox(ctx) {
     if (a === "agent") runAgentNow(t, b);
     if (a === "more") menu(b, [
       { label: "Forward", icon: "send", onClick: () => forward(t) },
-      ...(t.inbox_id ? [{ label: "Run agent", icon: "sparkle", onClick: () => runAgentNow(t) }] : []),
+      { label: t.inbox_id ? "Run agent" : "Create inbox and run agent", icon: "sparkle", onClick: () => runAgentNow(t) },
       { label: "Copy thread link", icon: "link", onClick: () => navigator.clipboard.writeText(location.origin + "/inbox/" + t.id).then(() => toast("Link copied")) },
       { sep: true },
       t.status === "spam" ? { label: "Not spam", icon: "inbox", onClick: () => updateThread(t, { status: "open" }, "Moved to inbox") } : { label: "Mark as spam", icon: "alert", onClick: () => updateThread(t, { status: "spam" }, "Moved to Spam") },
