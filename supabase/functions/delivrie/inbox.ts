@@ -160,12 +160,18 @@ async function receivingDomain(teamId: string, address: string) {
 
 // ------------------------------------------------------------------ new mail (called from send.ts)
 /** After a received email is stored: spam goes to Spam, webhooks fire, and the inbox's agent runs. */
-export async function onInboundMail(e: Any, spam: boolean) {
+export async function onInboundMail(e: Any, v: { spam: boolean; dmarcFail: boolean }) {
   if (!e?.thread_id) return;
   const { data: t } = await db.from("inbox_threads").select("id,team_id,inbox_id,status,message_count").eq("id", e.thread_id).maybeSingle();
   if (!t) return;
-  // A new conversation that the receiving server flagged as spam starts in Spam.
-  if (spam && t.message_count <= 1 && t.status !== "spam") { await db.from("inbox_threads").update({ status: "spam" }).eq("id", t.id); t.status = "spam"; }
+  // A new conversation that the receiving server flagged as spam, or whose sender failed DMARC (the From address is
+  // forged: the domain's owner didn't send it), starts in Spam.
+  if ((v.spam || v.dmarcFail) && t.message_count <= 1 && t.status !== "spam") { await db.from("inbox_threads").update({ status: "spam", unread: false }).eq("id", t.id); t.status = "spam"; }
+  // A forged email inside an existing conversation: the conversation stays, but the email is marked and the agent
+  // doesn't act on it.
+  if (v.dmarcFail && t.status !== "spam") {
+    await db.from("inbox_notes").insert({ team_id: t.team_id, thread_id: t.id, author_kind: "agent", body: `The latest email failed DMARC: ${e.from} may not really be who sent it. The inbox agent didn't act on it. Check it before replying.` }).then(() => {}, (err: Any) => console.error("dmarc note", err));
+  }
   // The inbox's receive list: mail from a sender it doesn't allow goes to Spam, and the agent doesn't see it.
   let blocked = false;
   if (t.inbox_id) {
@@ -175,7 +181,7 @@ export async function onInboundMail(e: Any, spam: boolean) {
   await emit(t.team_id, "inbox.email.received", { email_id: e.id, thread_id: t.id, inbox_id: t.inbox_id, from: e.from, to: e.to, subject: e.subject, status: t.status, ...(blocked ? { blocked: true } : {}), created_at: e.created_at });
   // Searchable by meaning from now on.
   waitUntil(embedEmail({ ...e, team_id: t.team_id }).catch((err) => console.error("embed", e.id, err)));
-  if (!t.inbox_id || t.status === "spam" || t.status === "trash") return;
+  if (!t.inbox_id || t.status === "spam" || t.status === "trash" || v.dmarcFail) return;
   // Mail that clearly tries to instruct AI agents isn't handed to the inbox agent or the label rules.
   const scr = e.screening;
   if (scr && scr.verdict !== "safe") await emit(t.team_id, "inbox.email.flagged", { email_id: e.id, thread_id: t.id, inbox_id: t.inbox_id, from: e.from, subject: e.subject, verdict: scr.verdict, reasons: scr.reasons });
