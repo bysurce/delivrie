@@ -2124,7 +2124,7 @@ async function agentMailSelfTest(req: Request) {
         const fl2 = await call(full, "POST", "/imap/flags", { inbox: withMail.address, ids: [first.id], remove: ["\\Flagged"] });
         check("imap flags", fl.ok && fl.v?.data?.[0]?.flags?.includes("\\Flagged") && fl2.ok && !fl2.v?.data?.[0]?.flags?.includes("\\Flagged"), [fl, fl2]);
       }
-      const otherInbox = await call(inboxCtx, "GET", `/imap/folders?inbox=${encodeURIComponent(withMail.address)}`);
+      const otherInbox = await call(podCtx, "GET", `/imap/folders?inbox=${encodeURIComponent(withMail.address)}`); // the pod key only has inbox a
       check("imap respects key scope", !otherInbox.ok && otherInbox.status === 404, otherInbox);
     }
     // ---- over the network, with a key that exists only inside this run
