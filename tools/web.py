@@ -137,7 +137,7 @@ FOOT = [  # third item: "d" shows only on desktop, "m" only on the 390px footer 
     ("Developers", [("Docs", "/docs"), ("API reference", "/docs/api"), ("SDKs", "/docs/sdks", "d"), ("Claude Code plugin", "/docs/agent-plugins"), ("Status", "/status"), ("Changelog", "/changelog", "d")]),
     ("Resources", [("Guides", "/docs/quickstart"), ("Deliverability", "/docs/deliverability", "d"), ("Blog", "/blog"), ("Customers", "/customers"), ("Changelog", "/changelog", "m"), ("Community", "https://github.com/bysurce/delivrie/discussions", "d")]),
     ("Legal", [("Terms", "/terms"), ("Privacy", "/privacy"), ("DPA", "/dpa", "d"), ("Acceptable use", "/acceptable-use"), ("Security", "/security")]),
-    ("Company", [("About", "/about"), ("Careers", "/careers"), ("Contact", "/contact-sales"), ("Press", "/brand")], "d"),
+    ("Company", [("About", "/about"), ("Customers", "/customers"), ("Contact", "/contact-sales"), ("Press", "/brand")], "d"),  # Careers is switched off in Admin → Website
 ]
 
 SOCIAL = [  # Delivrie's accounts (the same links the older site used)

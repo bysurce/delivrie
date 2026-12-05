@@ -10,7 +10,7 @@
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
       "sha256": "6bcb7360f1fe1236ea776deee44b4b3054c703f0ca80758231ee4f4f26fe9ffc",
-      "bundle_sha256": "3b275aefb66d6f6aef5fc497110d27428a30ce6adb521b1d5ed21e54d6a15f43",
+      "bundle_sha256": "92d8bfb3a08b318d6e5890f2fa16a5fd08a6bb3db8590b14c87ebfba16c103ff",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
@@ -119,6 +119,16 @@
           "url": "https://delivrie.io/skills/delivrie/references/api-create-segment.md"
         },
         {
+          "path": "references/api-create-sub-account-key.md",
+          "sha256": "3cc0819a1fdd2094d2a75d8441546d8222012466858abf99cd9c69aef87ecc1d",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-sub-account-key.md"
+        },
+        {
+          "path": "references/api-create-sub-account.md",
+          "sha256": "60cf44963b9b8a843bc1269130fafeafc93e8990a18d8bdae7011a5271fd8365",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-sub-account.md"
+        },
+        {
           "path": "references/api-create-template.md",
           "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
           "url": "https://delivrie.io/skills/delivrie/references/api-create-template.md"
@@ -162,6 +172,11 @@
           "path": "references/api-delete-segment.md",
           "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
           "url": "https://delivrie.io/skills/delivrie/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-sub-account.md",
+          "sha256": "84f13e7088bd691ee8873930b2f8fcd2f0c91a57d8ce1a8c5d8fa6dca8a5a466",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-sub-account.md"
         },
         {
           "path": "references/api-delete-suppression.md",
@@ -329,6 +344,11 @@
           "url": "https://delivrie.io/skills/delivrie/references/api-list-segments.md"
         },
         {
+          "path": "references/api-list-sub-accounts.md",
+          "sha256": "7b8c478836e1587b94ae21e408da6b32ae21020075d8a80eac24c5eb477183b8",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-sub-accounts.md"
+        },
+        {
           "path": "references/api-list-suppressions.md",
           "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
           "url": "https://delivrie.io/skills/delivrie/references/api-list-suppressions.md"
@@ -439,6 +459,11 @@
           "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-pod.md"
         },
         {
+          "path": "references/api-retrieve-sub-account.md",
+          "sha256": "c0e6f74fdc4c1264d4c72973510907ea6e52d1f40572fb61892aaea09a9698ab",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-sub-account.md"
+        },
+        {
           "path": "references/api-retrieve-template.md",
           "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
           "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-template.md"
@@ -529,6 +554,11 @@
           "url": "https://delivrie.io/skills/delivrie/references/api-update-segment.md"
         },
         {
+          "path": "references/api-update-sub-account.md",
+          "sha256": "0cc2386f8b22aca35e711bfb2706dd94b5681925a589a87b417cbec6da0f094b",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-sub-account.md"
+        },
+        {
           "path": "references/api-update-template.md",
           "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
           "url": "https://delivrie.io/skills/delivrie/references/api-update-template.md"
@@ -565,7 +595,7 @@
         },
         {
           "path": "references/docs-api.md",
-          "sha256": "b4f3bdfc12cada715ffae09516accf21dc76defad8a0af2094e4d58d9363dff8",
+          "sha256": "a8381074ec995b364f49cb4a3bc94f9aa8a715091ad6bbeb8ad6d11560ad8dc3",
           "url": "https://delivrie.io/skills/delivrie/references/docs-api.md"
         },
         {
@@ -765,7 +795,7 @@
         },
         {
           "path": "references/docs-skills.md",
-          "sha256": "5aa86fb4c5d20b1290009d2ac2a6a67406fc5691c9f194779e6bb56ba4c9f7c1",
+          "sha256": "d5c2cd844888320fa9d87954866ed974c2afbcbd19f632d989bd9530ac51fd5d",
           "url": "https://delivrie.io/skills/delivrie/references/docs-skills.md"
         },
         {
@@ -830,7 +860,7 @@
       "description": "Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests. Use when the user wants their code to send email, or a send is failing.",
       "version": "1.3.0",
       "sha256": "8de736931432e3f798bdccd132084214974447160a9d644b193bf13f5186f6fe",
-      "bundle_sha256": "6a846b8dd022031bfc581f66226ee44a9bd11b7b11ac79d13dcab8f21159a87e",
+      "bundle_sha256": "619a77a9dfb845ad406a0ec662ff36a6e8818834eec1e7957c71fb25c3b25eaf",
       "url": "https://delivrie.io/skills/send-email/SKILL.md",
       "files": [
         {
@@ -859,6 +889,16 @@
           "url": "https://delivrie.io/skills/send-email/references/api-create-domain.md"
         },
         {
+          "path": "references/api-create-sub-account-key.md",
+          "sha256": "3cc0819a1fdd2094d2a75d8441546d8222012466858abf99cd9c69aef87ecc1d",
+          "url": "https://delivrie.io/skills/send-email/references/api-create-sub-account-key.md"
+        },
+        {
+          "path": "references/api-create-sub-account.md",
+          "sha256": "60cf44963b9b8a843bc1269130fafeafc93e8990a18d8bdae7011a5271fd8365",
+          "url": "https://delivrie.io/skills/send-email/references/api-create-sub-account.md"
+        },
+        {
           "path": "references/api-create-template.md",
           "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
           "url": "https://delivrie.io/skills/send-email/references/api-create-template.md"
@@ -872,6 +912,11 @@
           "path": "references/api-delete-domain.md",
           "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
           "url": "https://delivrie.io/skills/send-email/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-sub-account.md",
+          "sha256": "84f13e7088bd691ee8873930b2f8fcd2f0c91a57d8ce1a8c5d8fa6dca8a5a466",
+          "url": "https://delivrie.io/skills/send-email/references/api-delete-sub-account.md"
         },
         {
           "path": "references/api-delete-template.md",
@@ -944,6 +989,11 @@
           "url": "https://delivrie.io/skills/send-email/references/api-list-logs.md"
         },
         {
+          "path": "references/api-list-sub-accounts.md",
+          "sha256": "7b8c478836e1587b94ae21e408da6b32ae21020075d8a80eac24c5eb477183b8",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-sub-accounts.md"
+        },
+        {
           "path": "references/api-list-templates.md",
           "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
           "url": "https://delivrie.io/skills/send-email/references/api-list-templates.md"
@@ -972,6 +1022,11 @@
           "path": "references/api-retrieve-log.md",
           "sha256": "8c3fca128642822b3db8fdfdac7c9dd8c5cf93a0066224cae88b1e11a8b112dd",
           "url": "https://delivrie.io/skills/send-email/references/api-retrieve-log.md"
+        },
+        {
+          "path": "references/api-retrieve-sub-account.md",
+          "sha256": "c0e6f74fdc4c1264d4c72973510907ea6e52d1f40572fb61892aaea09a9698ab",
+          "url": "https://delivrie.io/skills/send-email/references/api-retrieve-sub-account.md"
         },
         {
           "path": "references/api-retrieve-template.md",
@@ -1007,6 +1062,11 @@
           "path": "references/api-update-email.md",
           "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
           "url": "https://delivrie.io/skills/send-email/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-sub-account.md",
+          "sha256": "0cc2386f8b22aca35e711bfb2706dd94b5681925a589a87b417cbec6da0f094b",
+          "url": "https://delivrie.io/skills/send-email/references/api-update-sub-account.md"
         },
         {
           "path": "references/api-update-template.md",
@@ -2380,7 +2440,7 @@
       "description": "Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current. Use when the user wants to do something with Delivrie from the shell or automate it in a pipeline.",
       "version": "1.3.0",
       "sha256": "d343a062cdf7ffd7c9844d8c7fc153a9adfed540a286a615e248230a961dafa7",
-      "bundle_sha256": "d9be6ab76d5284e825442acd6a372e0d0603e442265a60348aab9f1cb42f5cc5",
+      "bundle_sha256": "8bcf2cef08358c23565123797a957dd87c653dfb64f6dbff7bc8b1f3b4d3caec",
       "url": "https://delivrie.io/skills/delivrie-cli/SKILL.md",
       "files": [
         {
@@ -2424,6 +2484,16 @@
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-domain.md"
         },
         {
+          "path": "references/api-create-sub-account-key.md",
+          "sha256": "3cc0819a1fdd2094d2a75d8441546d8222012466858abf99cd9c69aef87ecc1d",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-sub-account-key.md"
+        },
+        {
+          "path": "references/api-create-sub-account.md",
+          "sha256": "60cf44963b9b8a843bc1269130fafeafc93e8990a18d8bdae7011a5271fd8365",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-sub-account.md"
+        },
+        {
           "path": "references/api-create-template.md",
           "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-template.md"
@@ -2447,6 +2517,11 @@
           "path": "references/api-delete-domain.md",
           "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-sub-account.md",
+          "sha256": "84f13e7088bd691ee8873930b2f8fcd2f0c91a57d8ce1a8c5d8fa6dca8a5a466",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-sub-account.md"
         },
         {
           "path": "references/api-delete-suppression.md",
@@ -2524,6 +2599,11 @@
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-logs.md"
         },
         {
+          "path": "references/api-list-sub-accounts.md",
+          "sha256": "7b8c478836e1587b94ae21e408da6b32ae21020075d8a80eac24c5eb477183b8",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-sub-accounts.md"
+        },
+        {
           "path": "references/api-list-suppressions.md",
           "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-suppressions.md"
@@ -2579,6 +2659,11 @@
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-log.md"
         },
         {
+          "path": "references/api-retrieve-sub-account.md",
+          "sha256": "c0e6f74fdc4c1264d4c72973510907ea6e52d1f40572fb61892aaea09a9698ab",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-sub-account.md"
+        },
+        {
           "path": "references/api-retrieve-template.md",
           "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-template.md"
@@ -2624,6 +2709,11 @@
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-email.md"
         },
         {
+          "path": "references/api-update-sub-account.md",
+          "sha256": "0cc2386f8b22aca35e711bfb2706dd94b5681925a589a87b417cbec6da0f094b",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-sub-account.md"
+        },
+        {
           "path": "references/api-update-template.md",
           "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-template.md"
@@ -2660,7 +2750,7 @@
       "description": "Make an app's email legal, deliverable and pleasant to receive - consent and compliance (CAN-SPAM, GDPR, CASL, PECR), transactional vs marketing, unsubscribe, authentication, sending patterns, accessibility and localisation. Use when designing or reviewing how an app emails people, or when the user asks \"is this allowed\" or \"best practice\" questions about email.",
       "version": "1.3.0",
       "sha256": "cdad79cb9ad0b71e85fc8725ca998e72bfce4356cfeff939ae6f8633f41210bb",
-      "bundle_sha256": "5e0bd4192306b0f7e054ea9cbcc3e730b9a2644f5a54281c8254b86c815f45df",
+      "bundle_sha256": "29892664260201286a916d65c23038ab5d67648c00995c353f139c1c442f672e",
       "url": "https://delivrie.io/skills/email-best-practices/SKILL.md",
       "files": [
         {
@@ -2709,6 +2799,16 @@
           "url": "https://delivrie.io/skills/email-best-practices/references/api-create-segment.md"
         },
         {
+          "path": "references/api-create-sub-account-key.md",
+          "sha256": "3cc0819a1fdd2094d2a75d8441546d8222012466858abf99cd9c69aef87ecc1d",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-sub-account-key.md"
+        },
+        {
+          "path": "references/api-create-sub-account.md",
+          "sha256": "60cf44963b9b8a843bc1269130fafeafc93e8990a18d8bdae7011a5271fd8365",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-sub-account.md"
+        },
+        {
           "path": "references/api-delete-api-key.md",
           "sha256": "e4da35343283487449f0e4726c7c2c8c62ca9933841d4b0e3282e5e6b3ba216e",
           "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-api-key.md"
@@ -2727,6 +2827,11 @@
           "path": "references/api-delete-segment.md",
           "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
           "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-sub-account.md",
+          "sha256": "84f13e7088bd691ee8873930b2f8fcd2f0c91a57d8ce1a8c5d8fa6dca8a5a466",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-sub-account.md"
         },
         {
           "path": "references/api-delete-suppression.md",
@@ -2774,6 +2879,11 @@
           "url": "https://delivrie.io/skills/email-best-practices/references/api-list-segments.md"
         },
         {
+          "path": "references/api-list-sub-accounts.md",
+          "sha256": "7b8c478836e1587b94ae21e408da6b32ae21020075d8a80eac24c5eb477183b8",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-sub-accounts.md"
+        },
+        {
           "path": "references/api-list-suppressions.md",
           "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
           "url": "https://delivrie.io/skills/email-best-practices/references/api-list-suppressions.md"
@@ -2809,6 +2919,11 @@
           "url": "https://delivrie.io/skills/email-best-practices/references/api-retrieve-domain.md"
         },
         {
+          "path": "references/api-retrieve-sub-account.md",
+          "sha256": "c0e6f74fdc4c1264d4c72973510907ea6e52d1f40572fb61892aaea09a9698ab",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-retrieve-sub-account.md"
+        },
+        {
           "path": "references/api-update-api-key.md",
           "sha256": "0ab41e2cd54ae138d4658fd567a8877ba596fb299627c5fe5c24802eb3400d8e",
           "url": "https://delivrie.io/skills/email-best-practices/references/api-update-api-key.md"
@@ -2827,6 +2942,11 @@
           "path": "references/api-update-segment.md",
           "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
           "url": "https://delivrie.io/skills/email-best-practices/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-update-sub-account.md",
+          "sha256": "0cc2386f8b22aca35e711bfb2706dd94b5681925a589a87b417cbec6da0f094b",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-update-sub-account.md"
         },
         {
           "path": "references/api-verify-domain.md",
@@ -3325,7 +3445,7 @@
       "description": "Move a codebase and account from Resend to Delivrie with the smallest safe change - domain (alongside Resend, without breaking it), API keys, SDK or base URL, webhooks and their headers, contacts/audiences, templates, suppressions, and a zero-downtime cut-over. Use when the user wants to switch email providers from Resend.",
       "version": "1.3.0",
       "sha256": "0274971af954bca7ba091fb73bf9d5531b5687e80ae2766b84072697bb816fd4",
-      "bundle_sha256": "28e4f1b4f7a33f9201dc7aec9e4c4bc73998be7f9148ebc468e9f44feda535c6",
+      "bundle_sha256": "3ccc93b69f59ba1e70b3eca9ceba37c87655c401dd696045ed47e2922e1de178",
       "url": "https://delivrie.io/skills/migrate-from-resend/SKILL.md",
       "files": [
         {
@@ -3399,6 +3519,16 @@
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-segment.md"
         },
         {
+          "path": "references/api-create-sub-account-key.md",
+          "sha256": "3cc0819a1fdd2094d2a75d8441546d8222012466858abf99cd9c69aef87ecc1d",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-sub-account-key.md"
+        },
+        {
+          "path": "references/api-create-sub-account.md",
+          "sha256": "60cf44963b9b8a843bc1269130fafeafc93e8990a18d8bdae7011a5271fd8365",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-sub-account.md"
+        },
+        {
           "path": "references/api-create-template.md",
           "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-template.md"
@@ -3432,6 +3562,11 @@
           "path": "references/api-delete-segment.md",
           "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-sub-account.md",
+          "sha256": "84f13e7088bd691ee8873930b2f8fcd2f0c91a57d8ce1a8c5d8fa6dca8a5a466",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-sub-account.md"
         },
         {
           "path": "references/api-delete-suppression.md",
@@ -3514,6 +3649,11 @@
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-segments.md"
         },
         {
+          "path": "references/api-list-sub-accounts.md",
+          "sha256": "7b8c478836e1587b94ae21e408da6b32ae21020075d8a80eac24c5eb477183b8",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-sub-accounts.md"
+        },
+        {
           "path": "references/api-list-suppressions.md",
           "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-suppressions.md"
@@ -3574,6 +3714,11 @@
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-email.md"
         },
         {
+          "path": "references/api-retrieve-sub-account.md",
+          "sha256": "c0e6f74fdc4c1264d4c72973510907ea6e52d1f40572fb61892aaea09a9698ab",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-sub-account.md"
+        },
+        {
           "path": "references/api-retrieve-template.md",
           "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-template.md"
@@ -3632,6 +3777,11 @@
           "path": "references/api-update-segment.md",
           "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-update-sub-account.md",
+          "sha256": "0cc2386f8b22aca35e711bfb2706dd94b5681925a589a87b417cbec6da0f094b",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-sub-account.md"
         },
         {
           "path": "references/api-update-template.md",

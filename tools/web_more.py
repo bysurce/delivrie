@@ -68,7 +68,7 @@ def about_body():
         ("code", "Developers first", "Docs and errors written for the person debugging at 2am."),
         ("shield", "Earn the inbox", "We say no to spam so your email keeps landing.")], "w-cards four"))
     company = f"""<section class="w-sec w-blk">{ask("Surce Inc", "Delivrie is a product of Surce Inc, 8 The Green, Suite R, Dover, DE 19901, United States.",
-        '<div class="acts"><a class="w-btn sm secondary" href="/careers">Careers</a><a class="w-btn sm secondary" href="mailto:hello@delivrie.io">Email us</a></div>')}</section>"""
+        '<div class="acts"><a class="w-btn sm secondary" href="mailto:hello@delivrie.io">Email us</a></div>')}</section>"""
     return hero + nums + why + values + company
 
 

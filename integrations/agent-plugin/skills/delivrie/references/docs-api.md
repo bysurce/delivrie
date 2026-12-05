@@ -40,6 +40,12 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [List drafts](https://delivrie.io/docs/api/list-drafts.md): `GET /inbox/drafts`
 - [Create draft](https://delivrie.io/docs/api/create-draft.md): `POST /inbox/drafts`
 - [Send draft](https://delivrie.io/docs/api/send-draft.md): `POST /inbox/drafts/:id/send`
+- [List sub-accounts](https://delivrie.io/docs/api/list-sub-accounts.md): `GET /sub-accounts`
+- [Create sub-account](https://delivrie.io/docs/api/create-sub-account.md): `POST /sub-accounts`
+- [Retrieve sub-account](https://delivrie.io/docs/api/retrieve-sub-account.md): `GET /sub-accounts/:id`
+- [Update sub-account](https://delivrie.io/docs/api/update-sub-account.md): `PATCH /sub-accounts/:id`
+- [Delete sub-account](https://delivrie.io/docs/api/delete-sub-account.md): `DELETE /sub-accounts/:id`
+- [Create sub-account key](https://delivrie.io/docs/api/create-sub-account-key.md): `POST /sub-accounts/:id/api-keys`
 - [List pods](https://delivrie.io/docs/api/list-pods.md): `GET /pods`
 - [Create pod](https://delivrie.io/docs/api/create-pod.md): `POST /pods`
 - [Retrieve pod](https://delivrie.io/docs/api/retrieve-pod.md): `GET /pods/:id`
