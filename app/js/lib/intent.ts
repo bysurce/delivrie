@@ -30,6 +30,7 @@ export function takeNext() {
 // Destination once signed in. Without a team, the saved page waits until the team exists (invites go straight through).
 export function nextAfterAuth(fallback = "/emails") {
   const n = peekNext();
-  if (n && (state.team || n.startsWith("/invite/"))) { takeNext(); return n; }
+  // Invites and Wrapped don't need a workspace.
+  if (n && (state.team || n.startsWith("/invite/") || n.startsWith("/wrapped"))) { takeNext(); return n; }
   return state.team ? fallback : "/new-team";
 }

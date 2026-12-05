@@ -17,6 +17,7 @@ import { registerWriter } from "./writer.ts";
 import { registerVercel } from "./vercel.ts";
 import { loadAttachments, purgeAttachments } from "./attachments.ts";
 import { notify, registerSupport, sendBrand, supportCron, supportPublic } from "./support.ts";
+import { computeWrapped, saveWrapped, loadWrapped, saveCard, ticketFor, checkTicket, wrappedCount, WRAPPED_YEAR } from "./wrapped.ts";
 import * as Mail from "../_shared/emails.ts";
 import { senderFrom } from "../_shared/brand-email.ts";
 import { emailPreviews } from "../_shared/email-previews.ts";
@@ -1640,6 +1641,60 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     const { data: e } = await db.from("emails").select("id,from,to,subject,html,text,status,created_at").eq("id", s.email_id).single();
     const { data: events } = await db.from("email_events").select("type,created_at").eq("email_id", s.email_id).order("created_at");
     return json({ email: e, events, expires_at: s.expires_at });
+  }
+  // Delivrie Wrapped (delivrie.io/wrapped): see wrapped.ts.
+  if (path.startsWith("/public/wrapped")) {
+    try {
+      const ip = clientIp(req);
+      const limit = async (bucket: string, max: number) => { if (!ip) return; const { data: ok, error } = await db.rpc("rate_hit", { p_bucket: `${bucket}:${ip}`, p_window_s: 3600, p_max: max }); if (!error && ok === false) throw new HttpError(429, "rate_limited", "That’s a lot of Wrapped for one hour. Try again later."); };
+      let b: Any = {};
+      if (req.method === "POST") { try { b = await req.json(); } catch { /* empty */ } }
+      if (path === "/public/wrapped" && req.method === "GET") {
+        const u = url.searchParams.get("u") || "";
+        if (!u) return json({ year: WRAPPED_YEAR, count: await wrappedCount() }, 200, { "cache-control": "public, max-age=300" });
+        const data = await loadWrapped(u);
+        if (!data) return json({ statusCode: 404, name: "not_found", message: `@${u} hasn’t made their ${WRAPPED_YEAR} Wrapped yet` }, 404);
+        return json(data, 200, { "cache-control": "public, max-age=30" });
+      }
+      if (path === "/public/wrapped" && req.method === "POST") {
+        // The GitHub token from the developer's sign-in: used for these requests only, never stored.
+        await assertNotBlocked(ip);
+        await limit("wrapped", 6);
+        const token = String(b?.token || "");
+        if (!/^[A-Za-z0-9_.-]{20,255}$/.test(token)) throw bad("Sign in with GitHub to make your Wrapped");
+        const data = await computeWrapped(token);
+        const prev = await loadWrapped(data.login);
+        if (prev?.card) (data as Any).card = prev.card;
+        await saveWrapped(data);
+        return json({ ...data, ticket: await ticketFor(data.login) });
+      }
+      if (path === "/public/wrapped/card" && req.method === "POST") {
+        await limit("wrapped-card", 20);
+        await checkTicket(String(b?.login || ""), String(b?.ticket || ""));
+        return json({ card: await saveCard(String(b.login), String(b?.png || "")) });
+      }
+      if (path === "/public/wrapped/email" && req.method === "POST") {
+        // "Email me my Wrapped": only to the signed-in person's own address.
+        await limit("wrapped-email", 3);
+        await checkTicket(String(b?.login || ""), String(b?.ticket || ""));
+        const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+        const { data: who } = jwt ? await db.auth.getUser(jwt) : { data: null };
+        const to = who?.user?.email;
+        if (!to) throw new HttpError(401, "sign_in", "Sign in to have it emailed to you");
+        const w = await loadWrapped(String(b.login));
+        if (!w) throw bad("Make your Wrapped first");
+        const link = `${APP_URL}/wrapped/${w.login}`;
+        const esc = (x: unknown) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+        const row = (k: string, val: string) => `<tr><td style="padding:8px 0;color:#8b8e99;font-size:14px">${k}</td><td style="padding:8px 0;text-align:right;font-size:14px;font-weight:600;color:#f2f2f4">${esc(val)}</td></tr>`;
+        const s = w.stats;
+        const html = `<!doctype html><html><body style="margin:0;background:#0b0b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#f2f2f4"><table role="presentation" width="100%" style="background:#0b0b0d"><tr><td align="center" style="padding:40px 16px"><table role="presentation" width="100%" style="max-width:520px;background:#141418;border:1px solid #25262e;border-radius:16px"><tr><td style="padding:32px 32px 8px"><div style="font-size:13px;color:#fde050;font-weight:600;letter-spacing:.04em">DELIVRIE WRAPPED ${w.year}</div><div style="font-size:26px;font-weight:600;margin-top:10px;line-height:1.2">@${esc(w.login)}, you were ${esc(w.personality.title)}</div><div style="font-size:15px;color:#c4c6ce;margin-top:8px;line-height:1.5">${esc(w.personality.line)}</div></td></tr><tr><td style="padding:16px 32px"><table role="presentation" width="100%">${row("Contributions", s.total.toLocaleString("en-US"))}${row("Longest streak", `${s.longestStreak} days`)}${row("Busiest day", s.bestDay?.date ? `${new Date(s.bestDay.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric" })} · ${s.bestDay.n}` : "—")}${w.languages?.[0] ? row("Top language", w.languages[0].name) : ""}${row("Written with AI", `${w.ai.pct}% of commits`)}</table></td></tr><tr><td style="padding:8px 32px 32px"><a href="${link}" style="display:inline-block;background:#fde050;color:#141414;text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:10px">See your whole year</a></td></tr></table><div style="font-size:12px;color:#5f626c;margin-top:16px">Sent by Delivrie, the email API for your agents.</div></td></tr></table></body></html>`;
+        const text = `Delivrie Wrapped ${w.year}\n\n@${w.login}, you were ${w.personality.title}. ${w.personality.line}\n\nContributions: ${s.total}\nLongest streak: ${s.longestStreak} days\nWritten with AI: ${w.ai.pct}% of commits\n\nSee your whole year: ${link}`;
+        const ok = await notify([to], `Your ${w.year} in code, @${w.login}`, html, text, "wrapped");
+        if (!ok) throw new HttpError(503, "unavailable", "Email isn’t available right now. Try again later.");
+        return json({ sent: true, to });
+      }
+      return json({ statusCode: 404, name: "not_found", message: "Not found" }, 404);
+    } catch (e) { return errorJson(e); }
   }
   if (path === "/public/view") {
     const id = await verifyViewToken(url.searchParams.get("t") || "");

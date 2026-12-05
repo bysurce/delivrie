@@ -84,6 +84,9 @@ export default async function middleware(request) {
     if (/\/(webhook|webhooks\/[a-z]+|cron(\/[a-z]+)?|ses|status\/run)\/?$/.test(url.pathname)) return new Response(null, { headers: { 'x-middleware-next': '1' } });
     return billing(request);
   }
+  // Delivrie Wrapped: the share page carries the developer's own title and card, so X and LinkedIn show their year.
+  const wm = /^\/wrapped(?:\/([A-Za-z0-9-]{1,39}))?\/?$/.exec(url.pathname);
+  if (wm) return wrappedPage(url, wm[1]);
   if (url.pathname === '/sitemap.xml') return url.searchParams.has('raw') ? new Response(null, { headers: { 'x-middleware-next': '1' } }) : sitemap(url);
   let path = url.pathname.replace(/\/+$/, '') || '/';
   if (path === '/compare') path = '/pricing'; // the Compare view is part of Pricing
@@ -96,4 +99,36 @@ export default async function middleware(request) {
     }
   }
   return next();
+}
+
+const WRAPPED_API = 'https://hnjejflinvaoxbduxeiu.supabase.co/functions/v1/delivrie/public/wrapped';
+const escAttr = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+async function wrappedPage(url, login) {
+  const shell = await fetch(new URL('/app.html', url));
+  let html = await shell.text();
+  let title = 'Delivrie Wrapped: your year in code', desc = 'Your 2026 on GitHub as a story: streaks, late nights, top languages, and how much you built with AI agents.';
+  let image = 'https://delivrie.io/assets/og-image.jpg?v=7', page = 'https://delivrie.io/wrapped';
+  if (login) {
+    page = `https://delivrie.io/wrapped/${login}`;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1500);
+      const r = await fetch(`${WRAPPED_API}?u=${encodeURIComponent(login)}`, { signal: ctl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const w = await r.json();
+        title = `@${w.login}’s ${w.year} in code: ${w.personality?.title || 'Delivrie Wrapped'}`;
+        desc = `${Number(w.stats?.total || 0).toLocaleString('en-US')} contributions, a ${w.stats?.longestStreak || 0}-day streak${w.languages?.[0] ? `, mostly ${w.languages[0].name}` : ''}, and ${w.ai?.pct || 0}% written with AI. Make yours at delivrie.io/wrapped.`;
+        if (w.card) image = `https://delivrie.io${w.card}`;
+      }
+    } catch { /* the generic card */ }
+  }
+  const meta = `<title>${escAttr(title)}</title><meta name="description" content="${escAttr(desc)}"><link rel="canonical" href="${page}">` +
+    `<meta property="og:type" content="website"><meta property="og:site_name" content="Delivrie"><meta property="og:url" content="${page}"><meta property="og:title" content="${escAttr(title)}"><meta property="og:description" content="${escAttr(desc)}">` +
+    `<meta property="og:image" content="${escAttr(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/${image.endsWith('.png') ? 'png' : 'jpeg'}"><meta property="og:image:alt" content="${escAttr(title)}">` +
+    `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escAttr(title)}"><meta name="twitter:description" content="${escAttr(desc)}"><meta name="twitter:image" content="${escAttr(image)}"><meta name="twitter:image:alt" content="${escAttr(title)}">`;
+  // Drop the dashboard's own title and share tags, and let search engines index the share page.
+  html = html.replace(/<title>[\s\S]*?<\/title>/, '')
+    .replace(/<meta (?:name="(?:description|robots|twitter:[a-z:]+)"|property="og:[a-z:_]+")[^>]*>/g, '')
+    .replace('<meta charset="utf-8">', '<meta charset="utf-8">' + meta);
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=600' } });
 }
