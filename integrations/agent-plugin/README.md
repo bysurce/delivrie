@@ -10,6 +10,11 @@ Adds Delivrie to your coding agent:
   - `domain-setup`: add a domain and configure DNS at your provider
   - `deliverability-check`: find bounces, blocks and spam signals and explain why
   - `automations`: build an event-driven journey from plain words
+  - `email-templates`: templates in your repo (HTML or React Email), published with the CLI
+  - `receive-email`: inbound email that safely triggers your code or agent
+  - `contacts-sync`: keep contacts in step with your users, unsubscribes both ways
+  - `email-best-practices`: consent and compliance (GDPR, CAN-SPAM, CASL), unsubscribe, authentication, accessibility
+  - `delivrie-cli`: the CLI in your terminal, scripts and CI
   - also `email-content` (live template edits), `email-webhooks` and `migrate-from-resend`
 - **Cursor rule** `delivrie` and the **`/delivrie-setup`** command.
 

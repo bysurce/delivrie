@@ -1,6 +1,6 @@
 {
   "object": "skills",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "plugin": "delivrie",
   "install": "npx delivrie-cli init",
   "marketplace": "bysurce/delivrie",
@@ -60,10 +60,46 @@
       ]
     },
     {
+      "name": "contacts-sync",
+      "description": "Keep Delivrie contacts in step with an app's users - create and update contacts on sign-up and profile changes, store properties for personalisation and segments, honour unsubscribes in both directions, delete on account deletion, and import an existing list. Use when the user wants their users or customers available for broadcasts, segments or automations.",
+      "sha256": "a0cea355d655813757cab74ba3071eb2a122413533d63c1c59c5dec339ac0ae3",
+      "url": "https://delivrie.io/skills/contacts-sync/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "delivrie-cli",
+      "description": "Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current. Use when the user wants to do something with Delivrie from the shell or automate it in a pipeline.",
+      "sha256": "6031c1d2ffcd2417679c28fcf59031df91e73efcb3226ab40e2aa38a2ff03755",
+      "url": "https://delivrie.io/skills/delivrie-cli/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "email-best-practices",
+      "description": "Make an app's email legal, deliverable and pleasant to receive - consent and compliance (CAN-SPAM, GDPR, CASL, PECR), transactional vs marketing, unsubscribe, authentication, sending patterns, accessibility and localisation. Use when designing or reviewing how an app emails people, or when the user asks \"is this allowed\" or \"best practice\" questions about email.",
+      "sha256": "b62a64f804debfe0b11f4a61e2ae67e5c4fb3d9446a3395851f19c33847a4c6d",
+      "url": "https://delivrie.io/skills/email-best-practices/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
       "name": "email-content",
       "description": "Write or edit the content of Delivrie email templates and broadcasts (subject, copy, buttons, layout) through the Delivrie MCP server, live in the user's editor. Use when the user asks to write, improve or change an email's content.",
       "sha256": "cfa819ed7bdf9305755c8376fee2f3ff1475c48eee9f20a1615ed13d6231109d",
       "url": "https://delivrie.io/skills/email-content/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "email-templates",
+      "description": "Build email templates in the codebase - hand-written HTML or React Email components - that render well in Gmail, Outlook and Apple Mail, then publish them to Delivrie with the CLI or API and send them by alias. Use when the user wants email templates kept in their repo, designed in code, or converted from another provider.",
+      "sha256": "91d373a1f3c355b566865935a11fbdcebe6d8a0e38f425b03a35877e2d82a4c2",
+      "url": "https://delivrie.io/skills/email-templates/SKILL.md",
       "files": [
         "SKILL.md"
       ]
@@ -82,6 +118,15 @@
       "description": "Move a codebase from Resend to Delivrie with the smallest change. Use when the user wants to switch email providers from Resend.",
       "sha256": "336e559332b3f003fffee046483e6d2a3122ec52bebb428fe4d08e3b4bfcfe49",
       "url": "https://delivrie.io/skills/migrate-from-resend/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "receive-email",
+      "description": "Receive and process inbound email with Delivrie - set up a receiving address, handle email.received webhooks, fetch the message and attachments, reply or forward, and safely let incoming email trigger actions or an AI agent. Use when the user wants their app or agent to react to emails people send to it (support@, replies, reply-by-email, email-to-ticket, uploads by email).",
+      "sha256": "5492c15ac1b480e6493c36b05203e1ef4fa73547a4eac55609ba9a02b835a9f6",
+      "url": "https://delivrie.io/skills/receive-email/SKILL.md",
       "files": [
         "SKILL.md"
       ]

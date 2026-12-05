@@ -17,6 +17,11 @@ The Delivrie plugin gives your coding agent two things:
 | `domain-setup` | Adds a domain and its DNS records at your provider, then verifies it |
 | `deliverability-check` | Finds bounces, blocks and spam signals, explains why and fixes what's safe |
 | `automations` | Builds an event-driven journey from plain words: the event in your code, the templates and the automation |
+| `email-templates` | Keeps templates in your repo, as HTML or React Email, and publishes them with the CLI |
+| `receive-email` | Sets up an inbound address and a webhook handler that treats incoming mail as untrusted, so email can safely trigger your code or agent |
+| `contacts-sync` | Keeps contacts in step with your users: properties, segments, unsubscribes both ways, deletion and imports |
+| `email-best-practices` | Consent and compliance (GDPR, CAN-SPAM, CASL), transactional vs marketing, unsubscribe, authentication, accessibility |
+| `delivrie-cli` | Uses the CLI in your terminal, scripts and CI, including publishing templates on deploy |
 | `email-content` | Edits templates and broadcasts live in the Delivrie editor |
 | `email-webhooks` | Receives and verifies Delivrie webhooks |
 | `migrate-from-resend` | Moves a codebase from Resend to Delivrie |

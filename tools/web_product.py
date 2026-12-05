@@ -72,7 +72,7 @@ def terminal():
   <div class="bar"><i></i><i></i><i></i><span class="sp"></span><span class="nm">haven-app — claude</span><span class="sp"></span></div>
   <div class="body">
     <p class="ln"><b>&gt;</b><span>/plugin install delivrie@delivrie</span></p>
-    <p class="ln"><b class="g">✓</b><span>Installed delivrie · 4 skills · MCP server connected</span></p>
+    <p class="ln"><b class="g">✓</b><span>Installed delivrie · 14 skills · MCP server connected</span></p>
     <p class="ln"><b>&gt;</b><span>Send a welcome email when someone signs up. Use our brand colors and test it.</span></p>
     {tool("delivrie.create_template", '(alias: "welcome")', "Created draft “Welcome” with brand kit Haven")}
     {tool("Edit", "src/auth/signup.ts", "+ await delivrie.emails.send({ template: { id: 'welcome' }, to: user.email })")}
