@@ -30,6 +30,7 @@ Access: Needs a full access key.. MCP tool: `update_inbox`.
 | `metadata` | object \| null | No | Merged into the current metadata; a key set to null is removed; null clears it. |
 | `send_rules` | object | No | { allow, block } (lists of addresses or domains): who it may email. |
 | `receive_rules` | object | No | { allow, block } (lists of addresses or domains): whose mail it accepts. |
+| `label_rules` | array | No | Rules that label new mail: [{ label, when }], up to 20. Replaces the list. |
 | `status` | string | No | active or deactivated. A deactivated inbox can't send, and mail to it isn't delivered. |
 | `deactivate_at` | string \| null | No | ISO 8601 time to deactivate it, or null to cancel. |
 | `pod` | string \| null | No | Move it into a pod (id or client_id), or null to take it out. |

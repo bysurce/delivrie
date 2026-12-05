@@ -174,6 +174,13 @@ export async function onInboundMail(e: Any, spam: boolean) {
   // Searchable by meaning from now on.
   waitUntil(embedEmail({ ...e, team_id: t.team_id }).catch((err) => console.error("embed", e.id, err)));
   if (!t.inbox_id || t.status === "spam" || t.status === "trash") return;
+  // Mail that clearly tries to instruct AI agents isn't handed to the inbox agent or the label rules.
+  const scr = e.screening;
+  if (scr && scr.verdict !== "safe") await emit(t.team_id, "inbox.email.flagged", { email_id: e.id, thread_id: t.id, inbox_id: t.inbox_id, from: e.from, subject: e.subject, verdict: scr.verdict, reasons: scr.reasons });
+  if (scr?.verdict === "dangerous") {
+    await db.from("inbox_notes").insert({ team_id: t.team_id, thread_id: t.id, author_kind: "agent", body: `Held from the inbox agent: this email looks like it's trying to instruct AI agents (${scr.reasons.join("; ")}). Check it before acting on it.` }).then(() => {}, (err: Any) => console.error("screening note", err));
+    return;
+  }
   const { data: inbox } = await db.from("inboxes").select("agent,label_rules").eq("id", t.inbox_id).maybeSingle();
   if (inbox?.label_rules?.length) await applyLabelRules(t, e, inbox.label_rules).catch((err) => console.error("label rules", t.id, err));
   if (!inbox?.agent?.enabled) return;
@@ -459,7 +466,7 @@ export function registerInbox(route: Route, d: Deps) {
     const t = await getThread(c.teamId, p.id, sc(c));
     const [{ byId }, { data: msgs }, { data: notes }, { data: drafts }, { data: runs }] = await Promise.all([
       labelMap(c.teamId),
-      db.from("emails").select("id,direction,from,to,cc,subject,text,html,status,created_at,headers,attachments").eq("thread_id", t.id).order("created_at").limit(100),
+      db.from("emails").select("id,direction,from,to,cc,subject,text,html,status,created_at,headers,attachments,screening").eq("thread_id", t.id).order("created_at").limit(100),
       db.from("inbox_notes").select("*").eq("thread_id", t.id).order("created_at"),
       db.from("inbox_drafts").select("*").eq("thread_id", t.id).eq("status", "draft").order("updated_at", { ascending: false }),
       db.from("inbox_agent_runs").select("id,status,actions,summary,error,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(5),
@@ -468,7 +475,7 @@ export function registerInbox(route: Route, d: Deps) {
     const strip = (h: string) => h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
     return {
       ...threadOut(t, byId, who),
-      messages: (msgs || []).map((m: Any) => ({ id: m.id, direction: m.direction, from: m.from, to: m.to, cc: m.cc, subject: m.subject, status: m.status, created_at: m.created_at, message_id: m.headers?.["message-id"] || null, text: (m.text || (m.html ? strip(m.html) : "")).slice(0, 20000), attachments: (m.attachments || []).map((a: Any) => a.filename) })),
+      messages: (msgs || []).map((m: Any) => ({ id: m.id, direction: m.direction, screening: m.screening && m.screening.verdict !== "safe" ? { verdict: m.screening.verdict, reasons: m.screening.reasons } : null, from: m.from, to: m.to, cc: m.cc, subject: m.subject, status: m.status, created_at: m.created_at, message_id: m.headers?.["message-id"] || null, text: (m.text || (m.html ? strip(m.html) : "")).slice(0, 20000), attachments: (m.attachments || []).map((a: Any) => a.filename) })),
       notes: (notes || []).map((n: Any) => ({ id: n.id, body: n.body, author: n.author_kind === "agent" ? { agent: true } : who.get(n.author_id) || null, created_at: n.created_at })),
       drafts: (drafts || []).map(draftOut),
       agent_runs: runs || [],

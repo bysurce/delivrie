@@ -15,6 +15,7 @@ import { handleMcp } from "./mcp.ts";
 import { registerExtra } from "./extra.ts";
 import { onInboundMail, registerInbox } from "./inbox.ts";
 import { embedBacklog } from "./smart.ts";
+import { screenEmail } from "./armor.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore } from "./more.ts";
@@ -557,7 +558,7 @@ async function getEmail(c: Ctx, id: string) {
     if (!all.some((a) => mine.includes(a))) throw notFound("Email");
   }
   const { data: events } = await db.from("email_events").select("type,data,created_at").eq("email_id", id).order("created_at");
-  return { object: "email", id: e.id, from: e.from, to: e.to, cc: e.cc, bcc: e.bcc, reply_to: e.reply_to, subject: e.subject, html: e.html, text: e.text, last_event: e.status, created_at: e.created_at, scheduled_at: e.scheduled_at, tags: e.tags, error: e.error, events };
+  return { object: "email", id: e.id, from: e.from, to: e.to, cc: e.cc, bcc: e.bcc, reply_to: e.reply_to, subject: e.subject, ...(e.direction === "inbound" ? { screening: e.screening ? { verdict: e.screening.verdict, reasons: e.screening.reasons || [] } : null } : {}), html: e.html, text: e.text, last_event: e.status, created_at: e.created_at, scheduled_at: e.scheduled_at, tags: e.tags, error: e.error, events };
 }
 
 // ---------------------------------------------------------------- contacts
@@ -714,6 +715,11 @@ async function runCron() {
   await db.from("live_events").delete().lt("created_at", new Date(Date.now() - 3 * 86400e3).toISOString()).then(() => {}, (e: Any) => console.error("live events cleanup", e));
   // 3. queue (retries + broadcast batches)
   await drainQueue(25_000);
+  // 3a. screen received mail that arrived before screening existed (a few hundred a run until none are left)
+  try {
+    const { data: unscreened } = await db.from("emails").select("id,subject,text,html").eq("direction", "inbound").is("screening", null).order("created_at", { ascending: false }).limit(200);
+    for (const e of unscreened || []) await db.from("emails").update({ screening: screenEmail(e) }).eq("id", e.id);
+  } catch (e) { console.error("screen backlog", e); }
   // 3b. make recent conversation emails searchable by meaning (new mail is embedded as it arrives; this catches the rest)
   await embedBacklog(40, Date.now() + 15_000).catch((e) => console.error("embed backlog", e));
   // 4. finish broadcasts with nothing left to send

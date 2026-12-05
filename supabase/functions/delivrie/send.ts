@@ -1,4 +1,5 @@
 import { AwsError, sesv2 } from "./aws.ts";
+import { screenEmail } from "./armor.ts";
 import { isDeactivated } from "./inbox-rules.ts";
 import { buildMime, EMAIL_RE, formatAddress, parseAddress, parseMime, b64ToBytes } from "./mime.ts";
 import { creds } from "./ses.ts";
@@ -427,6 +428,9 @@ async function handleInbound(msg: Any) {
     }).select().single();
     // Already stored for this team (SES delivered it twice): nothing more to do.
     if (!e) continue;
+    // Prompt-injection screening (armor.ts): stored on the email, used by the inbox agent and shown to people and agents.
+    e.screening = screenEmail(e);
+    await db.from("emails").update({ screening: e.screening }).eq("id", e.id).then(() => {}, (err: Any) => console.error("screening", e.id, err));
     if (e && parsed?.attachments?.some((a: Any) => a.content)) {
       e.attachments = await storeAttachments(d.team_id, e.id, parsed.attachments);
       await db.from("emails").update({ attachments: e.attachments }).eq("id", e.id);

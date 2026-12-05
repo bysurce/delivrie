@@ -27,6 +27,8 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [Create inbox](https://delivrie.io/docs/api/create-inbox.md): `POST /inboxes`
 - [Update inbox](https://delivrie.io/docs/api/update-inbox.md): `PATCH /inboxes/:id`
 - [Delete inbox](https://delivrie.io/docs/api/delete-inbox.md): `DELETE /inboxes/:id`
+- [Search by meaning](https://delivrie.io/docs/api/search-inbox.md): `GET /inbox/search`
+- [Extract data](https://delivrie.io/docs/api/extract-email.md): `POST /emails/:id/extract`
 - [List threads](https://delivrie.io/docs/api/list-inbox-threads.md): `GET /inbox/threads`
 - [Retrieve thread](https://delivrie.io/docs/api/retrieve-inbox-thread.md): `GET /inbox/threads/:id`
 - [Reply to thread](https://delivrie.io/docs/api/reply-to-thread.md): `POST /inbox/threads/:id/reply`

@@ -164,6 +164,46 @@ The search box and the API's `q` parameter take Gmail-style syntax. Combine as m
 | `has:attachment` `has:draft` | Conversations with attachments, or with an open draft |
 | `after:2026-11-01` `before:2026-12-01` | By the latest message's date |
 
+### Search by meaning
+
+Describe what you're looking for and Delivrie finds the conversations about it, however they're worded: "customers asking for a refund" finds "can I get my money back?". In the dashboard, turn it on with the ✦ button in the search box. With the API:
+
+```bash
+curl "https://delivrie.io/api/inbox/search?q=customers+asking+for+a+refund&limit=10" \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY"
+```
+
+Each result is a conversation with a `match`: the email that matched (`email_id`, `subject`, `snippet`) and a `score` from 0 to 1. Pass `inbox` to search one inbox. A key limited to an inbox or pod only searches its own mail. New mail is searchable within seconds; older mail is added in the background. MCP tool: `search_inbox`.
+
+## Extract data from an email
+
+Turn an email into structured data, for example an order confirmation into its order number and total. Pass the fields you want, with a few words on each:
+
+```bash
+curl -X POST https://delivrie.io/api/emails/EMAIL_ID/extract \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "fields": { "order_id": "The order number", "total": "Order total with currency", "delivery_date": "Expected delivery date" } }'
+# → { "object": "extraction", "email_id": "…", "data": { "order_id": "KR-20931", "total": "$84.00", "delivery_date": null } }
+```
+
+Fields the email doesn't contain come back `null`; nothing is guessed. For types, pass a list instead: `[{ "name": "total", "type": "number", "description": "…" }]` (types: `string`, `number`, `integer`, `boolean`, `date`, `array`), or a full JSON Schema as `schema`. Add `instructions` for extra guidance. MCP tool: `extract_email_data`.
+
+## Label rules
+
+Label new mail automatically with rules written in plain words. Set them in the inbox's settings (**Label rules**) or with the API:
+
+```bash
+curl -X PATCH https://delivrie.io/api/inboxes/support@in.acme.com \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "label_rules": [
+        { "label": "Refunds", "when": "the customer asks for money back" },
+        { "label": "Bugs", "when": "something in the product is broken or shows an error" } ] }'
+```
+
+Each new email is checked against the inbox's rules (up to 20) and its conversation gets every label that clearly applies. Labels that don't exist yet are created. Each labelling sends the `inbox.thread.labeled` event. Spam isn't checked.
+
+Extraction and label checks share a monthly allowance with the same numbers as agent runs (counted separately): 100 on the free sandbox and Basic, 1,000 on Starter, 3,000 on Pro and 10,000 on Scale. Past it, they return `429 ai_limit_reached`.
+
 ## API
 
 | Request | What it does |

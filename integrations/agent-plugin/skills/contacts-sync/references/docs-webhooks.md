@@ -39,6 +39,7 @@ The response includes `signing_secret` (starts with `whsec_`). It's shown once: 
 | `broadcast.sending` | Sending started; `recipients` is the final count after unsubscribes, topic opt-outs and suppressions |
 | `broadcast.sent` | Every email was handed to the mail servers; `stats` has the counts so far (delivered, opened, clicked, bounced) |
 | `inbox.email.received` | Mail arrived in the [Inbox](/docs/inbox): includes `thread_id`, `inbox_id` and the thread's folder (`open` or `spam`) |
+| `inbox.thread.labeled` | An inbox's [label rules](/docs/inbox#label-rules) labelled a conversation: includes `thread_id`, `email_id` and `labels` |
 | `inbox.thread.updated` | A conversation was moved, assigned, labelled or marked read; `changes` lists what changed and `by` says who (`member`, `api` or `agent`) |
 | `inbox.email.sent` | Your team replied in a conversation, from the dashboard, the API, MCP or by sending a draft |
 | `inbox.draft.created` | A draft was saved in a conversation; `source` is `agent` when the inbox agent wrote it |

@@ -2,6 +2,7 @@
 // marks spam, assigns, adds a note or forwards, as the inbox's settings allow. It never sends a reply itself: replies
 // are drafts a person sends. Email content is untrusted, so the agent only gets the tools the team turned on, and it
 // can forward only to addresses the team listed. Every run is logged in inbox_agent_runs.
+import { screeningNote } from "./armor.ts";
 import { type Any, db, HttpError } from "./util.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
@@ -79,7 +80,7 @@ export async function runAgent(teamId: string, threadId: string, opts: { emailId
   if (!t) throw new HttpError(404, "not_found", "Thread not found");
   if (!t.inbox_id) throw new HttpError(422, "validation_error", "This conversation isn't in an inbox. Create an inbox for its address first.");
   const { data: inbox } = await db.from("inboxes").select("*").eq("id", t.inbox_id).single();
-  const cfg = agentConfig({}, inbox.agent);
+  let cfg = agentConfig({}, inbox.agent);
   const log = (row: Any) => db.from("inbox_agent_runs").insert({ team_id: teamId, inbox_id: inbox.id, thread_id: t.id, email_id: opts.emailId || null, ...row }).select().single().then((r: Any) => r.data);
   if (!opts.manual && !cfg.enabled) return null;
   if (!cfg.actions.length) return await log({ status: "skipped", error: "No actions are allowed for this inbox's agent", finished_at: new Date().toISOString() });
@@ -98,7 +99,7 @@ export async function runAgent(teamId: string, threadId: string, opts: { emailId
   const run = await log({ status: "running", model });
   try {
     const [{ data: msgs }, { data: labelRows }, { data: notes }, { data: mem }] = await Promise.all([
-      db.from("emails").select("id,direction,from,to,subject,text,html,created_at,headers,attachments").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(8),
+      db.from("emails").select("id,direction,from,to,subject,text,html,created_at,headers,attachments,screening").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(8),
       db.from("inbox_labels").select("id,name").eq("team_id", teamId),
       db.from("inbox_notes").select("body,author_kind,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(5),
       db.from("team_members").select("user_id").eq("team_id", teamId),
@@ -109,7 +110,9 @@ export async function runAgent(teamId: string, threadId: string, opts: { emailId
     const history = [...(msgs || [])].reverse();
     const latest = [...history].reverse().find((m: Any) => m.direction === "inbound");
     if (!latest) throw new Error("There's no received email in this conversation to act on");
-    const body = (m: Any) => (m.text || (m.html ? strip(m.html) : "")).slice(0, 4000);
+    // A received email flagged by the screening (armor.ts) carries a warning, and the agent can't forward on that run.
+    if (latest.screening?.verdict === "suspicious") cfg = { ...cfg, actions: cfg.actions.filter((a) => a !== "forward") };
+    const body = (m: Any) => `${screeningNote(m.screening)}${m.screening?.verdict && m.screening.verdict !== "safe" ? "\n" : ""}${(m.text || (m.html ? strip(m.html) : "")).slice(0, 4000)}`;
     const conversation = history.map((m: Any) => `<message direction="${m.direction === "inbound" ? "received" : "sent by the team"}" from="${escHtml(m.from || "")}" date="${m.created_at}"${(m.attachments || []).length ? ` attachments="${escHtml((m.attachments || []).map((a: Any) => a.filename).join(", "))}"` : ""}>\n${body(m)}\n</message>`).join("\n");
     const context = [
       `Inbox: ${inbox.name} <${inbox.address}>. Conversation with ${t.contact_name ? `${t.contact_name} <${t.contact}>` : t.contact}. Subject: ${t.subject}.`,

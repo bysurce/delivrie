@@ -205,7 +205,7 @@ export default async function inbox(ctx) {
     if (!t) { $("[data-view]").innerHTML = `<div class="ib-none">${emptyState({ icon: "mail", title: "Select a conversation", desc: "Pick a thread on the left to read and reply." })}</div>`; return; }
     $("[data-view]").innerHTML = `<div class="ib-load"><span class="spinner"></span></div>`;
     const [{ data, error }, { data: nt }, { data: rn }, { data: dr }] = await Promise.all([
-      sb.from("emails").select("id,direction,from,to,cc,subject,html,text,headers,attachments,created_at,status").eq("thread_id", id).order("created_at"),
+      sb.from("emails").select("id,direction,from,to,cc,subject,html,text,headers,attachments,created_at,status,screening").eq("thread_id", id).order("created_at"),
       sb.from("inbox_notes").select("*").eq("thread_id", id).order("created_at"),
       sb.from("inbox_agent_runs").select("id,status,actions,summary,error,created_at").eq("thread_id", id).order("created_at", { ascending: false }).limit(1),
       sb.from("inbox_drafts").select("*").eq("thread_id", id).eq("status", "draft").order("updated_at", { ascending: false }).limit(1),
@@ -309,7 +309,9 @@ export default async function inbox(ctx) {
     const text = m.text || (m.html ? m.html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim() : "");
     const at = new Date(m.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     const removed = m.html == null && m.text == null && !out;
-    return `<div class="ibx-msg${out ? " out" : ""}">${out ? "" : avatar(name, 26)}<div class="bubble"><div class="bt">${removed ? `<span class="dim">Content removed after your plan’s retention window.</span>` : esc(text || "(no content)")}</div>
+    const scr = !out && m.screening && m.screening.verdict !== "safe" ? m.screening : null;
+    const flag = scr ? `<div class="ib-flag ${scr.verdict}">${icon("shield", 13)}<span><b>${scr.verdict === "dangerous" ? "Looks like a prompt injection" : "Possible prompt injection"}</b> ${esc(scr.reasons.join(" · "))}.${scr.verdict === "dangerous" ? " The inbox agent and label rules skip it." : " The inbox agent is warned and can’t forward it."}</span></div>` : "";
+    return `<div class="ibx-msg${out ? " out" : ""}">${out ? "" : avatar(name, 26)}<div class="bubble">${flag}<div class="bt">${removed ? `<span class="dim">Content removed after your plan’s retention window.</span>` : esc(text || "(no content)")}</div>
       ${m.html && !removed ? `<details class="orig"><summary>Show original</summary>${body}</details>` : ""}
       ${atts.length ? `<div class="ib-atts">${atts.map((a, i) => `<span class="ib-att" ${attAttr(m.id, a, i, m.direction === "inbound")}>${icon("paperclip", 12)}<span class="ellipsis">${esc(a.filename)}</span></span>`).join("")}</div>` : ""}
       <span class="meta" title="${esc(fmtDateTime(m.created_at))}">${out ? "You · " : ""}Email · ${at}</span></div></div>`;
