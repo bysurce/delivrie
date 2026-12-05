@@ -27,6 +27,7 @@ Framework mailers (Rails Action Mailer, Laravel, Django, Spring, Nodemailer, Wor
 - Read the key from the `DELIVRIE_API_KEY` environment variable. Never hard-code it, never commit it, and never call Delivrie from browser code: send from a server route, server action, job or edge function. Add the variable to `.env.example` without a value.
 - `from` must be on a domain verified in the user's Delivrie account, written `"Name <address@domain>"`. If you have the Delivrie MCP tools, call `list_domains` to find a verified one; otherwise ask the user.
 - Pass an idempotency key derived from the business event (`order-${order.id}-receipt`, `welcome-${user.id}`) so a retry never sends twice.
+- Retry only what's safe to retry: `rate_limit_exceeded` (429) and 5xx/network errors, with exponential backoff (e.g. 1s, 2s, 4s, up to 5 tries) and the **same** idempotency key, so a retry can never send twice. Don't retry `validation_error`, `invalid_from_address` or other 4xx errors: fix the request.
 - Send after the database write that triggers the email succeeds, and don't fail the user's request if the email fails: log the error (it has `name` and `message`) and move on, or enqueue a retry.
 - For repeated emails, prefer a published template: `{ from, to, template: { id: "welcome", variables: { first_name } } }`.
 - In tests and local development, send to `delivered@test.delivrie.io`, `bounced@test.delivrie.io` or `complained@test.delivrie.io`; they never reach a real inbox.
@@ -37,4 +38,4 @@ If the Delivrie MCP tools are available, send a test with `send_email` to `deliv
 
 ## Errors to expect
 
-`validation_error` (a field is wrong: the message says which), `invalid_from_address` / domain not verified, `invalid_api_key`, `rate_limit_exceeded` (retry with backoff), `daily_quota_exceeded`. Full list: https://delivrie.io/docs/errors.md
+`validation_error` (a field is wrong: the message says which), `invalid_from_address` / domain not verified, `invalid_api_key`, `rate_limit_exceeded` (retry with backoff), `daily_quota_exceeded` (free sandbox only), `sending_paused` (use the deliverability-check skill). Full list: https://delivrie.io/docs/errors.md

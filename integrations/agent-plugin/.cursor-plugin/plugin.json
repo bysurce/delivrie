@@ -1,11 +1,24 @@
 {
   "name": "delivrie",
-  "description": "Add email to your app with Delivrie, and let your coding agent send test emails, verify domains, read logs and edit templates through Delivrie's MCP server.",
-  "version": "1.0.0",
-  "author": { "name": "Surce Inc", "email": "support@delivrie.io" },
+  "description": "Add email to your app with Delivrie, and give your coding agent email skills: sending, broadcasts, inbox triage, domain setup, deliverability checks and automations, through Delivrie's MCP server.",
+  "version": "1.1.0",
+  "author": {
+    "name": "Surce Inc",
+    "email": "support@delivrie.io"
+  },
   "homepage": "https://delivrie.io/docs/agent-plugins",
   "repository": "https://github.com/bysurce/delivrie",
   "license": "MIT",
-  "keywords": ["email", "transactional-email", "mcp", "webhooks"],
+  "keywords": [
+    "email",
+    "transactional-email",
+    "mcp",
+    "webhooks",
+    "broadcasts",
+    "inbox",
+    "deliverability",
+    "automations",
+    "skills"
+  ],
   "logo": "assets/logo.png"
 }

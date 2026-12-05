@@ -1,7 +1,13 @@
 {
   "name": "delivrie",
-  "owner": { "name": "Surce Inc" },
+  "owner": {
+    "name": "Surce Inc"
+  },
   "plugins": [
-    { "name": "delivrie", "source": "integrations/agent-plugin", "description": "Add email to your app with Delivrie, and work your Delivrie account from Cursor." }
+    {
+      "name": "delivrie",
+      "source": "integrations/agent-plugin",
+      "description": "Add email to your app with Delivrie, and give your coding agent email skills: sending, broadcasts, inbox triage, domain setup, deliverability checks and automations, through Delivrie's MCP server."
+    }
   ]
 }

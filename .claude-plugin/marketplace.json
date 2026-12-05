@@ -1,12 +1,17 @@
 {
   "name": "delivrie",
-  "owner": { "name": "Surce Inc", "email": "support@delivrie.io" },
-  "metadata": { "description": "Delivrie's plugins: add email to your app and work your Delivrie account from your coding agent." },
+  "owner": {
+    "name": "Surce Inc",
+    "email": "support@delivrie.io"
+  },
+  "metadata": {
+    "description": "Delivrie's plugins: add email to your app and work your Delivrie account from your coding agent."
+  },
   "plugins": [
     {
       "name": "delivrie",
       "source": "./integrations/agent-plugin",
-      "description": "Add email to your app with Delivrie, and send test emails, verify domains, read logs and edit templates through Delivrie's MCP server.",
+      "description": "Add email to your app with Delivrie, and give your coding agent email skills: sending, broadcasts, inbox triage, domain setup, deliverability checks and automations, through Delivrie's MCP server.",
       "category": "development",
       "homepage": "https://delivrie.io/docs/agent-plugins"
     }

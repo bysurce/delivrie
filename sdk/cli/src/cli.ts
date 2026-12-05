@@ -1,7 +1,7 @@
 // The Delivrie CLI. `run(argv, io)` returns an exit code; io carries stdout/stderr/stdin/env/fetch so tests can drive it.
 import fs from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { parseArgs, UsageError, type Flags } from "./args.js";
 import { createClient, ApiError, type Client } from "./api.js";
 import { readConfig, writeConfig, clearConfig, configPath } from "./config.js";
@@ -9,7 +9,7 @@ import { makeOut, when, list } from "./format.js";
 import { VERSION } from "./version.js";
 
 const DEFAULT_BASE = "https://delivrie.io/api";
-const BOOLEANS = ["json", "yes", "help", "version", "sending", "received", "quiet", "publish"];
+const BOOLEANS = ["json", "yes", "help", "version", "sending", "received", "quiet", "publish", "force"];
 const REPEATABLE = ["to", "cc", "bcc", "reply-to", "attach", "tag", "header", "var", "events"];
 const ALIASES: Record<string, string> = { h: "help", v: "version", y: "yes", q: "quiet", f: "from", t: "to", s: "subject", n: "limit" };
 
@@ -27,6 +27,10 @@ Account
 Sending
   send                  Send an email (see delivrie send --help)
   emails list|get|cancel|reschedule
+
+Agent skills
+  init                  Install Delivrie's skills for your coding agent in this project
+  skills list|status|update
 
 Setup
   domains list|add|get|verify|delete
@@ -117,6 +121,22 @@ and every {{variable}} in it is listed on the template. Changes stay a draft unt
   delivrie suppressions list
   delivrie suppressions add <email> [<email>...]
   delivrie suppressions remove <email>`,
+  init: `Usage: delivrie init [--dir <path>] [--force]
+
+Installs Delivrie's agent skills (send-email, inbox-triage, broadcasts, domain-setup, deliverability-check, automations
+and more) into .claude/skills/ in this project, where Claude Code picks them up. Other agents: point --dir at their
+skills folder. Then connect the MCP server so the skills can act on your account: https://delivrie.io/docs/mcp
+
+  --dir <path>   Where to install (default .claude/skills)
+  --force        Overwrite skills you've edited
+
+Keep them current with \`delivrie skills status\` and \`delivrie skills update\`.`,
+  skills: `Usage:
+  delivrie skills list                     Every published skill
+  delivrie skills status [--dir <path>]    Installed skills: up to date, out of date, edited or missing
+  delivrie skills update [<name>...] [--dir <path>] [--force]
+
+update leaves skills you've edited alone unless you add --force. Skills come from https://delivrie.io/skills/index.json.`,
   logs: `Usage:
   delivrie logs list [--limit 20] [--offset 0]
   delivrie logs get <id>`,
@@ -488,6 +508,84 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
         }
         if (sub === "get") { const l = await api.request("GET", `/logs/${enc(need1(rest[0], "log id"))}`); return json(l), 0; }
         throw new UsageError(`Unknown: logs ${sub}. Try delivrie logs --help`);
+      }
+      // ------------------------------------------------------------ agent skills
+      case "init":
+      case "skills": {
+        const action = cmd === "init" ? "init" : sub || "status";
+        const dir = path.resolve(flags.dir || ".claude/skills");
+        const base = (env.DELIVRIE_SKILLS_URL || "https://delivrie.io/skills").replace(/\/$/, "");
+        const fetchImpl = io.fetch || globalThis.fetch;
+        const get = async (url: string) => {
+          const r = await fetchImpl(url, { headers: { "user-agent": `delivrie-cli/${VERSION}` } });
+          if (!r.ok) throw new ApiError(r.status, "skills_unavailable", `Couldn't download ${url} (${r.status})`);
+          return r;
+        };
+        const index: { version: string; skills: { name: string; description: string; sha256: string; url: string; files: string[] }[] } = (await (await get(`${base}/index.json`)).json()) as any;
+        const manifestPath = path.join(dir, ".delivrie.json");
+        const manifest: { version?: string; skills: Record<string, string> } = (() => { try { return JSON.parse(fs.readFileSync(manifestPath, "utf8")); } catch { return { skills: {} }; } })();
+        manifest.skills ||= {};
+        const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
+        const fileOf = (n: string) => path.join(dir, n, "SKILL.md");
+        // Each installed skill: missing, current, outdated (Delivrie published a newer one), edited (changed locally).
+        const state = (n: string, remote: string) => {
+          if (!fs.existsSync(fileOf(n))) return "missing";
+          const local = sha(fs.readFileSync(fileOf(n)));
+          if (manifest.skills[n] && local !== manifest.skills[n]) return "edited";
+          return local === remote ? "current" : "outdated";
+        };
+        const install = async (names: string[]) => {
+          const done: string[] = [], kept: string[] = [];
+          for (const s of index.skills.filter((x) => names.includes(x.name))) {
+            const st = state(s.name, s.sha256);
+            if (st === "current") { manifest.skills[s.name] = s.sha256; continue; }
+            if (st === "edited" && !flags.force) { kept.push(s.name); continue; }
+            const body = Buffer.from(await (await get(s.url)).arrayBuffer());
+            fs.mkdirSync(path.dirname(fileOf(s.name)), { recursive: true });
+            fs.writeFileSync(fileOf(s.name), body);
+            manifest.skills[s.name] = sha(body); done.push(s.name);
+          }
+          manifest.version = index.version;
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+          return { done, kept };
+        };
+        const rel = path.relative(process.cwd(), dir) || ".";
+
+        if (action === "list") {
+          return show(index, () => { print(out.table(index.skills, [{ label: "SKILL", get: (s) => s.name }, { label: "WHAT IT DOES", get: (s) => trunc(s.description.split(". Use when")[0], 90) }])); }), 0;
+        }
+        if (action === "init" || action === "update") {
+          const want = action === "update" && rest.length ? rest : action === "update" ? Object.keys(manifest.skills).filter((n) => index.skills.some((s) => s.name === n)) : index.skills.map((s) => s.name);
+          const unknown = want.filter((n) => !index.skills.some((s) => s.name === n));
+          if (unknown.length) throw new UsageError(`No skill named ${unknown.join(", ")}. Run delivrie skills list`);
+          if (action === "update" && !want.length) return fail("No Delivrie skills installed here. Run `delivrie init` first.");
+          const r = await install(want);
+          if (flags.json) return json({ dir, version: index.version, installed: r.done, kept_edited: r.kept }), 0;
+          if (r.done.length) print(out.green("✓") + ` ${action === "init" ? "Installed" : "Updated"} ${r.done.length} skill${r.done.length === 1 ? "" : "s"} in ${rel}: ${r.done.join(", ")}`);
+          else print(out.green("✓") + ` Skills in ${rel} are up to date (${index.version}).`);
+          if (r.kept.length) print(out.yellow("!") + ` Kept your edits to ${r.kept.join(", ")}. Add --force to replace them.`);
+          if (action === "init") {
+            print("");
+            print("Next: connect the MCP server so the skills can work with your account.");
+            print(out.dim("  Claude Code:  claude mcp add --transport http delivrie https://delivrie.io/api/mcp"));
+            print(out.dim("  Or the plugin, which includes both:  /plugin marketplace add bysurce/delivrie"));
+            print(out.dim("  Then try: \"Why are emails to Outlook bouncing this week?\""));
+          }
+          return 0;
+        }
+        if (action === "status") {
+          const rows = index.skills.map((s) => ({ name: s.name, status: state(s.name, s.sha256), tracked: !!manifest.skills[s.name] }))
+            .filter((r) => r.status !== "missing" || Object.keys(manifest.skills).length);
+          if (flags.json) return json({ dir, latest: index.version, installed: manifest.version || null, skills: rows }), 0;
+          if (!rows.length) { print(`No Delivrie skills in ${rel}. Run ${out.bold("delivrie init")} to install them.`); return 0; }
+          const label: Record<string, string> = { current: out.green("up to date"), outdated: out.yellow("update available"), edited: out.yellow("edited locally"), missing: out.dim("not installed") };
+          print(out.table(rows, [{ label: "SKILL", get: (r) => r.name }, { label: "STATUS", get: (r) => label[r.status] }]));
+          const n = rows.filter((r) => r.status === "outdated" || r.status === "missing").length;
+          print(n ? `\n${n} to install or update. Run ${out.bold("delivrie skills update")}${rows.some((r) => r.status === "missing") ? ` (or ${out.bold("delivrie init")} for new ones)` : ""}.` : `\nAll up to date (${index.version}).`);
+          return 0;
+        }
+        throw new UsageError(`Unknown: skills ${action}. Try delivrie skills --help`);
       }
       default:
         return fail(`Unknown command "${cmd}". Run delivrie --help to see them all.`, 2);

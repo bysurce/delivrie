@@ -8,6 +8,9 @@ import { Readable, Writable } from "node:stream";
 import { run } from "../dist/cli.js";
 
 const KEY = "dlv_test_1234567890";
+import { createHash } from "node:crypto";
+let SKILL = "---\nname: send-email\ndescription: Send email. Use when sending.\n---\n# v1\n";
+const skillIndex = () => [200, { object: "skills", version: "1.1.0", skills: [{ name: "send-email", description: "Send email. Use when sending.", sha256: createHash("sha256").update(SKILL).digest("hex"), url: `${base}/skills/send-email/SKILL.md`, files: ["SKILL.md"] }] }];
 let server, base, calls = [];
 const now = new Date().toISOString();
 const routes = {
@@ -24,6 +27,8 @@ const routes = {
   "POST /templates/t_1/publish": () => [200, { object: "template", id: "t_1", version: 1 }],
   "GET /templates/welcome": () => [200, { object: "template", id: "t_1", name: "Welcome", alias: "welcome", status: "published", variables: [{ name: "first_name" }], content: { raw: "<p>Hi</p>", blocks: [] } }],
   "PATCH /templates/t_1": () => [200, { object: "template", id: "t_1", status: "published", note: "Saved. Publish the template to use these changes when sending." }],
+  "GET /skills/index.json": () => skillIndex(),
+  "GET /skills/send-email/SKILL.md": () => [200, SKILL],
   "GET /emails/missing": () => [404, { name: "not_found", message: "Email not found", statusCode: 404 }],
 };
 
@@ -36,8 +41,8 @@ before(async () => {
       calls.push({ method: req.method, path: url.pathname, query: url.search, headers: req.headers, body: body ? JSON.parse(body) : undefined });
       const h = routes[`${req.method} ${url.pathname}`];
       const [status, json] = h ? h(req) : [404, { name: "not_found", message: "Not found", statusCode: 404 }];
-      res.writeHead(status, { "content-type": "application/json" });
-      res.end(JSON.stringify(json));
+      res.writeHead(status, { "content-type": typeof json === "string" ? "text/markdown" : "application/json" });
+      res.end(typeof json === "string" ? json : JSON.stringify(json));
     });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -224,4 +229,27 @@ test("templates create needs a name", async () => {
   const t = io({ env: { DELIVRIE_API_KEY: KEY } });
   assert.equal(await run(["templates", "create"], t.io), 2);
   assert.match(t.err(), /--name/);
+});
+
+test("init installs skills, status tracks updates and local edits", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dlv-skills-"));
+  const env = { DELIVRIE_SKILLS_URL: `${base}/skills` };
+  const t = io({ env });
+  assert.equal(await run(["init", "--dir", dir], t.io), 0);
+  assert.match(t.out(), /Installed 1 skill/);
+  const file = path.join(dir, "send-email", "SKILL.md");
+  assert.equal(fs.readFileSync(file, "utf8"), SKILL);
+  const s1 = io({ env }); await run(["skills", "status", "--dir", dir, "--json"], s1.io);
+  assert.equal(JSON.parse(s1.out()).skills[0].status, "current");
+  SKILL = SKILL.replace("v1", "v2");
+  const s2 = io({ env }); await run(["skills", "status", "--dir", dir, "--json"], s2.io);
+  assert.equal(JSON.parse(s2.out()).skills[0].status, "outdated");
+  const u = io({ env }); assert.equal(await run(["skills", "update", "--dir", dir], u.io), 0);
+  assert.match(fs.readFileSync(file, "utf8"), /v2/);
+  fs.appendFileSync(file, "my note\n"); SKILL = SKILL.replace("v2", "v3");
+  const u2 = io({ env }); await run(["skills", "update", "--dir", dir], u2.io);
+  assert.match(u2.out(), /Kept your edits to send-email/);
+  assert.match(fs.readFileSync(file, "utf8"), /my note/);
+  const u3 = io({ env }); await run(["skills", "update", "--dir", dir, "--force"], u3.io);
+  assert.match(fs.readFileSync(file, "utf8"), /v3/);
 });

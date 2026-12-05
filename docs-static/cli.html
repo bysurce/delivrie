@@ -60,6 +60,13 @@ delivrie templates update order-shipped --html-file emails/order-shipped.html
 delivrie templates publish order-shipped
 delivrie send -f orders@mail.acme.com -t ada@example.com --template order-shipped --var order_id=1042</code></pre>
 <p>Changes stay a draft until you publish, so code sending with the alias keeps the published version. <code>import</code> warns when the HTML links an external stylesheet or is over Gmail&#39;s 102 KB cut-off. <code>templates create --name</code> makes one without a file, and <code>templates delete</code> removes one.</p>
+<h2 id="agent-skills">Agent skills</h2>
+<p>Give your coding agent Delivrie&#39;s skills (send-email, inbox-triage, broadcasts, domain-setup, deliverability-check, automations and more) without installing the plugin:</p>
+<pre><code class="language-bash">delivrie init                 # installs them into .claude/skills/ (or --dir &lt;folder&gt;)
+delivrie skills status        # up to date, update available, edited by you, or not installed
+delivrie skills update        # refresh; skills you&#39;ve edited are kept unless you add --force
+delivrie skills list          # everything that&#39;s published</code></pre>
+<p>No API key is needed. See <a href="/docs/agent-plugins">Claude Code, Cursor and Codex</a> for what each skill does.</p>
 <h2 id="scripts-and-ci">Scripts and CI</h2>
 <p>Add <code>--json</code> to any command for the raw API response, and <code>-q</code> to <code>send</code> to print only the email id:</p>
 <pre><code class="language-bash">id=$(delivrie send -f hello@mail.acme.com -t ada@example.com -s Hi --text Hi -q)

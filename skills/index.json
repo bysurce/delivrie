@@ -1,0 +1,90 @@
+{
+  "object": "skills",
+  "version": "1.1.0",
+  "plugin": "delivrie",
+  "install": "npx delivrie-cli init",
+  "marketplace": "bysurce/delivrie",
+  "skills": [
+    {
+      "name": "send-email",
+      "description": "Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language. Use when the user wants their code to send email.",
+      "sha256": "2c01c4bfd745cbc3bce916366ea8426552b0333f611ae4aca1c91d2bb206d5eb",
+      "url": "https://delivrie.io/skills/send-email/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "inbox-triage",
+      "description": "Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human. Use when the user asks to check, triage, sort or answer their support (or any) inbox in Delivrie.",
+      "sha256": "2387c22e8fcb87854641432e9af816e3f74f83b6a6a679702e1a8bd49cb63d0b",
+      "url": "https://delivrie.io/skills/inbox-triage/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "broadcasts",
+      "description": "Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review. Use when the user wants to email a list of contacts at once, not a one-to-one transactional email.",
+      "sha256": "26d5ff836ec278df1a0418d2df3d2fc60e18214ef3db6fcdaa469c21fbcaef52",
+      "url": "https://delivrie.io/skills/broadcasts/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "domain-setup",
+      "description": "Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.",
+      "sha256": "bb3ab46f643ad6b00cdaf0b8bef93d7ff5a2d2e67942414fc7817cda56e32ba0",
+      "url": "https://delivrie.io/skills/domain-setup/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "deliverability-check",
+      "description": "Investigate why Delivrie emails bounce, get blocked or land in spam - read metrics, recent emails, suppressions and domain records, explain the cause in plain words and fix what can safely be fixed. Use when the user says emails aren't arriving, are bouncing, are going to spam, or sending was paused.",
+      "sha256": "e092b00755bac366111c81831d74d625b590b842ff226a90271d05d7ea6b19d3",
+      "url": "https://delivrie.io/skills/deliverability-check/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "automations",
+      "description": "Build an event-driven Delivrie email journey (welcome series, onboarding, trial ending, abandoned cart, win-back) from a plain-language description - wire the event into the app's code, create the templates and the automation, and test it. Use when the user wants emails sent automatically over time after something happens.",
+      "sha256": "4af27c929b389ac7240816a1062cd3f671060343b6139474c1bce46d0915d65c",
+      "url": "https://delivrie.io/skills/automations/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "email-content",
+      "description": "Write or edit the content of Delivrie email templates and broadcasts (subject, copy, buttons, layout) through the Delivrie MCP server, live in the user's editor. Use when the user asks to write, improve or change an email's content.",
+      "sha256": "cfa819ed7bdf9305755c8376fee2f3ff1475c48eee9f20a1615ed13d6231109d",
+      "url": "https://delivrie.io/skills/email-content/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "email-webhooks",
+      "description": "Receive Delivrie webhooks (delivered, bounced, complained, opened, clicked, received mail, inbox and broadcast events) and verify their signatures. Use when the user wants to react to email events or incoming mail.",
+      "sha256": "706bb8f4e4068950d5a0d67843a2d9a15e33a00b369c1664a8b0761951b00221",
+      "url": "https://delivrie.io/skills/email-webhooks/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "migrate-from-resend",
+      "description": "Move a codebase from Resend to Delivrie with the smallest change. Use when the user wants to switch email providers from Resend.",
+      "sha256": "336e559332b3f003fffee046483e6d2a3122ec52bebb428fe4d08e3b4bfcfe49",
+      "url": "https://delivrie.io/skills/migrate-from-resend/SKILL.md",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ]
+}

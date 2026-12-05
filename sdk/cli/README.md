@@ -25,6 +25,8 @@ delivrie send -f "Acme <hi@acme.com>" -t ada@example.com -s "Hello" --text "It w
 | `delivrie contacts list\|add\|get\|delete` | Contacts by id or email |
 | `delivrie suppressions list\|add\|remove` | Addresses Delivrie won't send to |
 | `delivrie logs list\|get` | API request logs |
+| `delivrie init` | Install Delivrie's agent skills into `.claude/skills/` (`--dir` for another agent) |
+| `delivrie skills list\|status\|update` | See which skills exist, which are out of date, and refresh them |
 
 Run `delivrie <command> --help` for options. Add `--json` to any command for the raw API response, which makes the
 CLI easy to script:

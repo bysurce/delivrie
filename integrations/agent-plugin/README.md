@@ -3,7 +3,14 @@
 Adds Delivrie to your coding agent:
 
 - **MCP server** (`https://delivrie.io/api/mcp`, OAuth): send test emails, check domains and delivery logs, manage contacts and webhooks, and edit templates and broadcasts live in the Delivrie editor.
-- **Skills**: `send-email` (the right SDK and the rules that keep sending safe), `email-webhooks`, `email-content` (live template edits) and `migrate-from-resend`.
+- **Skills** (playbooks your agent follows):
+  - `send-email`: transactional email from templates, with retries and idempotency
+  - `inbox-triage`: read new threads, draft replies and flag what needs a human
+  - `broadcasts`: write, segment and schedule a broadcast for review
+  - `domain-setup`: add a domain and configure DNS at your provider
+  - `deliverability-check`: find bounces, blocks and spam signals and explain why
+  - `automations`: build an event-driven journey from plain words
+  - also `email-content` (live template edits), `email-webhooks` and `migrate-from-resend`
 - **Cursor rule** `delivrie` and the **`/delivrie-setup`** command.
 
 ## Install
@@ -22,3 +29,7 @@ Adds Delivrie to your coding agent:
 The first time the agent uses a Delivrie tool, you sign in to Delivrie and choose the team and what it may do (read, send, manage).
 
 The same folder carries each tool's manifest: `.claude-plugin/plugin.json` (Claude Code), `.cursor-plugin/plugin.json` (Cursor) and `plugin.json` (Codex and other Agent Plugins hosts). The marketplaces are at the repository root.
+
+## Without the plugin
+
+Any agent that reads skills from your project can use them: `npx delivrie-cli init` installs them into `.claude/skills/`, and `delivrie skills status` tells you when they're out of date (`delivrie skills update` refreshes them). They're also published at https://delivrie.io/skills/index.json.

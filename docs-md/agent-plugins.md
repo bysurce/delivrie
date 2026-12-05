@@ -4,8 +4,20 @@ Install the Delivrie plugin in Claude Code, Cursor or Codex to add email to your
 
 The Delivrie plugin gives your coding agent two things:
 
-- **Skills** that teach it to add email the safe way: the right SDK for your language, the key in `DELIVRIE_API_KEY`, a verified sender, idempotency keys, test addresses and signed webhooks. Plus skills for webhooks, editing email content and migrating from Resend.
+- **Skills**, playbooks it follows so it does the job the way an email engineer would (table below).
 - **Delivrie's [MCP server](/docs/mcp)**, so it can work with your account: send a test email and confirm delivery, list domains and their DNS status, read logs, create webhooks, and edit templates and broadcasts live in the Delivrie editor.
+
+| Skill | What it does |
+| --- | --- |
+| `send-email` | Adds transactional email to your code: the right SDK, the key in `DELIVRIE_API_KEY`, a verified sender, idempotency keys and safe retries |
+| `inbox-triage` | Reads new threads, drafts replies for you to review and flags what needs a human. It never sends without you |
+| `broadcasts` | Writes, segments and schedules a broadcast, and leaves it for your review |
+| `domain-setup` | Adds a domain and its DNS records at your provider, then verifies it |
+| `deliverability-check` | Finds bounces, blocks and spam signals, explains why and fixes what's safe |
+| `automations` | Builds an event-driven journey from plain words: the event in your code, the templates and the automation |
+| `email-content` | Edits templates and broadcasts live in the Delivrie editor |
+| `email-webhooks` | Receives and verifies Delivrie webhooks |
+| `migrate-from-resend` | Moves a codebase from Resend to Delivrie |
 
 ## Claude Code
 
@@ -27,6 +39,18 @@ codex plugin marketplace add bysurce/delivrie
 ```
 
 Then enable **Delivrie** in `/plugins`. In ChatGPT, use the [Delivrie app](/docs/mcp) instead.
+
+## Skills without the plugin
+
+Install the skills into any project with the [CLI](/docs/cli):
+
+```bash
+npx delivrie-cli init            # installs them into .claude/skills/
+npx delivrie-cli skills status   # up to date, update available, or edited by you
+npx delivrie-cli skills update   # refreshes them, leaving ones you've edited alone (--force to replace)
+```
+
+Use `--dir` for another agent's skills folder. The skills are published at [delivrie.io/skills/index.json](https://delivrie.io/skills/index.json). Connect the [MCP server](/docs/mcp) too, so they can work with your account.
 
 ## Signing in
 

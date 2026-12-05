@@ -133,8 +133,7 @@ def works():
 </section>"""
 
 # ---------------------------------------------------------------- skills (752:27)
-# The plugin's real skills (integrations/agent-plugin/skills); the design's placeholder names don't exist.
-# Figma 752:27. The plugin's skills plus its MCP server cover each of these.
+# Figma 752:27. The plugin's skills, in integrations/agent-plugin/skills (published at /skills/index.json).
 # Third item: the shorter line the phone layout (8.1) uses; None = desktop only.
 SKILLS = [("send", "send-email", "Send transactional email from templates, with retries and idempotency", "Templates, retries and idempotency"),
           ("inbox", "inbox-triage", "Read new threads, draft replies and flag what needs a human", "Drafts replies, flags what needs a human"),
@@ -160,7 +159,7 @@ def skills():
     <div class="l">
       <h2><span class="w-d">Built for your coding agent_</span><span class="w-m">Equip your agents with email skills</span></h2>
       <p class="p w-m">Install the plugin once. Your agent can send, read and fix email without leaving your editor.</p>
-      <p class="p w-d">Drop the Delivrie Claude Code plugin into your coding agent: <code class="chip">/plugin install delivrie@delivrie</code> loads skills for sending, inbox triage and deliverability, so it can ship email without leaving your editor. Run <code class="chip">/delivrie-setup</code> to keep them current.</p>
+      <p class="p w-d">Drop the Delivrie Claude Code plugin into your coding agent: <code class="chip">/plugin install delivrie@delivrie</code> loads skills for sending, inbox triage and deliverability, so it can ship email without leaving your editor. Run <code class="chip">delivrie skills status</code> to keep them current.</p>
     </div>
     <div class="r" data-plugin-picker>
       <p class="w-eyebrow">Get the Delivrie plugin</p>
