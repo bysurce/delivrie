@@ -366,7 +366,7 @@ const CUSTOMER: [string, string, H][] = [
       else if (/paused/i.test(f.text)) sugg.push({ icon: "pause", title: "Why is my sending paused?", sub: "Account · sending", q: "Why is sending paused on my account?" });
     }
     const common = who.guest ? [
-      { icon: "card", title: "How does pricing work?", sub: "Plans · free tier and overage", q: "How does Delivrie pricing work?", topic: "sales" },
+      { icon: "card", title: "How does pricing work?", sub: "Plans · free sandbox and overage", q: "How does Delivrie pricing work?", topic: "sales" },
       { icon: "arrow-right", title: "Switch from Resend", sub: "Migration · same API shape", q: "How do I migrate from Resend?", topic: "api" },
       { icon: "send", title: "Send my first email", sub: "Getting started · 5 minutes", q: "How do I send my first email?", topic: "api" },
       { icon: "mail", title: "Keep emails out of spam", sub: "Deliverability", q: "How do I keep my emails out of spam?", topic: "deliverability" },

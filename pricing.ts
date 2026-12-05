@@ -5,7 +5,7 @@
   var $ = function (s: string, r?: ParentNode): any { return (r || document).querySelector(s); };
   var $$ = function (s: string, r?: ParentNode): any[] { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var P = {
-    USD: { sym: '$', starter: 10, starterY: 100, starterOver: 0.45, pro: 20, scale: 80, proY: 200, scaleY: 800, proOver: 0.45, scaleOver: 0.40, payg: 0.60, growth: 20, mktPro: 40, extraContacts: 3.5, packs: [[5, 8300, 'Minimum', 0.60], [25, 41600, '', 0.60], [100, 172400, 'Save 3%', 0.58], [500, 925900, 'Save 10%', 0.54]] }
+    USD: { sym: '$', basic: 4, basicY: 40, starter: 10, starterY: 100, starterOver: 0.45, pro: 20, scale: 80, proY: 200, scaleY: 800, proOver: 0.45, scaleOver: 0.40, payg: 0.60, growth: 20, mktPro: 40, extraContacts: 3.5, packs: [[5, 8300, 'Minimum', 0.60], [25, 41600, '', 0.60], [100, 172400, 'Save 3%', 0.58], [500, 925900, 'Save 10%', 0.54]] }
   };
   // Prices are in US dollars for everyone.
   var cur = 'USD', mode = 'monthly';
@@ -22,8 +22,8 @@
   function plans() {
     var p = P[cur], y = mode === 'yearly';
     var cards = [
-      { id: 'free', name: 'Free', tag: 'For side projects and testing.', price: m(0), sub: y ? 'Free forever' : '', cta: ['Start for free', '/signup', ''], head: 'Includes', feats: ['4,000 emails / month', '133 emails / day', '1 custom domain', '30-day data retention', '22 ready-made templates', 'API, SMTP & MCP server', 'Community support'] },
-      { id: 'starter', name: 'Starter', tag: 'For products with real users.', price: y ? m(Math.round(p.starterY / 12 * 100) / 100, true) : m(p.starter), sub: y ? m(p.starterY) + ' billed yearly · save ' + m(p.starter * 12 - p.starterY) : '', cta: ['Get Starter', '/signup?plan=starter' + (y ? '&interval=yearly' : ''), ''], head: 'Everything in Free, plus', feats: ['20,000 emails / month', '1,500 emails / day', '12 custom domains', '30-day data retention', 'Brand kit for templates', m(p.starterOver, true) + ' per extra 1,000 emails', 'Webhooks & batch sending', 'Email support'] },
+      { id: 'basic', name: 'Basic', tag: 'For side projects with real users.', price: y ? m(Math.round(p.basicY / 12 * 100) / 100, true) : m(p.basic), sub: y ? m(p.basicY) + ' billed yearly · save ' + m(p.basic * 12 - p.basicY) : 'Free sandbox to test first', cta: ['Get Basic', '/signup?plan=basic' + (y ? '&interval=yearly' : ''), ''], head: 'Includes', feats: ['8,000 emails / month', 'No daily limit', '1 custom domain', 'Broadcasts to 2,500 contacts', '30-day data retention', 'API, SMTP & MCP server', 'Community support'] },
+      { id: 'starter', name: 'Starter', tag: 'For products with real users.', price: y ? m(Math.round(p.starterY / 12 * 100) / 100, true) : m(p.starter), sub: y ? m(p.starterY) + ' billed yearly · save ' + m(p.starter * 12 - p.starterY) : '', cta: ['Get Starter', '/signup?plan=starter' + (y ? '&interval=yearly' : ''), ''], head: 'Everything in Basic, plus', feats: ['20,000 emails / month', '1,500 emails / day', '12 custom domains', '30-day data retention', 'Brand kit for templates', m(p.starterOver, true) + ' per extra 1,000 emails', 'Webhooks & batch sending', 'Email support'] },
       { id: 'pro', name: 'Pro', pop: true, tag: 'For growing products.', price: y ? m(Math.round(p.proY / 12 * 100) / 100, true) : m(p.pro), sub: y ? m(p.proY) + ' billed yearly · save ' + m(p.pro * 12 - p.proY) : '', cta: ['Get Pro', '/signup?plan=pro' + (y ? '&interval=yearly' : ''), 'y'], head: 'Everything in Starter, plus', feats: ['60,000 emails / month', 'No daily limit', '250 custom domains', 'Three times the Starter allowance', m(p.proOver, true) + ' per extra 1,000 emails', 'Email support'] },
       { id: 'scale', name: 'Scale', tag: 'For teams sending at volume.', price: y ? m(Math.round(p.scaleY / 12 * 100) / 100, true) : m(p.scale), sub: y ? m(p.scaleY) + ' billed yearly · save ' + m(p.scale * 12 - p.scaleY) : '', cta: ['Get Scale', '/signup?plan=scale' + (y ? '&interval=yearly' : ''), ''], head: 'Everything in Pro, plus', feats: ['100,000 emails / month', 'No daily limit', '1,000 custom domains', '30-day data retention', m(p.scaleOver, true) + ' per extra 1,000 emails', 'Dedicated IP on request', 'Multiple team members', 'Priority support'] },
       { id: 'ent', name: 'Enterprise', tag: 'For high volume and compliance.', price: 'Custom', sub: y ? 'Annual contracts' : '', cta: ['Talk to sales', 'mailto:sales@delivrie.io?subject=Delivrie%20Enterprise', ''], head: 'Everything in Scale, plus', feats: ['Custom volume & pricing', 'Dedicated IPs included', 'Unlimited domains', 'Custom data retention', 'SSO / SAML & audit logs', 'Uptime SLA', 'Dedicated account manager'] }
@@ -47,9 +47,9 @@
       '</tbody></table><div class="pg-f"><span>' + check + 'Credits never expire</span><span>' + check + 'No daily limit</span><span>' + check + 'Same API as every plan</span></div></div>';
   }
 
-  // Delivrie vs Resend vs Brevo. Competitor prices are their published US-dollar prices (Resend checked 30 Nov 2026, Brevo 13 Nov 2026).
+  // Delivrie vs Resend vs Brevo. Competitor prices are their published US-dollar prices (Resend checked 5 Dec 2026, Brevo 13 Nov 2026).
   // Defaults below; Admin → Website → Compare can change the figures, any cell, and the Explain notes.
-  var CMP_DEFAULT = { fx: 1350, date: '30 November 2026', prices: { r20: 20, b20: 32, r100: 35, b100: 82, rOver: 0.9, bBrand: 12 } };
+  var CMP_DEFAULT = { fx: 1350, date: '5 December 2026', prices: { r20: 20, b20: 32, r100: 65, b100: 82, rOver: 0.9, bBrand: 12 } };
   var BRANDS = [['delivrie', 'Delivrie', '/assets/logo.svg', true], ['resend', 'Resend', '/assets/compare/resend.png', true], ['brevo', 'Brevo', '/assets/compare/brevo.png', true]];
   var arrow = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   var escH = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -58,12 +58,12 @@
     var usd = function (v) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
     var price = function (v, plan) { return '<b>' + v + '</b><span class="vs-sub">' + plan + '</span>'; };
     return [
-      ['free', 'Free plan', price('4,000 / month', '133 a day'), price('3,000 / month', '100 a day'), price('300 / day', 'about 9,000 a month'),
-        'Free plans are where you build and launch. Delivrie gives you a third more than Resend’s monthly allowance. Brevo’s 300 a day adds up to more over a month, but every email carries a “Sent with Brevo” footer.'],
+      ['free', 'Free plan', price('Sandbox', 'test sends, no card'), price('3,000 / month', '100 a day'), price('300 / day', 'about 9,000 a month'),
+        'Where you build. Delivrie’s free sandbox sends to your team and test addresses only; real sending starts at ' + m(p.basic) + ' a month for 8,000 emails with no daily limit. Resend’s free plan sends 3,000 real emails a month. Brevo’s 300 a day adds up to more, but every email carries a “Sent with Brevo” footer.'],
       ['v20', '20,000 emails / month', price(m(p.starter), 'Starter'), price(usd(pr.r20), 'Pro'), price(usd(pr.b20), 'Starter'),
         'A typical early product: sign-ups, receipts, password resets. Resend costs about twice as much and Brevo about three times. Brevo’s Starter is a marketing plan, so it also keeps the Brevo footer unless you pay ' + usd(pr.bBrand) + ' a month more.'],
-      ['v100', '100,000 emails / month', price(m(p.scale), 'Scale'), price(usd(pr.r100), 'Pro'), price(usd(pr.b100), 'Starter'),
-        'A product with steady traffic. Resend is cheaper at exactly this volume: its ' + usd(pr.r100) + ' Pro plan includes 100,000. Past it, Delivrie’s extra emails cost less than half of Resend’s ' + usd(pr.rOver) + ' per 1,000. Brevo moves you up a Starter tier.'],
+      ['v100', '100,000 emails / month', price(m(38), 'Pro + 40,000 extra'), price(usd(pr.r100), 'Pro + 50,000 extra'), price(usd(pr.b100), 'Starter'),
+        'A product with steady traffic. Resend’s Pro plan includes 50,000 and the rest costs ' + usd(pr.rOver) + ' per 1,000 (its $90 Scale plan includes 100,000). Delivrie’s extra emails cost about half that. Brevo moves you up a Starter tier.'],
       ['over', 'Extra emails, per 1,000', m(p.scaleOver, true) + ' – ' + m(p.starterOver, true), usd(pr.rOver), 'Upgrade the plan',
         'What a busy month costs. Delivrie keeps sending past your allowance and bills the extra at month end. Resend charges about twice as much per 1,000. Brevo has no per-email overage: you move to a bigger plan.'],
       ['smtp', 'SMTP relay', Y + ' Ports 587 and 465', Y, Y,

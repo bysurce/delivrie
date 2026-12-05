@@ -251,7 +251,7 @@ function creditsTab(B) {
       <div class="card bcard"><h3>Buy credits</h3><p class="dim sm">Credits never expire. On paid plans they pay for overage first; on pay as you go they pay for every email past the free allowance.</p><div class="packs">${tiles}<button class="pack" data-pack="custom" ${s.admin && s.payments_ready ? "" : "disabled"}><b>Custom</b><span class="dim">Min ${money(s.min_topup[cur], cur)}</span></button></div></div>
       <div class="card bcard"><h3>Top-up history</h3>${hist.length ? `<div class="table-wrap flat"><table class="t"><thead><tr><th>Date</th><th>Description</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>${hist.map((i) => `<tr><td class="muted">${fullDate(i.paid_at)}</td><td>${esc(i.description || "Credit top-up")}</td><td class="r num">${i.kind === "overage" ? "−" : ""}${money(i.amount, i.currency, true)}</td><td>${statusBadge(i)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty-mini"><b>No top-ups yet</b><span class="dim">Credits you buy show up here.</span></div>`}</div>
     </div><div class="bcol bside">${creditsCard(s)}
-      <div class="card bcard"><h3>How credits work</h3><ul class="howto"><li>One credit sends one email. Value shown at ${rateLine(s)}.</li><li>Free plan: used after the ${num(4000)} free emails a month and 133 a day.</li><li>Starter, Pro and Scale: at month end, credits pay overage before your card.</li><li>Auto top-up buys a pack when credits drop below your threshold.</li></ul></div></div></div>`;
+      <div class="card bcard"><h3>How credits work</h3><ul class="howto"><li>One credit sends one email. Value shown at ${rateLine(s)}.</li><li>Free sandbox: used after the ${num(4000)} test sends a month and 133 a day.</li><li>Starter, Pro and Scale: at month end, credits pay overage before your card.</li><li>Auto top-up buys a pack when credits drop below your threshold.</li></ul></div></div></div>`;
 }
 
 // ------------------------------------------------------------ Invoices
@@ -486,7 +486,7 @@ async function cancelSub(B) {
   const sub = B.s.subscription;
   if (!sub?.can_manage) return toast("There's no paid subscription to cancel.", "info");
   const until = sub.next_payment_date ? fmtDate(sub.next_payment_date) : "the end of this billing period";
-  if (!(await confirmModal({ title: "Cancel subscription", desc: `You'll keep ${esc(cap1(B.s.plan))} until <b>${until}</b>, then move to the Free plan. You won't be charged again.`, confirm: "Cancel subscription" }))) return;
+  if (!(await confirmModal({ title: "Cancel subscription", desc: `You'll keep ${esc(cap1(B.s.plan))} until <b>${until}</b>, then move to the free sandbox, which only sends test emails. You won't be charged again.`, confirm: "Cancel subscription" }))) return;
   try { await B.refresh(await api("POST", "/billing/cancel")); toast(`Canceled. You keep your plan until ${until}.`); } catch (e) { errToast(e); }
 }
 async function cancelMkt(B) {

@@ -31,7 +31,7 @@ export const welcome = (o: { name?: string | null; domain?: string | null; plan?
   subject: `Welcome to Delivrie${o.name ? `, ${first(o.name)}` : ""}`, preheader: "Three steps and you’re sending.", label: "WELCOME", illustration: "launch", headline: `Welcome to Delivrie${o.name ? `, ${first(o.name)}` : ""}`,
   blocks: [p(`Your account is ready. Three steps and you’re sending${o.domain ? ` from ${o.domain}` : " from your own domain"}:`),
     steps([["Add your domain", `Add ${o.domain || "your domain"} and copy three DNS records to your provider.`], ["Create an API key", "Store it as DELIVRIE_API_KEY. We only show it once."], ["Send your first email", "Use the SDK or a single curl call."]]),
-    code("npm install delivrie"), button("Open your dashboard", `${SITE}/onboarding`), small("Free plan: 4,000 emails a month and 1 domain. No card needed.")],
+    code("npm install delivrie"), button("Open your dashboard", `${SITE}/onboarding`), small("The free sandbox sends test emails to your team. Send from your domain from $4 a month for 8,000 emails.")],
 });
 
 export const teamInvite = (o: { inviter: string; inviterEmail?: string | null; team: string; role: string; link: string }) => renderEmail({
@@ -116,7 +116,7 @@ export const paymentFailed = (o: { amount: number; method?: string | null; plan:
 export const usageAlert = (o: { name?: string | null; team: string; plan: string; used: number; limit: number; full: boolean; overPer1000?: number | null; nextPlan?: string | null; resets: string }) => renderEmail({
   subject: o.full ? `${o.team} has used all of this month’s emails` : "You’ve used 80% of this month’s emails", preheader: `${n(o.used)} of ${n(o.limit)} emails sent this month.`, illustration: "gauge",
   headline: o.full ? "Monthly emails used up" : "80% of monthly emails used",
-  blocks: [p(`You’ve sent ${n(o.used)} of ${n(o.limit)} emails this month. ${o.plan === "free" ? (o.full ? "On the Free plan, sending stops until" : "On the Free plan, sending stops at the limit until") + ` the month resets on ${day(o.resets)}.` : `After the limit, emails keep sending at ${o.overPer1000 != null ? `$${o.overPer1000.toFixed(2)}` : "a small fee"} per 1,000. Your quota resets on ${day(o.resets)}.`}`), button("Manage plan", `${SITE}/billing`)],
+  blocks: [p(`You’ve sent ${n(o.used)} of ${n(o.limit)} emails this month. ${o.plan === "free" ? (o.full ? "On the free plan, sending stops until" : "On the free plan, sending stops at the limit until") + ` the month resets on ${day(o.resets)}.` : `After the limit, emails keep sending at ${o.overPer1000 != null ? `$${o.overPer1000.toFixed(2)}` : "a small fee"} per 1,000. Your quota resets on ${day(o.resets)}.`}`), button("Manage plan", `${SITE}/billing`)],
 });
 
 export const planUpgraded = (o: { name?: string | null; team: string; plan: string; features: string[]; nextInvoice?: string | null }) => renderEmail({
@@ -211,7 +211,7 @@ export const weeklyDigest = (o: { team: string; sent: number; delivered: number;
 /** 3.1 Daily quota exceeded: the first time in a UTC day that a team's send is refused for its daily limit. */
 export const dailyQuota = (o: { team: string; limit: number; plan: string; free: boolean }) => renderEmail({
   subject: "Daily quota exceeded", preheader: "New emails won’t send until midnight UTC.", illustration: "gauge", headline: "Daily quota exceeded",
-  blocks: [p(`You have reached 100% of your daily quota of ${n(o.limit)} emails for the team ${o.team}. New emails won’t be sent until midnight UTC.${o.free ? " Upgrade your plan to raise the daily limit." : " Upgrade to Pro to remove the daily limit."}`), button("Manage plan", `${SITE}/billing`)],
+  blocks: [p(`You have reached 100% of your daily quota of ${n(o.limit)} emails for the team ${o.team}. New emails won’t be sent until midnight UTC.${o.free ? " Basic, from $4 a month, has no daily limit." : " Upgrade to Pro to remove the daily limit."}`), button("Manage plan", `${SITE}/billing`)],
 });
 
 export type { Rendered };

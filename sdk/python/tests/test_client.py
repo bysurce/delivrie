@@ -110,7 +110,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(len(self.s.requests), 2)
 
     def test_quota_429_is_not_retried(self):
-        self.s.responses.append((429, {"name": "daily_quota_exceeded", "message": "Free plan: 133 emails today"}, {}))
+        self.s.responses.append((429, {"name": "daily_quota_exceeded", "message": "Free sandbox: 133 emails today"}, {}))
         with self.assertRaises(DelivrieError) as cm:
             self.c.usage.get()
         self.assertEqual(cm.exception.name, "daily_quota_exceeded")

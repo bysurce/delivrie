@@ -341,7 +341,7 @@ COMPARE_ROWS = [
      "Delivrie keys can carry a daily limit, a list of who they may email and a recipient count above which a person must approve. Only a person in the dashboard can loosen them."),
     ("SMS and WhatsApp", N, N, Y, "Brevo is a full marketing suite with SMS, WhatsApp and a CRM. If you need those in one place, Brevo covers more. Delivrie and Resend focus on email."),
 ]
-COMPARE_FAQ = [("Which is cheapest: Resend, Brevo or Delivrie?", "At 20,000 emails a month Delivrie is $10, Resend $20 and Brevo $32. At exactly 100,000, Resend’s $35 Pro plan is a little cheaper than Delivrie’s $38; past that Delivrie’s extra emails cost less than half of Resend’s."),
+COMPARE_FAQ = [("Which is cheapest: Resend, Brevo or Delivrie?", "At 8,000 emails a month Delivrie is $4, while Resend needs its $20 Pro plan and Brevo’s free plan adds its footer. At 20,000 Delivrie is $10, Resend $20 and Brevo $32. At 100,000 Delivrie is $38, Resend $65 and Brevo $82, and Delivrie’s extra emails cost about half of Resend’s."),
                ("Can I switch from Resend without rewriting code?", "Yes. Keep the official Resend SDK and set RESEND_BASE_URL=https://delivrie.io/api with a Delivrie API key. The request format matches Resend’s /emails endpoint."),
                ("When is Brevo the better choice?", "When your marketing team needs SMS, WhatsApp and a CRM in one place more than an email API.")]
 
