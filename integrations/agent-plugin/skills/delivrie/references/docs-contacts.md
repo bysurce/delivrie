@@ -74,6 +74,10 @@ Segments are named groups of contacts. Broadcasts go to a segment, and automatio
 
 Topics let people opt out of one kind of email (say, product updates) without leaving everything. Create them in [Contacts → Topics](https://delivrie.io/contacts/topics) with a default of opt-in or opt-out, then pick a topic when you create a broadcast. The unsubscribe page shows each topic as its own switch. `GET /topics` lists them.
 
+## How many contacts you can keep
+
+Each plan includes contacts: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000 (the free sandbox 1,000). Growth adds 5,000 more and Pro marketing adds 10,000 with no cap after that ($3.50 per extra 1,000). When a team is at its limit, creating a contact, an import or an event for a new address returns `403 contact_limit_reached`. Contacts you already have, updates to them and broadcasts keep working. See [pricing](https://delivrie.io/pricing).
+
 ## Unsubscribed contacts
 
 A contact with `unsubscribed: true` gets no broadcasts. It happens when they click unsubscribe, when they mark a broadcast as spam, or when you set it. Transactional emails sent with `POST /emails` aren't affected; they're for messages the person needs, like receipts.

@@ -1,0 +1,42 @@
+# Weekly dependency updates for the website, functions' tooling, every SDK, the CLI, the integrations and the
+# GitHub Actions themselves. Minor and patch updates are grouped into one pull request per ecosystem; security
+# updates always get their own pull request straight away.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/sdk/node", "/sdk/cli", "/integrations/zapier", "/integrations/n8n", "/integrations/auth0"]
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    open-pull-requests-limit: 10
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: pip
+    directory: /sdk/python
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: gomod
+    directory: /sdk/go
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: composer
+    directory: /sdk/php
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: bundler
+    directory: /sdk/ruby
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: maven
+    directory: /sdk/java
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: nuget
+    directories: ["/sdk/dotnet/src/Delivrie", "/sdk/dotnet/tests/Delivrie.Tests"]
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: cargo
+    directory: /sdk/rust
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:17", timezone: Africa/Lagos }
+    groups: { actions: { patterns: ["*"] } }

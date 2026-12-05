@@ -26,6 +26,7 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
 | 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
 | 403 | `plan_limit_reached` | You've reached your plan's domain or webhook limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
+| 403 | `contact_limit_reached` | Adding these contacts would take the team past its plan's contacts (plus any add-on) | Add contacts with Growth or Pro marketing, or upgrade, in [Billing](https://delivrie.io/billing). Existing contacts and broadcasts keep working |
 | 403 | `sending_paused` | Sending is paused because your bounce or complaint rate went over the limit (see [Deliverability](/docs/deliverability)) | Fix the cause, then email support@delivrie.io to resume |
 | 403 | `insufficient_scope` | An MCP or OAuth connection wasn't granted this scope | Reconnect and approve the scope |
 | 404 | `not_found` | Nothing with that id in this team | Check the id, and that the key belongs to the right team |
