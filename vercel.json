@@ -29,7 +29,7 @@
       "destination": "/docs-static/api/:slug.html"
     },
     {
-      "source": "/docs/:slug(agent-plugins|ai-writing|api-keys|audit-logs|auth0|automations|broadcasts|build-with-ai|cli|cloudflare-workers|contacts|cors|dedicated-ips|deliverability|dmarc|domain-not-verifying|domains|dotnet|email-status|errors|express|getting-started|go|idempotency|imap|inbox|java|limits|live-events|mcp|migrate-from-resend|n8n|nextjs|php|python|quickstart|quickstart-claude-code|receiving|ruby|rust|sdks|send-email|smtp|supabase|suppressions|templates|test-mode|troubleshooting|vercel|webhooks|zapier)",
+      "source": "/docs/:slug(agent-plugins|ai-writing|api-keys|audit-logs|auth0|automations|broadcasts|build-with-ai|cli|cloudflare-workers|contacts|cors|dedicated-ips|deliverability|dmarc|domain-not-verifying|domains|dotnet|email-status|errors|express|getting-started|go|idempotency|imap|inbox|java|limits|live-events|mcp|migrate-from-resend|n8n|nextjs|php|python|quickstart|quickstart-claude-code|receiving|ruby|rust|sdks|send-email|skills|smtp|supabase|suppressions|templates|test-mode|troubleshooting|vercel|webhooks|zapier)",
       "destination": "/docs-static/:slug.html"
     },
     {

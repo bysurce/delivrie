@@ -25,6 +25,8 @@ The Delivrie plugin gives your coding agent two things:
 | `email-webhooks` | Receives and verifies Delivrie webhooks |
 | `migrate-from-resend` | Moves a codebase from Resend to Delivrie |
 
+What each skill covers, what's inside it and prompts to try: [Agent skills](/docs/skills).
+
 ## Claude Code
 
 ```text

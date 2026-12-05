@@ -8,6 +8,7 @@ import { CHANGELOG } from "../lib/changelog.js";
 import { renderMarkdown, mdToText } from "../lib/md.js";
 import { API, ALL_ENDPOINTS, METHOD_COLOR, samples } from "../lib/apiref.js";
 import { WEB_NAV, WEB_FOOTER, WEB_DIALOG } from "../lib/web-shell.js";
+import { askDocsAI, mountDocsAI, openDocsAI } from "../lib/docs-ai.js";
 
 const BASE = "https://delivrie.io/api";
 const MCP_URL = "https://delivrie.io/api/mcp";
@@ -161,6 +162,7 @@ export default async function docs(ctx) {
   document.title = `${body.querySelector("h1")?.textContent || "Docs"} · Delivrie Docs`;
   bindSearch(root, ctx);
   bindCommon(root);
+  mountDocsAI(root);
   window.scrollTo(0, 0);
   if (hash && !LEGACY[hash]) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: "start" }), 40);
 }
@@ -179,6 +181,7 @@ if (typeof document !== "undefined" && !(window as any).__dlvDocContents) {
 }
 function sideTop() {
   return `<div class="d-search"><span class="lead">${icon("search", 13)}</span><input data-q placeholder="Search docs" autocomplete="off" aria-label="Search docs, API and MCP tools"><kbd>⌘K</kbd><div class="d-results" data-results hidden></div></div>
+    <button class="d-ask" type="button" data-docs-ai>${icon("sparkle", 13)}<span>Ask AI</span><kbd>⌘I</kbd></button>
     <nav class="d-sections" aria-label="Docs sections">${SECTIONS.map(([k, h, ic, l]) => `<a href="${h}" class="${k === TAB ? "on" : ""}">${icon(ic, 13)}<span>${l}</span></a>`).join("")}</nav>`;
 }
 function sidebar(groups, active) {
@@ -266,7 +269,7 @@ function guidePage(body, id, ctx) {
       ${id === "vercel" ? `<p style="margin:4px 0 20px"><a class="btn btn-vercel" href="https://vercel.com/integrations/delivrie/new" target="_blank" rel="noopener" data-native>${brandIcon("vercel", 13)} Add to Vercel</a></p>` : ""}
       <div class="d-prose d-md">${stepped}</div>${cards}
       ${helpful(prev, next)}</article></main>
-    ${toc(tocItems, `<div class="d-toc-act"><a href="https://github.com/bysurce/delivrie/edit/main/content/docs/${id}.md" target="_blank" rel="noopener" data-native>Edit this page</a><a href="https://claude.ai/new?q=${ask}" target="_blank" rel="noopener" data-native>Ask Claude about this page</a><a href="/docs/${id}.md" target="_blank" rel="noopener" data-native>View as Markdown</a></div>`)}`;
+    ${toc(tocItems, `<div class="d-toc-act"><a href="https://github.com/bysurce/delivrie/edit/main/content/docs/${id}.md" target="_blank" rel="noopener" data-native>Edit this page</a><button type="button" data-docs-ai-page>Ask AI about this page</button><a href="https://claude.ai/new?q=${ask}" target="_blank" rel="noopener" data-native>Open in Claude</a><a href="/docs/${id}.md" target="_blank" rel="noopener" data-native>View as Markdown</a></div>`)}`;
   body.querySelector(".d-art").id = "top";
   const side = body.querySelector(".d-side"), on = side?.querySelector("a.on");
   if (side && on && on.offsetTop > side.clientHeight - 120) side.scrollTop = on.offsetTop - side.clientHeight / 2;
@@ -385,18 +388,23 @@ function bindSearch(root, ctx) {
     if (!term) { out.hidden = true; return; }
     const words = term.split(/\s+/);
     hits = index.map((r) => { const t = r.title.toLowerCase(), x = r.text.toLowerCase(); let s = 0; for (const w of words) { if (t.includes(w)) s += 5; if (x.includes(w)) s += 1; else if (!t.includes(w)) s -= 3; } return { r, s }; }).filter((h) => h.s > 0).sort((a, b) => b.s - a.s).slice(0, 8).map((h) => h.r);
+    // A question (or a few words) gets "Ask AI" as the first choice, then the matching pages.
+    if (term.length > 2) hits = [{ kind: "AI", title: `Ask AI: “${q.value.trim()}”`, ai: q.value.trim(), href: "#" }, ...hits];
     sel = 0;
     out.hidden = false;
-    out.innerHTML = hits.length ? hits.map((h, i) => `<a href="${h.href}" class="${i === sel ? "on" : ""}"><span class="k" ${METHOD_COLOR[h.kind] ? `style="color:${METHOD_COLOR[h.kind]}"` : ""}>${esc(h.kind)}</span><span class="tt">${esc(h.title)}</span>${h.sub ? `<span class="dim sub">${esc(h.sub)}</span>` : ""}</a>`).join("") : `<div class="dim" style="padding:12px">No results for “${esc(q.value)}”</div>`;
+    out.innerHTML = hits.length ? hits.map((h, i) => `<a href="${h.href}" class="${i === sel ? "on" : ""}${h.ai ? " ai" : ""}"${h.ai ? ` data-ai="${esc(h.ai)}"` : ""}><span class="k" ${METHOD_COLOR[h.kind] ? `style="color:${METHOD_COLOR[h.kind]}"` : ""}>${h.ai ? icon("sparkle", 12) : esc(h.kind)}</span><span class="tt">${esc(h.title)}</span>${h.sub ? `<span class="dim sub">${esc(h.sub)}</span>` : ""}</a>`).join("") : `<div class="dim" style="padding:12px">No results for “${esc(q.value)}”</div>`;
   };
   q.addEventListener("input", render);
   q.addEventListener("focus", render);
   q.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % Math.max(hits.length, 1); out.querySelectorAll("a").forEach((a, i) => a.classList.toggle("on", i === sel)); }
-    if (e.key === "Enter" && hits[sel]) { e.preventDefault(); out.hidden = true; ctx.navigate(hits[sel].href); }
+    if (e.key === "Enter" && hits[sel]) { e.preventDefault(); out.hidden = true; if (hits[sel].ai) { askDocsAI(hits[sel].ai); q.value = ""; q.blur(); } else ctx.navigate(hits[sel].href); }
     if (e.key === "Escape") { out.hidden = true; q.blur(); }
   });
   document.addEventListener("mousedown", (e) => { if (!(e.target as Element).closest<HTMLElement>(".d-search")) out.hidden = true; });
+  out.addEventListener("click", (e) => { const a = (e.target as Element).closest<HTMLAnchorElement>("a[data-ai]"); if (a) { e.preventDefault(); e.stopPropagation(); out.hidden = true; askDocsAI(a.dataset.ai); q.value = ""; } });
+  on(root, "click", "[data-docs-ai]", () => openDocsAI());
+  on(root, "click", "[data-docs-ai-page]", () => askDocsAI(`Summarise the "${root.querySelector("h1")?.textContent || "this"}" page: what it's for and the key steps.`));
   const key = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && document.body.contains(q)) { e.preventDefault(); q.focus(); q.select(); } else if (!document.body.contains(q)) document.removeEventListener("keydown", key); };
   document.addEventListener("keydown", key);
 }

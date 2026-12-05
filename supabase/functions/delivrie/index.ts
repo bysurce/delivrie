@@ -6,6 +6,7 @@ import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnIn
 import { EMAIL_RE } from "./mime.ts";
 import { checkInboxSend, inboxForAddress, withDisplayName, withSignature } from "./inbox-rules.ts";
 import { liveList, liveRoute } from "./live.ts";
+import { docsAsk, docsSearch } from "./docs-ai.ts";
 import { registerImap } from "./imap-api.ts";
 import { blocksToText, renderBlocks, renderVars, usedVars } from "./blocks.js";
 import { DOCS, searchDocs } from "./docs.js";
@@ -1692,6 +1693,9 @@ async function askDelivrie(question: string) {
 
 // ---------------------------------------------------------------- public endpoints
 async function publicRoutes(req: Request, path: string, url: URL): Promise<Response | null> {
+  // The docs AI and docs search (delivrie.io/docs): no sign-in, limited per visitor (docs-ai.ts).
+  if (path === "/public/docs/ask" && req.method === "POST") { const ip = clientIp(req) || null; await assertNotBlocked(ip || undefined); return await docsAsk(req, ip); }
+  if (path === "/public/docs/search" && req.method === "GET") return json({ object: "list", data: docsSearch(url) });
   if (path.startsWith("/public/support/")) {
     // Contact support for website visitors who aren't signed in (see support.ts).
     const ip = clientIp(req) || null;

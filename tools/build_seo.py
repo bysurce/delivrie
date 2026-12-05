@@ -335,6 +335,8 @@ if __name__ == "__main__":
     auth_pages()
     marketing()
     paths = docs()
+    import build_docs_ai
+    build_docs_ai.main()  # the docs AI's knowledge, from the docs-md/ just written
     routes(paths)
     n = sitemap(paths)
     print(f"seo: {len(paths)} docs pages, {n} sitemap URLs")
