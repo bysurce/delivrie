@@ -1,5 +1,5 @@
 import { AwsError, sesv2 } from "./aws.ts";
-import { buildMime, EMAIL_RE, parseAddress, parseMime, b64ToBytes } from "./mime.ts";
+import { buildMime, EMAIL_RE, formatAddress, parseAddress, parseMime, b64ToBytes } from "./mime.ts";
 import { creds } from "./ses.ts";
 import { type Any, APP_URL, db, domainOf, emailOnly, FUNCTION_URL, hmacB64, hmacUrl, HttpError, randomToken, setting, SYSTEM_FROM, SYSTEM_REGION, AGENT_DOMAIN } from "./util.ts";
 import { renderVars } from "./blocks.js";
@@ -209,7 +209,8 @@ export async function deliver(emailId: string) {
   let res: Any;
   try {
     res = await sesv2(creds(), region, "POST", "/v2/email/outbound-emails", {
-      FromEmailAddress: parseAddress(e.from).email,
+      // The full "Name <address>": SES writes this into the From header, so a bare address would drop the sender's name.
+      FromEmailAddress: formatAddress(e.from),
       Destination: { ToAddresses: to.map(emailOnly), CcAddresses: cc.map(emailOnly), BccAddresses: bcc.map(emailOnly) },
       Content: { Raw: { Data: rawB64 } },
       EmailTags: tags,
