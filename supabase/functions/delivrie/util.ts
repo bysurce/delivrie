@@ -80,7 +80,7 @@ export const LIMITS: Record<string, { month: number; day: number; domains: numbe
   // SANDBOX_START keep the old Free plan (their own domain, anyone) until FREE_GRACE_END, then must pick a plan.
   free: { month: 4000, day: 133, domains: 1, members: 1, webhooks: 1, retention_days: 30, contacts: 1000, segments: 3, overage: null },
   basic: { month: 8000, day: 0, domains: 1, members: 1, webhooks: 1, retention_days: 30, contacts: 2500, segments: 0, overage: { USD: 45 } },
-  starter: { month: 20_000, day: 1500, domains: 12, members: 5, webhooks: 10, retention_days: 30, contacts: 5000, segments: 0, overage: { USD: 45 } },
+  starter: { month: 20_000, day: 0, domains: 12, members: 5, webhooks: 10, retention_days: 30, contacts: 5000, segments: 0, overage: { USD: 45 } },
   pro: { month: 60_000, day: 0, domains: 250, members: 5, webhooks: 10, retention_days: 30, contacts: 10_000, segments: 0, overage: { USD: 45 } },
   scale: { month: 100_000, day: 0, domains: 1000, members: 0, webhooks: 0, retention_days: 30, contacts: 25_000, segments: 0, overage: { USD: 40 } },
   enterprise: { month: 0, day: 0, domains: 0, members: 0, webhooks: 0, retention_days: 30, contacts: 0, segments: 0, overage: null },

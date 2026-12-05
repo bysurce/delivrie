@@ -39,7 +39,7 @@ export const PRICING: any = {
    "monthly_usd": 10,
    "yearly_usd": 100,
    "emails_per_month": 20000,
-   "daily_limit": 1500,
+   "daily_limit": null,
    "overage_usd_per_1000": 0.45,
    "custom_domains": 12,
    "team_members": 5,

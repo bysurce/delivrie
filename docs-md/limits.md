@@ -7,7 +7,7 @@ Email allowances, daily limits, domains, webhooks, data retention and team seats
 | Price | $0 | $4 a month | $10 a month | $20 a month | $80 a month |
 | Who you can email | Your team and the test addresses | Anyone | Anyone | Anyone | Anyone |
 | Emails a month | 4,000 test sends | 8,000 | 20,000 | 60,000 | 100,000 |
-| Daily limit | 133 | None | 1,500 | None | None |
+| Daily limit | 133 | None | None | None | None |
 | Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
 | Custom domains | None (shared sender) | 1 | 12 | 250 | 1,000 |
 | Broadcast contacts included | — | 2,500 | 5,000 | 10,000 | 25,000 |
@@ -41,7 +41,7 @@ Check where you are with `GET /usage` or in [Billing](https://delivrie.io/billin
 
 **Free sandbox.** The free plan is for building and testing: it sends from a shared Delivrie sender to your own team and the [test addresses](/docs/test-mode), and can't add a custom domain. Sending from your own domain or to anyone else fails with `402 plan_required`; choose a plan in Billing (Basic is $4 a month). Workspaces created before 5 December 2026 keep the old Free plan, with their own domain, until 4 January 2027. At 133 emails in a day or 4,000 in a month, sends fail with `429 daily_quota_exceeded` or `429 monthly_quota_exceeded`. If you've bought pay-as-you-go credits, Delivrie uses them instead and keeps sending. One credit is one email, and credits never expire. Daily limits reset at midnight UTC; monthly limits on the 1st (UTC).
 
-**Starter daily limit.** Starter sends up to 1,500 emails a day. Past that, sends fail with `429 daily_quota_exceeded` until midnight UTC; credits don't lift it. Pro and Scale have no daily limit.
+**No daily limit on paid plans.** Basic, Starter, Pro and Scale can send their whole month in a day if they need to. Only the free sandbox has a daily limit (133).
 
 **Basic.** 8,000 emails a month with no daily limit, one custom domain and broadcasts to 2,500 contacts.
 

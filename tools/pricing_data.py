@@ -16,7 +16,7 @@ PLANS = [
      "overage_usd_per_1000": 0.45, "custom_domains": 1, "team_members": 1, "webhook_endpoints": 1, "contacts_included": 2500,
      "retention_days": 30, "brand_kit": False, "dedicated_ip": False, "support": "email",
      "free_test_mode": True},
-    {"id": "starter", "name": "Starter", "monthly_usd": 10, "yearly_usd": 100, "emails_per_month": 20000, "daily_limit": 1500,
+    {"id": "starter", "name": "Starter", "monthly_usd": 10, "yearly_usd": 100, "emails_per_month": 20000, "daily_limit": None,
      "overage_usd_per_1000": 0.45, "custom_domains": 12, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 5000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "support": "email", "free_test_mode": False},
     {"id": "pro", "name": "Pro", "monthly_usd": 20, "yearly_usd": 200, "emails_per_month": 60000, "daily_limit": None,

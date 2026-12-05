@@ -68,7 +68,7 @@ const DEFAULT_THRESHOLD: Price = { USD: 2_00 };
 const PLAN_LIMITS: Record<string, { domains: number; members: number; retention_days: number; day: number }> = {
   free: { domains: 1, members: 1, retention_days: 30, day: 133 },
   basic: { domains: 1, members: 1, retention_days: 30, day: 0 },
-  starter: { domains: 12, members: 5, retention_days: 30, day: 1500 },
+  starter: { domains: 12, members: 5, retention_days: 30, day: 0 },
   pro: { domains: 250, members: 5, retention_days: 30, day: 0 },
   scale: { domains: 1000, members: 0, retention_days: 30, day: 0 },
 };
@@ -249,7 +249,7 @@ async function adminName(teamId: string) {
 const RANK: Record<string, number> = { free: 0, basic: 1, starter: 2, pro: 3, scale: 4, enterprise: 5 };
 const FEATURES: Record<string, string[]> = {
   basic: ["8,000 emails a month, no daily limit", "1 custom domain", "Broadcasts to 2,500 contacts", "$0.45 per extra 1,000 emails, so sending never stops"],
-  starter: ["20,000 emails a month (1,500 a day)", "12 custom domains", "Broadcasts to 5,000 contacts", "Email support"],
+  starter: ["20,000 emails a month, no daily limit", "12 custom domains", "Broadcasts to 5,000 contacts", "Email support"],
   pro: ["60,000 emails a month, no daily limit", "250 custom domains", "Broadcasts to 10,000 contacts", "$0.45 per extra 1,000 emails, so sending never stops"],
   scale: ["100,000 emails a month, no daily limit", "1,000 custom domains", "Broadcasts to 25,000 contacts", "Priority support"],
 };

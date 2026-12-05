@@ -8,7 +8,7 @@ Prices in US dollars, before tax. Updated 2026-12-05. Machine-readable: https://
 | --- | --- | --- | --- | --- |
 | Price | $4 a month ($40 a year) | $10 a month ($100 a year) | $20 a month ($200 a year) | $80 a month ($800 a year) |
 | Emails a month | 8,000 | 20,000 | 60,000 | 100,000 |
-| Daily limit | None | 1,500 | None | None |
+| Daily limit | None | None | None | None |
 | Extra emails, per 1,000 | $0.45 | $0.45 | $0.45 | $0.40 |
 | Custom domains | 1 | 12 | 250 | 1,000 |
 | Team members | 1 | 5 | 5 | Unlimited |

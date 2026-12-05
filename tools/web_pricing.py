@@ -2,7 +2,7 @@
 
 Figures come from tools/pricing_data.py, which matches the live limits (supabase/functions/delivrie/util.ts LIMITS and
 supabase/functions/billing/index.ts). Where the design differs from what the product does, the page says what the product
-does: Starter has a 1,500 a day limit, and the MCP server's tool count is the real one.
+does: the MCP server's tool count is the real one.
 """
 import json
 
