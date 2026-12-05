@@ -2164,6 +2164,7 @@ The Delivrie plugin gives your coding agent two things:
 
 | Skill | What it does |
 | --- | --- |
+| `delivrie` | The whole platform in one place, with every docs page and every endpoint as reference, and which skill to use for a job |
 | `send-email` | Adds transactional email to your code: the right SDK, the key in `DELIVRIE_API_KEY`, a verified sender, idempotency keys and safe retries |
 | `inbox-triage` | Reads new threads, drafts replies for you to review and flags what needs a human. It never sends without you |
 | `broadcasts` | Writes, segments and schedules a broadcast, and leaves it for your review |
@@ -2200,7 +2201,7 @@ codex plugin marketplace add bysurce/delivrie
 
 Then enable **Delivrie** in `/plugins`. In ChatGPT, use the [Delivrie app](/docs/mcp) instead.
 
-Each skill is a playbook with requirements, steps, rules and a table of common mistakes, plus reference files the agent reads only when it needs them: the relevant Delivrie docs, SDK guides for every language, and guides such as security levels for inbound mail, bounce codes, DNS providers and compliance by region.
+Each skill is a playbook with requirements, steps, rules and a table of common mistakes, plus reference files the agent reads only when it needs them (24 to 146 per skill): the relevant Delivrie docs and API endpoint pages, SDK guides for every language, and guides such as security levels for inbound mail, bounce codes, DNS providers and compliance by region.
 
 ## Skills without the plugin
 

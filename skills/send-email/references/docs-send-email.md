@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/send-email by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/send-email by tools/skills_publish.py. Edit the docs, not this file. -->
 # Send an email
 
 Everything about POST /emails: every field, display names, multiple recipients, cc and bcc, reply-to, HTML and text, attachments and inline images, tags, custom headers, scheduling and batch sending.

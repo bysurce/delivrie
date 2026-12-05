@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/dotnet by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/dotnet by tools/skills_publish.py. Edit the docs, not this file. -->
 # .NET and C#
 
 Send email from C#, ASP.NET Core and any .NET 8 app with the official Delivrie NuGet package: async methods, idempotent retries, errors you can inspect, and webhook verification.

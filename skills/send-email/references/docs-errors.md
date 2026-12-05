@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/errors by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/errors by tools/skills_publish.py. Edit the docs, not this file. -->
 # Errors
 
 Every Delivrie API error, what causes it and how to fix it, with the JSON error format and which errors are safe to retry.

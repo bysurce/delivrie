@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/vercel by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/vercel by tools/skills_publish.py. Edit the docs, not this file. -->
 # Vercel
 
 Add Delivrie to your Vercel projects: the integration creates an API key and sets DELIVRIE_API_KEY on the projects you choose, for production, preview and development.

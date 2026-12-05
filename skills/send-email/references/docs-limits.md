@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/limits by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/limits by tools/skills_publish.py. Edit the docs, not this file. -->
 # Plans and limits
 
 Email allowances, daily limits, domains, webhooks, data retention and team seats on the free sandbox, Basic, Starter, Pro and Scale, plus what happens when you reach a limit.

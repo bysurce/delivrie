@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/inbox by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/inbox by tools/skills_publish.py. Edit the docs, not this file. -->
 # Inbox
 
 Inboxes for people and agents: an inbox per address, an agent that drafts replies, labels and filters spam, shared drafts, internal notes, assignment, Gmail-style search, and the API and MCP tools behind them.

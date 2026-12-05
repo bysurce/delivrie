@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/rust by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/rust by tools/skills_publish.py. Edit the docs, not this file. -->
 # Rust
 
 Send email from Rust with the official delivrie crate: async requests with reqwest and serde_json, typed errors, idempotent retries and webhook verification.

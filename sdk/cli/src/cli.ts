@@ -557,8 +557,12 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
             const st = state(s), files = filesOf(s);
             if (st === "current") { manifest.skills[s.name] = { sha256: combinedOf(files), files: files.map((f) => f.path) }; continue; }
             if (st === "edited" && !flags.force) { kept.push(s.name); continue; }
-            const bodies: [SkillFile, Buffer][] = [];
-            for (const f of files) bodies.push([f, Buffer.from(await (await get(f.url)).arrayBuffer())]);
+            // Download every file first (8 at a time), so a failed download leaves the installed copy untouched.
+            const bodies: [SkillFile, Buffer][] = new Array(files.length);
+            let next = 0;
+            await Promise.all(Array.from({ length: Math.min(8, files.length) }, async () => {
+              while (next < files.length) { const i = next++; bodies[i] = [files[i], Buffer.from(await (await get(files[i].url)).arrayBuffer())]; }
+            }));
             // Remove files an older version had that this one doesn't.
             for (const old of entry(s.name)?.files || []) if (!files.some((f) => f.path === old)) fs.rmSync(safe(s.name, old), { force: true });
             for (const [f, body] of bodies) { const p = safe(s.name, f.path); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body); }

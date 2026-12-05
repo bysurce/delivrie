@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/api-keys by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/api-keys by tools/skills_publish.py. Edit the docs, not this file. -->
 # API keys
 
 Create, scope, store and rotate Delivrie API keys: full access vs sending access, domain-restricted keys, guardrails for AI agents (send limits, allowed recipients, approval, expiry), and what to do if a key leaks.

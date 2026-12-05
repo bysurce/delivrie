@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/smtp by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/smtp by tools/skills_publish.py. Edit the docs, not this file. -->
 # SMTP
 
 Send through Delivrie's SMTP relay from WordPress, Laravel, Django, Rails, Ghost, Supabase Auth, Nodemailer and anything else that speaks SMTP.

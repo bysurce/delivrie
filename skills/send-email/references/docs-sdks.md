@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/sdks by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/sdks by tools/skills_publish.py. Edit the docs, not this file. -->
 # Node.js SDK
 
 The official delivrie npm package for Node.js and TypeScript: install, configuration, results and errors, retries, every method, attachments and webhook verification.

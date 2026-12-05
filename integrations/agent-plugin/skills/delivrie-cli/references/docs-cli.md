@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/cli by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/cli by tools/skills_publish.py. Edit the docs, not this file. -->
 # CLI
 
 The Delivrie command-line tool: send email, check deliveries, add domains and manage keys, webhooks and templates from your terminal or CI.

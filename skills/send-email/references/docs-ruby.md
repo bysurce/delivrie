@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/ruby by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/ruby by tools/skills_publish.py. Edit the docs, not this file. -->
 # Ruby and Rails
 
 Send email from Ruby and Rails with the official delivrie gem, or with Action Mailer over SMTP, and verify Delivrie webhooks.

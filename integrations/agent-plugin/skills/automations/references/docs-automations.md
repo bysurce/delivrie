@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/automations by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/automations by tools/skills_publish.py. Edit the docs, not this file. -->
 # Automations and events
 
 Send emails automatically when something happens: record events with POST /events, build automations with waits, conditions and branches, and create simple flows with the API.

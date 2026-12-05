@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/domains by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/domains by tools/skills_publish.py. Edit the docs, not this file. -->
 # Domains and DNS
 
 Add and verify a sending domain: which DNS records Delivrie needs (DKIM, SPF return path, DMARC, MX for receiving), how to enter them at common DNS providers, tracking and TLS settings.

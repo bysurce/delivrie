@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/go by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/go by tools/skills_publish.py. Edit the docs, not this file. -->
 # Go
 
 Send email from Go with the Delivrie Go SDK: typed requests, idempotent retries, errors you can inspect, and webhook verification.

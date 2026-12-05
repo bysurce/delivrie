@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/deliverability by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/deliverability by tools/skills_publish.py. Edit the docs, not this file. -->
 # Deliverability guide
 
 How to keep Delivrie email out of spam: authentication, warming up a new domain, bounce and complaint thresholds, content, list hygiene and what to do when mail goes to spam.

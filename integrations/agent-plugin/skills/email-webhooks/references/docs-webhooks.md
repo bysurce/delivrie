@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/webhooks by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/webhooks by tools/skills_publish.py. Edit the docs, not this file. -->
 # Webhooks
 
 Get Delivrie events (sent, delivered, bounced, complained, opened, clicked, received, contact and domain changes) pushed to your server, with payload examples, signature verification in every language, retries and replays.

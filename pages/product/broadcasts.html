@@ -49,7 +49,7 @@
 </section>
 <section class="w-sec w-send" id="how">
   <h2 class="w-h2">Write it once. Everyone gets their own</h2>
-  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl5814-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl5814-1">Node.js</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl5814-0" role="tabpanel"><code><span class="c"># 1. Create a draft for a segment</span>
+  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl5358-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl5358-1">Node.js</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl5358-0" role="tabpanel"><code><span class="c"># 1. Create a draft for a segment</span>
 curl -X POST https://delivrie.io/api/broadcasts \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
   -d <span class="s">&#x27;{&quot;name&quot;: &quot;November newsletter&quot;,
@@ -61,7 +61,7 @@ curl -X POST https://delivrie.io/api/broadcasts \
 <span class="c"># 2. Send it now, or schedule it</span>
 curl -X POST https://delivrie.io/api/broadcasts/BROADCAST_ID/send \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
-  -d <span class="s">&#x27;{&quot;scheduled_at&quot;: &quot;2026-12-08T08:00:00Z&quot;}&#x27;</span></code></pre><pre id="cb-curl5814-1" role="tabpanel" hidden><code><span class="k">const</span> { id } = <span class="k">await</span> delivrie.broadcasts.create({
+  -d <span class="s">&#x27;{&quot;scheduled_at&quot;: &quot;2026-12-08T08:00:00Z&quot;}&#x27;</span></code></pre><pre id="cb-curl5358-1" role="tabpanel" hidden><code><span class="k">const</span> { id } = <span class="k">await</span> delivrie.broadcasts.create({
   name: <span class="s">&#x27;November newsletter&#x27;</span>,
   <span class="k">from</span>: <span class="s">&#x27;Haven &lt;news@haven.app&gt;&#x27;</span>,
   subject: <span class="s">&#x27;What we shipped in November&#x27;</span>,

@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/java by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/java by tools/skills_publish.py. Edit the docs, not this file. -->
 # Java and Spring
 
 Send email from Java, Spring Boot and Kotlin with the official Delivrie Java SDK: no dependencies, idempotent retries, errors you can inspect, and webhook verification.

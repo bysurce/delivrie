@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/test-mode by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/test-mode by tools/skills_publish.py. Edit the docs, not this file. -->
 # Test addresses
 
 Test deliveries, bounces, complaints and suppressions with Delivrie's test addresses, without risking your sender reputation.

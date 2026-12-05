@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/ai-writing by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/ai-writing by tools/skills_publish.py. Edit the docs, not this file. -->
 # AI writing
 
 Write emails with AI in Delivrie's editor: draft from a web page or a brief in your brand voice, rewrite selected blocks, get subject lines, and let agents like Claude edit an email live while you watch.

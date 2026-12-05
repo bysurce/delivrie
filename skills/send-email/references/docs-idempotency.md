@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/idempotency by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/idempotency by tools/skills_publish.py. Edit the docs, not this file. -->
 # Idempotency and retries
 
 Make email sends safe to retry with the Idempotency-Key header, choose good keys, and know which errors to retry.

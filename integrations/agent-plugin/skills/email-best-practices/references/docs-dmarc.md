@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/dmarc by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/dmarc by tools/skills_publish.py. Edit the docs, not this file. -->
 # DMARC
 
 Set up DMARC for your sending domain, roll it out safely from p=none to p=reject, and meet Gmail and Yahoo's bulk sender requirements.

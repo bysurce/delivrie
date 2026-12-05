@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/python by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/python by tools/skills_publish.py. Edit the docs, not this file. -->
 # Python
 
 Send email from Python, Django, Flask and FastAPI with the official delivrie package, verify webhooks, or use Django's SMTP backend.

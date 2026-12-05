@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/express by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/express by tools/skills_publish.py. Edit the docs, not this file. -->
 # Node.js and Express
 
 Send email from Node.js, Express, Fastify, NestJS or Hono with Delivrie, and verify webhooks with the raw request body.

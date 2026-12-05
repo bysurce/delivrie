@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/php by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/php by tools/skills_publish.py. Edit the docs, not this file. -->
 # PHP and Laravel
 
 Send email from PHP and Laravel with Delivrie: the PHP SDK, Laravel's SMTP mailer, and webhook verification.

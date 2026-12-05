@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/supabase by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/supabase by tools/skills_publish.py. Edit the docs, not this file. -->
 # Supabase
 
 Use Delivrie with Supabase: send Supabase Auth emails (sign-up, magic links, password resets) through custom SMTP, and send app email from Edge Functions.

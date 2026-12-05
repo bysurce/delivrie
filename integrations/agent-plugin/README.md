@@ -4,6 +4,7 @@ Adds Delivrie to your coding agent:
 
 - **MCP server** (`https://delivrie.io/api/mcp`, OAuth): send test emails, check domains and delivery logs, manage contacts and webhooks, and edit templates and broadcasts live in the Delivrie editor.
 - **Skills** (playbooks your agent follows):
+  - `delivrie`: the whole platform and the full API reference, and which skill to use for a job
   - `send-email`: transactional email from templates, with retries and idempotency
   - `inbox-triage`: read new threads, draft replies and flag what needs a human
   - `broadcasts`: write, segment and schedule a broadcast for review

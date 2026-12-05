@@ -11,7 +11,7 @@
     {
       "name": "delivrie",
       "source": "./integrations/agent-plugin",
-      "description": "Add email to your app with Delivrie, and give your coding agent 14 email skills: sending, templates, broadcasts, automations, inbox triage, receiving, contacts, domain setup, deliverability and compliance, through Delivrie's MCP server.",
+      "description": "Add email to your app with Delivrie, and give your coding agent 15 email skills: sending, templates, broadcasts, automations, inbox triage, receiving, contacts, domain setup, deliverability and compliance, through Delivrie's MCP server.",
       "category": "development",
       "homepage": "https://delivrie.io/docs/agent-plugins"
     }

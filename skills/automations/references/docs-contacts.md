@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/contacts by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/contacts by tools/skills_publish.py. Edit the docs, not this file. -->
 # Contacts, segments and topics
 
 Store your audience in Delivrie: create and import contacts, custom properties, segments for broadcasts and automations, and topics for granular unsubscribes.

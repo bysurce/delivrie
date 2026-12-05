@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/email-status by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/email-status by tools/skills_publish.py. Edit the docs, not this file. -->
 # Statuses and events
 
 What each email status means (queued, sent, delivered, bounced, complained and more), how to read an email's event history, and how statuses map to webhook events.

@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/suppressions by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/suppressions by tools/skills_publish.py. Edit the docs, not this file. -->
 # Suppression list
 
 How Delivrie's suppression list protects your reputation: which addresses are added automatically, and how to add, list and remove addresses with the dashboard or API.

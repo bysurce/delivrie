@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/nextjs by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/nextjs by tools/skills_publish.py. Edit the docs, not this file. -->
 # Next.js
 
 Send email from Next.js with Delivrie: App Router route handlers, Server Actions, React Email templates, webhooks and deploying on Vercel.

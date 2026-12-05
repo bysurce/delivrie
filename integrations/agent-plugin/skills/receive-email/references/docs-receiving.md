@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/receiving by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/receiving by tools/skills_publish.py. Edit the docs, not this file. -->
 # Receiving email
 
 Receive email on your domain with Delivrie: set up the MX record, choose which addresses accept mail, get email.received webhooks, read messages with the API and forward them automatically to Gmail or any inbox.

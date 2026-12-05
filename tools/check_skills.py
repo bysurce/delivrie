@@ -63,7 +63,7 @@ def check():
         # Hand-written files only: generated docs references describe the API, not tools.
         texts = [("SKILL.md", skill)] + [(f"references/{f}", open(os.path.join(base, "references", f)).read())
                                           for f in sorted(os.listdir(os.path.join(base, "references")))
-                                          if os.path.isdir(os.path.join(base, "references")) and not f.startswith("docs-")] \
+                                          if os.path.isdir(os.path.join(base, "references")) and not f.startswith(("docs-", "api-"))] \
             if os.path.isdir(os.path.join(base, "references")) else [("SKILL.md", skill)]
         for where, text in texts:
             for tok in set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", text)):
@@ -74,6 +74,9 @@ def check():
                     continue
                 if not os.path.exists(os.path.join(base, "references", ref)):
                     problems.append(f"{name}/{where}: references/{ref} doesn't exist")
+            for ref in set(re.findall(r"`((?:docs|api)-[a-z0-9-]+)`", text)):
+                if not os.path.exists(os.path.join(base, "references", ref + ".md")):
+                    problems.append(f"{name}/{where}: `{ref}` isn't in this skill's references")
             for other in set(re.findall(r"\b([a-z]+(?:-[a-z]+)+) skill\b", text)):
                 if other not in names:
                     problems.append(f"{name}/{where}: mentions the {other} skill, which doesn't exist")

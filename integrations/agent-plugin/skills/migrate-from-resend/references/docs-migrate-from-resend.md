@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/migrate-from-resend by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/migrate-from-resend by tools/skills_publish.py. Edit the docs, not this file. -->
 # Migrate from Resend
 
 Move from Resend to Delivrie without rewriting your app: same request shapes, point the Resend SDK at Delivrie with one environment variable, or switch to the delivrie package.

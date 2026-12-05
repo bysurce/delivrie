@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/templates by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/templates by tools/skills_publish.py. Edit the docs, not this file. -->
 # Templates
 
 Create reusable email templates with variables and fallbacks, publish versions, and send them from the API by id or alias.

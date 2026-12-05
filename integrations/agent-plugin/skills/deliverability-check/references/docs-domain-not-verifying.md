@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/domain-not-verifying by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/domain-not-verifying by tools/skills_publish.py. Edit the docs, not this file. -->
 # Why isn't my domain verifying?
 
 Fix a Delivrie domain stuck on pending or failed: doubled record names, split DKIM values, duplicate SPF records, Cloudflare proxying, propagation, and how to check DNS yourself.

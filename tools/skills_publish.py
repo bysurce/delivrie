@@ -20,7 +20,7 @@ SRC = os.path.join(ROOT, "integrations", "agent-plugin", "skills")
 OUT = os.path.join(ROOT, "skills")
 DOCS = os.path.join(ROOT, "docs-md")
 # The skills shown on the site, in this order; the rest follow alphabetically.
-FIRST = ["send-email", "inbox-triage", "broadcasts", "domain-setup", "deliverability-check", "automations"]
+FIRST = ["delivrie", "send-email", "inbox-triage", "broadcasts", "domain-setup", "deliverability-check", "automations"]
 
 LANGS = ["sdks", "python", "go", "php", "ruby", "java", "dotnet", "rust", "smtp", "nextjs", "express", "cloudflare-workers", "supabase", "vercel"]
 # Docs pages each skill carries as references (docs-md/<page>.md).
@@ -39,6 +39,45 @@ REFERENCES = {
     "email-best-practices": ["deliverability", "dmarc", "contacts", "api-keys", "suppressions"],
     "delivrie-cli": ["cli", "test-mode"],
     "migrate-from-resend": ["migrate-from-resend", "errors", "webhooks"],
+    "delivrie": "all",
+}
+REFERENCES["inbox-triage"] += ["receiving", "webhooks", "ai-writing", "contacts"]
+REFERENCES["domain-setup"] += ["receiving", "deliverability", "test-mode", "dedicated-ips"]
+REFERENCES["email-templates"] += ["send-email", "cli", "test-mode"]
+REFERENCES["email-content"] += ["broadcasts"]
+REFERENCES["email-webhooks"] += ["receiving", "inbox"]
+
+
+# API reference pages (docs-md/api/<page>.md) by area; each skill carries the areas whose endpoints it uses.
+def api_area(page):
+    for k, a in [("webhook-events", "webhooks"), ("ai-", "ai"), ("thread", "inbox"), ("inbox", "inbox"), ("draft", "inbox"),
+                 ("received", "receiving"), ("forward", "receiving"), ("broadcast", "broadcasts"), ("segment", "segments"),
+                 ("contact", "contacts"), ("topic", "contacts"), ("suppression", "suppressions"), ("template", "templates"),
+                 ("email-content", "templates"), ("automation", "automations"), ("event", "events"), ("webhook", "webhooks"),
+                 ("replay", "webhooks"), ("domain", "domains"), ("api-key", "keys"), ("audit", "logs"), ("log", "logs"),
+                 ("metrics", "metrics"), ("usage", "usage"), ("sending", "sending"), ("held", "sending"),
+                 ("attachment", "emails"), ("email", "emails"), ("batch", "emails"), ("share", "emails")]:
+        if k in page:
+            return a
+    raise SystemExit(f"skills_publish: no area for API page {page}")
+
+
+API_AREAS = {
+    "send-email": ["emails", "domains", "keys", "sending", "usage", "logs", "templates"],
+    "inbox-triage": ["inbox", "receiving", "ai", "suppressions", "contacts"],
+    "broadcasts": ["broadcasts", "segments", "contacts", "templates", "ai", "domains"],
+    "domain-setup": ["domains", "emails", "sending"],
+    "deliverability-check": ["metrics", "emails", "suppressions", "sending", "domains", "logs", "broadcasts"],
+    "automations": ["automations", "events", "templates", "contacts", "segments", "ai"],
+    "email-templates": ["templates", "ai", "emails"],
+    "email-content": ["templates", "broadcasts", "ai"],
+    "contacts-sync": ["contacts", "segments", "webhooks", "events", "suppressions"],
+    "email-best-practices": ["suppressions", "contacts", "segments", "keys", "domains", "sending"],
+    "delivrie-cli": ["emails", "domains", "keys", "webhooks", "templates", "contacts", "suppressions", "logs", "usage"],
+    "receive-email": ["receiving", "inbox", "webhooks", "emails", "domains"],
+    "email-webhooks": ["webhooks", "events", "emails", "receiving", "domains"],
+    "migrate-from-resend": ["emails", "domains", "keys", "webhooks", "contacts", "segments", "broadcasts", "templates", "suppressions"],
+    "delivrie": "all",
 }
 
 
@@ -52,18 +91,25 @@ def front(md):
 
 
 def references():
-    for name, pages in REFERENCES.items():
+    head = lambda url: f"<!-- Generated from {url} by tools/skills_publish.py. Edit the docs, not this file. -->\n"
+    all_docs = sorted(f[:-3] for f in os.listdir(DOCS) if f.endswith(".md"))
+    all_api = sorted(f[:-3] for f in os.listdir(os.path.join(DOCS, "api")) if f.endswith(".md"))
+    for name in set(REFERENCES) | set(API_AREAS):
         ref = os.path.join(SRC, name, "references")
         os.makedirs(ref, exist_ok=True)
-        for old in glob.glob(os.path.join(ref, "docs-*.md")):
+        for old in glob.glob(os.path.join(ref, "docs-*.md")) + glob.glob(os.path.join(ref, "api-*.md")):
             os.remove(old)
-        for page in pages:
+        pages = all_docs if REFERENCES.get(name) == "all" else REFERENCES.get(name, [])
+        for page in dict.fromkeys(pages):
             src = os.path.join(DOCS, f"{page}.md")
             if not os.path.exists(src):
                 raise SystemExit(f"skills_publish: {name} references docs page {page}, which doesn't exist")
-            body = open(src).read()
-            head = f"<!-- Generated from https://delivrie.io/docs/{page} by tools/skills_publish.py. Edit the docs page, not this file. -->\n"
-            open(os.path.join(ref, f"docs-{page}.md"), "w").write(head + body)
+            open(os.path.join(ref, f"docs-{page}.md"), "w").write(head(f"https://delivrie.io/docs/{page}") + open(src).read())
+        areas = API_AREAS.get(name, [])
+        for page in all_api:
+            if areas == "all" or api_area(page) in areas:
+                src = os.path.join(DOCS, "api", f"{page}.md")
+                open(os.path.join(ref, f"api-{page}.md"), "w").write(head(f"https://delivrie.io/docs/api/{page}") + open(src).read())
 
 
 def skill_files(name):

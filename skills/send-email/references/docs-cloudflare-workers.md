@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/cloudflare-workers by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/cloudflare-workers by tools/skills_publish.py. Edit the docs, not this file. -->
 # Cloudflare Workers
 
 Send email from Cloudflare Workers, Pages Functions, Deno and Bun with the Delivrie SDK, which runs on web-standard APIs with no Node.js dependencies.

@@ -6,11 +6,756 @@
   "marketplace": "bysurce/delivrie",
   "skills": [
     {
+      "name": "delivrie",
+      "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
+      "version": "1.3.0",
+      "sha256": "de47d25069c874ab6fdd9f1731be701bc7721465644c0b73bdcfa15fb73e00c3",
+      "bundle_sha256": "3ef8d26012a85d903f4c66801b82c351d6242232e72cc40b151bc7b82a1a7970",
+      "url": "https://delivrie.io/skills/delivrie/SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "de47d25069c874ab6fdd9f1731be701bc7721465644c0b73bdcfa15fb73e00c3",
+          "url": "https://delivrie.io/skills/delivrie/SKILL.md"
+        },
+        {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/delivrie/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-add-thread-note.md",
+          "sha256": "2322f86dfe42aa13dba9afcedc358b050171c59d16089c51835b65b5dfe3708a",
+          "url": "https://delivrie.io/skills/delivrie/references/api-add-thread-note.md"
+        },
+        {
+          "path": "references/api-add-to-segment.md",
+          "sha256": "7ee3f01b422474dd5e7b72d73e59366b50343024be99fb2f277d0a2b40a13a78",
+          "url": "https://delivrie.io/skills/delivrie/references/api-add-to-segment.md"
+        },
+        {
+          "path": "references/api-ai-draft.md",
+          "sha256": "f44b9df4e56e8665ecba50d1f370e86b4de5a7b3b01920065a77c73a0a104cee",
+          "url": "https://delivrie.io/skills/delivrie/references/api-ai-draft.md"
+        },
+        {
+          "path": "references/api-ai-rewrite.md",
+          "sha256": "a808542bc066797f91e0ba3d657ee7c231ca918a74e598c20356e737d634b0f0",
+          "url": "https://delivrie.io/skills/delivrie/references/api-ai-rewrite.md"
+        },
+        {
+          "path": "references/api-broadcast-links.md",
+          "sha256": "70def147af459244a919e31ceddcf8127e26f85c5e2aed8f4260fb28908d45d9",
+          "url": "https://delivrie.io/skills/delivrie/references/api-broadcast-links.md"
+        },
+        {
+          "path": "references/api-broadcast-recipients.md",
+          "sha256": "a8f4b0fc977a5e2ce36dca02d835a11b28ee8d35c5517593c5fb47933ab19d27",
+          "url": "https://delivrie.io/skills/delivrie/references/api-broadcast-recipients.md"
+        },
+        {
+          "path": "references/api-cancel-broadcast.md",
+          "sha256": "88b17520a0bbd2a4dc5826fa73051d1522f49f83fae282e5d9ce07522e1c9d19",
+          "url": "https://delivrie.io/skills/delivrie/references/api-cancel-broadcast.md"
+        },
+        {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/delivrie/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/delivrie/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-api-key.md",
+          "sha256": "e0fbead6e2ce74ac472128b043979fe698805773ed4c282a2d3596cf8f666541",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-api-key.md"
+        },
+        {
+          "path": "references/api-create-automation.md",
+          "sha256": "e275a4ac6fe54e8d25ee7c438e0cc1de1f13de482a74226bb38b2b632fe54a02",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-automation.md"
+        },
+        {
+          "path": "references/api-create-broadcast.md",
+          "sha256": "fa336f8d8e6fb91f1ed99e2a5bfd0020caaafb50c3ec65f3a225f6c4215b4f0c",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-broadcast.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-draft.md",
+          "sha256": "8bbd71bc0d4ed93a23f28cdfde34851abeec23cab1b905633bca5862a4ff1028",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-draft.md"
+        },
+        {
+          "path": "references/api-create-inbox.md",
+          "sha256": "a6af7356cad089a52cee7934832dd84be4a48cdcc60872960ca11f436290c705",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-inbox.md"
+        },
+        {
+          "path": "references/api-create-segment.md",
+          "sha256": "e7c22597af97d522b82c85733bcf46684e47c73d525a06a4a1c2e6643816c4a2",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-segment.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-create-webhook.md",
+          "sha256": "c5e6018a44d71312074f1897357ec9a526b1503e37b758d174175c9229df4583",
+          "url": "https://delivrie.io/skills/delivrie/references/api-create-webhook.md"
+        },
+        {
+          "path": "references/api-delete-api-key.md",
+          "sha256": "e4da35343283487449f0e4726c7c2c8c62ca9933841d4b0e3282e5e6b3ba216e",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-api-key.md"
+        },
+        {
+          "path": "references/api-delete-broadcast.md",
+          "sha256": "46130bd772b16937b11e0fb0f46b0fa6c3b5e2e0c7e7ca49b7646b5a1b5c90dd",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-broadcast.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-inbox.md",
+          "sha256": "4c2cfbd1c2e732340a35e9e96ede96b62c78809df6cdf354350a90abb893348e",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-inbox.md"
+        },
+        {
+          "path": "references/api-delete-segment.md",
+          "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-automation.md",
+          "sha256": "06edd6f5c148c35afcaac9373f60e125a1b9acc345d018b6607224d2c940713b",
+          "url": "https://delivrie.io/skills/delivrie/references/api-duplicate-automation.md"
+        },
+        {
+          "path": "references/api-duplicate-broadcast.md",
+          "sha256": "2e8bda8a577514a61a4b771b17b2460022482f257cbd5b5457ebfaf05e246450",
+          "url": "https://delivrie.io/skills/delivrie/references/api-duplicate-broadcast.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/delivrie/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/delivrie/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-forward-email.md",
+          "sha256": "83bdc356c436b0cf8de6a25c7c7a0bd5f83ab1647a925f9ab71dbddfbaaed2bd",
+          "url": "https://delivrie.io/skills/delivrie/references/api-forward-email.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-get-sending.md",
+          "sha256": "544b7e05f0d66937fb882bdd6efecb3743145c881b876e195c0bb2c2783951d6",
+          "url": "https://delivrie.io/skills/delivrie/references/api-get-sending.md"
+        },
+        {
+          "path": "references/api-get-usage.md",
+          "sha256": "2ffd015de3ca1918aecc003d850687fe66bffdb49502892bf7037ab059256f11",
+          "url": "https://delivrie.io/skills/delivrie/references/api-get-usage.md"
+        },
+        {
+          "path": "references/api-list-api-keys.md",
+          "sha256": "cd399f8a8ddf2e3d9342feff59080a4769eec0d63881c04717aeade48ad67b8a",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-api-keys.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-audit-logs.md",
+          "sha256": "571921d4bc2bc8bd976488c72a2e94f03446b8145eada18bcadff258378aa892",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-audit-logs.md"
+        },
+        {
+          "path": "references/api-list-automation-runs.md",
+          "sha256": "28be3dbad0d1e010efb07f2c52233b36043f73312b5caaf93e435add0adb8b16",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-automation-runs.md"
+        },
+        {
+          "path": "references/api-list-automations.md",
+          "sha256": "9838a086cec76daa01cafb8706ee51f8942396ee61ae854f3ec834a054032b7e",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-automations.md"
+        },
+        {
+          "path": "references/api-list-broadcasts.md",
+          "sha256": "478f78f9391d08a83f08570958cc1de8661cda380736288cbc5d4dfacbb3a57e",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-broadcasts.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-drafts.md",
+          "sha256": "cbbfc5bdf6bcd19e26eb56fa79cf60fe534352af1833ad419f857581bc93e84b",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-drafts.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-events.md",
+          "sha256": "a5db4acf76a44f6d4e62c8ab08b7ac6012cbb1de615f5f9157394caaa0757421",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-events.md"
+        },
+        {
+          "path": "references/api-list-held-emails.md",
+          "sha256": "90216872287c69a306458b6118562be12f74d4eaf9601355029e09e52c2a9297",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-held-emails.md"
+        },
+        {
+          "path": "references/api-list-inbox-threads.md",
+          "sha256": "9bb327d27e108a620c50564da9fe7938fbefe023940cccff63b430d837912d2e",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-inbox-threads.md"
+        },
+        {
+          "path": "references/api-list-inboxes.md",
+          "sha256": "74562b04e1e8b051d55abb304e03a0f1e0bc641ac9a3b821057afac1a31e70c4",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-inboxes.md"
+        },
+        {
+          "path": "references/api-list-logs.md",
+          "sha256": "c9a259d50c5bb55702ec0ceb230641680d426f2134fee3937ef5e25d30d77048",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-logs.md"
+        },
+        {
+          "path": "references/api-list-received-attachments.md",
+          "sha256": "9059fd58d1d64ec0c7e26e2dd81e19f7f16082518189fd46a4115bdd6cd52f43",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-received-attachments.md"
+        },
+        {
+          "path": "references/api-list-received-emails.md",
+          "sha256": "d144794ebcfcd48615db2763bf12f8097453af3d3ed60b73c5d048cc524307c0",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-received-emails.md"
+        },
+        {
+          "path": "references/api-list-segment-contacts.md",
+          "sha256": "0ef366caefc52d9ef0b23bb8358244265f7534b25c649eda52de285aa9a45fc2",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-segment-contacts.md"
+        },
+        {
+          "path": "references/api-list-segments.md",
+          "sha256": "60412cce035d362aeb765cd6b3246b2eed7f03c99275b78d22ecee34ef33d1a3",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-segments.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-list-webhooks.md",
+          "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
+          "url": "https://delivrie.io/skills/delivrie/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-metrics.md",
+          "sha256": "e58e9bdaabda9511d79cb90d1797ea6dd5569f30477a5c2d561d39ac0b5e4136",
+          "url": "https://delivrie.io/skills/delivrie/references/api-metrics.md"
+        },
+        {
+          "path": "references/api-pause-sending.md",
+          "sha256": "f1af6fcfd4218529522284ce6a0c894256fd9683dcdebfdc375cb96c791c4866",
+          "url": "https://delivrie.io/skills/delivrie/references/api-pause-sending.md"
+        },
+        {
+          "path": "references/api-publish-automation.md",
+          "sha256": "8313fc53095241e4439518d0926bfb4ac675289ec057056b47b7e89e9ba06e3f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-publish-automation.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/delivrie/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-remove-from-segment.md",
+          "sha256": "e315ef9da7c0481c2c56cb00840b2bafc8f74f5b265304af960c9b4eb1a7661a",
+          "url": "https://delivrie.io/skills/delivrie/references/api-remove-from-segment.md"
+        },
+        {
+          "path": "references/api-replay-delivery.md",
+          "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
+          "url": "https://delivrie.io/skills/delivrie/references/api-replay-delivery.md"
+        },
+        {
+          "path": "references/api-reply-to-thread.md",
+          "sha256": "c55af84b61d5284b153fba792cc7d0d9584fcdc68999c13032f85b137078fe93",
+          "url": "https://delivrie.io/skills/delivrie/references/api-reply-to-thread.md"
+        },
+        {
+          "path": "references/api-retrieve-automation.md",
+          "sha256": "3f14da04361959d40a120726ea4deedc5e9ea4ddc152266de9e8a84f368e8906",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-automation.md"
+        },
+        {
+          "path": "references/api-retrieve-broadcast.md",
+          "sha256": "2755fd61c6e9d508879fa1880f02ad5217db517f6176bc6cd9dfe4658a44ee22",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-broadcast.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-inbox-thread.md",
+          "sha256": "57f8ef42daa0b6cfc940ea1dbc5629a317b4f747165647e48ebb0aa86b975893",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-inbox-thread.md"
+        },
+        {
+          "path": "references/api-retrieve-log.md",
+          "sha256": "8c3fca128642822b3db8fdfdac7c9dd8c5cf93a0066224cae88b1e11a8b112dd",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-log.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/delivrie/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-run-inbox-agent.md",
+          "sha256": "f76073869c240f7d59e0a0693b6ae12e201985067ca9f0daad8b18b6a5e69373",
+          "url": "https://delivrie.io/skills/delivrie/references/api-run-inbox-agent.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/delivrie/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-broadcast.md",
+          "sha256": "def007a9f214612ddd8ccbe48275e345af271dd70c6eadd306ad50f8a65911d7",
+          "url": "https://delivrie.io/skills/delivrie/references/api-send-broadcast.md"
+        },
+        {
+          "path": "references/api-send-draft.md",
+          "sha256": "d1a75fef42564b847c3a5d311f1813c10dd16a4d5b71a1867e2b4ce7afa3eae8",
+          "url": "https://delivrie.io/skills/delivrie/references/api-send-draft.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/delivrie/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-send-event.md",
+          "sha256": "ca330436fab5ffeed09b7e88520a9bddad9d2163b95e15652292b94d955757dd",
+          "url": "https://delivrie.io/skills/delivrie/references/api-send-event.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/delivrie/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-test-webhook.md",
+          "sha256": "ab11e3fb56ae5feb82dd99062fbc7d66320b336a9ebb194524bceabaad69de36",
+          "url": "https://delivrie.io/skills/delivrie/references/api-test-webhook.md"
+        },
+        {
+          "path": "references/api-update-api-key.md",
+          "sha256": "0ab41e2cd54ae138d4658fd567a8877ba596fb299627c5fe5c24802eb3400d8e",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-api-key.md"
+        },
+        {
+          "path": "references/api-update-broadcast.md",
+          "sha256": "fa6f6ab0cc9aa8d0804e285d04dd3078d3ec25b17507d10a71477064970d9444",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-broadcast.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-inbox.md",
+          "sha256": "1e8a541b752d5d97abb7f77c448776807de50bae65bc431b4e981b4804b43652",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-inbox.md"
+        },
+        {
+          "path": "references/api-update-segment.md",
+          "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-template.md"
+        },
+        {
+          "path": "references/api-update-thread.md",
+          "sha256": "3756e21a2a7489c2495d62e70a1adf1416a3138b78f788b64c6834199b416419",
+          "url": "https://delivrie.io/skills/delivrie/references/api-update-thread.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/delivrie/references/api-verify-domain.md"
+        },
+        {
+          "path": "references/api-webhook-events.md",
+          "sha256": "5680a8bf96dbd7751debdff1715b364b04ef8e997eb5637f12f90868180417d2",
+          "url": "https://delivrie.io/skills/delivrie/references/api-webhook-events.md"
+        },
+        {
+          "path": "references/docs-agent-plugins.md",
+          "sha256": "559ef7f2e4c9f99f4513b7410af3c830a1a18770b9476b4e9370e6b799d4f5df",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-agent-plugins.md"
+        },
+        {
+          "path": "references/docs-ai-writing.md",
+          "sha256": "ed43d767d92f917ad9f8603fa7dd291dc9edda14ff0d272dd80f9803518e89c6",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-ai-writing.md"
+        },
+        {
+          "path": "references/docs-api-keys.md",
+          "sha256": "cfd9984d2c55c4f1a58de472a8499190c91563606bd183146b055a8a51b35e02",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-api-keys.md"
+        },
+        {
+          "path": "references/docs-api.md",
+          "sha256": "1fca1406378cd60ce3033ea967d9d812d11a4977f80145b9b6be85bdfd300002",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-api.md"
+        },
+        {
+          "path": "references/docs-audit-logs.md",
+          "sha256": "3058c2da678ebe35f7379e2677dd0281defc25d84b6ffbce59a6289e2d5f6ac2",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-audit-logs.md"
+        },
+        {
+          "path": "references/docs-auth0.md",
+          "sha256": "8d1e03a180f7987feaa0a3e179fa34d83308b5e481a8bc2d0e8edf91e45947b0",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-auth0.md"
+        },
+        {
+          "path": "references/docs-automations.md",
+          "sha256": "db7b4438a4e581c61567b01caa7ef832f488e7f448543d230c57b87d36a49e76",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-automations.md"
+        },
+        {
+          "path": "references/docs-broadcasts.md",
+          "sha256": "b286721240a586f47642145c323dfae1b3fa93ecd0a849e8982fc0a5efb375ba",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-broadcasts.md"
+        },
+        {
+          "path": "references/docs-build-with-ai.md",
+          "sha256": "6bb0da2a507ae0e997028e4e1efbbb9fa62e226494f9a6d9f74a8986c7157d43",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-build-with-ai.md"
+        },
+        {
+          "path": "references/docs-cli.md",
+          "sha256": "aea0a268b0b119b65a610ff1dce8c6c35dc87ebb60cc5c26df728bb3242b783d",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-cli.md"
+        },
+        {
+          "path": "references/docs-cloudflare-workers.md",
+          "sha256": "db0c8071f673a883ffec6e1b4c789ab146af40cbcaee007760230accd0c2fc87",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-cloudflare-workers.md"
+        },
+        {
+          "path": "references/docs-contacts.md",
+          "sha256": "73350c66c7696304e06a766f9124a8bac8daac61fcd2e2671648f1466c5a6304",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-contacts.md"
+        },
+        {
+          "path": "references/docs-cors.md",
+          "sha256": "8d980704dca2d41b5290597c744c7cd065e6a2553974dfbaa277c48c95bd36ac",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-cors.md"
+        },
+        {
+          "path": "references/docs-dedicated-ips.md",
+          "sha256": "e47b3f905efc96c68be4e04f4239b8187ecc3e1eb7162a84175e226db2eccd97",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-dedicated-ips.md"
+        },
+        {
+          "path": "references/docs-deliverability.md",
+          "sha256": "f8c890075ccd5dce667babd140b7a8704f63965d600b8d94e3cf0d2e447c8681",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-deliverability.md"
+        },
+        {
+          "path": "references/docs-dmarc.md",
+          "sha256": "5b349f4aacb2eb91d8340ffb5a319c4d17b4122175c97c69014005cd3efd5ad7",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-dmarc.md"
+        },
+        {
+          "path": "references/docs-domain-not-verifying.md",
+          "sha256": "6cb17b07edf125a8097cefbfc4058105d109df137ebb625dc780570db346ba42",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-domain-not-verifying.md"
+        },
+        {
+          "path": "references/docs-domains.md",
+          "sha256": "303345d4b78f8029c7de0e1a7b3b678e8b1292767b6ff4b2c9d0fe36f4bdfeaa",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-domains.md"
+        },
+        {
+          "path": "references/docs-dotnet.md",
+          "sha256": "20066f503bf9fb196db50703d89d35cc92ae451468839cb35e16a5c3008805e3",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-dotnet.md"
+        },
+        {
+          "path": "references/docs-email-status.md",
+          "sha256": "a57579f4e3dbaabbef51dfe4af3d4ec7294c8bef66d15ad7d5b4be2b44c38597",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-email-status.md"
+        },
+        {
+          "path": "references/docs-errors.md",
+          "sha256": "82ac711d69e3f0c82b560f89c3e289638bb748b547da3e6718c3c01c302a4d14",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-errors.md"
+        },
+        {
+          "path": "references/docs-express.md",
+          "sha256": "03398e403b67ef851a1bd420698c6f54b987fc01fe4c78c72614f2564234f1db",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-express.md"
+        },
+        {
+          "path": "references/docs-getting-started.md",
+          "sha256": "0d16cbe1bc4c56f336505fb1cd7afb6aae12e7b410400c6a2efa21c3bd817413",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-getting-started.md"
+        },
+        {
+          "path": "references/docs-go.md",
+          "sha256": "6f3bf277927f947d252c3f97befece5efa62757289f00aa8d97812ed9afb0e03",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-go.md"
+        },
+        {
+          "path": "references/docs-idempotency.md",
+          "sha256": "c6c64c91b199ffee8bcde50a043ebaa0acfb17aaf2ea1fcc61735e3e4ed2cf10",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-idempotency.md"
+        },
+        {
+          "path": "references/docs-inbox.md",
+          "sha256": "f817b026bcb52825ff317c3f9df50549e0b75fba3fe88b3cd35a4c88dc3b3e63",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-inbox.md"
+        },
+        {
+          "path": "references/docs-java.md",
+          "sha256": "369b22a3767ad5ef7e9c1c66588a9f98fbda856bfb1ccf95ce7792f55951e056",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-java.md"
+        },
+        {
+          "path": "references/docs-limits.md",
+          "sha256": "fb1c11997475c8585645ada9ead630aad3f17574d3323f038a7911794dd75b03",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-limits.md"
+        },
+        {
+          "path": "references/docs-mcp.md",
+          "sha256": "6b18d2a7a514fd41b2989f7acdb935bb20cb044be599c3f3ee18b479e89dafa1",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-mcp.md"
+        },
+        {
+          "path": "references/docs-migrate-from-resend.md",
+          "sha256": "3adc31eb12690db672988fe2a088d11928a8828a3c60dc5bf6cf658992c2111f",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-migrate-from-resend.md"
+        },
+        {
+          "path": "references/docs-n8n.md",
+          "sha256": "f1ef2ea71fabc09d7a82a6f4a2c83a5b8a17578abaeccefbc02083c086cac44e",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-n8n.md"
+        },
+        {
+          "path": "references/docs-nextjs.md",
+          "sha256": "8aa976a66b4e743c9511d72cb858ade4d8cf162eddb420f300fc3975c491bf6d",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-nextjs.md"
+        },
+        {
+          "path": "references/docs-php.md",
+          "sha256": "45834e136fcf4b56e713fcdd001840f10b292b9dccf73fd452202c91ab68d574",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-php.md"
+        },
+        {
+          "path": "references/docs-python.md",
+          "sha256": "df1fbf88a2a6e19e46bc9d61d9e0a9450572b5edb75020f65a08d9040e4ec117",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-python.md"
+        },
+        {
+          "path": "references/docs-quickstart-claude-code.md",
+          "sha256": "d36a85ac4a466a7055cad28c10322120e105d6a98134a1176ea2644649870815",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-quickstart-claude-code.md"
+        },
+        {
+          "path": "references/docs-quickstart.md",
+          "sha256": "a2493b01080b67eef5303b19e2421709571ffecde3c40747afa872485277b70e",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-quickstart.md"
+        },
+        {
+          "path": "references/docs-receiving.md",
+          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-receiving.md"
+        },
+        {
+          "path": "references/docs-ruby.md",
+          "sha256": "747ebc9ba4ae5a9e72802031628072b00a76976a61a7541632b9c95e9b8a7fed",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-ruby.md"
+        },
+        {
+          "path": "references/docs-rust.md",
+          "sha256": "19999111c2a4bd00b8fc3375e53e39e2d50c9e9c91ae55566f3c3ba91f1af614",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-rust.md"
+        },
+        {
+          "path": "references/docs-sdks.md",
+          "sha256": "1f8065c1d07d405629918716e12fc68b5750526d966a18520ef5203c90115fb2",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-sdks.md"
+        },
+        {
+          "path": "references/docs-send-email.md",
+          "sha256": "e218c878277a204107474c80e5d19161d0c7057c5b0748ef0003f714863ead8e",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-send-email.md"
+        },
+        {
+          "path": "references/docs-smtp.md",
+          "sha256": "d3ded188814eb6f02afacdd109adfadf36499b51e5ba9167cdbee2492a66788b",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-smtp.md"
+        },
+        {
+          "path": "references/docs-supabase.md",
+          "sha256": "954509861d9a0c348ee50fc198687ac32757d8bdbde5d5be8de7966f48566e36",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-supabase.md"
+        },
+        {
+          "path": "references/docs-suppressions.md",
+          "sha256": "b491a08c0612b97c5cc6c740883706103d89609fa4f345acff7a2d148ccae156",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-suppressions.md"
+        },
+        {
+          "path": "references/docs-templates.md",
+          "sha256": "6ad9a551f09ddc8c6e2426b0846fcf4ee38ff84f4599d69d4ed83102370ee537",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-templates.md"
+        },
+        {
+          "path": "references/docs-test-mode.md",
+          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-test-mode.md"
+        },
+        {
+          "path": "references/docs-troubleshooting.md",
+          "sha256": "7c4b77902dec79c0e8635e03e41fee3a9c07ce4c33bede775640a7d22915d972",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-troubleshooting.md"
+        },
+        {
+          "path": "references/docs-vercel.md",
+          "sha256": "98bc90c2ef81c5ee7a40072311dbd1fa43583706bbdd20feec54e7dd3f78667f",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-vercel.md"
+        },
+        {
+          "path": "references/docs-webhooks.md",
+          "sha256": "29247a1dcde13a42b766e8d8540f31178504d4a3fc539847a48d9332fe389b74",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-webhooks.md"
+        },
+        {
+          "path": "references/docs-zapier.md",
+          "sha256": "f340066d55aee44fa9f6cb0eedfefb52a7178a5f9c971c64db8e27b7e1202125",
+          "url": "https://delivrie.io/skills/delivrie/references/docs-zapier.md"
+        }
+      ]
+    },
+    {
       "name": "send-email",
       "description": "Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests. Use when the user wants their code to send email, or a send is failing.",
       "version": "1.3.0",
       "sha256": "8de736931432e3f798bdccd132084214974447160a9d644b193bf13f5186f6fe",
-      "bundle_sha256": "e701d7d6addf341f6bd07a21a630af05961a7bd140e7a5dcad06e9d16ea2ba92",
+      "bundle_sha256": "b33a07a5a128c79a4543a0d4403012d19512b7d73a3aa510a975233e90d93ff9",
       "url": "https://delivrie.io/skills/send-email/SKILL.md",
       "files": [
         {
@@ -19,108 +764,283 @@
           "url": "https://delivrie.io/skills/send-email/SKILL.md"
         },
         {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/send-email/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/send-email/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-api-key.md",
+          "sha256": "e0fbead6e2ce74ac472128b043979fe698805773ed4c282a2d3596cf8f666541",
+          "url": "https://delivrie.io/skills/send-email/references/api-create-api-key.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/send-email/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/send-email/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-delete-api-key.md",
+          "sha256": "e4da35343283487449f0e4726c7c2c8c62ca9933841d4b0e3282e5e6b3ba216e",
+          "url": "https://delivrie.io/skills/send-email/references/api-delete-api-key.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/send-email/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/send-email/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/send-email/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/send-email/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/send-email/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-get-sending.md",
+          "sha256": "544b7e05f0d66937fb882bdd6efecb3743145c881b876e195c0bb2c2783951d6",
+          "url": "https://delivrie.io/skills/send-email/references/api-get-sending.md"
+        },
+        {
+          "path": "references/api-get-usage.md",
+          "sha256": "2ffd015de3ca1918aecc003d850687fe66bffdb49502892bf7037ab059256f11",
+          "url": "https://delivrie.io/skills/send-email/references/api-get-usage.md"
+        },
+        {
+          "path": "references/api-list-api-keys.md",
+          "sha256": "cd399f8a8ddf2e3d9342feff59080a4769eec0d63881c04717aeade48ad67b8a",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-api-keys.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-audit-logs.md",
+          "sha256": "571921d4bc2bc8bd976488c72a2e94f03446b8145eada18bcadff258378aa892",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-audit-logs.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-held-emails.md",
+          "sha256": "90216872287c69a306458b6118562be12f74d4eaf9601355029e09e52c2a9297",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-held-emails.md"
+        },
+        {
+          "path": "references/api-list-logs.md",
+          "sha256": "c9a259d50c5bb55702ec0ceb230641680d426f2134fee3937ef5e25d30d77048",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-logs.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/send-email/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-pause-sending.md",
+          "sha256": "f1af6fcfd4218529522284ce6a0c894256fd9683dcdebfdc375cb96c791c4866",
+          "url": "https://delivrie.io/skills/send-email/references/api-pause-sending.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/send-email/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/send-email/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/send-email/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-log.md",
+          "sha256": "8c3fca128642822b3db8fdfdac7c9dd8c5cf93a0066224cae88b1e11a8b112dd",
+          "url": "https://delivrie.io/skills/send-email/references/api-retrieve-log.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/send-email/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/send-email/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/send-email/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/send-email/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-update-api-key.md",
+          "sha256": "0ab41e2cd54ae138d4658fd567a8877ba596fb299627c5fe5c24802eb3400d8e",
+          "url": "https://delivrie.io/skills/send-email/references/api-update-api-key.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/send-email/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/send-email/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/send-email/references/api-update-template.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/send-email/references/api-verify-domain.md"
+        },
+        {
           "path": "references/docs-api-keys.md",
-          "sha256": "038c64dbf1d34b535d9c58163da8f9d37c7c2bbc2e4e0dd6e7bbc6be8d5753e0",
+          "sha256": "cfd9984d2c55c4f1a58de472a8499190c91563606bd183146b055a8a51b35e02",
           "url": "https://delivrie.io/skills/send-email/references/docs-api-keys.md"
         },
         {
           "path": "references/docs-cloudflare-workers.md",
-          "sha256": "c570db69fd39c3d09e9e621f6e9ce354c90595585bd8c44d337b14883b25e948",
+          "sha256": "db0c8071f673a883ffec6e1b4c789ab146af40cbcaee007760230accd0c2fc87",
           "url": "https://delivrie.io/skills/send-email/references/docs-cloudflare-workers.md"
         },
         {
           "path": "references/docs-dotnet.md",
-          "sha256": "eca17b66631d7088a9d3a8afb53c97f419bde582efba1e2df33208617b92f18f",
+          "sha256": "20066f503bf9fb196db50703d89d35cc92ae451468839cb35e16a5c3008805e3",
           "url": "https://delivrie.io/skills/send-email/references/docs-dotnet.md"
         },
         {
           "path": "references/docs-email-status.md",
-          "sha256": "e59d4a26a23c3a0271c55bc114456a631406a9d08b5255cbf9ae8df9062f9461",
+          "sha256": "a57579f4e3dbaabbef51dfe4af3d4ec7294c8bef66d15ad7d5b4be2b44c38597",
           "url": "https://delivrie.io/skills/send-email/references/docs-email-status.md"
         },
         {
           "path": "references/docs-errors.md",
-          "sha256": "de3b0fa67a0c65dafc21f713a6d6eb1867e9e2377e42cf6c9a31c7df0bb2b310",
+          "sha256": "82ac711d69e3f0c82b560f89c3e289638bb748b547da3e6718c3c01c302a4d14",
           "url": "https://delivrie.io/skills/send-email/references/docs-errors.md"
         },
         {
           "path": "references/docs-express.md",
-          "sha256": "9bb0fcb073fb59715cbce8ffc0723922fbc0589dbf694b2760987ce69662057e",
+          "sha256": "03398e403b67ef851a1bd420698c6f54b987fc01fe4c78c72614f2564234f1db",
           "url": "https://delivrie.io/skills/send-email/references/docs-express.md"
         },
         {
           "path": "references/docs-go.md",
-          "sha256": "074938b46c94c08dccd99ff6cfb64c4228a0469d6dfb022b09ac5db1a138a3e5",
+          "sha256": "6f3bf277927f947d252c3f97befece5efa62757289f00aa8d97812ed9afb0e03",
           "url": "https://delivrie.io/skills/send-email/references/docs-go.md"
         },
         {
           "path": "references/docs-idempotency.md",
-          "sha256": "e945cbc92b5019a4650ef3a67295b48bcd82db2dea260973d2da39a3b64239e0",
+          "sha256": "c6c64c91b199ffee8bcde50a043ebaa0acfb17aaf2ea1fcc61735e3e4ed2cf10",
           "url": "https://delivrie.io/skills/send-email/references/docs-idempotency.md"
         },
         {
           "path": "references/docs-java.md",
-          "sha256": "46c46ad0e340689aec545c0b42f00fd08c72fe0d7db4afcf9c273db40331b52b",
+          "sha256": "369b22a3767ad5ef7e9c1c66588a9f98fbda856bfb1ccf95ce7792f55951e056",
           "url": "https://delivrie.io/skills/send-email/references/docs-java.md"
         },
         {
           "path": "references/docs-limits.md",
-          "sha256": "564e54473bd144d39d132248d0a32dcbadb65294163a45fc6330b2cf2027d608",
+          "sha256": "fb1c11997475c8585645ada9ead630aad3f17574d3323f038a7911794dd75b03",
           "url": "https://delivrie.io/skills/send-email/references/docs-limits.md"
         },
         {
           "path": "references/docs-nextjs.md",
-          "sha256": "ded0234c38ffc2b31677706705dd569bfc79fb3403b17c5500d7f6de8a4c8ac0",
+          "sha256": "8aa976a66b4e743c9511d72cb858ade4d8cf162eddb420f300fc3975c491bf6d",
           "url": "https://delivrie.io/skills/send-email/references/docs-nextjs.md"
         },
         {
           "path": "references/docs-php.md",
-          "sha256": "4c991569aee406982ee9e00f71be4fe65051149bce3b9fa119b615764dce2c19",
+          "sha256": "45834e136fcf4b56e713fcdd001840f10b292b9dccf73fd452202c91ab68d574",
           "url": "https://delivrie.io/skills/send-email/references/docs-php.md"
         },
         {
           "path": "references/docs-python.md",
-          "sha256": "eb2582df363fd230bea80d8de191241796cfc81497a2dae1559f8defffe539c1",
+          "sha256": "df1fbf88a2a6e19e46bc9d61d9e0a9450572b5edb75020f65a08d9040e4ec117",
           "url": "https://delivrie.io/skills/send-email/references/docs-python.md"
         },
         {
           "path": "references/docs-ruby.md",
-          "sha256": "c7bb901175c74604447d0ea672b5d28841c6662f9bfb491db60fc3e51e7160ad",
+          "sha256": "747ebc9ba4ae5a9e72802031628072b00a76976a61a7541632b9c95e9b8a7fed",
           "url": "https://delivrie.io/skills/send-email/references/docs-ruby.md"
         },
         {
           "path": "references/docs-rust.md",
-          "sha256": "fb35dd4fa047b3908fad8b92564f2f283cba2a0ed5f2dcacaea849ddbc582d5d",
+          "sha256": "19999111c2a4bd00b8fc3375e53e39e2d50c9e9c91ae55566f3c3ba91f1af614",
           "url": "https://delivrie.io/skills/send-email/references/docs-rust.md"
         },
         {
           "path": "references/docs-sdks.md",
-          "sha256": "8eeb24f252ecc9d40b1ac84bda4d5ae72700b857021c92ca38cb0496015dbf90",
+          "sha256": "1f8065c1d07d405629918716e12fc68b5750526d966a18520ef5203c90115fb2",
           "url": "https://delivrie.io/skills/send-email/references/docs-sdks.md"
         },
         {
           "path": "references/docs-send-email.md",
-          "sha256": "20bdabacdbbb498eb38d6953eea6280fbaf41b7cb53c7654d7fab58a3cd1c7d8",
+          "sha256": "e218c878277a204107474c80e5d19161d0c7057c5b0748ef0003f714863ead8e",
           "url": "https://delivrie.io/skills/send-email/references/docs-send-email.md"
         },
         {
           "path": "references/docs-smtp.md",
-          "sha256": "36b9a8604d2938c7f4961738cf7e809ca6b7f52ccb318517017acb053fbed3e3",
+          "sha256": "d3ded188814eb6f02afacdd109adfadf36499b51e5ba9167cdbee2492a66788b",
           "url": "https://delivrie.io/skills/send-email/references/docs-smtp.md"
         },
         {
           "path": "references/docs-supabase.md",
-          "sha256": "662ea28dd0fd85172b451196e88c9255dac02f7bf6b3aba8e6b1a968175a805b",
+          "sha256": "954509861d9a0c348ee50fc198687ac32757d8bdbde5d5be8de7966f48566e36",
           "url": "https://delivrie.io/skills/send-email/references/docs-supabase.md"
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "b5c7e50e36ed7c8fb1f4029c80724f4fd870a20dc66318b6673c24b4ca7228fb",
+          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
           "url": "https://delivrie.io/skills/send-email/references/docs-test-mode.md"
         },
         {
           "path": "references/docs-vercel.md",
-          "sha256": "f9d65eda56f15583f5ad402fd6c3a762e43b879d4e106f364942a34af2d95c85",
+          "sha256": "98bc90c2ef81c5ee7a40072311dbd1fa43583706bbdd20feec54e7dd3f78667f",
           "url": "https://delivrie.io/skills/send-email/references/docs-vercel.md"
         }
       ]
@@ -130,7 +1050,7 @@
       "description": "Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human. Use when the user asks to check, triage, sort or answer their support (or any) inbox in Delivrie.",
       "version": "1.3.0",
       "sha256": "6bf83a4bd66ebc89927423cfa185592f63266c4626b0f5b55139120b0d0b3036",
-      "bundle_sha256": "b96627c38376dc3a58f8f41d4b51f06105f82beda8ffefcc8a37eb378d7eae97",
+      "bundle_sha256": "355a794b68df16ed982493b6ca263a62afe38f4d9f9b7751dd4e02ec4cb09109",
       "url": "https://delivrie.io/skills/inbox-triage/SKILL.md",
       "files": [
         {
@@ -139,9 +1059,179 @@
           "url": "https://delivrie.io/skills/inbox-triage/SKILL.md"
         },
         {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-add-thread-note.md",
+          "sha256": "2322f86dfe42aa13dba9afcedc358b050171c59d16089c51835b65b5dfe3708a",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-add-thread-note.md"
+        },
+        {
+          "path": "references/api-ai-draft.md",
+          "sha256": "f44b9df4e56e8665ecba50d1f370e86b4de5a7b3b01920065a77c73a0a104cee",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-ai-draft.md"
+        },
+        {
+          "path": "references/api-ai-rewrite.md",
+          "sha256": "a808542bc066797f91e0ba3d657ee7c231ca918a74e598c20356e737d634b0f0",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-ai-rewrite.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-draft.md",
+          "sha256": "8bbd71bc0d4ed93a23f28cdfde34851abeec23cab1b905633bca5862a4ff1028",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-create-draft.md"
+        },
+        {
+          "path": "references/api-create-inbox.md",
+          "sha256": "a6af7356cad089a52cee7934832dd84be4a48cdcc60872960ca11f436290c705",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-create-inbox.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-inbox.md",
+          "sha256": "4c2cfbd1c2e732340a35e9e96ede96b62c78809df6cdf354350a90abb893348e",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-delete-inbox.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-forward-email.md",
+          "sha256": "83bdc356c436b0cf8de6a25c7c7a0bd5f83ab1647a925f9ab71dbddfbaaed2bd",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-forward-email.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-drafts.md",
+          "sha256": "cbbfc5bdf6bcd19e26eb56fa79cf60fe534352af1833ad419f857581bc93e84b",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-drafts.md"
+        },
+        {
+          "path": "references/api-list-inbox-threads.md",
+          "sha256": "9bb327d27e108a620c50564da9fe7938fbefe023940cccff63b430d837912d2e",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-inbox-threads.md"
+        },
+        {
+          "path": "references/api-list-inboxes.md",
+          "sha256": "74562b04e1e8b051d55abb304e03a0f1e0bc641ac9a3b821057afac1a31e70c4",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-inboxes.md"
+        },
+        {
+          "path": "references/api-list-received-attachments.md",
+          "sha256": "9059fd58d1d64ec0c7e26e2dd81e19f7f16082518189fd46a4115bdd6cd52f43",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-received-attachments.md"
+        },
+        {
+          "path": "references/api-list-received-emails.md",
+          "sha256": "d144794ebcfcd48615db2763bf12f8097453af3d3ed60b73c5d048cc524307c0",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-received-emails.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-reply-to-thread.md",
+          "sha256": "c55af84b61d5284b153fba792cc7d0d9584fcdc68999c13032f85b137078fe93",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-reply-to-thread.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-inbox-thread.md",
+          "sha256": "57f8ef42daa0b6cfc940ea1dbc5629a317b4f747165647e48ebb0aa86b975893",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-retrieve-inbox-thread.md"
+        },
+        {
+          "path": "references/api-run-inbox-agent.md",
+          "sha256": "f76073869c240f7d59e0a0693b6ae12e201985067ca9f0daad8b18b6a5e69373",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-run-inbox-agent.md"
+        },
+        {
+          "path": "references/api-send-draft.md",
+          "sha256": "d1a75fef42564b847c3a5d311f1813c10dd16a4d5b71a1867e2b4ce7afa3eae8",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-send-draft.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-inbox.md",
+          "sha256": "1e8a541b752d5d97abb7f77c448776807de50bae65bc431b4e981b4804b43652",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-update-inbox.md"
+        },
+        {
+          "path": "references/api-update-thread.md",
+          "sha256": "3756e21a2a7489c2495d62e70a1adf1416a3138b78f788b64c6834199b416419",
+          "url": "https://delivrie.io/skills/inbox-triage/references/api-update-thread.md"
+        },
+        {
+          "path": "references/docs-ai-writing.md",
+          "sha256": "ed43d767d92f917ad9f8603fa7dd291dc9edda14ff0d272dd80f9803518e89c6",
+          "url": "https://delivrie.io/skills/inbox-triage/references/docs-ai-writing.md"
+        },
+        {
+          "path": "references/docs-contacts.md",
+          "sha256": "73350c66c7696304e06a766f9124a8bac8daac61fcd2e2671648f1466c5a6304",
+          "url": "https://delivrie.io/skills/inbox-triage/references/docs-contacts.md"
+        },
+        {
           "path": "references/docs-inbox.md",
-          "sha256": "276935164ea7eae2c2847f22a32dc3145fbe4ca43bca2c2c2776a180c0c79935",
+          "sha256": "f817b026bcb52825ff317c3f9df50549e0b75fba3fe88b3cd35a4c88dc3b3e63",
           "url": "https://delivrie.io/skills/inbox-triage/references/docs-inbox.md"
+        },
+        {
+          "path": "references/docs-receiving.md",
+          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "url": "https://delivrie.io/skills/inbox-triage/references/docs-receiving.md"
+        },
+        {
+          "path": "references/docs-webhooks.md",
+          "sha256": "29247a1dcde13a42b766e8d8540f31178504d4a3fc539847a48d9332fe389b74",
+          "url": "https://delivrie.io/skills/inbox-triage/references/docs-webhooks.md"
         },
         {
           "path": "references/reply-playbook.md",
@@ -155,7 +1245,7 @@
       "description": "Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review. Use when the user wants to email a list of contacts at once, not a one-to-one transactional email.",
       "version": "1.3.0",
       "sha256": "8f29ad47650aea7573225c24bfde4468b94f2d04de448d0e53e613501b8dafd0",
-      "bundle_sha256": "7ff2a0afebf713c78675a096eb8576377e779387b363fecaab2f5ded4124b5b7",
+      "bundle_sha256": "03a413ba7381e303765c1617c56b96420fdad1bb9d260b00ffffef1acedb5c12",
       "url": "https://delivrie.io/skills/broadcasts/SKILL.md",
       "files": [
         {
@@ -164,18 +1254,238 @@
           "url": "https://delivrie.io/skills/broadcasts/SKILL.md"
         },
         {
+          "path": "references/api-add-to-segment.md",
+          "sha256": "7ee3f01b422474dd5e7b72d73e59366b50343024be99fb2f277d0a2b40a13a78",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-add-to-segment.md"
+        },
+        {
+          "path": "references/api-ai-draft.md",
+          "sha256": "f44b9df4e56e8665ecba50d1f370e86b4de5a7b3b01920065a77c73a0a104cee",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-ai-draft.md"
+        },
+        {
+          "path": "references/api-ai-rewrite.md",
+          "sha256": "a808542bc066797f91e0ba3d657ee7c231ca918a74e598c20356e737d634b0f0",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-ai-rewrite.md"
+        },
+        {
+          "path": "references/api-broadcast-links.md",
+          "sha256": "70def147af459244a919e31ceddcf8127e26f85c5e2aed8f4260fb28908d45d9",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-broadcast-links.md"
+        },
+        {
+          "path": "references/api-broadcast-recipients.md",
+          "sha256": "a8f4b0fc977a5e2ce36dca02d835a11b28ee8d35c5517593c5fb47933ab19d27",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-broadcast-recipients.md"
+        },
+        {
+          "path": "references/api-cancel-broadcast.md",
+          "sha256": "88b17520a0bbd2a4dc5826fa73051d1522f49f83fae282e5d9ce07522e1c9d19",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-cancel-broadcast.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-broadcast.md",
+          "sha256": "fa336f8d8e6fb91f1ed99e2a5bfd0020caaafb50c3ec65f3a225f6c4215b4f0c",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-create-broadcast.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-segment.md",
+          "sha256": "e7c22597af97d522b82c85733bcf46684e47c73d525a06a4a1c2e6643816c4a2",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-create-segment.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-delete-broadcast.md",
+          "sha256": "46130bd772b16937b11e0fb0f46b0fa6c3b5e2e0c7e7ca49b7646b5a1b5c90dd",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-delete-broadcast.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-segment.md",
+          "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-broadcast.md",
+          "sha256": "2e8bda8a577514a61a4b771b17b2460022482f257cbd5b5457ebfaf05e246450",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-duplicate-broadcast.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-list-broadcasts.md",
+          "sha256": "478f78f9391d08a83f08570958cc1de8661cda380736288cbc5d4dfacbb3a57e",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-broadcasts.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-segment-contacts.md",
+          "sha256": "0ef366caefc52d9ef0b23bb8358244265f7534b25c649eda52de285aa9a45fc2",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-segment-contacts.md"
+        },
+        {
+          "path": "references/api-list-segments.md",
+          "sha256": "60412cce035d362aeb765cd6b3246b2eed7f03c99275b78d22ecee34ef33d1a3",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-segments.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-remove-from-segment.md",
+          "sha256": "e315ef9da7c0481c2c56cb00840b2bafc8f74f5b265304af960c9b4eb1a7661a",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-remove-from-segment.md"
+        },
+        {
+          "path": "references/api-retrieve-broadcast.md",
+          "sha256": "2755fd61c6e9d508879fa1880f02ad5217db517f6176bc6cd9dfe4658a44ee22",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-retrieve-broadcast.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-broadcast.md",
+          "sha256": "def007a9f214612ddd8ccbe48275e345af271dd70c6eadd306ad50f8a65911d7",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-send-broadcast.md"
+        },
+        {
+          "path": "references/api-update-broadcast.md",
+          "sha256": "fa6f6ab0cc9aa8d0804e285d04dd3078d3ec25b17507d10a71477064970d9444",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-update-broadcast.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-segment.md",
+          "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-update-template.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-verify-domain.md"
+        },
+        {
           "path": "references/docs-broadcasts.md",
-          "sha256": "f98f15066ca24f45a1073dee90382ede40b4cc455dc8c19490aef3bf8bd05fbd",
+          "sha256": "b286721240a586f47642145c323dfae1b3fa93ecd0a849e8982fc0a5efb375ba",
           "url": "https://delivrie.io/skills/broadcasts/references/docs-broadcasts.md"
         },
         {
           "path": "references/docs-contacts.md",
-          "sha256": "c4fc685968bf112739fe9bb895a9496dbcc0692ce0b39bd0eb9846c6e3fc7e0f",
+          "sha256": "73350c66c7696304e06a766f9124a8bac8daac61fcd2e2671648f1466c5a6304",
           "url": "https://delivrie.io/skills/broadcasts/references/docs-contacts.md"
         },
         {
           "path": "references/docs-templates.md",
-          "sha256": "bc309116b6440d0fab2ee0a827538441418808a601d73e95133120f9f3423785",
+          "sha256": "6ad9a551f09ddc8c6e2426b0846fcf4ee38ff84f4599d69d4ed83102370ee537",
           "url": "https://delivrie.io/skills/broadcasts/references/docs-templates.md"
         }
       ]
@@ -185,7 +1495,7 @@
       "description": "Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.",
       "version": "1.3.0",
       "sha256": "45e5d55bd20e6981cc13afee959b7d1c4c93b92fb2acdfff78fc88642e2db654",
-      "bundle_sha256": "fd9f15b75188d714701ec6f143150f0d68cc7ffc355528c8593b6cd76ddca281",
+      "bundle_sha256": "e17795a137390ff2679ef80d2f9808ac180f9056bebe66ff361f05dc9cfd727d",
       "url": "https://delivrie.io/skills/domain-setup/SKILL.md",
       "files": [
         {
@@ -194,19 +1504,129 @@
           "url": "https://delivrie.io/skills/domain-setup/SKILL.md"
         },
         {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-get-sending.md",
+          "sha256": "544b7e05f0d66937fb882bdd6efecb3743145c881b876e195c0bb2c2783951d6",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-get-sending.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-held-emails.md",
+          "sha256": "90216872287c69a306458b6118562be12f74d4eaf9601355029e09e52c2a9297",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-list-held-emails.md"
+        },
+        {
+          "path": "references/api-pause-sending.md",
+          "sha256": "f1af6fcfd4218529522284ce6a0c894256fd9683dcdebfdc375cb96c791c4866",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-pause-sending.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-verify-domain.md"
+        },
+        {
+          "path": "references/docs-dedicated-ips.md",
+          "sha256": "e47b3f905efc96c68be4e04f4239b8187ecc3e1eb7162a84175e226db2eccd97",
+          "url": "https://delivrie.io/skills/domain-setup/references/docs-dedicated-ips.md"
+        },
+        {
+          "path": "references/docs-deliverability.md",
+          "sha256": "f8c890075ccd5dce667babd140b7a8704f63965d600b8d94e3cf0d2e447c8681",
+          "url": "https://delivrie.io/skills/domain-setup/references/docs-deliverability.md"
+        },
+        {
           "path": "references/docs-dmarc.md",
-          "sha256": "d1a2ce08fb25e81caf99696d2221ffe903cba7de1b06cecaf988daf73ede46bd",
+          "sha256": "5b349f4aacb2eb91d8340ffb5a319c4d17b4122175c97c69014005cd3efd5ad7",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-dmarc.md"
         },
         {
           "path": "references/docs-domain-not-verifying.md",
-          "sha256": "dee74bbe35174adfb3bb608ad778a04b2b12faa45b0b91b459c74ce31d1f3158",
+          "sha256": "6cb17b07edf125a8097cefbfc4058105d109df137ebb625dc780570db346ba42",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-domain-not-verifying.md"
         },
         {
           "path": "references/docs-domains.md",
-          "sha256": "3983da892120ee8b4735a0a011c4f4ceca07a039b46c544f2960aec7ce879da5",
+          "sha256": "303345d4b78f8029c7de0e1a7b3b678e8b1292767b6ff4b2c9d0fe36f4bdfeaa",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-domains.md"
+        },
+        {
+          "path": "references/docs-receiving.md",
+          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "url": "https://delivrie.io/skills/domain-setup/references/docs-receiving.md"
+        },
+        {
+          "path": "references/docs-test-mode.md",
+          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "url": "https://delivrie.io/skills/domain-setup/references/docs-test-mode.md"
         },
         {
           "path": "references/providers.md",
@@ -220,7 +1640,7 @@
       "description": "Investigate why Delivrie emails bounce, get blocked, are delayed or land in spam - sending status, metrics, failing emails grouped by provider and reason, suppressions, DNS authentication and content - then explain the cause in plain words and fix what can safely be fixed. Use when the user says emails aren't arriving, are bouncing, go to spam, are delayed, or sending was paused.",
       "version": "1.3.0",
       "sha256": "8e8a828fc28fa7c3882ddf7798241399ff259107d1b050bc75a72cd096042737",
-      "bundle_sha256": "7b76e94fa213930e0e12de2f84a8dc14b8463f79bb6d3339fdb895c2e3ab82e4",
+      "bundle_sha256": "c93ca6b8fda54b76ea3123ca9650e6ce978fd14dc34693d902ba619bee410e62",
       "url": "https://delivrie.io/skills/deliverability-check/SKILL.md",
       "files": [
         {
@@ -229,38 +1649,213 @@
           "url": "https://delivrie.io/skills/deliverability-check/SKILL.md"
         },
         {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-broadcast-links.md",
+          "sha256": "70def147af459244a919e31ceddcf8127e26f85c5e2aed8f4260fb28908d45d9",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-broadcast-links.md"
+        },
+        {
+          "path": "references/api-broadcast-recipients.md",
+          "sha256": "a8f4b0fc977a5e2ce36dca02d835a11b28ee8d35c5517593c5fb47933ab19d27",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-broadcast-recipients.md"
+        },
+        {
+          "path": "references/api-cancel-broadcast.md",
+          "sha256": "88b17520a0bbd2a4dc5826fa73051d1522f49f83fae282e5d9ce07522e1c9d19",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-cancel-broadcast.md"
+        },
+        {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-broadcast.md",
+          "sha256": "fa336f8d8e6fb91f1ed99e2a5bfd0020caaafb50c3ec65f3a225f6c4215b4f0c",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-create-broadcast.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-delete-broadcast.md",
+          "sha256": "46130bd772b16937b11e0fb0f46b0fa6c3b5e2e0c7e7ca49b7646b5a1b5c90dd",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-delete-broadcast.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-duplicate-broadcast.md",
+          "sha256": "2e8bda8a577514a61a4b771b17b2460022482f257cbd5b5457ebfaf05e246450",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-duplicate-broadcast.md"
+        },
+        {
+          "path": "references/api-get-sending.md",
+          "sha256": "544b7e05f0d66937fb882bdd6efecb3743145c881b876e195c0bb2c2783951d6",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-get-sending.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-audit-logs.md",
+          "sha256": "571921d4bc2bc8bd976488c72a2e94f03446b8145eada18bcadff258378aa892",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-audit-logs.md"
+        },
+        {
+          "path": "references/api-list-broadcasts.md",
+          "sha256": "478f78f9391d08a83f08570958cc1de8661cda380736288cbc5d4dfacbb3a57e",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-broadcasts.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-held-emails.md",
+          "sha256": "90216872287c69a306458b6118562be12f74d4eaf9601355029e09e52c2a9297",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-held-emails.md"
+        },
+        {
+          "path": "references/api-list-logs.md",
+          "sha256": "c9a259d50c5bb55702ec0ceb230641680d426f2134fee3937ef5e25d30d77048",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-logs.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-metrics.md",
+          "sha256": "e58e9bdaabda9511d79cb90d1797ea6dd5569f30477a5c2d561d39ac0b5e4136",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-metrics.md"
+        },
+        {
+          "path": "references/api-pause-sending.md",
+          "sha256": "f1af6fcfd4218529522284ce6a0c894256fd9683dcdebfdc375cb96c791c4866",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-pause-sending.md"
+        },
+        {
+          "path": "references/api-retrieve-broadcast.md",
+          "sha256": "2755fd61c6e9d508879fa1880f02ad5217db517f6176bc6cd9dfe4658a44ee22",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-retrieve-broadcast.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-log.md",
+          "sha256": "8c3fca128642822b3db8fdfdac7c9dd8c5cf93a0066224cae88b1e11a8b112dd",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-retrieve-log.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-broadcast.md",
+          "sha256": "def007a9f214612ddd8ccbe48275e345af271dd70c6eadd306ad50f8a65911d7",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-send-broadcast.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-update-broadcast.md",
+          "sha256": "fa6f6ab0cc9aa8d0804e285d04dd3078d3ec25b17507d10a71477064970d9444",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-update-broadcast.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-verify-domain.md"
+        },
+        {
           "path": "references/bounce-reasons.md",
           "sha256": "c3bc1f6161208e66420305bfbc92042acef9c44de48667f2a206d6910a18bc0c",
           "url": "https://delivrie.io/skills/deliverability-check/references/bounce-reasons.md"
         },
         {
           "path": "references/docs-deliverability.md",
-          "sha256": "68a7825a3fa8b8c90e5a9f9382b3afb2b93c050069663af3f8005e1c7bd35b19",
+          "sha256": "f8c890075ccd5dce667babd140b7a8704f63965d600b8d94e3cf0d2e447c8681",
           "url": "https://delivrie.io/skills/deliverability-check/references/docs-deliverability.md"
         },
         {
           "path": "references/docs-dmarc.md",
-          "sha256": "d1a2ce08fb25e81caf99696d2221ffe903cba7de1b06cecaf988daf73ede46bd",
+          "sha256": "5b349f4aacb2eb91d8340ffb5a319c4d17b4122175c97c69014005cd3efd5ad7",
           "url": "https://delivrie.io/skills/deliverability-check/references/docs-dmarc.md"
         },
         {
           "path": "references/docs-domain-not-verifying.md",
-          "sha256": "dee74bbe35174adfb3bb608ad778a04b2b12faa45b0b91b459c74ce31d1f3158",
+          "sha256": "6cb17b07edf125a8097cefbfc4058105d109df137ebb625dc780570db346ba42",
           "url": "https://delivrie.io/skills/deliverability-check/references/docs-domain-not-verifying.md"
         },
         {
           "path": "references/docs-email-status.md",
-          "sha256": "e59d4a26a23c3a0271c55bc114456a631406a9d08b5255cbf9ae8df9062f9461",
+          "sha256": "a57579f4e3dbaabbef51dfe4af3d4ec7294c8bef66d15ad7d5b4be2b44c38597",
           "url": "https://delivrie.io/skills/deliverability-check/references/docs-email-status.md"
         },
         {
           "path": "references/docs-errors.md",
-          "sha256": "de3b0fa67a0c65dafc21f713a6d6eb1867e9e2377e42cf6c9a31c7df0bb2b310",
+          "sha256": "82ac711d69e3f0c82b560f89c3e289638bb748b547da3e6718c3c01c302a4d14",
           "url": "https://delivrie.io/skills/deliverability-check/references/docs-errors.md"
         },
         {
           "path": "references/docs-suppressions.md",
-          "sha256": "a71717a544f8555dddd6e6cb70438f8fb70a9c3a10eb413cee82e43f0ecf26d9",
+          "sha256": "b491a08c0612b97c5cc6c740883706103d89609fa4f345acff7a2d148ccae156",
           "url": "https://delivrie.io/skills/deliverability-check/references/docs-suppressions.md"
         },
         {
@@ -275,7 +1870,7 @@
       "description": "Build an event-driven Delivrie email journey (welcome series, onboarding, trial ending, abandoned cart, win-back) from a plain-language description - wire the event into the app's code, create the templates and the automation, and test it. Use when the user wants emails sent automatically over time after something happens.",
       "version": "1.3.0",
       "sha256": "03accaa79449d51576434ee3880d05d5b0e7aba5e3fe9d9141a16bc2d960e0a4",
-      "bundle_sha256": "21742f6a407c4f65427128441b530aa2ad2e0ffc0a2f73c86470d2b4f93525ad",
+      "bundle_sha256": "8a1e77071d42c24f791e9eebbcb36042b97f5c931cc8627e5283bed776f06c73",
       "url": "https://delivrie.io/skills/automations/SKILL.md",
       "files": [
         {
@@ -284,18 +1879,193 @@
           "url": "https://delivrie.io/skills/automations/SKILL.md"
         },
         {
+          "path": "references/api-add-to-segment.md",
+          "sha256": "7ee3f01b422474dd5e7b72d73e59366b50343024be99fb2f277d0a2b40a13a78",
+          "url": "https://delivrie.io/skills/automations/references/api-add-to-segment.md"
+        },
+        {
+          "path": "references/api-ai-draft.md",
+          "sha256": "f44b9df4e56e8665ecba50d1f370e86b4de5a7b3b01920065a77c73a0a104cee",
+          "url": "https://delivrie.io/skills/automations/references/api-ai-draft.md"
+        },
+        {
+          "path": "references/api-ai-rewrite.md",
+          "sha256": "a808542bc066797f91e0ba3d657ee7c231ca918a74e598c20356e737d634b0f0",
+          "url": "https://delivrie.io/skills/automations/references/api-ai-rewrite.md"
+        },
+        {
+          "path": "references/api-create-automation.md",
+          "sha256": "e275a4ac6fe54e8d25ee7c438e0cc1de1f13de482a74226bb38b2b632fe54a02",
+          "url": "https://delivrie.io/skills/automations/references/api-create-automation.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/automations/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/automations/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-segment.md",
+          "sha256": "e7c22597af97d522b82c85733bcf46684e47c73d525a06a4a1c2e6643816c4a2",
+          "url": "https://delivrie.io/skills/automations/references/api-create-segment.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/automations/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/automations/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-segment.md",
+          "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
+          "url": "https://delivrie.io/skills/automations/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/automations/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-automation.md",
+          "sha256": "06edd6f5c148c35afcaac9373f60e125a1b9acc345d018b6607224d2c940713b",
+          "url": "https://delivrie.io/skills/automations/references/api-duplicate-automation.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/automations/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/automations/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/automations/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-list-automation-runs.md",
+          "sha256": "28be3dbad0d1e010efb07f2c52233b36043f73312b5caaf93e435add0adb8b16",
+          "url": "https://delivrie.io/skills/automations/references/api-list-automation-runs.md"
+        },
+        {
+          "path": "references/api-list-automations.md",
+          "sha256": "9838a086cec76daa01cafb8706ee51f8942396ee61ae854f3ec834a054032b7e",
+          "url": "https://delivrie.io/skills/automations/references/api-list-automations.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/automations/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/automations/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-events.md",
+          "sha256": "a5db4acf76a44f6d4e62c8ab08b7ac6012cbb1de615f5f9157394caaa0757421",
+          "url": "https://delivrie.io/skills/automations/references/api-list-events.md"
+        },
+        {
+          "path": "references/api-list-segment-contacts.md",
+          "sha256": "0ef366caefc52d9ef0b23bb8358244265f7534b25c649eda52de285aa9a45fc2",
+          "url": "https://delivrie.io/skills/automations/references/api-list-segment-contacts.md"
+        },
+        {
+          "path": "references/api-list-segments.md",
+          "sha256": "60412cce035d362aeb765cd6b3246b2eed7f03c99275b78d22ecee34ef33d1a3",
+          "url": "https://delivrie.io/skills/automations/references/api-list-segments.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/automations/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/automations/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-publish-automation.md",
+          "sha256": "8313fc53095241e4439518d0926bfb4ac675289ec057056b47b7e89e9ba06e3f",
+          "url": "https://delivrie.io/skills/automations/references/api-publish-automation.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/automations/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-remove-from-segment.md",
+          "sha256": "e315ef9da7c0481c2c56cb00840b2bafc8f74f5b265304af960c9b4eb1a7661a",
+          "url": "https://delivrie.io/skills/automations/references/api-remove-from-segment.md"
+        },
+        {
+          "path": "references/api-retrieve-automation.md",
+          "sha256": "3f14da04361959d40a120726ea4deedc5e9ea4ddc152266de9e8a84f368e8906",
+          "url": "https://delivrie.io/skills/automations/references/api-retrieve-automation.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/automations/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/automations/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/automations/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-event.md",
+          "sha256": "ca330436fab5ffeed09b7e88520a9bddad9d2163b95e15652292b94d955757dd",
+          "url": "https://delivrie.io/skills/automations/references/api-send-event.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/automations/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-segment.md",
+          "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
+          "url": "https://delivrie.io/skills/automations/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/automations/references/api-update-template.md"
+        },
+        {
           "path": "references/docs-automations.md",
-          "sha256": "d5bd35aaab88693aba68dc9c337b77d232f9bc52b27d06db8069fd9e31b5b325",
+          "sha256": "db7b4438a4e581c61567b01caa7ef832f488e7f448543d230c57b87d36a49e76",
           "url": "https://delivrie.io/skills/automations/references/docs-automations.md"
         },
         {
           "path": "references/docs-contacts.md",
-          "sha256": "c4fc685968bf112739fe9bb895a9496dbcc0692ce0b39bd0eb9846c6e3fc7e0f",
+          "sha256": "73350c66c7696304e06a766f9124a8bac8daac61fcd2e2671648f1466c5a6304",
           "url": "https://delivrie.io/skills/automations/references/docs-contacts.md"
         },
         {
           "path": "references/docs-templates.md",
-          "sha256": "bc309116b6440d0fab2ee0a827538441418808a601d73e95133120f9f3423785",
+          "sha256": "6ad9a551f09ddc8c6e2426b0846fcf4ee38ff84f4599d69d4ed83102370ee537",
           "url": "https://delivrie.io/skills/automations/references/docs-templates.md"
         },
         {
@@ -310,7 +2080,7 @@
       "description": "Keep Delivrie contacts in step with an app's users - create and update contacts on sign-up and profile changes, store properties for personalisation and segments, honour unsubscribes in both directions, delete on account deletion, and import an existing list. Use when the user wants their users or customers available for broadcasts, segments or automations.",
       "version": "1.3.0",
       "sha256": "3aa55a2cfef1f4b4cd39be9c72344c672352a11941e3ef1489884134212a1a1c",
-      "bundle_sha256": "5ec4f11e3549cbfde033739137784bd8bd9cea0e73edd6333454a3566171d71b",
+      "bundle_sha256": "4e31dcce10b07b2012a069b5bf676a19bd673ab8eb03c40b38e330be9810df9f",
       "url": "https://delivrie.io/skills/contacts-sync/SKILL.md",
       "files": [
         {
@@ -319,13 +2089,143 @@
           "url": "https://delivrie.io/skills/contacts-sync/SKILL.md"
         },
         {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-add-to-segment.md",
+          "sha256": "7ee3f01b422474dd5e7b72d73e59366b50343024be99fb2f277d0a2b40a13a78",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-add-to-segment.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-segment.md",
+          "sha256": "e7c22597af97d522b82c85733bcf46684e47c73d525a06a4a1c2e6643816c4a2",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-create-segment.md"
+        },
+        {
+          "path": "references/api-create-webhook.md",
+          "sha256": "c5e6018a44d71312074f1897357ec9a526b1503e37b758d174175c9229df4583",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-create-webhook.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-segment.md",
+          "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-events.md",
+          "sha256": "a5db4acf76a44f6d4e62c8ab08b7ac6012cbb1de615f5f9157394caaa0757421",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-events.md"
+        },
+        {
+          "path": "references/api-list-segment-contacts.md",
+          "sha256": "0ef366caefc52d9ef0b23bb8358244265f7534b25c649eda52de285aa9a45fc2",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-segment-contacts.md"
+        },
+        {
+          "path": "references/api-list-segments.md",
+          "sha256": "60412cce035d362aeb765cd6b3246b2eed7f03c99275b78d22ecee34ef33d1a3",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-segments.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-list-webhooks.md",
+          "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-remove-from-segment.md",
+          "sha256": "e315ef9da7c0481c2c56cb00840b2bafc8f74f5b265304af960c9b4eb1a7661a",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-remove-from-segment.md"
+        },
+        {
+          "path": "references/api-replay-delivery.md",
+          "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-replay-delivery.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-send-event.md",
+          "sha256": "ca330436fab5ffeed09b7e88520a9bddad9d2163b95e15652292b94d955757dd",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-send-event.md"
+        },
+        {
+          "path": "references/api-test-webhook.md",
+          "sha256": "ab11e3fb56ae5feb82dd99062fbc7d66320b336a9ebb194524bceabaad69de36",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-test-webhook.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-segment.md",
+          "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-webhook-events.md",
+          "sha256": "5680a8bf96dbd7751debdff1715b364b04ef8e997eb5637f12f90868180417d2",
+          "url": "https://delivrie.io/skills/contacts-sync/references/api-webhook-events.md"
+        },
+        {
           "path": "references/docs-contacts.md",
-          "sha256": "c4fc685968bf112739fe9bb895a9496dbcc0692ce0b39bd0eb9846c6e3fc7e0f",
+          "sha256": "73350c66c7696304e06a766f9124a8bac8daac61fcd2e2671648f1466c5a6304",
           "url": "https://delivrie.io/skills/contacts-sync/references/docs-contacts.md"
         },
         {
           "path": "references/docs-webhooks.md",
-          "sha256": "25aa2d51782574f6be08b7d80f56abaf3de3eb587223d40fa28d50ccc4b02499",
+          "sha256": "29247a1dcde13a42b766e8d8540f31178504d4a3fc539847a48d9332fe389b74",
           "url": "https://delivrie.io/skills/contacts-sync/references/docs-webhooks.md"
         }
       ]
@@ -335,7 +2235,7 @@
       "description": "Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current. Use when the user wants to do something with Delivrie from the shell or automate it in a pipeline.",
       "version": "1.3.0",
       "sha256": "d343a062cdf7ffd7c9844d8c7fc153a9adfed540a286a615e248230a961dafa7",
-      "bundle_sha256": "d28c783b84bdec5824b216c2c03a22245d4e527d4eb64af260e89b69eb898989",
+      "bundle_sha256": "b2f87ca53190c5e74dd1222b25b0f1a1593915661c37c7104b7e38b97a757ad8",
       "url": "https://delivrie.io/skills/delivrie-cli/SKILL.md",
       "files": [
         {
@@ -344,18 +2244,263 @@
           "url": "https://delivrie.io/skills/delivrie-cli/SKILL.md"
         },
         {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-api-key.md",
+          "sha256": "e0fbead6e2ce74ac472128b043979fe698805773ed4c282a2d3596cf8f666541",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-api-key.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-create-webhook.md",
+          "sha256": "c5e6018a44d71312074f1897357ec9a526b1503e37b758d174175c9229df4583",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-create-webhook.md"
+        },
+        {
+          "path": "references/api-delete-api-key.md",
+          "sha256": "e4da35343283487449f0e4726c7c2c8c62ca9933841d4b0e3282e5e6b3ba216e",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-api-key.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-get-usage.md",
+          "sha256": "2ffd015de3ca1918aecc003d850687fe66bffdb49502892bf7037ab059256f11",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-get-usage.md"
+        },
+        {
+          "path": "references/api-list-api-keys.md",
+          "sha256": "cd399f8a8ddf2e3d9342feff59080a4769eec0d63881c04717aeade48ad67b8a",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-api-keys.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-audit-logs.md",
+          "sha256": "571921d4bc2bc8bd976488c72a2e94f03446b8145eada18bcadff258378aa892",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-audit-logs.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-logs.md",
+          "sha256": "c9a259d50c5bb55702ec0ceb230641680d426f2134fee3937ef5e25d30d77048",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-logs.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-list-webhooks.md",
+          "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-replay-delivery.md",
+          "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-replay-delivery.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-log.md",
+          "sha256": "8c3fca128642822b3db8fdfdac7c9dd8c5cf93a0066224cae88b1e11a8b112dd",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-log.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-test-webhook.md",
+          "sha256": "ab11e3fb56ae5feb82dd99062fbc7d66320b336a9ebb194524bceabaad69de36",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-test-webhook.md"
+        },
+        {
+          "path": "references/api-update-api-key.md",
+          "sha256": "0ab41e2cd54ae138d4658fd567a8877ba596fb299627c5fe5c24802eb3400d8e",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-api-key.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-update-template.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-verify-domain.md"
+        },
+        {
+          "path": "references/api-webhook-events.md",
+          "sha256": "5680a8bf96dbd7751debdff1715b364b04ef8e997eb5637f12f90868180417d2",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-webhook-events.md"
+        },
+        {
           "path": "references/ci-recipes.md",
           "sha256": "48231e22806ca09062f02a9df876e5b364e772da84ea2d6efba7be13c0048160",
           "url": "https://delivrie.io/skills/delivrie-cli/references/ci-recipes.md"
         },
         {
           "path": "references/docs-cli.md",
-          "sha256": "c863f70e70c7a8295b7b83dd4a05e02ebc41bd9d003a0b045d6b1b2b94c82f21",
+          "sha256": "aea0a268b0b119b65a610ff1dce8c6c35dc87ebb60cc5c26df728bb3242b783d",
           "url": "https://delivrie.io/skills/delivrie-cli/references/docs-cli.md"
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "b5c7e50e36ed7c8fb1f4029c80724f4fd870a20dc66318b6673c24b4ca7228fb",
+          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
           "url": "https://delivrie.io/skills/delivrie-cli/references/docs-test-mode.md"
         }
       ]
@@ -365,7 +2510,7 @@
       "description": "Make an app's email legal, deliverable and pleasant to receive - consent and compliance (CAN-SPAM, GDPR, CASL, PECR), transactional vs marketing, unsubscribe, authentication, sending patterns, accessibility and localisation. Use when designing or reviewing how an app emails people, or when the user asks \"is this allowed\" or \"best practice\" questions about email.",
       "version": "1.3.0",
       "sha256": "cdad79cb9ad0b71e85fc8725ca998e72bfce4356cfeff939ae6f8633f41210bb",
-      "bundle_sha256": "85d5ec74a673804ed27cab083cb14053481ba318c7e4e51b154d59bb1fcf2f0e",
+      "bundle_sha256": "6ad70c0b5b5d91270eef76b22bb195a7d361a52cd506be245637be8020077eb1",
       "url": "https://delivrie.io/skills/email-best-practices/SKILL.md",
       "files": [
         {
@@ -374,33 +2519,198 @@
           "url": "https://delivrie.io/skills/email-best-practices/SKILL.md"
         },
         {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-add-to-segment.md",
+          "sha256": "7ee3f01b422474dd5e7b72d73e59366b50343024be99fb2f277d0a2b40a13a78",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-add-to-segment.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-api-key.md",
+          "sha256": "e0fbead6e2ce74ac472128b043979fe698805773ed4c282a2d3596cf8f666541",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-api-key.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-segment.md",
+          "sha256": "e7c22597af97d522b82c85733bcf46684e47c73d525a06a4a1c2e6643816c4a2",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-create-segment.md"
+        },
+        {
+          "path": "references/api-delete-api-key.md",
+          "sha256": "e4da35343283487449f0e4726c7c2c8c62ca9933841d4b0e3282e5e6b3ba216e",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-api-key.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-segment.md",
+          "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-get-sending.md",
+          "sha256": "544b7e05f0d66937fb882bdd6efecb3743145c881b876e195c0bb2c2783951d6",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-get-sending.md"
+        },
+        {
+          "path": "references/api-list-api-keys.md",
+          "sha256": "cd399f8a8ddf2e3d9342feff59080a4769eec0d63881c04717aeade48ad67b8a",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-api-keys.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-held-emails.md",
+          "sha256": "90216872287c69a306458b6118562be12f74d4eaf9601355029e09e52c2a9297",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-held-emails.md"
+        },
+        {
+          "path": "references/api-list-segment-contacts.md",
+          "sha256": "0ef366caefc52d9ef0b23bb8358244265f7534b25c649eda52de285aa9a45fc2",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-segment-contacts.md"
+        },
+        {
+          "path": "references/api-list-segments.md",
+          "sha256": "60412cce035d362aeb765cd6b3246b2eed7f03c99275b78d22ecee34ef33d1a3",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-segments.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-pause-sending.md",
+          "sha256": "f1af6fcfd4218529522284ce6a0c894256fd9683dcdebfdc375cb96c791c4866",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-pause-sending.md"
+        },
+        {
+          "path": "references/api-remove-from-segment.md",
+          "sha256": "e315ef9da7c0481c2c56cb00840b2bafc8f74f5b265304af960c9b4eb1a7661a",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-remove-from-segment.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-update-api-key.md",
+          "sha256": "0ab41e2cd54ae138d4658fd567a8877ba596fb299627c5fe5c24802eb3400d8e",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-update-api-key.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-segment.md",
+          "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-verify-domain.md"
+        },
+        {
           "path": "references/compliance.md",
           "sha256": "eaef26a62ef24c3db4fa973257ee2d620895b93b368d7be7393937d618d9f945",
           "url": "https://delivrie.io/skills/email-best-practices/references/compliance.md"
         },
         {
           "path": "references/docs-api-keys.md",
-          "sha256": "038c64dbf1d34b535d9c58163da8f9d37c7c2bbc2e4e0dd6e7bbc6be8d5753e0",
+          "sha256": "cfd9984d2c55c4f1a58de472a8499190c91563606bd183146b055a8a51b35e02",
           "url": "https://delivrie.io/skills/email-best-practices/references/docs-api-keys.md"
         },
         {
           "path": "references/docs-contacts.md",
-          "sha256": "c4fc685968bf112739fe9bb895a9496dbcc0692ce0b39bd0eb9846c6e3fc7e0f",
+          "sha256": "73350c66c7696304e06a766f9124a8bac8daac61fcd2e2671648f1466c5a6304",
           "url": "https://delivrie.io/skills/email-best-practices/references/docs-contacts.md"
         },
         {
           "path": "references/docs-deliverability.md",
-          "sha256": "68a7825a3fa8b8c90e5a9f9382b3afb2b93c050069663af3f8005e1c7bd35b19",
+          "sha256": "f8c890075ccd5dce667babd140b7a8704f63965d600b8d94e3cf0d2e447c8681",
           "url": "https://delivrie.io/skills/email-best-practices/references/docs-deliverability.md"
         },
         {
           "path": "references/docs-dmarc.md",
-          "sha256": "d1a2ce08fb25e81caf99696d2221ffe903cba7de1b06cecaf988daf73ede46bd",
+          "sha256": "5b349f4aacb2eb91d8340ffb5a319c4d17b4122175c97c69014005cd3efd5ad7",
           "url": "https://delivrie.io/skills/email-best-practices/references/docs-dmarc.md"
         },
         {
           "path": "references/docs-suppressions.md",
-          "sha256": "a71717a544f8555dddd6e6cb70438f8fb70a9c3a10eb413cee82e43f0ecf26d9",
+          "sha256": "b491a08c0612b97c5cc6c740883706103d89609fa4f345acff7a2d148ccae156",
           "url": "https://delivrie.io/skills/email-best-practices/references/docs-suppressions.md"
         }
       ]
@@ -410,7 +2720,7 @@
       "description": "Write or edit the content of Delivrie email templates and broadcasts (subject, preview text, copy, buttons, images, layout) through the Delivrie MCP server, live in the user's editor, in the team's brand voice. Use when the user asks to write, improve, shorten, translate or restyle an email that lives in Delivrie.",
       "version": "1.3.0",
       "sha256": "aa938cc40ca77b31f8626d2d3d349a870338771e77023a2081be4c37aa464539",
-      "bundle_sha256": "7e676a850ecc9ca60b836e8a2dc144ce396724c5b2227d4ca2c9ee01e1408132",
+      "bundle_sha256": "32394d73d622ac5241ee88807a27a27d3580323a248ff99870094315d19339c2",
       "url": "https://delivrie.io/skills/email-content/SKILL.md",
       "files": [
         {
@@ -419,13 +2729,123 @@
           "url": "https://delivrie.io/skills/email-content/SKILL.md"
         },
         {
+          "path": "references/api-ai-draft.md",
+          "sha256": "f44b9df4e56e8665ecba50d1f370e86b4de5a7b3b01920065a77c73a0a104cee",
+          "url": "https://delivrie.io/skills/email-content/references/api-ai-draft.md"
+        },
+        {
+          "path": "references/api-ai-rewrite.md",
+          "sha256": "a808542bc066797f91e0ba3d657ee7c231ca918a74e598c20356e737d634b0f0",
+          "url": "https://delivrie.io/skills/email-content/references/api-ai-rewrite.md"
+        },
+        {
+          "path": "references/api-broadcast-links.md",
+          "sha256": "70def147af459244a919e31ceddcf8127e26f85c5e2aed8f4260fb28908d45d9",
+          "url": "https://delivrie.io/skills/email-content/references/api-broadcast-links.md"
+        },
+        {
+          "path": "references/api-broadcast-recipients.md",
+          "sha256": "a8f4b0fc977a5e2ce36dca02d835a11b28ee8d35c5517593c5fb47933ab19d27",
+          "url": "https://delivrie.io/skills/email-content/references/api-broadcast-recipients.md"
+        },
+        {
+          "path": "references/api-cancel-broadcast.md",
+          "sha256": "88b17520a0bbd2a4dc5826fa73051d1522f49f83fae282e5d9ce07522e1c9d19",
+          "url": "https://delivrie.io/skills/email-content/references/api-cancel-broadcast.md"
+        },
+        {
+          "path": "references/api-create-broadcast.md",
+          "sha256": "fa336f8d8e6fb91f1ed99e2a5bfd0020caaafb50c3ec65f3a225f6c4215b4f0c",
+          "url": "https://delivrie.io/skills/email-content/references/api-create-broadcast.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/email-content/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-delete-broadcast.md",
+          "sha256": "46130bd772b16937b11e0fb0f46b0fa6c3b5e2e0c7e7ca49b7646b5a1b5c90dd",
+          "url": "https://delivrie.io/skills/email-content/references/api-delete-broadcast.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/email-content/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-broadcast.md",
+          "sha256": "2e8bda8a577514a61a4b771b17b2460022482f257cbd5b5457ebfaf05e246450",
+          "url": "https://delivrie.io/skills/email-content/references/api-duplicate-broadcast.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/email-content/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/email-content/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/email-content/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-list-broadcasts.md",
+          "sha256": "478f78f9391d08a83f08570958cc1de8661cda380736288cbc5d4dfacbb3a57e",
+          "url": "https://delivrie.io/skills/email-content/references/api-list-broadcasts.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/email-content/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/email-content/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-retrieve-broadcast.md",
+          "sha256": "2755fd61c6e9d508879fa1880f02ad5217db517f6176bc6cd9dfe4658a44ee22",
+          "url": "https://delivrie.io/skills/email-content/references/api-retrieve-broadcast.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/email-content/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-broadcast.md",
+          "sha256": "def007a9f214612ddd8ccbe48275e345af271dd70c6eadd306ad50f8a65911d7",
+          "url": "https://delivrie.io/skills/email-content/references/api-send-broadcast.md"
+        },
+        {
+          "path": "references/api-update-broadcast.md",
+          "sha256": "fa6f6ab0cc9aa8d0804e285d04dd3078d3ec25b17507d10a71477064970d9444",
+          "url": "https://delivrie.io/skills/email-content/references/api-update-broadcast.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/email-content/references/api-update-template.md"
+        },
+        {
           "path": "references/docs-ai-writing.md",
-          "sha256": "7d04e994382ee113997e9b8451c1ffbe18011377e7d59b369122f529b42220c8",
+          "sha256": "ed43d767d92f917ad9f8603fa7dd291dc9edda14ff0d272dd80f9803518e89c6",
           "url": "https://delivrie.io/skills/email-content/references/docs-ai-writing.md"
         },
         {
+          "path": "references/docs-broadcasts.md",
+          "sha256": "b286721240a586f47642145c323dfae1b3fa93ecd0a849e8982fc0a5efb375ba",
+          "url": "https://delivrie.io/skills/email-content/references/docs-broadcasts.md"
+        },
+        {
           "path": "references/docs-templates.md",
-          "sha256": "bc309116b6440d0fab2ee0a827538441418808a601d73e95133120f9f3423785",
+          "sha256": "6ad9a551f09ddc8c6e2426b0846fcf4ee38ff84f4599d69d4ed83102370ee537",
           "url": "https://delivrie.io/skills/email-content/references/docs-templates.md"
         }
       ]
@@ -435,7 +2855,7 @@
       "description": "Build email templates in the codebase - hand-written HTML or React Email components - that render well in Gmail, Outlook and Apple Mail, then publish them to Delivrie with the CLI or API and send them by alias. Use when the user wants email templates kept in their repo, designed in code, or converted from another provider.",
       "version": "1.3.0",
       "sha256": "80ebf85a81fc8e1ae7d8b797221cee167799c72b742f680529c07fd58e9b21de",
-      "bundle_sha256": "60b5ebc4ccd813820416030c692e23d8811f9d7a453c5cd428872e8754480566",
+      "bundle_sha256": "b60d68e8681394bec9dd0c4d05a86c60671acf6ce7fe2ff6ed2340816d3f0c23",
       "url": "https://delivrie.io/skills/email-templates/SKILL.md",
       "files": [
         {
@@ -444,14 +2864,124 @@
           "url": "https://delivrie.io/skills/email-templates/SKILL.md"
         },
         {
+          "path": "references/api-ai-draft.md",
+          "sha256": "f44b9df4e56e8665ecba50d1f370e86b4de5a7b3b01920065a77c73a0a104cee",
+          "url": "https://delivrie.io/skills/email-templates/references/api-ai-draft.md"
+        },
+        {
+          "path": "references/api-ai-rewrite.md",
+          "sha256": "a808542bc066797f91e0ba3d657ee7c231ca918a74e598c20356e737d634b0f0",
+          "url": "https://delivrie.io/skills/email-templates/references/api-ai-rewrite.md"
+        },
+        {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/email-templates/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/email-templates/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/email-templates/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/email-templates/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/email-templates/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/email-templates/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/email-templates/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/email-templates/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/email-templates/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/email-templates/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/email-templates/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/email-templates/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/email-templates/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/email-templates/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/email-templates/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/email-templates/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/email-templates/references/api-update-template.md"
+        },
+        {
           "path": "references/docs-ai-writing.md",
-          "sha256": "7d04e994382ee113997e9b8451c1ffbe18011377e7d59b369122f529b42220c8",
+          "sha256": "ed43d767d92f917ad9f8603fa7dd291dc9edda14ff0d272dd80f9803518e89c6",
           "url": "https://delivrie.io/skills/email-templates/references/docs-ai-writing.md"
         },
         {
+          "path": "references/docs-cli.md",
+          "sha256": "aea0a268b0b119b65a610ff1dce8c6c35dc87ebb60cc5c26df728bb3242b783d",
+          "url": "https://delivrie.io/skills/email-templates/references/docs-cli.md"
+        },
+        {
+          "path": "references/docs-send-email.md",
+          "sha256": "e218c878277a204107474c80e5d19161d0c7057c5b0748ef0003f714863ead8e",
+          "url": "https://delivrie.io/skills/email-templates/references/docs-send-email.md"
+        },
+        {
           "path": "references/docs-templates.md",
-          "sha256": "bc309116b6440d0fab2ee0a827538441418808a601d73e95133120f9f3423785",
+          "sha256": "6ad9a551f09ddc8c6e2426b0846fcf4ee38ff84f4599d69d4ed83102370ee537",
           "url": "https://delivrie.io/skills/email-templates/references/docs-templates.md"
+        },
+        {
+          "path": "references/docs-test-mode.md",
+          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "url": "https://delivrie.io/skills/email-templates/references/docs-test-mode.md"
         },
         {
           "path": "references/html-email.md",
@@ -465,7 +2995,7 @@
       "description": "Receive Delivrie webhooks in an app - delivered, bounced, complained, opened, clicked, received mail, contacts, domains, broadcasts and inbox events - with signature verification, deduplication, fast responses and the right action for each event. Use when the user wants their app to react to email events or keep its own records in step with Delivrie.",
       "version": "1.3.0",
       "sha256": "6d4132b07c44f949af02409f4594da134c5309ce6ee5a60ed6030033b1affd17",
-      "bundle_sha256": "341b493963819d9000fc4b118c43d27d7a1a198c383f3ad723329249ffb69901",
+      "bundle_sha256": "9ecb2d47da4a9f423652de6e132d49ab49d576fb10df2a36ba77ceaec6283ac6",
       "url": "https://delivrie.io/skills/email-webhooks/SKILL.md",
       "files": [
         {
@@ -474,18 +3004,153 @@
           "url": "https://delivrie.io/skills/email-webhooks/SKILL.md"
         },
         {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-webhook.md",
+          "sha256": "c5e6018a44d71312074f1897357ec9a526b1503e37b758d174175c9229df4583",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-create-webhook.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-forward-email.md",
+          "sha256": "83bdc356c436b0cf8de6a25c7c7a0bd5f83ab1647a925f9ab71dbddfbaaed2bd",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-forward-email.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-events.md",
+          "sha256": "a5db4acf76a44f6d4e62c8ab08b7ac6012cbb1de615f5f9157394caaa0757421",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-events.md"
+        },
+        {
+          "path": "references/api-list-received-attachments.md",
+          "sha256": "9059fd58d1d64ec0c7e26e2dd81e19f7f16082518189fd46a4115bdd6cd52f43",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-received-attachments.md"
+        },
+        {
+          "path": "references/api-list-received-emails.md",
+          "sha256": "d144794ebcfcd48615db2763bf12f8097453af3d3ed60b73c5d048cc524307c0",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-received-emails.md"
+        },
+        {
+          "path": "references/api-list-webhooks.md",
+          "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-replay-delivery.md",
+          "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-replay-delivery.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-send-event.md",
+          "sha256": "ca330436fab5ffeed09b7e88520a9bddad9d2163b95e15652292b94d955757dd",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-send-event.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-test-webhook.md",
+          "sha256": "ab11e3fb56ae5feb82dd99062fbc7d66320b336a9ebb194524bceabaad69de36",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-test-webhook.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-verify-domain.md"
+        },
+        {
+          "path": "references/api-webhook-events.md",
+          "sha256": "5680a8bf96dbd7751debdff1715b364b04ef8e997eb5637f12f90868180417d2",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-webhook-events.md"
+        },
+        {
           "path": "references/docs-email-status.md",
-          "sha256": "e59d4a26a23c3a0271c55bc114456a631406a9d08b5255cbf9ae8df9062f9461",
+          "sha256": "a57579f4e3dbaabbef51dfe4af3d4ec7294c8bef66d15ad7d5b4be2b44c38597",
           "url": "https://delivrie.io/skills/email-webhooks/references/docs-email-status.md"
         },
         {
           "path": "references/docs-errors.md",
-          "sha256": "de3b0fa67a0c65dafc21f713a6d6eb1867e9e2377e42cf6c9a31c7df0bb2b310",
+          "sha256": "82ac711d69e3f0c82b560f89c3e289638bb748b547da3e6718c3c01c302a4d14",
           "url": "https://delivrie.io/skills/email-webhooks/references/docs-errors.md"
         },
         {
+          "path": "references/docs-inbox.md",
+          "sha256": "f817b026bcb52825ff317c3f9df50549e0b75fba3fe88b3cd35a4c88dc3b3e63",
+          "url": "https://delivrie.io/skills/email-webhooks/references/docs-inbox.md"
+        },
+        {
+          "path": "references/docs-receiving.md",
+          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "url": "https://delivrie.io/skills/email-webhooks/references/docs-receiving.md"
+        },
+        {
           "path": "references/docs-webhooks.md",
-          "sha256": "25aa2d51782574f6be08b7d80f56abaf3de3eb587223d40fa28d50ccc4b02499",
+          "sha256": "29247a1dcde13a42b766e8d8540f31178504d4a3fc539847a48d9332fe389b74",
           "url": "https://delivrie.io/skills/email-webhooks/references/docs-webhooks.md"
         }
       ]
@@ -495,7 +3160,7 @@
       "description": "Move a codebase and account from Resend to Delivrie with the smallest safe change - domain (alongside Resend, without breaking it), API keys, SDK or base URL, webhooks and their headers, contacts/audiences, templates, suppressions, and a zero-downtime cut-over. Use when the user wants to switch email providers from Resend.",
       "version": "1.3.0",
       "sha256": "0274971af954bca7ba091fb73bf9d5531b5687e80ae2766b84072697bb816fd4",
-      "bundle_sha256": "7434ddf54759b5eced48e5e40a38ee4c467e1d59e92d293acdb1839e4cbba6e1",
+      "bundle_sha256": "277b60f562e40ac1b71e2428643a2d4a373ba4399023477196e1a5e8595ae90d",
       "url": "https://delivrie.io/skills/migrate-from-resend/SKILL.md",
       "files": [
         {
@@ -504,18 +3169,328 @@
           "url": "https://delivrie.io/skills/migrate-from-resend/SKILL.md"
         },
         {
+          "path": "references/api-add-suppression.md",
+          "sha256": "1c24bf4e8c7f4acae87b80d8949a319e579f58923e78c743561fba0277993d1c",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-add-suppression.md"
+        },
+        {
+          "path": "references/api-add-to-segment.md",
+          "sha256": "7ee3f01b422474dd5e7b72d73e59366b50343024be99fb2f277d0a2b40a13a78",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-add-to-segment.md"
+        },
+        {
+          "path": "references/api-broadcast-links.md",
+          "sha256": "70def147af459244a919e31ceddcf8127e26f85c5e2aed8f4260fb28908d45d9",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-broadcast-links.md"
+        },
+        {
+          "path": "references/api-broadcast-recipients.md",
+          "sha256": "a8f4b0fc977a5e2ce36dca02d835a11b28ee8d35c5517593c5fb47933ab19d27",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-broadcast-recipients.md"
+        },
+        {
+          "path": "references/api-cancel-broadcast.md",
+          "sha256": "88b17520a0bbd2a4dc5826fa73051d1522f49f83fae282e5d9ce07522e1c9d19",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-cancel-broadcast.md"
+        },
+        {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-api-key.md",
+          "sha256": "e0fbead6e2ce74ac472128b043979fe698805773ed4c282a2d3596cf8f666541",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-api-key.md"
+        },
+        {
+          "path": "references/api-create-broadcast.md",
+          "sha256": "fa336f8d8e6fb91f1ed99e2a5bfd0020caaafb50c3ec65f3a225f6c4215b4f0c",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-broadcast.md"
+        },
+        {
+          "path": "references/api-create-contact-import.md",
+          "sha256": "1b2d68c0a285731c53449f0c97a3ee7cd424aa15194766badb4bfa7de3506688",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-contact-import.md"
+        },
+        {
+          "path": "references/api-create-contact.md",
+          "sha256": "513dbde098089b08a26194e772318e6f1ee62d3e48e7c846459b66da97085e6f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-contact.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-segment.md",
+          "sha256": "e7c22597af97d522b82c85733bcf46684e47c73d525a06a4a1c2e6643816c4a2",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-segment.md"
+        },
+        {
+          "path": "references/api-create-template.md",
+          "sha256": "019ddf34c9565a954ae4318ad95bc6cffe9920e3363d11327a8e265ca449952f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-template.md"
+        },
+        {
+          "path": "references/api-create-webhook.md",
+          "sha256": "c5e6018a44d71312074f1897357ec9a526b1503e37b758d174175c9229df4583",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-create-webhook.md"
+        },
+        {
+          "path": "references/api-delete-api-key.md",
+          "sha256": "e4da35343283487449f0e4726c7c2c8c62ca9933841d4b0e3282e5e6b3ba216e",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-api-key.md"
+        },
+        {
+          "path": "references/api-delete-broadcast.md",
+          "sha256": "46130bd772b16937b11e0fb0f46b0fa6c3b5e2e0c7e7ca49b7646b5a1b5c90dd",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-broadcast.md"
+        },
+        {
+          "path": "references/api-delete-contact.md",
+          "sha256": "14a1829a919e3be40226121db65b0803a167394009886ac4dbb28a094ec2fb4c",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-contact.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-segment.md",
+          "sha256": "29e0a02527e1658015c8ad673f57e836dbea56a102f153b5ad306ef057abedfb",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-segment.md"
+        },
+        {
+          "path": "references/api-delete-suppression.md",
+          "sha256": "a4840a29d226af91a2f58d710534451d12a077ca5322b54276be209f0be07916",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-suppression.md"
+        },
+        {
+          "path": "references/api-delete-template.md",
+          "sha256": "36d52c6a98a069bdd3ac30c4f7d227c4fd3275169f19015b943de745156edb3f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-delete-template.md"
+        },
+        {
+          "path": "references/api-duplicate-broadcast.md",
+          "sha256": "2e8bda8a577514a61a4b771b17b2460022482f257cbd5b5457ebfaf05e246450",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-duplicate-broadcast.md"
+        },
+        {
+          "path": "references/api-duplicate-template.md",
+          "sha256": "fa56f6c13d140a3edaca39c07c50c52ac9a02a3fc549ccda0009c70885ad59ad",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-duplicate-template.md"
+        },
+        {
+          "path": "references/api-edit-email-content.md",
+          "sha256": "f54ddda5f07824400f77d0f47046d58a04c15b4f2b4aac49030e5830d7441de1",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-edit-email-content.md"
+        },
+        {
+          "path": "references/api-get-email-content.md",
+          "sha256": "05d5ed9141e17ef2f001851e2ce23225fa14cbe1b961d7b043a3b0c02b728d5f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-get-email-content.md"
+        },
+        {
+          "path": "references/api-list-api-keys.md",
+          "sha256": "cd399f8a8ddf2e3d9342feff59080a4769eec0d63881c04717aeade48ad67b8a",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-api-keys.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-broadcasts.md",
+          "sha256": "478f78f9391d08a83f08570958cc1de8661cda380736288cbc5d4dfacbb3a57e",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-broadcasts.md"
+        },
+        {
+          "path": "references/api-list-contact-properties.md",
+          "sha256": "687c2c9b175fcbc6898b9556ff13ed00a73fb360f5b7cb34c68923f83d339b6c",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-contact-properties.md"
+        },
+        {
+          "path": "references/api-list-contacts.md",
+          "sha256": "14d9b2c80bfb592da82fe92c64d12a2cad59cff84a7f681d31de6a29f7839d4f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-contacts.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-segment-contacts.md",
+          "sha256": "0ef366caefc52d9ef0b23bb8358244265f7534b25c649eda52de285aa9a45fc2",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-segment-contacts.md"
+        },
+        {
+          "path": "references/api-list-segments.md",
+          "sha256": "60412cce035d362aeb765cd6b3246b2eed7f03c99275b78d22ecee34ef33d1a3",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-segments.md"
+        },
+        {
+          "path": "references/api-list-suppressions.md",
+          "sha256": "231355ec631c4d11680f17fb2fe03031659784a96e8e3cff8e833b669251f8e4",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-suppressions.md"
+        },
+        {
+          "path": "references/api-list-templates.md",
+          "sha256": "9c78bc14971400c6dad24c4dbba4d952860af4959f617ac88984726c0e4c34dd",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-list-topics.md",
+          "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-list-webhooks.md",
+          "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-publish-template.md",
+          "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-publish-template.md"
+        },
+        {
+          "path": "references/api-remove-from-segment.md",
+          "sha256": "e315ef9da7c0481c2c56cb00840b2bafc8f74f5b265304af960c9b4eb1a7661a",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-remove-from-segment.md"
+        },
+        {
+          "path": "references/api-replay-delivery.md",
+          "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-replay-delivery.md"
+        },
+        {
+          "path": "references/api-retrieve-broadcast.md",
+          "sha256": "2755fd61c6e9d508879fa1880f02ad5217db517f6176bc6cd9dfe4658a44ee22",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-broadcast.md"
+        },
+        {
+          "path": "references/api-retrieve-contact-import.md",
+          "sha256": "f23501f3dc96b83ca4ffbbdcc0cb937795240ca03dbed40bcf2501fa217a0f10",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-contact-import.md"
+        },
+        {
+          "path": "references/api-retrieve-contact.md",
+          "sha256": "3e0890a12d1b3cfc6947039b822904c41ebe47e9c58b39421d010144527272ed",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-contact.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-template.md",
+          "sha256": "d60740134292ba04bf371b3f4175788d772441707cfc224a920670048e99f43b",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-retrieve-template.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-broadcast.md",
+          "sha256": "def007a9f214612ddd8ccbe48275e345af271dd70c6eadd306ad50f8a65911d7",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-send-broadcast.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-test-webhook.md",
+          "sha256": "ab11e3fb56ae5feb82dd99062fbc7d66320b336a9ebb194524bceabaad69de36",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-test-webhook.md"
+        },
+        {
+          "path": "references/api-update-api-key.md",
+          "sha256": "0ab41e2cd54ae138d4658fd567a8877ba596fb299627c5fe5c24802eb3400d8e",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-api-key.md"
+        },
+        {
+          "path": "references/api-update-broadcast.md",
+          "sha256": "fa6f6ab0cc9aa8d0804e285d04dd3078d3ec25b17507d10a71477064970d9444",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-broadcast.md"
+        },
+        {
+          "path": "references/api-update-contact.md",
+          "sha256": "8c0745ae131469d555b769272ef231c4491f7042516b96d2d9f114781ccfa389",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-contact.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-segment.md",
+          "sha256": "20b92c1d8d6dc0b62c907b9d9d9adb26c94a78454b5a5bc14549ec613ee26ba9",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-segment.md"
+        },
+        {
+          "path": "references/api-update-template.md",
+          "sha256": "3f780d89768a8267d984ebf94c24e86fd707c62ace23f76b0413c88020ef1e6f",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-update-template.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-verify-domain.md"
+        },
+        {
+          "path": "references/api-webhook-events.md",
+          "sha256": "5680a8bf96dbd7751debdff1715b364b04ef8e997eb5637f12f90868180417d2",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-webhook-events.md"
+        },
+        {
           "path": "references/docs-errors.md",
-          "sha256": "de3b0fa67a0c65dafc21f713a6d6eb1867e9e2377e42cf6c9a31c7df0bb2b310",
+          "sha256": "82ac711d69e3f0c82b560f89c3e289638bb748b547da3e6718c3c01c302a4d14",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/docs-errors.md"
         },
         {
           "path": "references/docs-migrate-from-resend.md",
-          "sha256": "06ddf74c08e5459ad83d2a12ad830578457dfe2af11c1c066d1875f3cd2f8825",
+          "sha256": "3adc31eb12690db672988fe2a088d11928a8828a3c60dc5bf6cf658992c2111f",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/docs-migrate-from-resend.md"
         },
         {
           "path": "references/docs-webhooks.md",
-          "sha256": "25aa2d51782574f6be08b7d80f56abaf3de3eb587223d40fa28d50ccc4b02499",
+          "sha256": "29247a1dcde13a42b766e8d8540f31178504d4a3fc539847a48d9332fe389b74",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/docs-webhooks.md"
         }
       ]
@@ -525,7 +3500,7 @@
       "description": "Receive and process inbound email with Delivrie - a receiving address, a verified email.received webhook, fetching the message and attachments, replying in the thread, and letting incoming email safely trigger code or an AI agent (sender checks, security levels, human approval, loop protection). Use when the user wants their app or agent to act on email people send to it (support@, reply-by-email, email-to-ticket, uploads by email, an agent with its own inbox).",
       "version": "1.3.0",
       "sha256": "2646632c6a0c0a36c4c780ee11527f72710fb1094fe68acfa88ecc65c76634f2",
-      "bundle_sha256": "bf880aa82426eae9d69a0eac6df9166cc275ed30b1eee7dbb450e8274929a10a",
+      "bundle_sha256": "09dd7d4e719dbca66b4d7faf9603763f0b0924dcbfd8e93018d7cd2e60e3afc1",
       "url": "https://delivrie.io/skills/receive-email/SKILL.md",
       "files": [
         {
@@ -539,18 +3514,198 @@
           "url": "https://delivrie.io/skills/receive-email/references/agent-pipeline.md"
         },
         {
+          "path": "references/api-add-thread-note.md",
+          "sha256": "2322f86dfe42aa13dba9afcedc358b050171c59d16089c51835b65b5dfe3708a",
+          "url": "https://delivrie.io/skills/receive-email/references/api-add-thread-note.md"
+        },
+        {
+          "path": "references/api-cancel-email.md",
+          "sha256": "3ce7e2fefc87ec29b18de1adee4c7715c10929eafb32dbdcc4379c565898dec9",
+          "url": "https://delivrie.io/skills/receive-email/references/api-cancel-email.md"
+        },
+        {
+          "path": "references/api-cloudflare-domain.md",
+          "sha256": "aa36c48907024a77c7897052985b26dc779f91652a074264d46f1ba4edbc8904",
+          "url": "https://delivrie.io/skills/receive-email/references/api-cloudflare-domain.md"
+        },
+        {
+          "path": "references/api-create-domain.md",
+          "sha256": "6638ee0a0384c0b4d674edb337ab1897e0044859a8b13e446060cb42f2a020c7",
+          "url": "https://delivrie.io/skills/receive-email/references/api-create-domain.md"
+        },
+        {
+          "path": "references/api-create-draft.md",
+          "sha256": "8bbd71bc0d4ed93a23f28cdfde34851abeec23cab1b905633bca5862a4ff1028",
+          "url": "https://delivrie.io/skills/receive-email/references/api-create-draft.md"
+        },
+        {
+          "path": "references/api-create-inbox.md",
+          "sha256": "a6af7356cad089a52cee7934832dd84be4a48cdcc60872960ca11f436290c705",
+          "url": "https://delivrie.io/skills/receive-email/references/api-create-inbox.md"
+        },
+        {
+          "path": "references/api-create-webhook.md",
+          "sha256": "c5e6018a44d71312074f1897357ec9a526b1503e37b758d174175c9229df4583",
+          "url": "https://delivrie.io/skills/receive-email/references/api-create-webhook.md"
+        },
+        {
+          "path": "references/api-delete-domain.md",
+          "sha256": "32331281940f463ebb1de24a2244210c697c27886ffd770df8c08348400ee41c",
+          "url": "https://delivrie.io/skills/receive-email/references/api-delete-domain.md"
+        },
+        {
+          "path": "references/api-delete-inbox.md",
+          "sha256": "4c2cfbd1c2e732340a35e9e96ede96b62c78809df6cdf354350a90abb893348e",
+          "url": "https://delivrie.io/skills/receive-email/references/api-delete-inbox.md"
+        },
+        {
+          "path": "references/api-forward-email.md",
+          "sha256": "83bdc356c436b0cf8de6a25c7c7a0bd5f83ab1647a925f9ab71dbddfbaaed2bd",
+          "url": "https://delivrie.io/skills/receive-email/references/api-forward-email.md"
+        },
+        {
+          "path": "references/api-list-attachments.md",
+          "sha256": "8864e3334480c8d36d98113df5e4008f1e3ca144aebbdd6768d7e736fabbe923",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-attachments.md"
+        },
+        {
+          "path": "references/api-list-domains.md",
+          "sha256": "5deb7644845f77e07949ced96d9ee428a31cd98711fb3bf55f578a554654dac6",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-domains.md"
+        },
+        {
+          "path": "references/api-list-drafts.md",
+          "sha256": "cbbfc5bdf6bcd19e26eb56fa79cf60fe534352af1833ad419f857581bc93e84b",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-drafts.md"
+        },
+        {
+          "path": "references/api-list-emails.md",
+          "sha256": "2e2d8a05fb957067e63719cacddaeeb4a89f9c2454d67f143a95445e9fa708a3",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-emails.md"
+        },
+        {
+          "path": "references/api-list-inbox-threads.md",
+          "sha256": "9bb327d27e108a620c50564da9fe7938fbefe023940cccff63b430d837912d2e",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-inbox-threads.md"
+        },
+        {
+          "path": "references/api-list-inboxes.md",
+          "sha256": "74562b04e1e8b051d55abb304e03a0f1e0bc641ac9a3b821057afac1a31e70c4",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-inboxes.md"
+        },
+        {
+          "path": "references/api-list-received-attachments.md",
+          "sha256": "9059fd58d1d64ec0c7e26e2dd81e19f7f16082518189fd46a4115bdd6cd52f43",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-received-attachments.md"
+        },
+        {
+          "path": "references/api-list-received-emails.md",
+          "sha256": "d144794ebcfcd48615db2763bf12f8097453af3d3ed60b73c5d048cc524307c0",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-received-emails.md"
+        },
+        {
+          "path": "references/api-list-webhooks.md",
+          "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
+          "url": "https://delivrie.io/skills/receive-email/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-replay-delivery.md",
+          "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
+          "url": "https://delivrie.io/skills/receive-email/references/api-replay-delivery.md"
+        },
+        {
+          "path": "references/api-reply-to-thread.md",
+          "sha256": "c55af84b61d5284b153fba792cc7d0d9584fcdc68999c13032f85b137078fe93",
+          "url": "https://delivrie.io/skills/receive-email/references/api-reply-to-thread.md"
+        },
+        {
+          "path": "references/api-retrieve-domain.md",
+          "sha256": "4a545604ba727f49c79287c18b118153594b83ec34173d2cb94b15f70ef587ad",
+          "url": "https://delivrie.io/skills/receive-email/references/api-retrieve-domain.md"
+        },
+        {
+          "path": "references/api-retrieve-email.md",
+          "sha256": "790aed16fd3f48eaf6ba0bcf5e6a412c9c4629dba0f0b75150445f72a174bd8f",
+          "url": "https://delivrie.io/skills/receive-email/references/api-retrieve-email.md"
+        },
+        {
+          "path": "references/api-retrieve-inbox-thread.md",
+          "sha256": "57f8ef42daa0b6cfc940ea1dbc5629a317b4f747165647e48ebb0aa86b975893",
+          "url": "https://delivrie.io/skills/receive-email/references/api-retrieve-inbox-thread.md"
+        },
+        {
+          "path": "references/api-run-inbox-agent.md",
+          "sha256": "f76073869c240f7d59e0a0693b6ae12e201985067ca9f0daad8b18b6a5e69373",
+          "url": "https://delivrie.io/skills/receive-email/references/api-run-inbox-agent.md"
+        },
+        {
+          "path": "references/api-send-batch.md",
+          "sha256": "3511d5f473d02082a0cdf345b047652e235378ba88516ca9922aca291b405885",
+          "url": "https://delivrie.io/skills/receive-email/references/api-send-batch.md"
+        },
+        {
+          "path": "references/api-send-draft.md",
+          "sha256": "d1a75fef42564b847c3a5d311f1813c10dd16a4d5b71a1867e2b4ce7afa3eae8",
+          "url": "https://delivrie.io/skills/receive-email/references/api-send-draft.md"
+        },
+        {
+          "path": "references/api-send-email.md",
+          "sha256": "99f420e34c15b92826eb46ea9621fc8009280d7f12ab6de9d3a5950bda37e4d7",
+          "url": "https://delivrie.io/skills/receive-email/references/api-send-email.md"
+        },
+        {
+          "path": "references/api-share-email.md",
+          "sha256": "ee06cb374d95f8b8fbfd1501afa86e5ad4524a5ddfb6bebdabc5564edaa290cf",
+          "url": "https://delivrie.io/skills/receive-email/references/api-share-email.md"
+        },
+        {
+          "path": "references/api-test-webhook.md",
+          "sha256": "ab11e3fb56ae5feb82dd99062fbc7d66320b336a9ebb194524bceabaad69de36",
+          "url": "https://delivrie.io/skills/receive-email/references/api-test-webhook.md"
+        },
+        {
+          "path": "references/api-update-domain.md",
+          "sha256": "b7c8eff722b13e7467332560c5626246b2bcd954fa1657d2516bcd1e00ccece1",
+          "url": "https://delivrie.io/skills/receive-email/references/api-update-domain.md"
+        },
+        {
+          "path": "references/api-update-email.md",
+          "sha256": "35021b7cb29d61744076c9a96a5291450a4abd5bac58503df1afdb53beda5d40",
+          "url": "https://delivrie.io/skills/receive-email/references/api-update-email.md"
+        },
+        {
+          "path": "references/api-update-inbox.md",
+          "sha256": "1e8a541b752d5d97abb7f77c448776807de50bae65bc431b4e981b4804b43652",
+          "url": "https://delivrie.io/skills/receive-email/references/api-update-inbox.md"
+        },
+        {
+          "path": "references/api-update-thread.md",
+          "sha256": "3756e21a2a7489c2495d62e70a1adf1416a3138b78f788b64c6834199b416419",
+          "url": "https://delivrie.io/skills/receive-email/references/api-update-thread.md"
+        },
+        {
+          "path": "references/api-verify-domain.md",
+          "sha256": "88d5f84a6a7692afa3161d7717063507c4a249e0217f399c1badea62f63bdd41",
+          "url": "https://delivrie.io/skills/receive-email/references/api-verify-domain.md"
+        },
+        {
+          "path": "references/api-webhook-events.md",
+          "sha256": "5680a8bf96dbd7751debdff1715b364b04ef8e997eb5637f12f90868180417d2",
+          "url": "https://delivrie.io/skills/receive-email/references/api-webhook-events.md"
+        },
+        {
           "path": "references/docs-inbox.md",
-          "sha256": "276935164ea7eae2c2847f22a32dc3145fbe4ca43bca2c2c2776a180c0c79935",
+          "sha256": "f817b026bcb52825ff317c3f9df50549e0b75fba3fe88b3cd35a4c88dc3b3e63",
           "url": "https://delivrie.io/skills/receive-email/references/docs-inbox.md"
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "59c6beec7100d962e99a83f8037634aec40f7f2fb1d23cb7485edfaff9fc0474",
+          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
           "url": "https://delivrie.io/skills/receive-email/references/docs-receiving.md"
         },
         {
           "path": "references/docs-webhooks.md",
-          "sha256": "25aa2d51782574f6be08b7d80f56abaf3de3eb587223d40fa28d50ccc4b02499",
+          "sha256": "29247a1dcde13a42b766e8d8540f31178504d4a3fc539847a48d9332fe389b74",
           "url": "https://delivrie.io/skills/receive-email/references/docs-webhooks.md"
         },
         {

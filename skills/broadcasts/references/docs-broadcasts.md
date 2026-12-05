@@ -1,4 +1,4 @@
-<!-- Generated from https://delivrie.io/docs/broadcasts by tools/skills_publish.py. Edit the docs page, not this file. -->
+<!-- Generated from https://delivrie.io/docs/broadcasts by tools/skills_publish.py. Edit the docs, not this file. -->
 # Broadcasts
 
 Send newsletters and announcements to a segment of contacts with Delivrie broadcasts: personalisation, topics, unsubscribe links, test sends and scheduling, from the dashboard or the API.
