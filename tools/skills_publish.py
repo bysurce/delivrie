@@ -27,7 +27,7 @@ LANGS = ["sdks", "python", "go", "php", "ruby", "java", "dotnet", "rust", "smtp"
 REFERENCES = {
     "send-email": ["send-email", "errors", "idempotency", "limits", "test-mode", "email-status", "api-keys"] + LANGS,
     "email-webhooks": ["webhooks", "email-status", "errors"],
-    "receive-email": ["receiving", "webhooks", "inbox"],
+    "receive-email": ["receiving", "webhooks", "inbox", "imap", "live-events", "smtp"],
     "inbox-triage": ["inbox"],
     "broadcasts": ["broadcasts", "contacts", "templates"],
     "domain-setup": ["domains", "domain-not-verifying", "dmarc"],
@@ -41,11 +41,11 @@ REFERENCES = {
     "migrate-from-resend": ["migrate-from-resend", "errors", "webhooks"],
     "delivrie": "all",
 }
-REFERENCES["inbox-triage"] += ["receiving", "webhooks", "ai-writing", "contacts"]
+REFERENCES["inbox-triage"] += ["receiving", "webhooks", "ai-writing", "contacts", "imap", "live-events"]
 REFERENCES["domain-setup"] += ["receiving", "deliverability", "test-mode", "dedicated-ips"]
 REFERENCES["email-templates"] += ["send-email", "cli", "test-mode"]
 REFERENCES["email-content"] += ["broadcasts"]
-REFERENCES["email-webhooks"] += ["receiving", "inbox"]
+REFERENCES["email-webhooks"] += ["receiving", "inbox", "live-events"]
 
 
 # API reference pages (docs-md/api/<page>.md) by area; each skill carries the areas whose endpoints it uses.

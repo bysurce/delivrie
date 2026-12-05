@@ -13,7 +13,7 @@ Anything that can send over SMTP can send through Delivrie: CMSs, frameworks, no
 | Host | `smtp.delivrie.io` |
 | Port | `587` with STARTTLS, or `465` with SSL/TLS |
 | Alternative ports | `2587` (STARTTLS) and `2465` (SSL/TLS), for hosts that block the usual ones |
-| Username | `delivrie` |
+| Username | `delivrie` (or the inbox address, if you use the same settings as [IMAP](/docs/imap)) |
 | Password | A Delivrie API key (`dlv_...`). A sending access key is enough |
 | Encryption | Required. On 587 choose STARTTLS (sometimes called TLS); on 465 choose SSL/TLS (sometimes called SSL or SMTPS) |
 
@@ -74,7 +74,7 @@ Step-by-step setup for [Supabase Auth](/docs/supabase), [WordPress and Laravel](
 
 | Reply | Meaning | What to do |
 | --- | --- | --- |
-| `535` | Authentication failed | The username must be `delivrie` and the password a valid API key |
+| `535` | Authentication failed | The password must be a valid API key (the username can be `delivrie` or the inbox address) |
 | `550` | The API rejected the message | The reply says why, for example an unverified From domain |
 | `452` | A sending limit was reached | Retry later, or check your plan in [Billing](https://delivrie.io/billing) |
 
@@ -85,3 +85,7 @@ After five failed logins from one IP address, logins from that address are block
 - **Timeouts:** some hosts (DigitalOcean, Google Cloud, some home ISPs) block outbound ports 25, 465 and 587. Use port `2587` or `2465`.
 - **TLS errors on 465:** your client is trying STARTTLS on an SSL port. Choose SSL/TLS, or switch to 587.
 - **"Must issue a STARTTLS command first":** turn on encryption. Plain-text logins aren't accepted.
+
+## Sending as an agent inbox
+
+A key [limited to an inbox or a pod](/docs/inbox#pods) works here too: it can send only from its inboxes' addresses, and their [display name, signature and send list](/docs/inbox#inbox-settings) apply. Pair it with [IMAP](/docs/imap) to read the same inbox from a mail app.

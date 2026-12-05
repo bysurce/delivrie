@@ -15,7 +15,7 @@ Needs the Delivrie MCP tools (`read` scope to look, `send` to draft). Docs: http
 | `references/docs-inbox.md` | Inboxes, the built-in inbox agent and its allowed actions, threads, search syntax, drafts, notes, API |
 | `references/reply-playbook.md` | Reply patterns for common support situations, tone, and what always goes to a human |
 
-If the user wants a new inbox for an agent, `create_inbox` with a `username` and no `address` gives an instant `name@agents.delivrie.io` address (no DNS, 100 sends a day), and a key created with `inbox` keeps that agent inside it.
+If the user wants a new inbox for an agent, `create_inbox` with a `username` and no `address` gives an instant `name@agents.delivrie.io` address (no DNS; 100 to 10,000 sends a day by plan), and a key created with `inbox` (or `pod`, for a group of inboxes) keeps that agent inside it. `update_inbox` sets its sender name, signature, allow and block lists, and deactivation.
 
 ## Ground rules
 

@@ -57,6 +57,9 @@ export async function apiKeys(ctx) {
   let inboxes = [];
   try { inboxes = (await api("GET", "/inboxes")).data || []; } catch { /* the page still works without them */ }
   const ib = Object.fromEntries(inboxes.map((i) => [i.id, i.address]));
+  let pods = [];
+  try { pods = (await api("GET", "/pods")).data || []; } catch { /* the page still works without them */ }
+  const pn = Object.fromEntries(pods.map((p) => [p.id, p.name]));
   root.innerHTML = `<div class="page wide"><div class="page-head"><h1>API keys</h1><div class="actions"><a class="btn btn-ghost" href="/docs#api-keys">${icon("book", 13)} Docs</a><button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   let rows = [];
@@ -64,12 +67,14 @@ export async function apiKeys(ctx) {
     body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(5, 3)}</tbody></table></div>`;
     const { data, error } = await sb.from("api_keys").select(KEY_COLS).eq("team_id", T()).order("created_at", { ascending: false });
     if (error) throw error; rows = data;
-    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.inbox_id ? `${badge("One inbox", "purple")} <span class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(ib[k.inbox_id] || "deleted inbox")}</span>` : k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td style="white-space:normal"><div style="display:flex;flex-wrap:wrap;gap:4px">${guardBadges(k) || `<span class="dim">None</span>`}</div></td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
+    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.pod_id ? `${badge("One pod", "purple")} <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(pn[k.pod_id] || "deleted pod")}</span>` : k.inbox_id ? `${badge("One inbox", "purple")} <span class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(ib[k.inbox_id] || "deleted inbox")}</span>` : k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td style="white-space:normal"><div style="display:flex;flex-wrap:wrap;gap:4px">${guardBadges(k) || `<span class="dim">None</span>`}</div></td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
       : emptyState({ icon: "key", title: "No API keys yet", desc: "Create a key to send email and manage resources from your code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button>` });
   }
   const create = () => {
     modal({ title: "Create API key", body: `<div class="field"><label>Name</label><input class="input" name="name" placeholder="Production"></div>
       <div class="field"><label>Permission</label><label class="radio-card"><input type="radio" name="perm" value="full" checked><div><div style="font-weight:500">Full access</div><div class="hint">Create, read, update and delete everything.</div></div></label><label class="radio-card"><input type="radio" name="perm" value="sending"><div><div style="font-weight:500">Sending access</div><div class="hint">Only send emails. Best for production apps.</div></div></label><label class="radio-card"><input type="radio" name="perm" value="inbox"${inboxes.length ? "" : " disabled"}><div><div style="font-weight:500">One inbox</div><div class="hint">${inboxes.length ? "Read and answer one inbox and send from its address, nothing else. Best for giving an agent its own key." : `Create an inbox first in <a href="/inbox">Inbox</a>.`}</div></div></label></div>
+${pods.length ? `<label class="radio-card" style="margin-top:-8px"><input type="radio" name="perm" value="pod"><div><div style="font-weight:500">One pod</div><div class="hint">Everything in one pod's inboxes, including making new inboxes in it. Best for a key per customer.</div></div></label>
+      <div class="field hidden" data-podf><label>Pod</label>${selectHtml("pod", pods.map((p) => ({ value: p.id, label: `${p.name}${p.client_id ? ` (${p.client_id})` : ""}` })), pods[0]?.id || "")}</div>` : ""}
       <div class="field hidden" data-inboxf><label>Inbox</label>${selectHtml("inbox", inboxes.map((i) => ({ value: i.id, label: i.address })), inboxes[0]?.id || "")}<div class="hint" style="margin-top:6px">The key can only see this inbox's conversations and drafts, send from its address, and read emails to or from it.</div></div>
       <div class="field hidden" data-domf><label>Domain</label>${selectHtml("domain", [{ value: "", label: "All domains" }, ...(domains || []).map((d) => ({ value: d.id, label: d.name }))], "")}</div>
       ${guardFields()}`,
@@ -80,13 +85,15 @@ export async function apiKeys(ctx) {
           const v = m.querySelector("input[name=perm]:checked").value;
           m.querySelector("[data-domf]").classList.toggle("hidden", v !== "sending");
           m.querySelector("[data-inboxf]").classList.toggle("hidden", v !== "inbox");
+          m.querySelector("[data-podf]")?.classList.toggle("hidden", v !== "pod");
         });
         const go = async () => {
           const name = m.querySelector("[name=name]").value.trim(); if (!name) return toast("Name your key", "err");
           const perm = m.querySelector("input[name=perm]:checked").value;
           const inbox = perm === "inbox" ? m.querySelector("input[name=inbox]").value : null;
+          const pod = perm === "pod" ? m.querySelector("input[name=pod]").value : null;
           if (perm === "inbox" && !inbox) return toast("Choose an inbox", "err");
-          try { const r = await api("POST", "/api-keys", { name, permission: perm === "inbox" ? "full" : perm, domain_id: perm === "sending" ? m.querySelector("input[name=domain]").value || null : null, ...(inbox ? { inbox } : {}), ...readGuard(m) }); close(true); reveal(name, r.token); load(); }
+          try { const r = await api("POST", "/api-keys", { name, permission: perm === "inbox" || perm === "pod" ? "full" : perm, domain_id: perm === "sending" ? m.querySelector("input[name=domain]").value || null : null, ...(inbox ? { inbox } : {}), ...(pod ? { pod } : {}), ...readGuard(m) }); close(true); reveal(name, r.token); load(); }
           catch (e) { errToast(e); }
         };
         m.querySelector("[data-ok]").onclick = go;

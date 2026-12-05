@@ -365,9 +365,11 @@ export default async function inbox(ctx) {
   const USER_RE = /^[a-z0-9](?:[a-z0-9._-]{1,38})[a-z0-9]$/;
   const WORDS = ["amber", "brisk", "cedar", "delta", "ember", "fable", "harbor", "indigo", "juniper", "lumen", "maple", "nova", "orbit", "pixel", "quartz", "river", "sable", "tidal", "vivid", "willow"];
   const randomName = () => `agent-${WORDS[Math.floor(Math.random() * WORDS.length)]}-${Math.random().toString(36).slice(2, 6)}`;
-  const newInbox = () => {
+  const newInbox = async () => {
     if (!admin) return toast("Only team admins can create inboxes", "info");
     const hosts = receiving.map(hostFor);
+    let pods = [];
+    try { pods = (await api("GET", "/pods")).data || []; } catch { /* no pods */ }
     let kind = "agent";
     modal({ title: "New inbox", body: `
       <div class="seg seg-full" style="margin-bottom:16px" role="tablist">
@@ -389,7 +391,8 @@ export default async function inbox(ctx) {
         <div class="field"><label for="nb-addr">Address</label><input class="input mono" id="nb-addr" autocomplete="off" spellcheck="false" placeholder="support@${esc(hosts[0])}"></div>`
         : `<p class="desc" style="margin:0 0 14px">You don't have a domain that receives email yet. Turn on receiving for a domain in <a href="/domains">Domains</a>, or use an instant address.</p>`}
       </div>
-      <div class="field"><label for="nb-name">Name <span class="dim">(optional)</span></label><input class="input" id="nb-name" placeholder="Research agent" maxlength="60"></div>`,
+      <div class="field"><label for="nb-name">Name <span class="dim">(optional)</span></label><input class="input" id="nb-name" placeholder="Research agent" maxlength="60"></div>
+      ${pods.length ? `<div class="field"><label for="nb-pod">Pod <span class="dim">(optional)</span></label><select class="input" id="nb-pod"><option value="">No pod</option>${pods.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div>` : ""}`,
       foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-create>Create inbox</button>`,
       onMount(m, close) {
         const user = m.querySelector("#nb-user") as HTMLInputElement, addr = m.querySelector("#nb-addr") as HTMLInputElement | null;
@@ -416,7 +419,8 @@ export default async function inbox(ctx) {
           if (!valid()) return;
           go.disabled = true; go.innerHTML = `<span class="spinner"></span>`; m.querySelector("[data-form-err]")?.remove();
           try {
-            const body = kind === "agent" ? { username: user.value.trim(), name: name.value.trim() || undefined } : { address: addr.value.trim().toLowerCase(), name: name.value.trim() || undefined };
+            const pod = (m.querySelector("#nb-pod") as HTMLSelectElement | null)?.value || undefined;
+            const body = kind === "agent" ? { username: user.value.trim(), name: name.value.trim() || undefined, pod } : { address: addr.value.trim().toLowerCase(), name: name.value.trim() || undefined, pod };
             const i = await api("POST", "/inboxes", body);
             close(true);
             await load(); sel = i.id; pref.inbox = i.id; save(); drawSide(); drawList();

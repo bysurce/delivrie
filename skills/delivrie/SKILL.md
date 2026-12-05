@@ -67,7 +67,7 @@ Every docs page is in `references/docs-<page>.md`, and every endpoint in `refere
 | Broadcasts | `docs-broadcasts` | `api-create-broadcast`, `api-update-broadcast`, `api-send-broadcast`, `api-cancel-broadcast`, `api-broadcast-recipients`, `api-broadcast-links` | `create_broadcast`, `send_broadcast`, `list_broadcast_recipients` |
 | Automations and events | `docs-automations` | `api-create-automation`, `api-publish-automation`, `api-list-automation-runs`, `api-send-event`, `api-list-events` | `create_automation`, `publish_automation`, `send_event` |
 | Webhooks | `docs-webhooks` | `api-create-webhook`, `api-list-webhooks`, `api-test-webhook`, `api-webhook-events`, `api-replay-delivery` | `create_webhook`, `test_webhook`, `list_webhook_events`, `replay_webhook_delivery` |
-| Receiving and Inbox (instant `@agents.delivrie.io` addresses: `create_inbox` with no address) | `docs-receiving`, `docs-inbox` | `api-list-received-emails`, `api-list-received-attachments`, `api-forward-email`, `api-list-inbox-threads`, `api-reply-to-thread`, `api-create-draft`, `api-run-inbox-agent` | `list_received_emails`, `list_inbox_threads`, `create_draft`, `reply_to_thread` |
+| Receiving and Inbox (instant `@agents.delivrie.io` addresses: `create_inbox` with no address; pods; IMAP; live events) | `docs-receiving`, `docs-inbox`, `docs-imap`, `docs-live-events` | `api-list-received-emails`, `api-list-received-attachments`, `api-forward-email`, `api-list-inbox-threads`, `api-reply-to-thread`, `api-create-draft`, `api-run-inbox-agent` | `list_received_emails`, `list_inbox_threads`, `create_draft`, `reply_to_thread`, `create_pod`, `get_live_events` |
 | Suppressions and deliverability | `docs-suppressions`, `docs-deliverability` | `api-list-suppressions`, `api-add-suppression`, `api-delete-suppression`, `api-metrics` | `list_suppressions`, `get_metrics` |
 | Keys and safety | `docs-api-keys`, `docs-audit-logs` | `api-create-api-key`, `api-update-api-key`, `api-list-api-keys`, `api-get-sending`, `api-pause-sending`, `api-list-held-emails`, `api-list-audit-logs` | `list_api_keys`, `get_sending_status`, `list_held_emails`, `pause_sending` |
 | Logs, usage, limits | `docs-limits`, `docs-errors` | `api-list-logs`, `api-retrieve-log`, `api-get-usage` | `list_logs`, `get_usage`, `get_pricing`, `recommend_plan` |
@@ -91,7 +91,8 @@ Every docs page is in `references/docs-<page>.md`, and every endpoint in `refere
 | `validation_error` (422) | A field is wrong; `message` names it (often an unverified `from` domain) |
 | `invalid_api_key`, `missing_api_key`, `api_key_expired` (401) | Key problem |
 | `restricted_api_key`, `insufficient_scope` (403) | The key or connection isn't allowed to do this (sending-only, domain or inbox keys) |
-| `address_taken` (409), `agent_address_limit_reached` (429) | Agent address taken or reserved; an agents.delivrie.io address sent 100 today |
+| `address_taken` (409), `agent_address_limit_reached` (429) | Agent address taken or reserved; an agents.delivrie.io address hit its daily limit |
+| `inbox_deactivated`, `recipient_not_allowed` (403) | The inbox is switched off, or its send list doesn't allow that recipient |
 | `plan_required` (402), `plan_limit_reached` (403) | Plan doesn't include it |
 | `contact_limit_reached` (403) | The team is at its contact limit; a person adds contacts or upgrades |
 | `rate_limit_exceeded` (429) | Back off and retry |

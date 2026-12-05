@@ -1,4 +1,5 @@
 import type {
+  InboxCreateParams, LiveEvent,
   ApiKey, Attachment, Automation, Broadcast, Contact, CreateApiKeyRequest, CreateApiKeyResponse, CreateBroadcastRequest,
   CreateContactRequest, CreateDomainRequest, CreateEmailResponse, CreateTemplateRequest, CreateWebhookRequest,
   CreateWebhookResponse, DelivrieErrorResponse, Domain, Email, EmailSummary, ForwardEmailRequest, InboxThread, List,
@@ -312,6 +313,18 @@ export class Delivrie {
     /** Record an event for a contact; live automations listening for it start. */
     send: (params: SendEventRequest) => this.request<Record<string, unknown>>("POST", "/events", params),
     list: () => this.request<List<Record<string, unknown>>>("GET", "/events"),
+    /** Live events after `since` (polling). For a stream, open a WebSocket to /events/live (see the docs). */
+    live: (params: { since?: number; events?: string; inboxes?: string; limit?: number } = {}) =>
+      this.request<{ object: "list"; data: LiveEvent[]; last_event_id: number }>("GET", "/events/live", undefined, { query: { ...params } }),
+  };
+
+  /** Pods: groups of inboxes kept apart, e.g. one per customer. */
+  readonly pods = {
+    list: (params: { client_id?: string } = {}) => this.request<List<Record<string, unknown>>>("GET", "/pods", undefined, { query: { ...params } }),
+    create: (params: { name: string; client_id?: string; metadata?: Record<string, unknown> }) => this.request<Record<string, unknown>>("POST", "/pods", params),
+    get: (idOrClientId: string) => this.request<Record<string, unknown>>("GET", `/pods/${enc(idOrClientId)}`),
+    update: (idOrClientId: string, params: { name?: string; metadata?: Record<string, unknown> | null }) => this.request<Record<string, unknown>>("PATCH", `/pods/${enc(idOrClientId)}`, params),
+    remove: (idOrClientId: string) => this.request<Deleted>("DELETE", `/pods/${enc(idOrClientId)}`),
   };
 
   readonly automations = {
@@ -352,8 +365,9 @@ export class Delivrie {
 
   /** Inboxes (addresses on receiving domains) and their agent settings. */
   readonly inboxes = {
-    list: () => this.request<List<Record<string, unknown>>>("GET", "/inboxes"),
-    create: (params: { address?: string; username?: string; name?: string; description?: string } = {}) => this.request<Record<string, unknown>>("POST", "/inboxes", params),
+    list: (params: { pod?: string; client_id?: string } = {}) => this.request<List<Record<string, unknown>>>("GET", "/inboxes", undefined, { query: { ...params } }),
+    /** No address: an instant address on agents.delivrie.io (pass username, or leave it out for a random one). */
+    create: (params: InboxCreateParams = {}) => this.request<Record<string, unknown>>("POST", "/inboxes", params),
     get: (idOrAddress: string) => this.request<Record<string, unknown>>("GET", `/inboxes/${enc(idOrAddress)}`),
     update: (idOrAddress: string, params: Record<string, unknown>) => this.request<Record<string, unknown>>("PATCH", `/inboxes/${enc(idOrAddress)}`, params),
     remove: (idOrAddress: string) => this.request<Deleted>("DELETE", `/inboxes/${enc(idOrAddress)}`),

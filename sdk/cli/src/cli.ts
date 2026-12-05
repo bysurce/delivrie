@@ -93,8 +93,11 @@ Examples
   keys: `Usage:
   delivrie keys list
   delivrie keys create <name> [--sending] [--domain <id|name>] [--inbox <id|address>]   The key is shown once; --inbox limits it to one inbox
-  delivrie inboxes list
-  delivrie inboxes create [username] [--address <addr>] [--name <name>]   No address: an instant name@agents.delivrie.io
+  delivrie inboxes list [--pod <id|client_id>]
+  delivrie inboxes create [username] [--address <addr>] [--name <name>] [--pod <id|client_id>]   No address: an instant name@agents.delivrie.io
+  delivrie pods list
+  delivrie pods create <name> [--client-id <id>]   A group of inboxes, e.g. one per customer
+  delivrie keys create <name> --pod <id|client_id>   A key limited to one pod
   delivrie keys delete <id> [--yes]`,
   webhooks: `Usage:
   delivrie webhooks list
@@ -343,10 +346,27 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
         }
         throw new UsageError(`Unknown: domains ${sub}. Try delivrie domains --help`);
       }
+      case "pods": {
+        const api = need();
+        if (sub === "list" || !sub) {
+          const r = await api.request("GET", "/pods");
+          return show(r, () => {
+            const rows = listOf(r);
+            if (!rows.length) return empty("pods");
+            print(out.table(rows, [{ label: "ID", get: (k) => k.id }, { label: "NAME", get: (k) => k.name }, { label: "CLIENT ID", get: (k) => k.client_id || out.dim("-") }, { label: "INBOXES", get: (k) => String(k.inbox_count ?? 0) }]));
+          }), 0;
+        }
+        if (sub === "create") {
+          const name = need1(rest[0], "pod name");
+          const r = await api.request("POST", "/pods", { name, ...(flags["client-id"] ? { client_id: String(flags["client-id"]) } : {}) });
+          return show(r, () => print(out.green("✓") + ` Created pod ${out.bold(r.name)} (${r.id}).`)), 0;
+        }
+        throw new Error(`Unknown pods command: ${sub}. Try: delivrie pods list | create <name>`);
+      }
       case "inboxes": {
         const api = need();
         if (sub === "list" || !sub) {
-          const r = await api.request("GET", "/inboxes");
+          const r = await api.request("GET", "/inboxes" + (flags.pod ? `?pod=${encodeURIComponent(String(flags.pod))}` : ""));
           return show(r, () => {
             const rows = listOf(r);
             if (!rows.length) return empty("inboxes");
@@ -357,6 +377,7 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
           const body: Record<string, any> = {};
           if (flags.address) body.address = String(flags.address); else if (rest[0]) body.username = rest[0];
           if (flags.name) body.name = String(flags.name);
+          if (flags.pod) body.pod = String(flags.pod);
           const r = await api.request("POST", "/inboxes", body);
           return show(r, () => print(out.green("✓") + ` Created ${out.bold(r.address)} (${r.id}). Mail to it lands in the inbox.`)), 0;
         }
@@ -377,6 +398,7 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
           const body: Record<string, any> = { name, permission: flags.sending ? "sending_access" : "full_access" };
           if (flags.domain) body.domain_id = await resolveDomain(api, flags.domain);
           if (flags.inbox) body.inbox = String(flags.inbox);
+          if (flags.pod) body.pod = String(flags.pod);
           const r = await api.request("POST", "/api-keys", body);
           return show(r, () => { print(out.green("✓") + ` Created ${out.bold(name)} (${r.id}). Copy it now, it's only shown once:`); print(""); print("  " + out.bold(r.token)); print(""); }), 0;
         }

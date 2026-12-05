@@ -219,7 +219,33 @@ export interface CreateApiKeyRequest {
   domain_id?: string;
   /** Limit the key to one inbox (id or address): its threads, drafts and replies, and sending from its address. */
   inbox?: string;
+  /** Limit the key to one pod (id or client_id): every inbox in it, and making new ones there. */
+  pod?: string;
 }
+
+export interface InboxRules { allow?: string[]; block?: string[] }
+export interface InboxCreateParams {
+  /** An address on your own receiving domain. Leave out for an instant agents.delivrie.io address. */
+  address?: string;
+  /** For agents.delivrie.io: the part before the @. Leave out for a random one. */
+  username?: string;
+  name?: string;
+  /** Sender name on emails from this inbox. */
+  display_name?: string;
+  description?: string;
+  /** Added to every email and reply sent from the address. */
+  signature?: { text?: string | null; html?: string | null } | string | null;
+  metadata?: Record<string, string | number | boolean | null>;
+  /** Your own id; creating again with it returns the same inbox. */
+  client_id?: string;
+  /** Pod id or client_id. */
+  pod?: string;
+  send_rules?: InboxRules;
+  receive_rules?: InboxRules;
+  /** ISO 8601: deactivate the inbox then. */
+  deactivate_at?: string;
+}
+export interface LiveEvent { type: "event"; id: number; event: string; inbox_id: string | null; pod_id: string | null; created_at: string; data: Record<string, unknown> }
 
 export interface CreateApiKeyResponse {
   id: string;

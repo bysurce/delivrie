@@ -15,6 +15,8 @@ Prices in US dollars, before tax. Updated 2026-12-05. Machine-readable: https://
 | Webhook endpoints | 1 | 10 | 10 | Unlimited |
 | Contacts included | 2,500 | 5,000 | 10,000 | 25,000 |
 | Inboxes | 10 | 50 | 500 | 5,000 |
+| Pods (groups of inboxes) | 3 | 25 | 250 | 2,500 |
+| Emails a day per agents.delivrie.io address | 500 | 1,000 | 2,500 | 10,000 |
 | AI writing requests a month | 100 | 300 | 1,000 | 3,000 |
 | Brand kit | No | Yes | Yes | Yes |
 | Dedicated IP | No | No | No | On request |
@@ -54,8 +56,11 @@ Example: Pro with 30,000 contacts is $20 + Pro marketing $40 (20,000 contacts in
 - Approvals for big sends
 - AI activity with Undo
 - Inbox with agent-drafted replies
-- Instant agent addresses on agents.delivrie.io (100 emails a day each)
-- Inbox-scoped API keys
+- Instant agent addresses on agents.delivrie.io
+- Inbox- and pod-scoped API keys
+- Allow and block lists per inbox
+- IMAP and SMTP access to inboxes
+- Live events over WebSocket
 - Templates and visual editor
 - AI writing in your brand voice
 - HTML import with checks
@@ -67,6 +72,6 @@ Example: Pro with 30,000 contacts is $20 + Pro marketing $40 (20,000 contacts in
 
 ## For agents
 
-Every plan can give each agent its own address in one call (`create_inbox` with no address gives name@agents.delivrie.io, no DNS), plus a key that only reaches that inbox. Inboxes: Basic 10, Starter 50, Pro 500, Scale 5,000 (free sandbox 3).
+Every plan can give each agent its own address in one call (`create_inbox` with no address gives name@agents.delivrie.io, no DNS), plus a key that only reaches that inbox or a pod of inboxes, allow and block lists, IMAP and SMTP access, and live events over a WebSocket. Inboxes: Basic 10, Starter 50, Pro 500, Scale 5,000 (free sandbox 3). Each agents.delivrie.io address sends up to 500 (Basic), 1,000 (Starter), 2,500 (Pro) or 10,000 (Scale) emails a day; your own domains have no daily limit.
 
 The Delivrie MCP server has `get_pricing` (this data) and `recommend_plan` (compares plans against your last 30 days of sending). Upgrades always wait for a person to confirm.

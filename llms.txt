@@ -54,6 +54,8 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 
 - [Receiving email](https://delivrie.io/docs/receiving.md): Receive email on your domain with Delivrie: set up the MX record, choose which addresses accept mail, get email.received webhooks, read messages with the API and forward them automatically to Gmail or any inbox.
 - [Inbox](https://delivrie.io/docs/inbox.md): Inboxes for people and agents: an inbox per address, an agent that drafts replies, labels and filters spam, shared drafts, internal notes, assignment, Gmail-style search, and the API and MCP tools behind them.
+- [IMAP](https://delivrie.io/docs/imap.md): Read an inbox from any mail app or IMAP library at imap.delivrie.io:993, with the inbox's address as the username and an API key as the password.
+- [Live events](https://delivrie.io/docs/live-events.md): Stream new mail and other events over a WebSocket as they happen, with no public URL, or poll the same feed over HTTP.
 
 ## Platform
 

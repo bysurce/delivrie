@@ -24,7 +24,7 @@ curl -X POST https://delivrie.io/api/inboxes \
 
 - Leave out `username` for a random address like `agent-otter-k3x9p2@agents.delivrie.io`. A username is 3 to 40 lowercase letters, numbers, `.`, `_` or `-`; common role names (`admin`, `support`, `billing` and the like) are reserved, and each address belongs to one team (`409 address_taken`).
 - Mail to the address lands in the inbox straight away, threaded like any other conversation.
-- It can send from its own address, up to 100 emails a day (`429 agent_address_limit_reached`). Broadcasts need your own domain. On the free sandbox it sends only to your team and the test addresses, like the shared sender.
+- It can send from its own address, up to a daily limit per address that depends on your plan (below; `429 agent_address_limit_reached`). Broadcasts need your own domain. On the free sandbox it sends only to your team and the test addresses, like the shared sender.
 - For higher volume or your own brand, use an address on your own [receiving domain](/docs/receiving).
 
 ### One key per inbox
@@ -37,15 +37,85 @@ curl -X POST https://delivrie.io/api/api-keys \
   -d '{ "name": "Research agent", "inbox": "acme-research@agents.delivrie.io" }'
 ```
 
-That key sees only its inbox's threads, drafts and notes, sends only from its address (`POST /emails` and replies), and reads only emails to or from that address. Everything else, including creating or deleting inboxes, returns `403 restricted_api_key`.
+That key sees only its inbox's threads, drafts and notes, sends only from its address (`POST /emails`, replies and [SMTP](/docs/smtp)), reads only emails to or from that address, and can read the inbox over [IMAP](/docs/imap) and follow its [live events](/docs/live-events). Everything else, including creating or deleting inboxes, returns `403 restricted_api_key`.
 
-### How many inboxes
+### Limits by plan
 
 | | Free sandbox | Basic | Starter | Pro | Scale | Enterprise |
 | --- | --- | --- | --- | --- | --- | --- |
 | Inboxes | 3 | 10 | 50 | 500 | 5,000 | Unlimited |
+| Pods | 1 | 3 | 25 | 250 | 2,500 | Unlimited |
+| Emails a day from each `agents.delivrie.io` address | 100 | 500 | 1,000 | 2,500 | 10,000 | No limit |
 
-Past the limit, `POST /inboxes` returns `403 plan_limit_reached`. Inboxes on your own domains and on `agents.delivrie.io` count together.
+Past the limit, `POST /inboxes` (or `POST /pods`) returns `403 plan_limit_reached`. Inboxes on your own domains and on `agents.delivrie.io` count together. Addresses on your own domains have no daily limit: only your plan's monthly emails.
+
+## Inbox settings
+
+Set these when you create an inbox or later with `PATCH /inboxes/:id` (or in the inbox's settings in the dashboard):
+
+| Field | What it does |
+| --- | --- |
+| `display_name` | The sender name on emails from the inbox's address when the sender didn't give one: `research@agents.delivrie.io` goes out as `Research bot <research@agents.delivrie.io>` |
+| `signature` | `{ "text": "...", "html": "..." }` (text up to 1,000 characters, HTML up to 4,000), added to every email and reply sent from the address. It isn't added twice, and `"signature": false` on a send skips it |
+| `metadata` | Your own keys and values (up to 256, each up to 256 characters). On update it merges; `null` removes a key, and `"metadata": null` clears it |
+| `client_id` | Your own id for the inbox. Creating again with the same `client_id` returns the inbox already made, so retries never make two. Filter with `GET /inboxes?client_id=` |
+| `send_rules`, `receive_rules` | Allow and block lists (below) |
+| `status` | `active` or `deactivated`. A deactivated inbox can't send (`403 inbox_deactivated`), and mail to its address isn't delivered (it isn't kept for later). Its conversations stay. Set `active` to switch it back on |
+| `deactivate_at` | An ISO 8601 time: the inbox deactivates itself then. Good for short-lived agents. `null` cancels it |
+| `pod` | The pod it belongs to (below) |
+
+## Allow and block lists
+
+Control who an inbox may email and who it hears from. Each list holds email addresses or domains; a domain also covers its subdomains (`acme.com` covers `mail.acme.com`).
+
+```json
+{
+  "send_rules": { "allow": ["acme.com", "ada@partner.io"], "block": [] },
+  "receive_rules": { "allow": [], "block": ["spammer.example"] }
+}
+```
+
+- **Blocked always wins.** With an allow list, only listed addresses and domains get through; an empty allow list means anyone.
+- **Sending:** a send from the inbox's address to anyone the send list doesn't allow is refused with `403 recipient_not_allowed`, naming the addresses. Nothing is sent.
+- **Receiving:** mail from a sender the receive list doesn't allow lands in the inbox's Spam, and the inbox agent doesn't run on it. The `inbox.email.received` event has `"blocked": true`.
+
+Each list can have up to 1,000 entries.
+
+## Pods
+
+A pod is a group of inboxes kept apart from the rest: one per customer of your product, one per environment (dev, staging, production), or one per project. Give each pod's owner a key limited to that pod.
+
+```bash
+# A pod for a customer (client_id makes it safe to retry)
+curl -X POST https://delivrie.io/api/pods -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "name": "Acme Corp", "client_id": "cus_123" }'
+
+# An inbox in it
+curl -X POST https://delivrie.io/api/inboxes -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "username": "acme-support-agent", "pod": "cus_123" }'
+
+# A key for that customer, limited to the pod
+curl -X POST https://delivrie.io/api/api-keys -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "name": "Acme Corp", "pod": "cus_123" }'
+```
+
+A pod key can do everything an inbox key can, for every inbox in its pod, and can also create inboxes (they go into its pod) and delete them. It can't see other inboxes, pods or anything outside the inboxes (`403 restricted_api_key`). Its [live events](/docs/live-events) are only its pod's.
+
+| Endpoint | |
+| --- | --- |
+| `GET /pods` | List pods with their inbox counts. Filter: `client_id` |
+| `POST /pods` | `{ "name", "client_id", "metadata" }` |
+| `GET /pods/:id` | By id or `client_id` |
+| `PATCH /pods/:id` | Change `name` or `metadata` |
+| `DELETE /pods/:id` | Delete an empty pod (`409 pod_not_empty` otherwise) |
+
+`GET /inboxes?pod=cus_123` lists a pod's inboxes (`pod=none` for inboxes outside any pod). Move an inbox with `PATCH /inboxes/:id { "pod": "..." }` (or `null`).
+
+## Other ways in
+
+- **[IMAP](/docs/imap):** read an inbox from any mail app or IMAP library at `imap.delivrie.io:993`.
+- **[SMTP](/docs/smtp):** send from an inbox's address through `smtp.delivrie.io`, with an inbox or pod key.
+- **[Live events](/docs/live-events):** a WebSocket that streams new mail and other events as they happen, with no public URL needed.
 
 ## The inbox agent
 
@@ -96,9 +166,9 @@ The search box and the API's `q` parameter take Gmail-style syntax. Combine as m
 
 | Request | What it does |
 | --- | --- |
-| `GET /inboxes` | List inboxes with open, unread and needs-reply counts and their agent settings |
-| `POST /inboxes` | Create an inbox: `{ "address": "support@in.acme.com", "name": "Support" }`, or `{ "username": "acme-research" }` (or `{}`) for an instant `agents.delivrie.io` address |
-| `PATCH /inboxes/:id` | Change `name`, `description` or `agent` (see below). `:id` can be the inbox's id or address |
+| `GET /inboxes` | List inboxes with open, unread and needs-reply counts, their settings and agent. Filters: `pod` (id, `client_id` or `none`), `client_id` |
+| `POST /inboxes` | Create an inbox: `{ "address": "support@in.acme.com", "name": "Support" }`, or `{ "username": "acme-research" }` (or `{}`) for an instant `agents.delivrie.io` address. Optional: `display_name`, `signature`, `metadata`, `client_id`, `pod`, `send_rules`, `receive_rules`, `deactivate_at` |
+| `PATCH /inboxes/:id` | Change `name`, `description`, `agent` (see below), or any [setting](#inbox-settings). `:id` can be the inbox's id or address |
 | `DELETE /inboxes/:id` | Remove an inbox. Its conversations move to Other mail |
 | `GET /inboxes/:id/agent-runs` | The agent's recent runs, with what it did |
 | `GET /inbox/threads` | List threads, newest first. Filters: `inbox` (id, address or `none`), `status` (`open`, the default, `archived`, `spam`, `trash` or `all`), `unread=true`, `needs_reply=true`, `assignee` (`me`, an email or `none`), `label`, `q` (search syntax above), `limit` |

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script data-theme-boot src="/assets/js/boot.js"></script><style>html[data-auth=in] .nav-link.keep[href="/login"],html[data-auth=in] .mm-btn.sec[href="/login"]{display:none}a.go-dash{background:#fad600!important;color:#1f1d1e!important;border-color:#fad600!important;box-shadow:none!important}a.go-dash:hover{background:#ffe033!important;border-color:#ffe033!important}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IMAP · Delivrie Docs</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Read an inbox from any mail app or IMAP library at imap.delivrie.io:993, with the inbox&#x27;s address as the username and an API key as the password.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Delivrie">
+  <link rel="canonical" href="https://delivrie.io/docs/imap">
+  <link rel="alternate" type="text/markdown" href="https://delivrie.io/docs/imap.md">
+  <meta property="og:url" content="https://delivrie.io/docs/imap">
+  <meta property="og:title" content="IMAP · Delivrie Docs">
+  <meta property="og:description" content="Read an inbox from any mail app or IMAP library at imap.delivrie.io:993, with the inbox&#x27;s address as the username and an API key as the password.">
+  <meta property="og:image" content="https://delivrie.io/assets/og-image.jpg?v=7"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Email API and skills for your agents, beside the Delivrie emails dashboard."><meta name="twitter:image" content="https://delivrie.io/assets/og-image.jpg?v=7"><meta name="twitter:image:alt" content="Email API and skills for your agents, beside the Delivrie emails dashboard.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=3">
+  <link rel="manifest" href="/site.webmanifest">
+  <style>img[src="/assets/logo.svg"]{width:122px;height:22px}.auth-card .mark svg{width:40px;height:29px}</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app/css/app.css">
+  <link rel="stylesheet" href="/app/css/chat.css">
+  <link rel="stylesheet" href="/app/css/app2.css">
+  <link rel="stylesheet" href="/web.css?v=1">
+  <link rel="modulepreload" href="/app/vendor/supabase-js.js">
+  <script src="/assets/js/dlv-app.js"></script>
+  <script type="application/ld+json" data-seo>{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "IMAP", "description": "Read an inbox from any mail app or IMAP library at imap.delivrie.io:993, with the inbox's address as the username and an API key as the password.", "url": "https://delivrie.io/docs/imap", "publisher": {"@id": "https://delivrie.io/#org"}, "dateModified": "2026-12-05"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://delivrie.io/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://delivrie.io/docs"}, {"@type": "ListItem", "position": 3, "name": "IMAP", "item": "https://delivrie.io/docs/imap"}]}, {"@type": "Organization", "@id": "https://delivrie.io/#org", "name": "Delivrie", "legalName": "Surce Inc", "url": "https://delivrie.io", "logo": "https://delivrie.io/assets/delivrie-icon.png", "email": "support@delivrie.io", "address": {"@type": "PostalAddress", "streetAddress": "8 The Green, Suite R", "addressLocality": "Dover", "addressRegion": "DE", "postalCode": "19901", "addressCountry": "US"}, "sameAs": ["https://x.com/delivrie", "https://www.youtube.com/@Delivrie", "https://www.linkedin.com/company/delivrie"]}]}</script>
+  <script src="/assets/js/js-on.js"></script><style>html.js-on [data-prerender]{visibility:hidden;animation:dlv-pre 0s 2.5s forwards}@keyframes dlv-pre{to{visibility:visible}}</style>
+</head>
+<body>
+  <div id="app"><div data-prerender style="max-width:760px;margin:0 auto;padding:56px 24px;font:15px/1.65 Inter,system-ui,sans-serif;color:#d0d6e0"><nav aria-label="Breadcrumb"><a href="/docs">Docs</a></nav><h1>IMAP</h1><p>Read an inbox from any mail app or IMAP library at imap.delivrie.io:993, with the inbox&#x27;s address as the username and an API key as the password.</p><p>Every inbox can be read over IMAP, so any mail app (Apple Mail, Thunderbird, Outlook) or IMAP library (Python&#39;s <code>imaplib</code>, <code>imapflow</code>, <code>go-imap</code>) can work with it, with no Delivrie code. Pair it with the <a href="/docs/smtp">SMTP relay</a> to send.</p>
+<h2 id="settings">Settings</h2>
+<div class="d-table"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Server</td><td><code>imap.delivrie.io</code></td></tr><tr><td>Port</td><td><code>993</code> (TLS)</td></tr><tr><td>Username</td><td>The inbox&#39;s address, e.g. <code>research-bot@agents.delivrie.io</code></td></tr><tr><td>Password</td><td>A Delivrie API key that can use that inbox: a key <a href="/docs/inbox#one-key-per-inbox">limited to the inbox or its pod</a>, or a full access key</td></tr><tr><td>Outgoing (SMTP)</td><td><code>smtp.delivrie.io</code>, port <code>465</code> (TLS) or <code>587</code> (STARTTLS), the same key as the password</td></tr></tbody></table></div>
+<p>Use a key limited to the inbox when you can: if it leaks, only that inbox is exposed. After 8 wrong logins from one address, logins are refused for 15 minutes.</p>
+<h2 id="folders">Folders</h2>
+<div class="d-table"><table><thead><tr><th>Folder</th><th>What&#39;s in it</th></tr></thead><tbody><tr><td><code>INBOX</code></td><td>Open conversations&#39; incoming mail</td></tr><tr><td><code>Archive</code></td><td>Archived (closed) conversations</td></tr><tr><td><code>Spam</code></td><td>Spam, including mail the inbox&#39;s <a href="/docs/inbox#allow-and-block-lists">receive list</a> doesn&#39;t allow</td></tr><tr><td><code>Trash</code></td><td>Deleted conversations</td></tr><tr><td><code>Sent</code></td><td>Mail sent from the inbox&#39;s address (by the API, replies, SMTP or the dashboard)</td></tr></tbody></table></div>
+<p>The folders are fixed: you can&#39;t create or rename them. Mail apps that save a copy of what they send to Sent are told it worked, and the copy is dropped, since Delivrie already has the email in Sent.</p>
+<h2 id="how-it-maps-to-the-inbox">How it maps to the Inbox</h2>
+<ul><li><b>Flags</b> are kept per message. Marking a message read (<code>\Seen</code>) marks its conversation read in the dashboard, and the other way round for new mail.</li><li><b>Moving</b> a message (<code>MOVE</code>, or <code>COPY</code> then delete) moves its whole conversation, as in the dashboard.</li><li><b>Deleting</b> (<code>\Deleted</code> then <code>EXPUNGE</code>) moves the conversation to Trash. Deleting from Trash or Sent removes the message from IMAP only; Delivrie keeps the email for its normal <a href="/docs/limits">retention</a>.</li><li><b>New mail</b> shows up on <code>NOOP</code> or within about 15 seconds while the app is in <code>IDLE</code>. For instant notice in your own code, use <a href="/docs/live-events">live events</a> or <a href="/docs/webhooks">webhooks</a>.</li><li>Messages are rebuilt from what Delivrie stored (headers, text, HTML and attachments kept for 30 days), so their bytes never change, but they aren&#39;t the exact original bytes.</li></ul>
+<h2 id="python-example">Python example</h2>
+<pre><code class="language-python">import imaplib, email, os
+
+m = imaplib.IMAP4_SSL(&quot;imap.delivrie.io&quot;, 993)
+m.login(&quot;research-bot@agents.delivrie.io&quot;, os.environ[&quot;DELIVRIE_INBOX_KEY&quot;])
+m.select(&quot;INBOX&quot;)
+_, data = m.uid(&quot;search&quot;, None, &quot;UNSEEN&quot;)
+for uid in data[0].split():
+    _, msg = m.uid(&quot;fetch&quot;, uid, &quot;(RFC822)&quot;)
+    mail = email.message_from_bytes(msg[0][1])
+    print(mail[&quot;From&quot;], mail[&quot;Subject&quot;])
+m.logout()</code></pre>
+<h2 id="supported">Supported</h2>
+<p><code>CAPABILITY</code>, <code>LOGIN</code>, <code>AUTHENTICATE PLAIN</code>, <code>LIST</code>/<code>LSUB</code> (with special-use flags), <code>STATUS</code>, <code>SELECT</code>, <code>EXAMINE</code>, <code>FETCH</code> and <code>UID FETCH</code> (<code>FLAGS</code>, <code>UID</code>, <code>INTERNALDATE</code>, <code>RFC822.SIZE</code>, <code>ENVELOPE</code>, <code>BODYSTRUCTURE</code>, <code>BODY[...]</code> and <code>BODY.PEEK[...]</code> with sections and partial ranges, <code>RFC822</code>), <code>SEARCH</code> and <code>UID SEARCH</code> (flags, dates, <code>UID</code>, <code>FROM</code>, <code>TO</code>, <code>SUBJECT</code>, <code>TEXT</code>, <code>BODY</code>, <code>HEADER</code>, <code>OR</code>, <code>NOT</code>, sizes), <code>STORE</code>, <code>COPY</code>, <code>MOVE</code>, <code>EXPUNGE</code>, <code>UID EXPUNGE</code>, <code>CLOSE</code>, <code>UNSELECT</code>, <code>IDLE</code>, <code>NOOP</code>, <code>NAMESPACE</code>, <code>ID</code>, <code>LITERAL+</code>, <code>LOGOUT</code>.</p><h2>More guides</h2><ul><li><a href="/docs/getting-started">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/quickstart-claude-code">Quickstart: Claude Code</a></li><li><a href="/docs/build-with-ai">Build with AI</a></li><li><a href="/docs/migrate-from-resend">Migrate from Resend</a></li><li><a href="/docs/api-keys">API keys</a></li><li><a href="/docs/limits">Plans and limits</a></li><li><a href="/docs/sdks">Node.js SDK</a></li><li><a href="/docs/cli">CLI</a></li><li><a href="/docs/nextjs">Next.js</a></li><li><a href="/docs/express">Node.js and Express</a></li><li><a href="/docs/python">Python</a></li><li><a href="/docs/php">PHP and Laravel</a></li><li><a href="/docs/ruby">Ruby and Rails</a></li><li><a href="/docs/go">Go</a></li><li><a href="/docs/rust">Rust</a></li><li><a href="/docs/java">Java and Spring</a></li><li><a href="/docs/supabase">Supabase</a></li><li><a href="/docs/dotnet">.NET and C#</a></li><li><a href="/docs/cloudflare-workers">Cloudflare Workers</a></li><li><a href="/docs/agent-plugins">Claude Code, Cursor and Codex</a></li><li><a href="/docs/zapier">Zapier</a></li><li><a href="/docs/n8n">n8n</a></li><li><a href="/docs/auth0">Auth0</a></li><li><a href="/docs/vercel">Vercel</a></li><li><a href="/docs/send-email">Send an email</a></li><li><a href="/docs/idempotency">Idempotency and retries</a></li><li><a href="/docs/templates">Templates</a></li><li><a href="/docs/ai-writing">AI writing</a></li><li><a href="/docs/test-mode">Test addresses</a></li><li><a href="/docs/email-status">Statuses and events</a></li><li><a href="/docs/errors">Errors</a></li><li><a href="/docs/cors">CORS and browser apps</a></li><li><a href="/docs/smtp">SMTP</a></li><li><a href="/docs/receiving">Receiving email</a></li><li><a href="/docs/inbox">Inbox</a></li><li><a href="/docs/imap">IMAP</a></li><li><a href="/docs/live-events">Live events</a></li><li><a href="/docs/domains">Domains and DNS</a></li><li><a href="/docs/domain-not-verifying">Why isn&#x27;t my domain verifying?</a></li><li><a href="/docs/dmarc">DMARC</a></li><li><a href="/docs/deliverability">Deliverability guide</a></li><li><a href="/docs/dedicated-ips">Dedicated IPs</a></li><li><a href="/docs/suppressions">Suppression list</a></li><li><a href="/docs/webhooks">Webhooks</a></li><li><a href="/docs/broadcasts">Broadcasts</a></li><li><a href="/docs/contacts">Contacts, segments and topics</a></li><li><a href="/docs/automations">Automations and events</a></li><li><a href="/docs/audit-logs">Audit logs</a></li><li><a href="/docs/troubleshooting">Troubleshooting and FAQ</a></li></ul></div></div>
+  <script type="module" src="/app/js/main.js"></script>
+  <script src="/web.js?v=1" defer></script>
+</body>
+</html>
