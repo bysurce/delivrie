@@ -290,7 +290,7 @@ def _vs_table(cols, rows, explain=False):
     return f'<div class="w-vs"><table><thead><tr><td></td>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
-US = ("Delivrie", "/assets/brand/wordmark.svg", 18)
+US = ("Delivrie", "/assets/brand/wordmark-white.svg", 18)
 
 
 def alt_body(key, a):
