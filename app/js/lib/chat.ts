@@ -75,9 +75,11 @@ export function mountChat(opts: ChatOptions = {}): void {
     T = { api: (m, p, b) => appApi(m, p, b), guest: false, name: state.profile?.full_name || "", email: state.user.email };
   }
   mounted = true;
-  SITE = !!opts.site;
+  // One look everywhere: the dashboard uses the same chat design as the website and docs (the yellow "Chat with us"
+  // button and its panel); only who it talks as differs (the signed-in account here, a visitor on the website).
+  SITE = true;
   root = opts.root || document.createElement("div");
-  root.className = opts.site ? "sc site" : "sc";
+  root.className = "sc site";
   root.innerHTML = `<div class="sc-nudge" hidden role="status"></div><div class="sc-preview" hidden role="status"></div>
     <section class="sc-panel" role="dialog" aria-label="Delivrie support" hidden></section>
     <button class="sc-tab" aria-label="Contact support" aria-expanded="false"></button>`;

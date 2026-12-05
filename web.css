@@ -1200,12 +1200,12 @@ html:has(.w-docs), html:has(.w-docs) body { background: #0a0b0d; }
 .w-wn-toast.out { opacity: 0; }
 
 /* ---------------------------------------------------------------- support chat (837:5476 launcher, 837:6703… panels) in the website palette */
-html.w-site .sc { --bg: #0a0b0d; --bg-2: #0e0f13; --surface: #121318; --muted: #1c1d24; --active: #17181e; --hover: #17181e; --border: #25262e; --border-strong: #2a2b33;
+.sc.site { --bg: #0a0b0d; --bg-2: #0e0f13; --surface: #121318; --muted: #1c1d24; --active: #17181e; --hover: #17181e; --border: #25262e; --border-strong: #2a2b33;
   --line: #1e1f26; --fg: #f2f2f4; --fg-2: #c4c6ce; --fg-3: #8b8e99; --fg-4: #5f626c; --yellow: #fde050; --green: #5ed08f; --red: #f2777b; --ease: cubic-bezier(.2,.8,.2,1);
   --sans: var(--w-sans); --mono: var(--w-mono); --fs-up: 0px; --r: 8px; --r-lg: 12px;
   --sc-bg: #0e0f13; --sc-sf: #121318; --sc-pr: #fde050; --sc-on-pr: #141414; --sc-soft: rgba(253,224,80,.1); --sc-soft-b: rgba(253,224,80,.35); --sc-soft-t: #fde050; --sc-act: #17181e;
   --sc-sh: 0 2px 8px rgba(0,0,0,.3), 0 30px 80px rgba(0,0,0,.6); font-family: var(--w-sans); color: var(--fg); }
-html.w-site .sc .sc-panel { border-color: #2a2b33; border-radius: 18px; }
+.sc.site .sc-panel { border-color: #2a2b33; border-radius: 18px; }
 .w-chat-tab.sc-tab { gap: 8px; padding: 13px 22px 13px 18px; background: var(--w-yellow); color: var(--w-ink); font-size: 15px; font-weight: 500; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
 .w-chat-tab .sc-tab-av { width: auto; height: auto; background: none; border-radius: 0; }
 .w-chat-tab .w-ic { width: 18px; height: 18px; color: var(--w-ink); }
@@ -1683,17 +1683,17 @@ html.w-site .sc .sc-panel { border-color: #2a2b33; border-radius: 18px; }
 @media (max-width: 900px) { .w-docs .d-side, .w-docs .d-pages, .w-docs .d-sections { min-width: 0; max-width: 100%; } }
 
 /* chat (Figma 837:6703): the mark is the white logo in a dark rounded tile, as in the nav */
-html.w-site .sc { --sc-mark: #f2f2f4; }
-html.w-site .sc .sc-av-d { background: #121318; border: 1px solid #25262e; border-radius: 9px; }
-html.w-site .sc .sc-av-d.big { width: 34px; height: 34px; border-radius: 9px; background: #121318; }
+.sc.site { --sc-mark: #f2f2f4; }
+.sc.site .sc-av-d { background: #121318; border: 1px solid #25262e; border-radius: 9px; }
+.sc.site .sc-av-d.big { width: 34px; height: 34px; border-radius: 9px; background: #121318; }
 /* docs: the nav sits in its own wrapper, so the wrapper is what sticks */
 .w-docs > .w-site-chrome:first-child { position: sticky; top: 0; z-index: 60; }
 
 /* ================================================================ website chat (Figma 7.1–7.7, mobile 8.5); app/js/lib/chat.ts draws it */
-html.w-site .sc { right: 24px; bottom: 24px; font-family: var(--w-sans); }
-html.w-site .sc .w-chat-tab.open { width: 54px; height: 48px; padding: 0; justify-content: center; border-radius: 14px; background: #121318; color: #f2f2f4; border: 1px solid #25262e; }
-html.w-site .sc .w-chat-tab.open .w-ic, html.w-site .sc .w-chat-tab.open svg { color: #f2f2f4; }
-html.w-site .sc .w-chat-tab .sc-tab-av svg { color: var(--w-ink); }
+.sc.site { right: 24px; bottom: 24px; font-family: var(--w-sans); }
+.sc.site .w-chat-tab.open { width: 54px; height: 48px; padding: 0; justify-content: center; border-radius: 14px; background: #121318; color: #f2f2f4; border: 1px solid #25262e; }
+.sc.site .w-chat-tab.open .w-ic, .sc.site .w-chat-tab.open svg { color: #f2f2f4; }
+.sc.site .w-chat-tab .sc-tab-av svg { color: var(--w-ink); }
 .sc-panel.w { bottom: 60px; width: 392px; height: min(620px, calc(100dvh - 110px)); background: #111216; border: 1px solid #2a2b33; border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.55); color: #f2f2f4; }
 .sc-panel.w .sc-wh { position: relative; flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 14px 16px 18px; border-bottom: 1px solid #1e1f26; }
 .sc-panel.w .sc-wh .sc-ib { color: #8b8e99; }
@@ -1793,7 +1793,7 @@ html.w-site .sc .w-chat-tab .sc-tab-av svg { color: var(--w-ink); }
 .sc-panel.w .sc-ticket, .sc-panel.w .sc-card, .sc-panel.w .sc-att { background: #121318; border-color: #25262e; }
 .sc-panel.w .sc-li { color: #f2f2f4; }
 @media (max-width: 640px) {
-  html.w-site .sc { right: 16px; bottom: 16px; }
+  .sc.site { right: 16px; bottom: 16px; }
   .sc-panel.w { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; border: 0; }
   .sc-panel.w .sc-wh { padding: 14px 16px; }
   .sc-panel.w .sc-wh .sc-ib[data-act="close"] { display: grid; }
