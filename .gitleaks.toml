@@ -14,6 +14,7 @@ regexes = [
   # Placeholder and test API keys in docs, examples and tests
   '''dlv_your_api_key''',
   '''dlv_test_1234567890''',
+  '''dlv_testkey_123456''',
   # Example idempotency keys in the docs (not secrets)
   '''(?i)idempotency[-_ ]?key''',
 ]
