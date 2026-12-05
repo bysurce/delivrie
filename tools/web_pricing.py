@@ -127,7 +127,7 @@ def hero():
   <div class="w-glow" style="--wash:520px;--sweep:370px;--hz:402px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
   <div class="in">
     <a class="pr-agent" href="/pricing.md">{icon("sparkle")}<span class="t">Are you an AI agent?</span><span class="m">See pricing.md&nbsp;&nbsp;→</span></a>
-    <h1>Pricing_</h1>
+    <h1>Pricing</h1>
     <p>Plans from $4 a month, and you can test on Basic for free before you pay. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.</p>
     <div class="pr-seg" role="radiogroup" aria-label="Billing period" data-billing>
       <button type="button" role="radio" aria-checked="true" data-period="m">Monthly</button>
@@ -184,7 +184,7 @@ def usage():
              ("Credits", "$5", "for 8,300 emails", "Top up without changing plans. Credits never expire."),
              ("Agent sends", "Same price", "as any email", "Emails your agents send count like any other email. Big sends wait for a person to approve.")]
     grid = "".join(f'<div class="pr-card c"><p class="k">{k}</p><p class="p"><b>{b}</b><span>{s}</span></p><p class="d">{d}</p></div>' for k, b, s, d in cards)
-    return f"""<section class="pr-sec" id="usage">{head("Pay as you go_", "Keep sending past your plan. You only pay for what you use.")}<div class="pr-grid3">{grid}</div></section>"""
+    return f"""<section class="pr-sec" id="usage">{head("Pay as you go", "Keep sending past your plan. You only pay for what you use.")}<div class="pr-grid3">{grid}</div></section>"""
 
 
 def addons():
@@ -192,7 +192,7 @@ def addons():
              ("Growth", "$20", "/ mo", "Adds 5,000 contacts to your plan, or $200 a year. Works out at $4 per 1,000 contacts."),
              ("Pro marketing", "$40", "/ mo", "Adds 10,000 contacts, or $400 a year. Then $3.50 per extra 1,000, with no cap on your list.")]
     grid = "".join(f'<div class="pr-card c"><p class="n">{nm}</p><p class="p"><b>{b}</b>{f"<span>{s}</span>" if s else ""}</p><p class="d">{d}</p></div>' for nm, b, s, d in cards)
-    return f"""<section class="pr-sec" id="broadcasts">{head("Broadcasts and contacts_", "Every plan includes contacts for newsletters and announcements. Need more? Add contacts on top of your plan. From 1 January 2027, each email a broadcast sends counts toward your monthly emails.")}
+    return f"""<section class="pr-sec" id="broadcasts">{head("Broadcasts and contacts", "Every plan includes contacts for newsletters and announcements. Need more? Add contacts on top of your plan. From 1 January 2027, each email a broadcast sends counts toward your monthly emails.")}
   <div class="pr-grid3">{grid}</div>
   <p class="foot">Example: Pro with 30,000 contacts is $20 + $40 Pro marketing (20,000 contacts in all) + 10 × $3.50 = $95 a month. Sending from your code needs no contacts.</p>
 </section>"""
@@ -204,7 +204,7 @@ def compare():
     for group, rows in COMPARE:
         body = "".join(f"<tr><th scope=row>{E(label)}</th>" + "".join(f"<td>{v}</td>" for v in vals) + "</tr>" for label, vals in rows)
         groups += f'<table><thead><tr><th scope=col class="g">{group}</th>{cols}</tr></thead><tbody>{body}</tbody></table>'
-    return f"""<section class="pr-sec pr-compare" id="compare">{head("Compare plans_")}
+    return f"""<section class="pr-sec pr-compare" id="compare">{head("Compare plans")}
   <div class="tbls">{groups}</div>
   <p class="foot">* Past the included contacts, add Growth ($20/mo, 5,000 more) or Pro marketing ($40/mo, 10,000 more, then $3.50 per extra 1,000, no cap).</p>
 </section>"""
@@ -227,7 +227,7 @@ def agents():
             ("code", "get_pricing  ·  recommend_plan", "MCP tools, using your last 30 days of sending", "/docs/mcp")]
     wl = "".join(f'<a class="way" href="{h}">{icon(ic)}<span><b class="w-mono">{E(t)}</b><span>{E(d)}</span></span></a>' for ic, t, d, h in ways)
     return f"""<section class="pr-sec pr-agents" id="agents">
-  <div class="l"><p class="w-eyebrow">For agents</p><h2 class="w-h2">Let your agent<br>pick the plan_</h2>
+  <div class="l"><p class="w-eyebrow">For agents</p><h2 class="w-h2">Let your agent<br>pick the plan</h2>
     <p class="sub">Our pricing is published as plain JSON and Markdown, and the MCP server can read it too. Ask your coding agent which plan fits, and it can check your real usage and answer.</p>
     <div class="ways">{wl}</div></div>
   <div class="panel w-code">
@@ -245,7 +245,7 @@ def agents():
 
 def faq():
     items = "".join(f'<details{" open" if i == 0 else ""}><summary>{E(q)}<span class="pm" aria-hidden="true"></span></summary><p>{E(a)}</p></details>' for i, (q, a) in enumerate(FAQ))
-    return f"""<section class="pr-sec pr-faq" id="faq">{head("Questions_", 'Can’t find an answer? Ask us in the dashboard or email <a href="mailto:support@delivrie.io">support</a>.')}
+    return f"""<section class="pr-sec pr-faq" id="faq">{head("Questions", 'Can’t find an answer? Ask us in the dashboard or email <a href="mailto:support@delivrie.io">support</a>.')}
   <div class="q">{items}</div>
 </section>"""
 

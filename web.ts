@@ -431,13 +431,14 @@
       }
     })();
   });
-  // Headings that end in "_" get a blinking caret.
-  $$<HTMLElement>(".w-site h1, .w-site h2").forEach((h) => {
+  // Only the home page hero headline ends in a blinking caret. Any other heading that ends in "_" just loses it.
+  $$<HTMLElement>(".w-site h1, .w-site h2, .w-site h3").forEach((h) => {
     const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
     let last: Text | null = null;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n.nodeValue || "").trim()) last = n as Text;
     if (!last || !/_\s*$/.test(last.nodeValue!)) return;
     last.nodeValue = last.nodeValue!.replace(/_\s*$/, "");
+    if (!h.closest(".w-hero")) return;
     const c = document.createElement("span"); c.className = "w-caret"; c.textContent = "_"; c.setAttribute("aria-hidden", "true");
     last.parentNode!.insertBefore(c, last.nextSibling);
   });

@@ -148,11 +148,11 @@ def blog_body(POSTS):
             f'<span class="shot" aria-hidden="true">{product_screen()}</span></span>'
             f'<span class="t"><span class="cat">{E(first["cat"])}  ·  {first["mins"]} min read</span><b>{E(first["title"])}</b><span class="d">{E(first["lede"])}</span>{_byline(first)}</span></a>')
     grid = '<div class="grid">' + "".join(_post_card(p) for p in rest) + "</div>" if rest else ""
-    news = """<form class="news" action="/signup" method="get"><div class="tx"><b>Get new posts by email_</b><span>One email a month. No spam, unsubscribe in one click.</span></div>
+    news = """<form class="news" action="/signup" method="get"><div class="tx"><b>Get new posts by email</b><span>One email a month. No spam, unsubscribe in one click.</span></div>
   <input type="email" name="email" placeholder="you@company.com" aria-label="Your email" required autocomplete="email"><button type="submit" class="w-btn primary">Subscribe</button></form>"""
-    return (phero("", "Blog_", "Guides, product news and what we learn sending email.", "", (440, 310, 342)).replace('<p class="w-eyebrow"></p>', "")
+    return (phero("", "Blog", "Guides, product news and what we learn sending email.", "", (440, 310, 342)).replace('<p class="w-eyebrow"></p>', "")
             + f'<section class="w-sec w-stories w-blog"><div class="chips" role="group" aria-label="Filter by topic">{chips}</div>{feat}'
-            + (f'<h2 class="latest">Latest_</h2>{grid}' if rest else "") + f'{news}</section>')
+            + (f'<h2 class="latest">Latest</h2>{grid}' if rest else "") + f'{news}</section>')
 
 
 def post_body(p, POSTS):
@@ -163,7 +163,7 @@ def post_body(p, POSTS):
     for kind, text in p["body"]:
         if kind == "h":
             hid = _re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
-            toc.append((hid, text)); content += f'<h2 id="{hid}">{E(text)}_</h2>'
+            toc.append((hid, text)); content += f'<h2 id="{hid}">{E(text)}</h2>'
         elif kind == "code":
             content += codebox([("Example", text, "text")])
         else:
@@ -173,18 +173,18 @@ def post_body(p, POSTS):
     url = f"{SITE}/blog/{p['slug']}"
     share = (f'<a class="sh" href="https://x.com/intent/post?url={url}" target="_blank" rel="noopener" aria-label="Share on X">{icon("send")}</a>'
              f'<button type="button" class="sh w-copy" data-copy="{url}" aria-label="Copy link">{icon("copy")}</button>')
-    news = """<form class="news" action="/signup" method="get"><div class="tx"><b>Get new posts by email_</b><span>One email a month. No spam, unsubscribe in one click.</span></div>
+    news = """<form class="news" action="/signup" method="get"><div class="tx"><b>Get new posts by email</b><span>One email a month. No spam, unsubscribe in one click.</span></div>
   <input type="email" name="email" placeholder="you@company.com" aria-label="Your email" required autocomplete="email"><button type="submit" class="w-btn primary">Subscribe</button></form>"""
     return f"""<section class="w-xhero w-phd" style="--h:462px"><div class="w-glow" style="--wash:510px;--sweep:380px;--hz:412px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div><div class="in">
   <a class="back" href="/blog">← Blog</a>
-  <h1>{E(p["title"])}_</h1>
+  <h1>{E(p["title"])}</h1>
   <div class="by"><img src="/assets/brand/app-icon.svg" width="26" height="26" alt=""><span>Delivrie team</span><i>·</i><span>{E(p["date"])}</span><i>·</i><span>{E(p["cat"].lower())}</span><i>·</i><span>{p["mins"]} min read</span></div>
 </div></section>
 <section class="w-blog w-postwrap">
   <div class="cover pc" style="--ch:674px"><span class="wash"></span><span class="hz"></span><span class="shot" aria-hidden="true">{product_screen()}</span></div>
   <div class="art"><article class="w-post">{content}</article>
     <aside class="side">{f'<p class="w-eyebrow">On this page</p><nav>{aside}</nav>' if toc else ""}<p class="w-eyebrow">Share</p><div class="shs">{share}</div></aside></div>
-  {f'<h2 class="latest">Keep reading_</h2><div class="grid">{others}</div>' if others else ""}
+  {f'<h2 class="latest">Keep reading</h2><div class="grid">{others}</div>' if others else ""}
   {news}
 </section>"""
 

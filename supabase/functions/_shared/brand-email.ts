@@ -192,9 +192,9 @@ function darkProof(html: string) {
 }
 
 export function renderEmail(o: EmailParts): Rendered {
-  // Figma "System emails": the headline ends in the brand cursor, an underscore, unless it already ends in punctuation.
+  // The headline is plain text: the brand cursor (an underscore) is only used in the website's hero.
   const head = o.headline.replace(/\s*\n\s*/g, " ").trim();
-  const headline = esc(head) + (/[_.!?%]$/.test(head) ? "" : `<span style="color:${C.ink}">_</span>`);
+  const headline = esc(head).replace(/_$/, "");
   const prefs = `${SITE}/profile#notifications`;
   const blocks = o.blocks.filter((b) => b.h);
   const unsub = o.unsubscribe || prefs;

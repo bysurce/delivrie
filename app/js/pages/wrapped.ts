@@ -33,7 +33,7 @@ export async function landing(ctx) {
   const go = ctx.query.go === "1";
   const w = shell(ctx.root, `<main class="wr-hero">
     <div class="wr-kicker">${YEAR} · Wrapped</div>
-    <h1>Your year in code<span class="wr-cur">_</span></h1>
+    <h1>Your year in code</h1>
     <p>Streaks, late nights, top languages, and how much you built with AI agents. Your ${YEAR} on GitHub, as a story you can share.</p>
     <div class="wr-cta" data-cta><button class="wr-btn" data-gh>${ghIcon()} Make mine with GitHub</button></div>
     <p class="wr-fine">Reads your public GitHub activity only. We never see your code, and we don’t keep your GitHub access.</p>
@@ -117,7 +117,7 @@ function heat(cal: number[]) {
 function buildSlides(d, mine) {
   const s = d.stats, out: { html: string; cls?: string; ms?: number }[] = [];
   const count = (n, cls = "") => `<span class="wr-num ${cls}" data-count="${Number(n) || 0}">0</span>`;
-  out.push({ cls: "intro", html: `<img class="wr-av" src="${esc(d.avatar)}" alt="" crossorigin="anonymous"><div class="wr-k">@${esc(d.login)}</div><h2>${esc(d.name.split(" ")[0])}, this was<br>your ${d.year} in code<span class="wr-cur">_</span></h2><p class="wr-dim">Tap to begin</p>` });
+  out.push({ cls: "intro", html: `<img class="wr-av" src="${esc(d.avatar)}" alt="" crossorigin="anonymous"><div class="wr-k">@${esc(d.login)}</div><h2>${esc(d.name.split(" ")[0])}, this was<br>your ${d.year} in code</h2><p class="wr-dim">Tap to begin</p>` });
   out.push({ html: `<div class="wr-k">This year you made</div>${count(s.total, "xl")}<div class="wr-u">contributions</div>${heat(d.calendar || [])}<p class="wr-dim">across <b>${fmt(s.activeDays)}</b> active days${s.private ? ` · ${fmt(s.private)} of them private` : ""}</p>` });
   out.push({ html: `<div class="wr-k">That’s</div><div class="wr-grid">${[["Commits", s.commits], ["Pull requests", s.prs], ["Reviews", s.reviews], ["Issues", s.issues]].map(([k, v]) => `<div><div class="wr-gv">${count(v)}</div><div class="wr-gk">${k}</div></div>`).join("")}</div><p class="wr-dim">in <b>${fmt(s.repos)}</b> repositor${s.repos === 1 ? "y" : "ies"}${d.newRepos ? `, including <b>${d.newRepos}</b> you started this year` : ""}.</p>` });
   if (d.firstCommit?.message) out.push({ html: `<div class="wr-k">It started on ${esc(dayName(d.firstCommit.date.slice(0, 10)))}</div><h3>Your first commit of ${d.year}</h3><pre class="wr-commit"><span class="wr-dim">$ git log --reverse | head -1</span>\n${esc(d.firstCommit.message)}</pre><p class="wr-dim">${d.firstCommit.repo ? `in <b>${esc(d.firstCommit.repo)}</b>` : ""}</p>` });

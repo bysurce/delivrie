@@ -157,7 +157,7 @@ def skills():
     return f"""<section class="w-sec w-skills" id="skills">
   <div class="top">
     <div class="l">
-      <h2><span class="w-d">Built for your coding agent_</span><span class="w-m">Equip your agents with email skills</span></h2>
+      <h2><span class="w-d">Built for your coding agent</span><span class="w-m">Equip your agents with email skills</span></h2>
       <p class="p w-m">Install the plugin once. Your agent can send, read and fix email without leaving your editor.</p>
       <p class="p w-d">Drop the Delivrie Claude Code plugin into your coding agent: <code class="chip">/plugin install delivrie@delivrie</code> loads skills for sending, inbox triage and deliverability, so it can ship email without leaving your editor. Run <code class="chip">delivrie skills status</code> to keep them current.</p>
     </div>
@@ -179,7 +179,7 @@ def stack():
              ("zap", "#5ed08f", "Automations", "Journeys that start on an event and run steps, waits and branches.", "/product/automations")]
     c = "".join(f'<a class="c" href="{u}">{icon(ic)}<p class="t">{t}</p><p class="d">{E(d)}</p><span class="x">Explore {t}  →</span></a>' for ic, col, t, d, u in cards)
     return f"""<section class="w-sec w-stack w-d" id="stack">
-  <h2 class="w-h2">Everything you need to send email_</h2>
+  <h2 class="w-h2">Everything you need to send email</h2>
   <div class="grid">{c}</div>
 </section>"""
 
