@@ -92,6 +92,7 @@ Every docs page is in `references/docs-<page>.md`, and every endpoint in `refere
 | `invalid_api_key`, `missing_api_key`, `api_key_expired` (401) | Key problem |
 | `restricted_api_key`, `insufficient_scope` (403) | The key or connection isn't allowed to do this |
 | `plan_required` (402), `plan_limit_reached` (403) | Plan doesn't include it |
+| `contact_limit_reached` (403) | The team is at its contact limit; a person adds contacts or upgrades |
 | `rate_limit_exceeded` (429) | Back off and retry |
 | `daily_quota_exceeded`, `monthly_quota_exceeded`, `spending_cap_reached`, `key_limit_reached` (429) | Don't retry; a person decides |
 | `application_error` (500), `sending_not_configured` (503) | Retry with the same idempotency key |

@@ -1,6 +1,6 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
+import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -241,7 +241,7 @@ async function checkQuota(c: Ctx, n: number) {
   const now = new Date();
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const count = async (from: string) => (await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).is("broadcast_id", null).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", from)).count || 0;
+  const count = async (from: string) => (await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).or(COUNTED).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", from)).count || 0;
 
   // Paid plans never hard-stop at the monthly allowance: emails over it are billed as overage at month end,
   // unless the team set a spending cap in Billing. A paid plan with a daily limit (none today) stops for the day
@@ -295,7 +295,7 @@ async function overDailyLimit(teamId: string): Promise<string | null> {
   if (!L?.overage || !L.day) return null;
   const now = new Date();
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
-  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).is("broadcast_id", null).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", day);
+  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).or(COUNTED).eq("direction", "outbound").not("tags", "cs", JSON.stringify([{ name: "system" }])).gte("created_at", day);
   if ((count || 0) <= L.day) return null;
   return `You've reached the ${plan.charAt(0).toUpperCase() + plan.slice(1)} plan's daily limit of ${L.day.toLocaleString("en-US")} emails. It resets at midnight UTC, or upgrade to Pro for no daily limit.`;
 }
@@ -514,6 +514,7 @@ async function upsertContacts(c: Ctx, list: Any[], segmentIds: string[] = []) {
   });
   let created: Any[] = [];
   if (fresh.length) {
+    await assertContactRoom(c.teamId, fresh.length);
     // ignoreDuplicates: a contact created by a concurrent request since the lookup is left untouched.
     const { data, error } = await db.from("contacts").upsert(fresh, { onConflict: "team_id,email", ignoreDuplicates: true }).select("*");
     if (error) throw bad(error.message);
@@ -587,6 +588,8 @@ async function scheduleBroadcast(c: Ctx, id: string, when?: string | null) {
   const { list } = await recipientsFor(c.teamId, b);
   checkBroadcastApproval(c.apiKey, list.length);
   if (!list.length) throw bad("This segment has no subscribed contacts");
+  // From BROADCASTS_COUNT_FROM, broadcast emails use the monthly allowance: a spending cap (or the free allowance) applies.
+  if (Date.now() >= Date.parse(BROADCASTS_COUNT_FROM) || (when && Date.parse(when) >= Date.parse(BROADCASTS_COUNT_FROM))) await checkQuota(c, list.length);
   const { html, text } = await compileBroadcast(b);
   const at = when ? new Date(when) : new Date();
   if (isNaN(at.getTime())) throw bad("scheduled_at must be an ISO 8601 date");

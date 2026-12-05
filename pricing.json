@@ -117,7 +117,7 @@
     "Two-factor sign-in"
   ],
   "broadcast_contacts": {
-    "note": "Every plan includes contacts for broadcasts. Add-ons add contacts on top of what your plan includes. Broadcasts don't use the plan's monthly emails.",
+    "note": "Every plan includes contacts for broadcasts. Add-ons add contacts on top of what your plan includes. From 2027-01-01, each email a broadcast sends counts toward the plan's monthly emails. Past the plan's contacts (plus add-ons), new contacts can't be added until you add contacts or upgrade.",
     "tiers": [
       {
         "id": "growth",

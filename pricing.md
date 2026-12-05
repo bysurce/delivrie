@@ -35,7 +35,7 @@ Before you pay, test free with no card: up to 4,000 test emails a month (133 a d
 
 ## Broadcasts and contacts
 
-Every plan includes contacts for newsletters and announcements: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000. Need more? Add-ons add contacts on top of your plan. Broadcasts don't use your monthly emails, so send to your list as often as you like. Sending from your code needs no contacts.
+Every plan includes contacts for newsletters and announcements: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000. Need more? Add-ons add contacts on top of your plan. From 1 January 2027, each email a broadcast sends counts toward your monthly emails. When a team reaches its contact limit, new contacts and imports are refused until it adds contacts or upgrades; existing contacts and broadcasts keep working. Sending from your code needs no contacts.
 
 - **Growth**: $20 a month ($200 a year), adds 5,000 contacts
 - **Pro marketing**: $40 a month ($400 a year), adds 10,000 contacts, then $3.50 per extra 1,000, with no cap

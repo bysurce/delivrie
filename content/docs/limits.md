@@ -12,7 +12,7 @@ description: Email allowances, daily limits, domains, webhooks, data retention a
 | Daily limit | 133 | None | None | None | None |
 | Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
 | Custom domains | None (shared sender) | 1 | 12 | 250 | 1,000 |
-| Broadcast contacts included | — | 2,500 | 5,000 | 10,000 | 25,000 |
+| Broadcast contacts included | 1,000 | 2,500 | 5,000 | 10,000 | 25,000 |
 | Webhook endpoints | 1 | 1 | 10 | 10 | Unlimited |
 | Team members | 1 | 1 | 5 | 5 | Unlimited |
 | Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days | 30 days |
@@ -22,7 +22,7 @@ Prices are on the [pricing page](https://delivrie.io/pricing). Enterprise plans 
 
 ## What counts as an email
 
-Each email you send through the API or SMTP counts as one, whether it goes to one recipient or several in `to`, `cc` and `bcc`. A batch of 50 counts as 50. Sends to the [test addresses](/docs/test-mode) count too. Broadcasts are billed through the marketing plan instead.
+Each email you send through the API or SMTP counts as one, whether it goes to one recipient or several in `to`, `cc` and `bcc`. A batch of 50 counts as 50. Sends to the [test addresses](/docs/test-mode) count too. Until 31 December 2026, broadcast emails don't count; from 1 January 2027, each email a broadcast sends counts too.
 
 Check where you are with `GET /usage` or in [Billing](https://delivrie.io/billing):
 

@@ -56,7 +56,7 @@ Other languages: the same JSON to `POST https://delivrie.io/api/contacts` (updat
 
 - Export users who agreed to email as CSV with an `email` column plus names and properties, then `import_contacts` (up to 50,000 rows, optionally into segments) and check progress with `get_contact_import`. Or the dashboard's import.
 - Don't import bought, scraped or very old lists: they bounce and complain, and Delivrie pauses accounts over 4% bounces or 0.08% complaints. For a list older than about six months, send a re-confirmation first.
-- Remember the plan's contact allowance (Basic 2,500, Starter 5,000, Pro 10,000, Scale 25,000; more with an add-on). `get_usage` and `get_pricing` show where the team stands.
+- Remember the plan's contact allowance (Basic 2,500, Starter 5,000, Pro 10,000, Scale 25,000; Growth adds 5,000, Pro marketing 10,000 with no cap). At the limit, new contacts, imports and events for new addresses fail with `403 contact_limit_reached`; existing contacts keep working. Check room before a big import with `get_pricing` and a contacts count, and tell the user if they need an add-on.
 
 ## 5. Check it
 

@@ -51,7 +51,7 @@ EVERY_PLAN = ["REST API, SMTP relay and SDKs", "Batch and scheduled sends", "Spe
 def data():
     return {"object": "pricing", "currency": "USD", "prices_exclude_tax": True, "updated": CHECKED, "url": "https://delivrie.io/pricing",
             "test_mode": TEST_MODE, "plans": PLANS, "enterprise": ENTERPRISE, "every_plan_includes": EVERY_PLAN,
-            "broadcast_contacts": {"note": "Every plan includes contacts for broadcasts. Add-ons add contacts on top of what your plan includes. Broadcasts don't use the plan's monthly emails.",
+            "broadcast_contacts": {"note": "Every plan includes contacts for broadcasts. Add-ons add contacts on top of what your plan includes. From 2027-01-01, each email a broadcast sends counts toward the plan's monthly emails. Past the plan's contacts (plus add-ons), new contacts can't be added until you add contacts or upgrade.",
                                    "tiers": CONTACT_ADDONS},
             "credits": {"note": "Prepaid, never expire. Top up without changing plans.", "packs": CREDITS},
             "agent_sends": "Emails sent by agents count like any other email. Big sends wait for a person to approve."}
@@ -106,7 +106,7 @@ Before you pay, test free with no card: up to {n(TEST_MODE['emails_per_month'])}
 
 ## Broadcasts and contacts
 
-Every plan includes contacts for newsletters and announcements: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000. Need more? Add-ons add contacts on top of your plan. Broadcasts don't use your monthly emails, so send to your list as often as you like. Sending from your code needs no contacts.
+Every plan includes contacts for newsletters and announcements: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000. Need more? Add-ons add contacts on top of your plan. From 1 January 2027, each email a broadcast sends counts toward your monthly emails. When a team reaches its contact limit, new contacts and imports are refused until it adds contacts or upgrades; existing contacts and broadcasts keep working. Sending from your code needs no contacts.
 
 {tiers}
 

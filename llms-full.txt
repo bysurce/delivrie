@@ -597,7 +597,7 @@ Email allowances, daily limits, domains, webhooks, data retention and team seats
 | Daily limit | 133 | None | None | None | None |
 | Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
 | Custom domains | None (shared sender) | 1 | 12 | 250 | 1,000 |
-| Broadcast contacts included | — | 2,500 | 5,000 | 10,000 | 25,000 |
+| Broadcast contacts included | 1,000 | 2,500 | 5,000 | 10,000 | 25,000 |
 | Webhook endpoints | 1 | 1 | 10 | 10 | Unlimited |
 | Team members | 1 | 1 | 5 | 5 | Unlimited |
 | Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days | 30 days |
@@ -607,7 +607,7 @@ Prices are on the [pricing page](https://delivrie.io/pricing). Enterprise plans 
 
 ## What counts as an email
 
-Each email you send through the API or SMTP counts as one, whether it goes to one recipient or several in `to`, `cc` and `bcc`. A batch of 50 counts as 50. Sends to the [test addresses](/docs/test-mode) count too. Broadcasts are billed through the marketing plan instead.
+Each email you send through the API or SMTP counts as one, whether it goes to one recipient or several in `to`, `cc` and `bcc`. A batch of 50 counts as 50. Sends to the [test addresses](/docs/test-mode) count too. Until 31 December 2026, broadcast emails don't count; from 1 January 2027, each email a broadcast sends counts too.
 
 Check where you are with `GET /usage` or in [Billing](https://delivrie.io/billing):
 
@@ -2980,6 +2980,7 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
 | 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
 | 403 | `plan_limit_reached` | You've reached your plan's domain or webhook limit | Remove one, or upgrade in [Billing](https://delivrie.io/billing) |
+| 403 | `contact_limit_reached` | Adding these contacts would take the team past its plan's contacts (plus any add-on) | Add contacts with Growth or Pro marketing, or upgrade, in [Billing](https://delivrie.io/billing). Existing contacts and broadcasts keep working |
 | 403 | `sending_paused` | Sending is paused because your bounce or complaint rate went over the limit (see [Deliverability](/docs/deliverability)) | Fix the cause, then email support@delivrie.io to resume |
 | 403 | `insufficient_scope` | An MCP or OAuth connection wasn't granted this scope | Reconnect and approve the scope |
 | 404 | `not_found` | Nothing with that id in this team | Check the id, and that the key belongs to the right team |
@@ -4096,6 +4097,10 @@ Segments are named groups of contacts. Broadcasts go to a segment, and automatio
 ## Topics
 
 Topics let people opt out of one kind of email (say, product updates) without leaving everything. Create them in [Contacts → Topics](https://delivrie.io/contacts/topics) with a default of opt-in or opt-out, then pick a topic when you create a broadcast. The unsubscribe page shows each topic as its own switch. `GET /topics` lists them.
+
+## How many contacts you can keep
+
+Each plan includes contacts: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000 (the free sandbox 1,000). Growth adds 5,000 more and Pro marketing adds 10,000 with no cap after that ($3.50 per extra 1,000). When a team is at its limit, creating a contact, an import or an event for a new address returns `403 contact_limit_reached`. Contacts you already have, updates to them and broadcasts keep working. See [pricing](https://delivrie.io/pricing).
 
 ## Unsubscribed contacts
 

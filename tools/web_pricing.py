@@ -99,7 +99,7 @@ COMPARE = [
 ]
 
 FAQ = [
-    ("How much do broadcasts cost?", "Every plan includes contacts: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000, with unlimited broadcasts. Need more? Growth adds 5,000 contacts for $20 a month, and Pro marketing adds 10,000 for $40 a month, then $3.50 per extra 1,000. Broadcasts don’t use your plan’s monthly emails."),
+    ("How much do broadcasts cost?", "Every plan includes contacts: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000, with unlimited broadcasts. Need more? Growth adds 5,000 contacts for $20 a month, and Pro marketing adds 10,000 for $40 a month, then $3.50 per extra 1,000. From 1 January 2027, each email a broadcast sends counts toward your plan’s monthly emails."),
     ("What happens if I go over my plan?", "Emails keep sending. Extra emails cost $0.45 per 1,000 on Basic, Starter and Pro and $0.40 on Scale, billed at the end of the month. Set a spending cap in Billing if you want a hard stop, or top up credits so overage is paid from them first."),
     ("Do agent emails count differently?", "No. An email sent by an agent through the Claude Code plugin or the MCP server counts the same as one sent from your code: each recipient is one email. Big sends wait for a person to approve, and a spending cap stops a runaway loop."),
     ("How does testing Basic for free work?", "Sign up without a card and build everything: the API, SMTP, the Claude Code plugin, the MCP server, templates and the dashboard. Until you pay, emails go only to your own team and the test addresses (delivered@, bounced@ and complained@test.delivrie.io), from a shared Delivrie sender, up to 4,000 a month and 133 a day. Choose Basic, at $4 a month, when you’re ready to send from your own domain to real users."),
@@ -184,7 +184,7 @@ def addons():
              ("Growth", "$20", "/ mo", "Adds 5,000 contacts to your plan, or $200 a year. Works out at $4 per 1,000 contacts."),
              ("Pro marketing", "$40", "/ mo", "Adds 10,000 contacts, or $400 a year. Then $3.50 per extra 1,000, with no cap on your list.")]
     grid = "".join(f'<div class="pr-card c"><p class="n">{nm}</p><p class="p"><b>{b}</b>{f"<span>{s}</span>" if s else ""}</p><p class="d">{d}</p></div>' for nm, b, s, d in cards)
-    return f"""<section class="pr-sec" id="broadcasts">{head("Broadcasts and contacts_", "Every plan includes contacts for newsletters and announcements, and broadcasts to them don’t use your monthly emails, so send as often as you like. Need more contacts? Add them on top of your plan.")}
+    return f"""<section class="pr-sec" id="broadcasts">{head("Broadcasts and contacts_", "Every plan includes contacts for newsletters and announcements. Need more? Add contacts on top of your plan. From 1 January 2027, each email a broadcast sends counts toward your monthly emails.")}
   <div class="pr-grid3">{grid}</div>
   <p class="foot">Example: Pro with 30,000 contacts is $20 + $40 Pro marketing (20,000 contacts in all) + 10 × $3.50 = $95 a month. Sending from your code needs no contacts.</p>
 </section>"""

@@ -9,13 +9,13 @@
       "name": "delivrie",
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
-      "sha256": "de47d25069c874ab6fdd9f1731be701bc7721465644c0b73bdcfa15fb73e00c3",
-      "bundle_sha256": "b89234b9cef0b13673f6d96a6dd834c865c1e9e0bf50870c28aba3b64afbab27",
+      "sha256": "a8532d42fe73b51c2162172dabd1addbb2c784b3d603409277a145a913c58c57",
+      "bundle_sha256": "91ff98fbc162eb62de1f65d8157f097dd5e6969bc91d7ced32c592ccc85eb112",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "de47d25069c874ab6fdd9f1731be701bc7721465644c0b73bdcfa15fb73e00c3",
+          "sha256": "a8532d42fe73b51c2162172dabd1addbb2c784b3d603409277a145a913c58c57",
           "url": "https://delivrie.io/skills/delivrie/SKILL.md"
         },
         {
@@ -1244,13 +1244,13 @@
       "name": "broadcasts",
       "description": "Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review. Use when the user wants to email a list of contacts at once, not a one-to-one transactional email.",
       "version": "1.3.0",
-      "sha256": "8f29ad47650aea7573225c24bfde4468b94f2d04de448d0e53e613501b8dafd0",
-      "bundle_sha256": "03a413ba7381e303765c1617c56b96420fdad1bb9d260b00ffffef1acedb5c12",
+      "sha256": "ad15a129e6e7145881fbbc8d84586e1b7669a4b3285a5f7efb4f9ca6ff0538ca",
+      "bundle_sha256": "394beee74a03d9f3d25f97c0e128b57f1477607e3df26072bb7f8ef88398ce9f",
       "url": "https://delivrie.io/skills/broadcasts/SKILL.md",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "8f29ad47650aea7573225c24bfde4468b94f2d04de448d0e53e613501b8dafd0",
+          "sha256": "ad15a129e6e7145881fbbc8d84586e1b7669a4b3285a5f7efb4f9ca6ff0538ca",
           "url": "https://delivrie.io/skills/broadcasts/SKILL.md"
         },
         {
@@ -2079,13 +2079,13 @@
       "name": "contacts-sync",
       "description": "Keep Delivrie contacts in step with an app's users - create and update contacts on sign-up and profile changes, store properties for personalisation and segments, honour unsubscribes in both directions, delete on account deletion, and import an existing list. Use when the user wants their users or customers available for broadcasts, segments or automations.",
       "version": "1.3.0",
-      "sha256": "3aa55a2cfef1f4b4cd39be9c72344c672352a11941e3ef1489884134212a1a1c",
-      "bundle_sha256": "4e31dcce10b07b2012a069b5bf676a19bd673ab8eb03c40b38e330be9810df9f",
+      "sha256": "729fb391c999ee7042d86b9d5231af7ceb9f266e4d4574772296130c771813a1",
+      "bundle_sha256": "b7bf45cc43f429309171b95e54342a11f22c7dd9945ccde56e71665a953ab905",
       "url": "https://delivrie.io/skills/contacts-sync/SKILL.md",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "3aa55a2cfef1f4b4cd39be9c72344c672352a11941e3ef1489884134212a1a1c",
+          "sha256": "729fb391c999ee7042d86b9d5231af7ceb9f266e4d4574772296130c771813a1",
           "url": "https://delivrie.io/skills/contacts-sync/SKILL.md"
         },
         {

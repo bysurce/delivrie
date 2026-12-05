@@ -86,6 +86,31 @@ export const LIMITS: Record<string, { month: number; day: number; domains: numbe
   enterprise: { month: 0, day: 0, domains: 0, members: 0, webhooks: 0, retention_days: 30, contacts: 0, segments: 0, overage: null },
 };
 // Marketing add-on: contacts allowed per tier.
+/** Broadcast emails count toward the plan's monthly emails from the first day of this billing month. Before it they didn't. */
+export const BROADCASTS_COUNT_FROM = "2027-01-01T00:00:00Z";
+/** PostgREST filter: emails that count toward usage (API sends always; broadcast emails from BROADCASTS_COUNT_FROM). */
+export const COUNTED = `broadcast_id.is.null,created_at.gte.${BROADCASTS_COUNT_FROM}`;
+
+/**
+ * How many contacts a team may keep: what its email plan includes, plus a contacts add-on on top. Pro marketing has
+ * no cap (extra contacts are billed per 1,000), nor does Enterprise. Keep in step with billing/index.ts contactLimit.
+ */
+const ADDON_CONTACTS: Record<string, number> = { growth: 5_000, pro: 10_000 };
+export function contactLimit(plan: string, marketing: string): number {
+  if (plan === "enterprise" || marketing === "pro") return Infinity;
+  return (LIMITS[plan]?.contacts || LIMITS.free.contacts) + (ADDON_CONTACTS[marketing] || 0);
+}
+/** Throws 403 contact_limit_reached if adding `adding` new contacts would take the team past its limit. */
+export async function assertContactRoom(teamId: string, adding: number) {
+  if (!ENFORCE_LIMITS || adding <= 0) return;
+  const { data: t } = await db.from("teams").select("plan_transactional,plan_marketing").eq("id", teamId).maybeSingle();
+  const limit = contactLimit(t?.plan_transactional || "free", t?.plan_marketing || "free");
+  if (!Number.isFinite(limit)) return;
+  const { count } = await db.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", teamId);
+  if ((count || 0) + adding <= limit) return;
+  throw new HttpError(403, "contact_limit_reached", `Your plan includes ${limit.toLocaleString("en-US")} contacts and you have ${(count || 0).toLocaleString("en-US")}, so ${adding === 1 ? "this contact" : `these ${adding.toLocaleString("en-US")} contacts`} can't be added. Add contacts with Growth (5,000 more) or Pro marketing, or upgrade your plan, in Billing: ${APP_URL}/billing`);
+}
+
 export const SANDBOX_START = "2026-12-05T14:00:00Z";
 export const FREE_GRACE_END = "2027-01-04T14:00:00Z";
 /** Free workspaces are sandboxes, except ones made before the change while their 30 days of notice run. */

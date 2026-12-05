@@ -40,6 +40,8 @@ A broadcast is the same message to a segment of contacts. For emails triggered b
 - `sending_paused` / `sending_held`: the account is paused (high bounces or complaints, or someone paused sending). Use the deliverability-check skill; don't retry.
 - Domain not verified: use the domain-setup skill.
 
+From 1 January 2027 each email a broadcast sends counts toward the plan's monthly emails: mention the recipient count against the plan's allowance (`get_usage`) for big sends.
+
 ## After it's sent
 
 `list_broadcast_recipients` (filter `status`) and `list_broadcast_links` show delivered, opened, clicked, bounced and unsubscribed. Summarise in a sentence or two, and flag a bounce rate over 4% or any complaints.

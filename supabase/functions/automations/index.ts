@@ -94,10 +94,26 @@ function flatten(o: Any, prefix = "data", out: Any[] = []) {
   return out;
 }
 
+// Contact limits: the email plan's included contacts plus a contacts add-on; Pro marketing and Enterprise have no cap.
+// Keep in step with delivrie/util.ts contactLimit.
+const INCLUDED_CONTACTS: Record<string, number> = { free: 1_000, basic: 2_500, starter: 5_000, pro: 10_000, scale: 25_000 };
+const ADDON_CONTACTS: Record<string, number> = { growth: 5_000, pro: 10_000 };
+async function assertContactRoom(teamId: string) {
+  if (Deno.env.get("ENFORCE_LIMITS") !== "true") return;
+  const { data: t } = await db.from("teams").select("plan_transactional,plan_marketing").eq("id", teamId).maybeSingle();
+  const plan = t?.plan_transactional || "free", mkt = t?.plan_marketing || "free";
+  if (plan === "enterprise" || mkt === "pro") return;
+  const limit = (INCLUDED_CONTACTS[plan] ?? 1_000) + (ADDON_CONTACTS[mkt] || 0);
+  const { count } = await db.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", teamId);
+  if ((count || 0) < limit) return;
+  throw new HttpError(403, "contact_limit_reached", `Your plan includes ${limit.toLocaleString("en-US")} contacts and they're all in use, so this event's contact can't be added. Add contacts or upgrade in Billing: https://delivrie.io/billing`);
+}
+
 async function contactFor(teamId: string, email: string, extra: Any = {}) {
   const e = email.toLowerCase();
   const { data: c } = await db.from("contacts").select("*").eq("team_id", teamId).eq("email", e).maybeSingle();
   if (c) return c;
+  await assertContactRoom(teamId);
   const { data: created } = await db.from("contacts").insert({ team_id: teamId, email: e, first_name: extra.first_name || null, last_name: extra.last_name || null }).select().single();
   return created || (await db.from("contacts").select("*").eq("team_id", teamId).eq("email", e).single()).data;
 }

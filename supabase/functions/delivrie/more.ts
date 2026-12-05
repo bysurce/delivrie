@@ -2,7 +2,7 @@
 // broadcasts, templates and segments, broadcast recipients and clicked links, contact imports, attachment downloads,
 // email share links and renaming API keys. Registered before the other route files so these paths win over
 // broader patterns like /automations/:id/:action and /emails/:id.
-import { type Any, APP_URL, bad, db, HttpError, notFound, noteUndo, waitUntil } from "./util.ts";
+import { type Any, APP_URL, bad, db, HttpError, notFound, noteUndo, waitUntil, assertContactRoom } from "./util.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
 import { attachmentLinks } from "./attachments.ts";
@@ -328,6 +328,7 @@ export function registerMore(route: Route, d: Deps) {
     else throw bad("Pass `csv` (CSV text with an email column) or `contacts` (a list of { email, first_name, last_name, properties })");
     if (!contacts.length) throw bad("No contacts to import");
     if (contacts.length > IMPORT_MAX) throw bad(`One import takes up to ${IMPORT_MAX.toLocaleString("en-US")} contacts. Split the file.`);
+    await assertContactRoom(c.teamId, 1); // refuse up front when the team is already at its limit; batches past it fail below
     const segIds: string[] = [...new Set<string>((Array.isArray(b?.segment_ids) ? b.segment_ids : b?.segment_id ? [b.segment_id] : []).map(String))];
     for (const s of segIds) await getSegment(c.teamId, s);
     const { data: imp, error } = await db.from("contact_imports").insert({ team_id: c.teamId, segment_ids: segIds, update_existing: b?.update_existing !== false, total: contacts.length, created_by: c.userId }).select().single();
