@@ -110,16 +110,26 @@ export async function fetchPage(raw: string) {
 }
 
 // ---------------------------------------------------------------- the model
+let autoTools = false;
 async function claude(system: string, user: string, tool: { name: string; description: string; input_schema: Any }, maxTokens = 4000) {
   const p = provider();
   if (!p) throw new HttpError(503, "ai_unavailable", "AI writing isn't configured on this server yet");
   if (p.kind === "openai") return openaiCompatible(p, system, user, tool, maxTokens);
-  const res = await fetch(`${p.base}/messages`, {
-    method: "POST", signal: AbortSignal.timeout(90_000),
+  const call = (forced: boolean) => fetch(`${p.base}/messages`, {
+    method: "POST", signal: AbortSignal.timeout(120_000),
     headers: { "x-api-key": p.key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: p.model, max_tokens: maxTokens, system, tools: [tool], tool_choice: { type: "tool", name: tool.name }, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({
+      model: p.model, max_tokens: maxTokens, tools: [tool], messages: [{ role: "user", content: user }],
+      ...(forced ? { system, tool_choice: { type: "tool", name: tool.name } }
+        : { system: `${system}\n\nAnswer only by calling the ${tool.name} tool once, with every required field. Don't reply in text.`, tool_choice: { type: "auto" } }),
+    }),
   });
-  const j = await res.json().catch(() => ({}));
+  // Newer models reject a forced tool_choice; ask for the tool in the prompt instead (and remember for this instance).
+  let res = await call(!autoTools);
+  let j = await res.json().catch(() => ({}));
+  if (!autoTools && res.status === 400 && /tool_choice/i.test(j?.error?.message || "")) {
+    autoTools = true; res = await call(false); j = await res.json().catch(() => ({}));
+  }
   if (!res.ok) throw new HttpError(502, "ai_error", `The AI writer couldn't finish: ${j?.error?.message || res.status}`);
   const out = (j.content || []).find((b: Any) => b.type === "tool_use")?.input;
   if (!out) throw new HttpError(502, "ai_error", "The AI writer returned nothing. Try again.");
