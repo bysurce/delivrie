@@ -140,59 +140,18 @@ export type EmailParts = {
 export type Rendered = { subject: string; html: string; text: string };
 
 /**
- * Makes every inline colour survive the Gmail apps' dark mode, which recolours plain colours but not background
- * images (tested on Gmail iOS, Dec 2026):
- *  - a box with a background colour also gets that colour as a one-colour gradient;
- *  - text is painted by a one-colour gradient clipped to the letters, with color:transparent. (Gmail drops
- *    -webkit-text-fill-color, so the colour itself has to be transparent.)
- * Outlook on Windows can't clip backgrounds to text, so each recoloured element gets a class (dp-RRGGBB) and an
- * Outlook-only style block puts its real colour back.
+ * Keeps the black design black: every solid background also gets the same colour as a gradient image, which mail
+ * apps' dark modes leave alone. Text keeps its real colour. (Painting text with a gradient clipped to the letters, an
+ * older trick here, came out invisible in Gmail's Android app, in light and dark mode alike.)
  */
 function darkProof(html: string) {
-  const used = new Set<string>();
   const solid = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i;
-  const clip = (c: string) => `color:transparent;background-image:linear-gradient(${c},${c});-webkit-background-clip:text;background-clip:text`;
-  // Boxes with their own background and text colour (code snippets, quotes, step numbers, badges): the box keeps a
-  // gradient background, and its contents go in a span whose gradient is clipped to the text.
-  const open = /<([a-z][a-z0-9]*)\b[^>]*?\sstyle="([^"]*)"[^>]*>/gi;
-  const boxes: { start: number; end: number; tag: string; c: string }[] = [];
-  for (let m; (m = open.exec(html));) {
-    const css = m[2];
-    if (/background-image|background-clip|transparent|display:none/i.test(css)) continue;
+  return html.replace(/<([a-z][a-z0-9]*)\b([^>]*?)\sstyle="([^"]*)"([^>]*)>/gi, (m, tag: string, pre: string, css: string, post: string) => {
+    if (/background-image|background-clip|display:none/i.test(css)) return m;
     const bg = css.match(/background(?:-color)?:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
-    const col = css.match(/(?:^|;)\s*color:\s*(#[0-9a-f]{6})/i);
-    if (!bg || !col) continue;
-    const tag = m[1].toLowerCase(), start = m.index + m[0].length;
-    // find the matching close tag
-    const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
-    re.lastIndex = start;
-    let depth = 1, end = -1;
-    for (let t; (t = re.exec(html));) { depth += t[1] ? -1 : 1; if (!depth) { end = t.index; break; } }
-    if (end > start) boxes.push({ start, end, tag, c: col[1].toLowerCase() });
-  }
-  // innermost first, from the end, so earlier indexes stay valid
-  for (const b of boxes.sort((x, y) => y.start - x.start)) {
-    used.add(b.c);
-    html = html.slice(0, b.start) + `<span class="dp-${b.c.slice(1)}" style="${clip(b.c)}">` + html.slice(b.start, b.end) + "</span>" + html.slice(b.end);
-  }
-  const out = html.replace(/<([a-z][a-z0-9]*)\b([^>]*?)\sstyle="([^"]*)"([^>]*)>/gi, (m, tag: string, pre: string, css: string, post: string) => {
-    if (/background-image|background-clip|transparent|display:none/i.test(css)) return m;
-    const bg = css.match(/background(?:-color)?:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
-    const col = css.match(/(?:^|;)\s*color:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
-    let style = css.replace(/;\s*$/, ""), cls = "";
-    if (bg && solid.test(bg[1])) style += `;background-image:linear-gradient(${bg[1]},${bg[1]})`;
-    else if (col && /^#[0-9a-f]{6}$/i.test(col[1])) {
-      const c = col[1].toLowerCase();
-      used.add(c);
-      cls = `dp-${c.slice(1)}`;
-      style = style.replace(/(^|;)\s*color:\s*#[0-9a-f]{6}/i, "$1color:transparent") + `;background-image:linear-gradient(${c},${c});-webkit-background-clip:text;background-clip:text`;
-    } else return m;
-    let attrs = `${pre} style="${style}"${post}`;
-    if (cls) attrs = /\sclass="/.test(attrs) ? attrs.replace(/\sclass="/, ` class="${cls} `) : ` class="${cls}"${attrs}`;
-    return `<${tag}${attrs}>`;
+    if (!bg || !solid.test(bg[1])) return m;
+    return `<${tag}${pre} style="${css.replace(/;\s*$/, "")};background-image:linear-gradient(${bg[1]},${bg[1]})"${post}>`;
   });
-  const mso = [...used].map((c) => `.dp-${c.slice(1)}{color:${c}!important;background-image:none!important}`).join("");
-  return mso ? out.replace("</head>", `<!--[if mso]><style>${mso}</style><![endif]--></head>`) : out;
 }
 
 export function renderEmail(o: EmailParts): Rendered {
