@@ -403,6 +403,8 @@ async function handleInbound(msg: Any) {
       headers: parsed?.headers ? Object.fromEntries(Object.entries(parsed.headers).slice(0, 60)) : {},
       attachments: attMeta, ses_message_id: msg.mail?.messageId, sent_at: msg.mail?.timestamp,
     }).select().single();
+    // Already stored for this team (SES delivered it twice): nothing more to do.
+    if (!e) continue;
     if (e && parsed?.attachments?.some((a: Any) => a.content)) {
       e.attachments = await storeAttachments(d.team_id, e.id, parsed.attachments);
       await db.from("emails").update({ attachments: e.attachments }).eq("id", e.id);
