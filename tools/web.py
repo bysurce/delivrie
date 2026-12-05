@@ -68,6 +68,9 @@ def install_pill():
             f'<div class="w-install-menu" role="menu" hidden>{items}</div></div>')
 
 # ---------------------------------------------------------------- nav, menus, CTA band, footer
+# How many tools the MCP server has (counted from its source, so the site never goes stale).
+MCP_TOOLS = str(len(re.findall(r'^  T\("', open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "supabase/functions/delivrie/mcp.ts")).read(), re.M)))
+
 NAV_ITEMS = [("Product", "product"), ("Solutions", "solutions"), ("Resources", "resources"), ("Docs", "/docs"), ("Pricing", "/pricing"), ("Customers", "/customers")]
 
 def nav(current=""):

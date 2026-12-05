@@ -20,6 +20,7 @@ RESOURCES = [
         ("list_received", "GET", "/emails/received", "query", "Received emails, newest first."),
         ("update", "PATCH", "/emails/{id}", "id,body", "Reschedule a scheduled email: { scheduled_at }."),
         ("cancel", "POST", "/emails/{id}/cancel", "id", "Cancel a scheduled email."),
+        ("extract", "POST", "/emails/{id}/extract", "id,body", "Structured data from an email: { fields } (name → description) or { schema } (JSON Schema)."),
         ("forward", "POST", "/emails/{id}/forward", "id,body", "Forward an email: { to, from, note }. Stored attachments are included."),
         ("attachments", "GET", "/emails/{id}/attachments", "id", "A sent email's files with one-hour download links."),
         ("received_attachments", "GET", "/emails/received/{id}/attachments", "id", "A received email's files with one-hour download links."),
@@ -133,6 +134,7 @@ RESOURCES = [
     ]),
     ("inbox", "Inbox", "Conversations, drafts and notes in the Inbox.", [
         ("threads", "GET", "/inbox/threads", "query", "Threads, newest first. Filters: inbox, status, unread, needs_reply, assignee, label, q."),
+        ("search", "GET", "/inbox/search", "query", "Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score."),
         ("thread", "GET", "/inbox/threads/{id}", "id", "A thread with its messages, notes and drafts."),
         ("update_thread", "PATCH", "/inbox/threads/{id}", "id,body", "Change status, unread, assignee or labels."),
         ("reply", "POST", "/inbox/threads/{id}/reply", "id,body", "Reply: { text } or { html }."),

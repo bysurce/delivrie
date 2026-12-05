@@ -2072,6 +2072,21 @@ async function agentMailSelfTest(req: Request) {
     check("live events recorded", ev.ok && types.includes("inbox.created") && types.includes("pod.created"), types);
     const podEv = await call(podCtx, "GET", `/events/live?since=${since}`);
     check("pod key sees only its pod's events", podEv.ok && (podEv.v?.data || []).every((x: Any) => x.pod_id === pod.v?.id) && (podEv.v?.data || []).length > 0, podEv.v?.data?.map((x: Any) => [x.event, x.pod_id]));
+    // AI on received mail: label rules, search by meaning, extraction
+    const badRules = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { label_rules: [{ label: "" }] });
+    check("invalid label rule refused", !badRules.ok && badRules.status === 422, badRules);
+    const rules = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { label_rules: [{ label: "Refunds", when: "the sender asks for money back" }] });
+    check("label rules saved", rules.ok && rules.v?.label_rules?.[0]?.label === "Refunds", rules);
+    const { data: em } = await db.from("email_embeddings").select("email_id").eq("team_id", teamId).order("created_at", { ascending: false }).limit(1);
+    if (em?.length) {
+      const { data: m } = await db.from("emails").select("id,subject,thread_id").eq("id", em[0].email_id).single();
+      const found = await call(full, "GET", `/inbox/search?q=${encodeURIComponent(m?.subject || "hello")}&limit=5`);
+      check("search by meaning finds the conversation", found.ok && (found.v?.data || []).some((x: Any) => x.id === m?.thread_id), found.ok ? found.v?.data?.map((x: Any) => [x.subject, x.match?.score]) : found);
+      const ex = await call(full, "POST", `/emails/${m?.id}/extract`, { fields: { topic: "What the email is about, in a few words", sender_name: "The sender's name" } });
+      check("extract data from an email", ex.ok && typeof ex.v?.data === "object" && "topic" in (ex.v?.data || {}), ex);
+      const exScoped = await call(inboxCtx, "POST", `/emails/${m?.id}/extract`, { fields: { topic: "x" } });
+      check("extraction respects key scope", !exScoped.ok && exScoped.status === 404, exScoped);
+    } else check("search by meaning (no embedded mail yet)", false, "no embeddings");
     // IMAP endpoints on an inbox with mail
     const { data: withMail } = await db.from("inboxes").select("address").eq("team_id", teamId).eq("address", "research-bot@agents.delivrie.io").maybeSingle();
     if (withMail) {

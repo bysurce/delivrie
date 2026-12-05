@@ -4,7 +4,7 @@ Code samples use the real SDKs and the real MCP endpoint (https://delivrie.io/ap
 in the design, so they work when pasted.
 """
 import re
-from web import E, icon, install_pill, agents_row
+from web import E, icon, install_pill, agents_row, MCP_TOOLS
 
 KW = {"import", "from", "const", "await", "new", "package", "func", "return", "use", "def", "if", "err", "nil"}
 
@@ -214,7 +214,7 @@ def emails_body():
   <p class="t">Thanks for your order!</p><p class="d">Order KR-20931 is confirmed. Total: $84.00.<br>We’ll email you again when it ships.</p>
   <span class="w-btn primary">Track your order</span><div class="tl">{tl}</div></div>"""
     # The design's figures (99.2% inbox rate, 2B emails a month) aren't measured yet, so these are product facts.
-    stats = [("100", "emails in one batch request"), ("30 days", "of content and events kept"), ("96", "MCP tools for agents"), ("8", "official SDKs")]
+    stats = [("100", "emails in one batch request"), ("30 days", "of content and events kept"), (MCP_TOOLS, "MCP tools for agents"), ("8", "official SDKs")]
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in stats)
     return hero + f"""
 <section class="w-sec w-send" id="send">

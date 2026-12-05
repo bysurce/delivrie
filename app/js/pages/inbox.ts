@@ -63,7 +63,7 @@ export default async function inbox(ctx) {
     <div class="ibx-main"><div class="etabs ibx-tabs" data-tabs></div>
       <div class="ibx-content">
         <section class="ibx-list"><div class="ibx-lh"><b class="ellipsis" data-ltitle>All…</b><span class="grow"></span><button class="pill" data-status>Open</button><button class="pill" data-sort>Recent</button><button class="ibtn" data-search-btn title="Search">${icon("search", 13)}</button></div>
-          <div class="ibx-search" data-searchbox hidden><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search · from: label: is:unread has:attachment"><button class="ibtn" data-refresh title="Refresh">${icon("refresh", 13)}</button></div>
+          <div class="ibx-search" data-searchbox hidden><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search · from: label: is:unread has:attachment"><button class="ibtn ibx-meaning" data-meaning title="Search by meaning" aria-pressed="false">${icon("sparkle", 13)}</button><button class="ibtn" data-refresh title="Refresh">${icon("refresh", 13)}</button></div>
           <div data-threads class="ibx-threads"></div></section>
         <section class="ibx-view" data-view></section>
       </div></div>
@@ -101,7 +101,10 @@ export default async function inbox(ctx) {
     if (f === "drafts" && !hasDraft(t)) return false;
     return true;
   };
+  // Search by meaning: the server finds conversations by what they're about; the list shows them best first.
+  let meaning = false, meaningHits: any[] | null = null;
   const visible = () => {
+    if (meaning && q.length > 1 && meaningHits) return meaningHits.map((h) => threads.find((t) => t.id === h.id) || { ...h, labels: [], snippet: h.match?.snippet || h.snippet || "" });
     const Q = parseQuery(q);
     const status = Q.in ? IN_STATUS[Q.in] : ["archived", "spam", "trash"].find((s) => Q.is.has(s)) || (closedView && !["spam", "trash", "archived"].includes(folder) ? "archived" : null);
     const out = inSel().filter((t) => {
@@ -483,6 +486,7 @@ export default async function inbox(ctx) {
     });
   }
 
+  const lruleRow = (r: { label?: string; when?: string } = {}, dis = "") => `<div class="ib-lrule"><input class="input" name="lr_label" placeholder="Refunds" maxlength="40" value="${esc(r.label || "")}" ${dis}><input class="input" name="lr_when" placeholder="The customer asks for money back" maxlength="500" value="${esc(r.when || "")}" ${dis}>${dis ? "<span></span>" : `<button type="button" class="ibtn" data-del-lrule title="Remove">${icon("x", 13)}</button>`}</div>`;
   function inboxSettings(id) {
     const i = inboxes.find((x) => x.id === id); if (!i) return;
     const a = { enabled: false, instructions: "", tone: "friendly", actions: ["draft_reply", "add_labels", "mark_spam"], forward_to: [], signature: "", ...(i.agent || {}) };
@@ -509,6 +513,10 @@ export default async function inbox(ctx) {
       <div class="field"><label>Deactivate automatically on <span class="dim">Optional</span></label><input class="input" type="datetime-local" name="deactivate_at" value="${i.deactivate_at ? new Date(new Date(i.deactivate_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}" ${dis}><div class="hint">For short-lived agents: the inbox switches off on its own at this time.</div></div>
       <div class="field"><label>Pod <span class="dim">Optional</span></label><select class="input" name="pod" ${dis}><option value="">No pod</option>${i.pod_id ? `<option value="${esc(i.pod_id)}" selected>Loading…</option>` : ""}</select><div class="hint">Groups inboxes, for example one per customer. <button type="button" class="link" data-open-pods>Manage pods</button></div></div>
       ${Object.keys(i.metadata || {}).length ? `<div class="hint" style="margin:-4px 0 12px">${Object.keys(i.metadata || {}).length ? `Metadata: <span class="mono">${esc(JSON.stringify(i.metadata))}</span>` : ""}</div>` : ""}
+      <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("tag", 14)} Label rules</h3>
+      <p class="hint" style="margin:-4px 0 10px">New mail gets a label when it matches a rule, described in plain words. Labels that don’t exist yet are created.</p>
+      <div class="ib-lrules" data-lrules>${(i.label_rules || []).map((r) => lruleRow(r, dis)).join("")}</div>
+      ${admin ? `<button type="button" class="btn btn-ghost btn-sm" data-add-lrule style="margin-bottom:16px">${icon("plus", 12)} Add a rule</button>` : ""}
       <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("sparkle", 14)} Agent</h3>
       <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Run the agent on new mail</b><span class="hint" style="display:block">It reads each new email and acts within what you allow. It never sends replies itself: they wait as drafts for someone to review.</span></span><input type="checkbox" class="toggle" name="enabled" ${a.enabled ? "checked" : ""} ${dis}></label>
       <div class="field"><label>Instructions</label><textarea class="textarea" name="instructions" rows="6" placeholder="Who we are, what this inbox handles, how to answer common questions, when to hand over to a person, and what never to promise." ${dis}>${esc(a.instructions)}</textarea><div class="hint">Plain language works best. Include your refund policy, opening hours, links you want shared, and who handles what.</div></div>
@@ -525,6 +533,8 @@ export default async function inbox(ctx) {
           sel.innerHTML = `<option value="">No pod</option>` + (r.data || []).map((p) => `<option value="${esc(p.id)}" ${p.id === i.pod_id ? "selected" : ""}>${esc(p.name)}${p.client_id ? ` (${esc(p.client_id)})` : ""}</option>`).join("");
         }).catch(() => { /* keeps the current pod */ });
         d.querySelector("[data-open-pods]")?.addEventListener("click", () => { close(); managePods(); });
+        d.querySelector("[data-add-lrule]")?.addEventListener("click", () => { const box = d.querySelector("[data-lrules]"); box.insertAdjacentHTML("beforeend", lruleRow()); (box.lastElementChild?.querySelector("input") as HTMLInputElement)?.focus(); });
+        d.addEventListener("click", (e) => { const x = (e.target as Element).closest?.("[data-del-lrule]"); if (x) x.closest(".ib-lrule")?.remove(); });
         api("GET", `/inboxes/${i.id}/agent-runs?limit=15`).then((r) => {
           const plan = state.team?.plan_transactional || "free", cap = r.limits?.runs_per_month?.[plan];
           d.querySelector("[data-runs]").innerHTML = (cap ? `<p class="dim" style="margin:0 0 8px;font-size:calc(12.5px + var(--fs-up, 0px))">Your plan includes ${num(cap)} agent runs a month across all inboxes.</p>` : "") + ((r.data || []).length ? `<div class="ib-runs">${r.data.map((x) => `<div class="ib-run"><span class="badge ${x.status === "done" ? "green" : x.status === "failed" ? "red" : "gray"}">${esc(x.status)}</span><span class="grow ellipsis">${esc((x.actions || []).filter((y) => y.ok).map((y) => RUN_LABEL[y.type] || y.type).join(" · ") || x.error || x.summary || "No action")}</span>${x.thread_id ? `<a href="/inbox/${x.thread_id}" class="dim">Open</a>` : ""}<span class="dim">${ago(x.created_at)}</span></div>`).join("")}</div>` : `<p class="dim">No runs yet. Turn the agent on and it runs on the next email, or open a conversation and choose Run agent.</p>`);
@@ -541,6 +551,7 @@ export default async function inbox(ctx) {
               display_name: f("display_name").value.trim() || null, signature: { text: f("sig_text").value.trim() || null },
               send_rules: { allow: listOf("send_allow"), block: listOf("send_block") }, receive_rules: { allow: listOf("recv_allow"), block: listOf("recv_block") },
               status: f("active").checked ? "active" : "deactivated",
+              label_rules: [...d.querySelectorAll(".ib-lrule")].map((row) => ({ label: (row.querySelector("[name=lr_label]") as HTMLInputElement).value.trim(), when: (row.querySelector("[name=lr_when]") as HTMLInputElement).value.trim() })).filter((r) => r.label || r.when),
               ...((f("pod")?.value || null) !== (i.pod_id || null) ? { pod: f("pod").value || null } : {}),
               ...(when ? (new Date(when).toISOString() !== (i.deactivate_at || "") ? { deactivate_at: new Date(when).toISOString() } : {}) : i.deactivate_at ? { deactivate_at: null } : {}),
             });
@@ -632,8 +643,22 @@ export default async function inbox(ctx) {
       ...(t.status === "trash" ? [{ label: "Delete forever", icon: "trash", danger: true, onClick: async () => { if (!(await confirmModal({ title: "Delete thread", desc: "The conversation, its notes and drafts are removed from the Inbox. The emails stay in your logs.", confirm: "Delete" }))) return; const { error } = await sb.from("inbox_threads").delete().eq("id", t.id); if (error) return errToast(error); threads = threads.filter((x) => x.id !== t.id); openId = null; history.replaceState({}, "", "/inbox"); drawSide(); drawList(); openThread(null, false); toast("Thread deleted"); } }] : []),
     ], { align: "right" });
   });
+  const runMeaning = async () => {
+    if (!meaning || q.length < 2) { meaningHits = null; return; }
+    const asked = q;
+    try {
+      const r = await api("GET", `/inbox/search?q=${encodeURIComponent(q)}&limit=25${sel && sel !== "other" ? `&inbox=${sel}` : ""}`);
+      if (asked === q) meaningHits = r.data || [];
+    } catch (e) { meaningHits = []; errToast(e); }
+  };
+  on(root, "click", "[data-meaning]", async (_e, b) => {
+    meaning = !meaning; b.classList.toggle("on", meaning); b.setAttribute("aria-pressed", String(meaning));
+    $("[data-q]").placeholder = meaning ? "Describe what you’re looking for: customers asking for a refund" : "Search · from: label: is:unread has:attachment";
+    $("[data-q]").focus(); await runMeaning(); drawList();
+  });
   $("[data-q]").addEventListener("input", debounce(async () => {
     q = $("[data-q]").value.trim();
+    if (meaning) { await runMeaning(); drawList(); return; }
     if (/\bhas:attachments?\b/i.test(q) && !withAttachments) {
       const { data } = await sb.from("emails").select("thread_id,attachments").in("thread_id", threads.map((t) => t.id).slice(0, 500)).not("thread_id", "is", null);
       withAttachments = new Set((data || []).filter((e) => (e.attachments || []).length).map((e) => e.thread_id));

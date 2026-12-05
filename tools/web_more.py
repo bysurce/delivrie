@@ -5,7 +5,7 @@ The content is the same as the older pages in tools/build_site.py (and its ALTS 
 competitor figures in step with build_site.ALTS and pricing.ts.
 """
 from datetime import datetime
-from web import E, icon, SITE
+from web import E, icon, SITE, MCP_TOOLS
 from web_product import phero, cards, codebox
 from web_pages import legal_hero, _rich
 from web_menus import _dots
@@ -54,7 +54,7 @@ def about_body():
                  "Delivrie is built by Surce Inc, because sending a receipt shouldn’t need a deliverability team. Developers, and their agents, ship email with us.",
                  btns(("Start for free", "/signup", "primary"), ("Read the docs", "/docs", "secondary")), GLOW)
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in
-                 [("$0", "to build and test, no card"), ("$4", "a month for 8,000 emails"), ("96", "MCP tools for AI agents"), ("1 call", "to send an email")])
+                 [("$0", "to build and test, no card"), ("$4", "a month for 8,000 emails"), (MCP_TOOLS, "MCP tools for AI agents"), ("1 call", "to send an email")])
     nums = f'<section class="w-sec w-nums"><p class="w-eyebrow">Delivrie in numbers</p><div class="stats">{st}</div></section>'
     why = """<section class="w-sec w-split">
   <div class="l"><p class="w-eyebrow">Our story</p><h2 class="w-h2">Why we built it</h2></div>
