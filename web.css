@@ -69,6 +69,7 @@ html.w-site { scroll-padding-top: 84px; }
 .w-nav-bar .w-nav { border-bottom: 0; }
 .w-nav-l, .w-nav-r { width: 360px; height: 40px; display: flex; align-items: center; }
 .w-nav-r { justify-content: flex-end; gap: 12px; }
+.w-nav-r .w-btn.sm { font-size: 13px; line-height: 17px; padding: 10px 17px; }
 .w-nav-logo img { width: 117.284px; height: 22px; }
 .w-nav-menu { display: flex; align-items: center; gap: 4px; }
 .w-nav-item { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--w-muted); line-height: normal; transition: color .15s, background .15s; }
@@ -511,7 +512,7 @@ html.w-lock, html.w-lock body { overflow: hidden; }
   .w-nav-logo img { width: 106.62px; height: 20px; }
   .w-nav-menu, .w-nav-r .w-btn.secondary, .w-menu { display: none !important; }
   .w-nav-r { gap: 10px; }
-  .w-nav-r .w-btn.primary { font-size: 13px; padding: 7px 12px; border-radius: 8px; }
+  .w-nav-r .w-btn.primary { font-size: 13px; line-height: 17px; padding: 10px 17px; border-radius: 8px; }
   .w-burger { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--w-border); border-radius: 8px; background: var(--w-surface); color: var(--w-text); }
   .w-burger .w-ic { width: 16px; height: 16px; }
 
@@ -1108,7 +1109,10 @@ html:has(.w-docs), html:has(.w-docs) body { background: #0a0b0d; }
 .w-auth .auth-card .sub { font-size: 14px; line-height: 21px; color: #8b8e99; }
 .w-auth .auth-card .sub a, .w-auth .auth-card .alt a { color: #f2f2f4; font-weight: 500; }
 .w-auth .auth-card .sso { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.w-auth .btn { height: auto; min-height: 35px; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+/* Same as the website's buttons (the hero's): 39px, 13px medium text, 8px corners. */
+.w-auth .btn, .w-auth .btn-lg { height: 39px; min-height: 39px; padding: 0 17px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; line-height: 17px; font-weight: 500; }
+.w-auth .btn-secondary { background: var(--w-surface, #121318); border-color: var(--w-border, #25262e); color: var(--w-text, #f2f2f4); }
+.w-auth .btn-primary { background: var(--w-yellow, #fde050); color: var(--w-ink, #141414); }
 .w-auth .btn-white { background: #fff; color: #141414; }
 .w-auth .btn-white:hover { background: #ececee; }
 .w-auth .btn-secondary { background: #121318; border: 1px solid #25262e; color: #f2f2f4; box-shadow: 0 1px 1px rgba(0,0,0,.15); }
@@ -2143,3 +2147,10 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
   .dai-fab { right: 16px; bottom: 16px; }
   html.dai-open, html.dai-open body { overflow: hidden; }
 }
+
+/* Docs: action buttons look like the website's (hero) buttons: 39px, 13px medium, 8px corners. */
+.w-docs .d-chip[data-copy-page], .w-docs .d-h1 .d-chip { height: 39px; padding: 0 17px; border: 1px solid #25262e; border-radius: 8px; background: #121318; color: #f2f2f4; font: 500 13px/17px var(--sans); gap: 6px; box-shadow: 0 1px 1px rgba(0,0,0,.15); }
+.w-docs .d-chip[data-copy-page]:hover { border-color: #34353f; background: #16171d; }
+.w-docs .d-ask { height: 39px; padding: 0 17px 0 14px; border-color: #25262e; background: #121318; font-size: 13px; }
+.w-docs .d-ask:hover { border-color: #34353f; background: #16171d; }
+.w-docs a.btn-zapier, .w-docs a.btn-vercel, .w-docs .d-art a.btn-zapier, .w-docs .d-art a.btn-vercel { height: 39px; padding: 0 17px; border-radius: 8px; font: 500 13px/17px var(--sans); }
