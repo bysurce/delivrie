@@ -829,7 +829,7 @@ html.w-lock, html.w-lock body { overflow: hidden; }
 
 /* ---------------------------------------------------------------- docs (5.1 · Docs quickstart 762:489): the docs app
    (app/js/pages/docs.ts) under the website nav, always in the website's palette (whatever theme the dashboard uses). */
-.w-docs, html[data-theme] .w-docs {
+.w-docs, html[data-theme] .w-docs, body.w-site > .dai {
   --bg: #0a0b0d; --bg-2: #0b0c0f; --panel: #0e0f13; --surface: #121318; --muted: #1c1d24; --active: #121318; --hover: #101116;
   --border: #1e1f26; --border-strong: #25262e; --line: #1e1f26; --fg: #f2f2f4; --fg-2: #c4c6ce; --fg-3: #8b8e99; --fg-4: #5f626c; --fg-soft: #c4c6ce;
   --yellow: #fde050; --yellow-ink: #141414; --green: #5ed08f; --green-2: #5ed08f; --code-bg: #0b0c0f; --code-fg: #c4c6ce; --glass: rgba(10,11,13,.92);
@@ -2154,3 +2154,19 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
 .w-docs .d-ask { height: 39px; padding: 0 17px 0 14px; border-color: #25262e; background: #121318; font-size: 13px; }
 .w-docs .d-ask:hover { border-color: #34353f; background: #16171d; }
 .w-docs a.btn-zapier, .w-docs a.btn-vercel, .w-docs .d-art a.btn-zapier, .w-docs .d-art a.btn-vercel { height: 39px; padding: 0 17px; border-radius: 8px; font: 500 13px/17px var(--sans); }
+
+/* Toasts ("Answer copied") on website pages that use Ask AI; the dashboard and docs get these from app.css. */
+html.w-site .toasts, body.w-site .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 80; }
+body.w-site .toast { display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 360px; padding: 11px 14px; border-radius: 10px; background: #141418; border: 1px solid #2a2b33; box-shadow: 0 12px 30px rgba(0,0,0,.45); color: #f2f2f4; font-size: 13px; }
+body.w-site .toast .ico { flex: none; color: #5ed08f; }
+
+/* Agents page · instant inboxes: same layout as the MCP section, with a short list of what an inbox can do. */
+.w-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.w-ticks li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 22px; color: var(--w-text-2); }
+.w-ticks li .ico { flex: none; margin-top: 4px; color: #fde050; }
+.dai .dim { color: #8b8e99; }
+/* On website pages the "Chat with us" tab sits in the corner, so Ask AI goes just above it. */
+body.w-site > .dai .dai-fab { bottom: 84px; }
+@media (max-width: 760px) { body.w-site > .dai .dai-fab { bottom: 74px; right: 16px; } }
+/* While Ask AI is open, the chat tab would sit on its question box: hide it until the panel closes. */
+html.dai-open .w-chat-tab { visibility: hidden; }

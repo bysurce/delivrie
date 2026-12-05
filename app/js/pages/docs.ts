@@ -141,7 +141,7 @@ export default async function docs(ctx) {
     if (doc(hash)) return ctx.navigate(`/docs/${hash}`, { replace: true });
   }
   const seg = path.split("/").slice(2);
-  const tab = seg[0] === "api" ? "api" : seg[0] === "mcp" ? "mcp" : seg[0] === "changelog" ? "changelog" : "guides";
+  const tab = seg[0] === "api" ? "api" : seg[0] === "mcp" ? "mcp" : seg[0] === "skills" ? "skills" : seg[0] === "changelog" ? "changelog" : "guides";
   const root = ctx.root;
   TAB = tab;
   // The docs follow the website, which is dark: dark unless someone picked a theme.
@@ -169,7 +169,7 @@ export default async function docs(ctx) {
 
 // ---------------------------------------------------------------- shared bits
 let TAB = "guides";
-const SECTIONS = [["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["changelog", "/docs/changelog", "clock", "Changelog"]];
+const SECTIONS = [["guides", "/docs", "book", "Guides"], ["api", "/docs/api", "code", "API reference"], ["mcp", "/docs/mcp", "sparkle", "MCP server"], ["skills", "/docs/skills", "bolt", "Skills"], ["changelog", "/docs/changelog", "clock", "Changelog"]];
 // Phones (Figma 8.4): the page list sits behind "Contents" next to the breadcrumb.
 if (typeof document !== "undefined" && !(window as any).__dlvDocContents) {
   (window as any).__dlvDocContents = true;

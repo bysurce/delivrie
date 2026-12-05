@@ -18,7 +18,10 @@ def landing():
     org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": "Delivrie", "legalName": "Surce Inc", "url": SITE, "logo": f"{SITE}/assets/delivrie-icon.png"}
     site = {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}
     page("/", "Delivrie | Email API and skills for your agents", "Send transactional email, broadcasts and automations from your app or your coding agent, with an MCP server, SMTP relay and guardrails, all with one API.",
-         body, jsonld=[org, site], full_title=True)
+         body, jsonld=[org, site], full_title=True, extra_script=ASK_AI)
+
+# The docs' Ask AI panel, on the home and pricing pages too (app/js/site-ai.ts).
+ASK_AI = '\n<script type="module" src="/app/js/site-ai.js?v=1"></script>'
 
 def pricing():
     import pricing_data
@@ -30,7 +33,7 @@ def pricing():
     if problems:
         raise SystemExit("Skill check failed:\n" + "\n".join(problems))
     page("/pricing", "Pricing: email API plans from $4 a month", "Plans from $4 a month for 8,000 emails, and you can test on Basic for free before you pay. Starter $10, Pro $20, Scale $80. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.",
-         PR.body(), jsonld=PR.jsonld(SITE))
+         PR.body(), jsonld=PR.jsonld(SITE), extra_script=ASK_AI)
 
 def product():
     page("/product/agents", "Delivrie for Claude Code: give your coding agent an email address", "Install the Delivrie plugin once and Claude Code can send, read and fix email for your app, with skills, an MCP server and approvals for anything risky.",

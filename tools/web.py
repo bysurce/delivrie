@@ -9,7 +9,7 @@ import html, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E = lambda s: html.escape(str(s), quote=True)
 SITE = "https://delivrie.io"
-VER = "1"  # bump to bust web.css / web.js caches
+VER = "2"  # bump to bust web.css / web.js caches
 
 # ---------------------------------------------------------------- icons
 def _load_icons():

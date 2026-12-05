@@ -82,6 +82,35 @@ def terminal():
 </div>"""
 
 
+INSTANT_POINTS = ["A key per inbox, so each agent only sees its own mail",
+                  "New mail as it arrives over a WebSocket, no public URL needed",
+                  "Read it over IMAP and send over SMTP, like any mailbox",
+                  "Allow and block lists, and pods to group inboxes per customer"]
+INSTANT_TABS = [
+    ("Node.js", """import { Delivrie } from 'delivrie';
+
+const delivrie = new Delivrie(process.env.DELIVRIE_API_KEY);
+
+const inbox = await delivrie.inboxes.create({
+  username: 'acme-research',
+  name: 'Research agent',
+});
+// inbox.address → 'acme-research@agents.delivrie.io'""", "js"),
+    ("cURL", """curl -X POST https://delivrie.io/api/inboxes \\
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"username": "acme-research", "name": "Research agent"}'
+
+# → {"address": "acme-research@agents.delivrie.io", ...}""", "sh"),
+    ("IMAP", """import imaplib, os
+
+m = imaplib.IMAP4_SSL("imap.delivrie.io")
+m.login("acme-research@agents.delivrie.io", os.environ["DELIVRIE_INBOX_KEY"])
+m.select("INBOX")
+typ, ids = m.search(None, "UNSEEN")""", "py"),
+]
+
+
 def agents_body():
     steps = [("01", "Install the plugin", "Run /plugin install in Claude Code. Skills and the MCP server load together."),
              ("02", "Ask in plain words", "“Send a welcome email when someone signs up.” It writes the template and the code."),
@@ -95,6 +124,13 @@ def agents_body():
 <section class="w-sec w-steps" id="how">
   <div class="l"><h2 class="w-h2">From install to first email in one chat</h2>{st}</div>
   {terminal()}
+</section>
+<section class="w-sec w-mcp w-instant" id="inboxes">
+  <div class="l"><h2 class="w-h2">An inbox for every agent, in one call</h2>
+    <p>Create an inbox and your agent gets its own address on agents.delivrie.io straight away. No domain, no DNS. Replies land in it, threaded, and it can send from it.</p>
+    <ul class="w-ticks">{"".join(f"<li>{icon('check')}<span>{E(x)}</span></li>" for x in INSTANT_POINTS)}</ul>
+    <a class="w-link" href="/docs/inbox#instant-addresses-for-agents">Inbox docs <span>→</span></a></div>
+  {codebox(INSTANT_TABS)}
 </section>
 <section class="w-sec w-askills" id="skills">
   <h2 class="w-h2">Skills that know email</h2>
