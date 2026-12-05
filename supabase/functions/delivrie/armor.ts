@@ -48,8 +48,8 @@ export function screenEmail(e: { subject?: string | null; text?: string | null; 
   if (hidden.length) {
     const before = score;
     scan(hidden.join("\n").slice(0, 20_000), 2); // instructions people can't see count double
-    reasons.add(score > before ? "Has hidden text with instructions for an AI" : "Has text hidden from people");
-    score += score > before ? 3 : 1;
+    // Hidden text on its own is normal (newsletter preview lines); it only counts when it carries instructions.
+    if (score > before) { reasons.add("Has hidden text with instructions for an AI"); score += 3; }
   }
   if (/[​-‏⁠-⁤﻿]{3,}|[\u{e0000}-\u{e007f}]/u.test(visible + html)) { reasons.add("Has invisible characters"); score += 2; }
   const verdict = score >= 7 ? "dangerous" : score >= 3 ? "suspicious" : "safe";
