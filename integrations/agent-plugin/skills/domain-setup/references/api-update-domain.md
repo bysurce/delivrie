@@ -23,7 +23,7 @@ Access: Needs a full access key..
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `click_tracking` | boolean | No | Track link clicks. |
+| `click_tracking` | boolean | No | Track link clicks. On by default for new domains. |
 | `open_tracking` | boolean | No | Track opens. On by default for new domains. |
 | `tls` | string | No | opportunistic or enforced. |
 | `return_path` | string | No | Bounce subdomain label. |

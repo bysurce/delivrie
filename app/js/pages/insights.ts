@@ -28,6 +28,21 @@ export async function metrics(ctx) {
       <div class="chips"><button class="pill" data-mq="Why did my open rate change this period?">Why did opens change?</button><button class="pill" data-mq="Which emails bounce the most, and why?">What bounces most?</button><button class="pill" data-mq="How is delivery to Outlook compared with Gmail?">Outlook vs Gmail</button></div></div>
       <div class="ask"><textarea data-mq-in rows="2" placeholder="Ask about your sending…"></textarea><button class="btn btn-primary btn-sm" data-mq-go>${icon("send", 12)}</button></div></div></aside></div></div>`;
   const body = root.querySelector("[data-body]");
+  // "Turn on tracking" in the note: switches open and click tracking on for the domains that sent with it off.
+  root.addEventListener("click", async (e) => {
+    const b = (e.target as Element).closest?.("[data-track-on]") as HTMLButtonElement; if (!b || !cache) return;
+    const tr = tracking(cache.sample);
+    const doms = [...new Map([...tr.opensOff, ...tr.clicksOff].map((d) => [d.id, d])).values()];
+    b.disabled = true; b.innerHTML = `<span class="spinner"></span>`;
+    let failed = 0;
+    for (const d of doms) {
+      try { await api("PATCH", `/domains/${d.id}`, { open_tracking: true, click_tracking: true }); d.open_tracking = true; d.click_tracking = true; }
+      catch { failed++; }
+    }
+    if (failed) toast(`Couldn’t turn tracking on for ${failed} domain${failed === 1 ? "" : "s"}. Only team admins can change domains.`, "err");
+    else toast("Tracking is on. Opens and clicks count from now on.");
+    draw();
+  });
   let cache: any = null;
   const sinceOf = (days, back = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1) - back); return d; };
 
@@ -67,7 +82,7 @@ export async function metrics(ctx) {
     const names = (list) => list.slice(0, 4).map((d) => `<a href="/domains/${d.id}">${esc(d.name)}</a>`).join(", ") + (list.length > 4 ? ` and ${list.length - 4} more` : "");
     const lines = [tr.opensOff.length ? `Opens aren’t counted for email from ${names(tr.opensOff)}: open tracking is off there.` : "",
       tr.clicksOff.length ? `Clicks aren’t counted for email from ${names(tr.clicksOff)}: click tracking is off there.` : ""].filter(Boolean);
-    return `<div class="banner warn" style="margin-bottom:14px;align-items:flex-start">${icon("info", 14)}<span>${lines.join(" ")} Turn tracking on in the domain’s settings and it counts from then on (not for earlier email).</span></div>`;
+    return `<div class="banner warn" style="margin-bottom:14px;align-items:center">${icon("info", 14)}<span class="grow">${lines.join(" ")} Turn it on to count from now on (earlier email can’t be counted).</span><button class="btn btn-primary btn-sm" data-track-on style="flex:none">Turn on tracking</button></div>`;
   }
 
   async function draw() {
