@@ -1,0 +1,66 @@
+# Delivrie pricing
+
+Prices in US dollars, before tax. Updated 2026-12-05. Machine-readable: https://delivrie.io/pricing.json
+
+## Plans
+
+| | Basic | Starter | Pro | Scale |
+| --- | --- | --- | --- | --- |
+| Price | $4 a month ($40 a year) | $10 a month ($100 a year) | $20 a month ($200 a year) | $80 a month ($800 a year) |
+| Emails a month | 8,000 | 20,000 | 60,000 | 100,000 |
+| Daily limit | None | 1,500 | None | None |
+| Extra emails, per 1,000 | $0.45 | $0.45 | $0.45 | $0.40 |
+| Custom domains | 1 | 12 | 250 | 1,000 |
+| Team members | 1 | 5 | 5 | Unlimited |
+| Webhook endpoints | 1 | 10 | 10 | Unlimited |
+| Contacts included | 2,500 | 1,000 | 1,000 | 1,000 |
+| Brand kit | No | Yes | Yes | Yes |
+| Dedicated IP | No | No | No | On request |
+| Support | Email | Email | Email | Priority |
+
+**Enterprise:** Over 1M emails a month, SSO, dedicated IPs, custom terms and a named contact. Talk to sales: https://delivrie.io/contact-sales
+
+Yearly billing gives 2 months free.
+
+## Test Basic for free
+
+Before you pay, test free with no card: up to 4,000 test emails a month (133 a day) to your own team and the test addresses, from a shared Delivrie sender. Choose a plan when you send to real users.
+
+## Pay as you go
+
+- Extra emails: emails keep sending past your plan, billed per 1,000 at the end of the month ($0.45, or $0.40 on Scale). Set a spending cap any time.
+- Credits: top up without changing plans, from $5 for 8,300 emails. Credits never expire.
+- Agent sends: emails your agents send count like any other email. Big sends wait for a person to approve.
+
+## Broadcasts and contacts
+
+Newsletters and announcements are priced by how many contacts you keep, on top of any plan. Each email a broadcast sends counts toward your monthly emails. Sending from your code needs no contacts. The Basic plan includes 2,500 contacts.
+
+- **Starter**: free, up to 1,000 contacts
+- **Growth**: $20 a month ($200 a year), up to 5,000 contacts
+- **Pro marketing**: $40 a month ($400 a year), up to 10,000 contacts, then $3.50 per extra 1,000, with no cap
+
+Example: 12,000 contacts is $40 + 2 × $3.50 = $47 a month.
+
+## Every plan includes
+
+- REST API, SMTP relay and SDKs
+- Batch and scheduled sends
+- Spending cap
+- Claude Code plugin and skills
+- MCP server
+- Per-key limits, expiry and recipient rules
+- Approvals for big sends
+- AI activity with Undo
+- Inbox with agent-drafted replies
+- Templates and visual editor
+- HTML import with checks
+- Header blocks and designed templates
+- Automations
+- Unlimited broadcasts
+- Audit log (30 days)
+- Two-factor sign-in
+
+## For agents
+
+The Delivrie MCP server has `get_pricing` (this data) and `recommend_plan` (compares plans against your last 30 days of sending). Upgrades always wait for a person to confirm.

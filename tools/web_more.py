@@ -336,7 +336,7 @@ COMPARE_ROWS = [
      "A footer from your email provider sits at the bottom of every email and tells customers which plan you’re on. On Brevo Starter, removing it is a paid add-on."),
     ("Email content kept", "30 days", "30 days", "Not published",
      "How long you can open the full body of an email in the dashboard and API. After that the body and attachments are deleted, while the recipient, status and every event stay."),
-    ("MCP server for AI agents", f"{Y} 96 tools", Y, Y, "Lets Claude Code, Cursor or ChatGPT send email and check delivery for you. All three have one."),
+    ("MCP server for AI agents", f"{Y} 98 tools", Y, Y, "Lets Claude Code, Cursor or ChatGPT send email and check delivery for you. All three have one."),
     ("Guardrails for agent keys", f"{Y} Limits, allow-lists, approvals", N, N,
      "Delivrie keys can carry a daily limit, a list of who they may email and a recipient count above which a person must approve. Only a person in the dashboard can loosen them."),
     ("SMS and WhatsApp", N, N, Y, "Brevo is a full marketing suite with SMS, WhatsApp and a CRM. If you need those in one place, Brevo covers more. Delivrie and Resend focus on email."),

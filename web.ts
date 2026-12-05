@@ -40,7 +40,8 @@
     const b = closest(e, "[data-copy], [data-copy-pane]");
     if (!b) return;
     // A code box's copy button copies whichever tab is open.
-    const pane = b.hasAttribute("data-copy-pane") ? b.closest(".w-code")?.querySelector<HTMLElement>("pre:not([hidden])") : null;
+    const box = b.hasAttribute("data-copy-pane") ? b.closest(".w-code") : null;
+    const pane = box ? box.querySelector<HTMLElement>("[role=tabpanel]:not([hidden]) pre") || box.querySelector<HTMLElement>("pre:not([hidden])") : null;
     const text = pane ? pane.innerText : b.dataset.copy || "";
     try { await navigator.clipboard.writeText(text); } catch {
       const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
@@ -176,6 +177,26 @@
     const y = e.key === "ArrowRight"; setPeriod(y); $<HTMLElement>(`[data-billing] [data-period="${y ? "y" : "m"}"]`)?.focus();
   });
   if (/yearly/.test(location.hash) && $("[data-billing]")) setPeriod(true);
+
+  // ---------------------------------------------------------------- pricing: emails a month slider (1054:320)
+  // Moves the highlight (and the yellow button) to the plan that includes that many emails.
+  const vol = $<HTMLElement>("[data-volume]");
+  if (vol) {
+    const stops: { plan: string; label: string }[] = JSON.parse(vol.dataset.volume || "[]");
+    const input = $<HTMLInputElement>("input[type=range]", vol)!, out = $<HTMLElement>("[data-vol-out]", vol)!;
+    const sync = () => {
+      const i = +input.value, s = stops[i]; if (!s) return;
+      out.textContent = s.label; input.setAttribute("aria-valuetext", s.label);
+      input.style.setProperty("--fill", `${(i / (stops.length - 1)) * 100}%`);
+      $$<HTMLElement>("[data-tick]", vol).forEach((t) => t.classList.toggle("on", +t.dataset.tick! === i));
+      $$<HTMLElement>("[data-plan]").forEach((c) => {
+        const on = c.dataset.plan === s.plan; c.classList.toggle("rec", on);
+        const b = $<HTMLElement>(".w-btn", c); b?.classList.toggle("primary", on); b?.classList.toggle("secondary", !on);
+      });
+      $<HTMLElement>(".pr-ent")?.classList.toggle("rec", s.plan === "enterprise");
+    };
+    input.addEventListener("input", sync);
+  }
 
   // ---------------------------------------------------------------- Talk to sales dialog (748:380, 748:528)
   on("click", (e: MouseEvent) => {

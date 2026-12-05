@@ -1,5 +1,6 @@
 // REST routes behind the newer MCP tools: automations and events, usage, received mail. (The Inbox is in inbox.ts.)
 import { type Any, bad, db, HttpError, LIMITS, notFound, setting, SUPABASE_URL } from "./util.ts";
+import { PRICING } from "./pricing-data.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -20,14 +21,60 @@ async function automationsFn(teamId: string, method: string, path: string, body:
 
 export function registerExtra(route: Route, d: Deps) {
   // ------------------------------------------------------------ usage
-  route("GET", "/usage", async (_r, c) => {
+  // The last 30 days of sending: total, busiest day, and the domains and members a plan would need to cover.
+  async function last30(teamId: string) {
+    const from = new Date(Date.now() - 30 * 86400_000).toISOString();
+    const [tot, days, doms, mems] = await Promise.all([
+      db.rpc("team_usage", { p_team: teamId, p_from: from }),
+      db.rpc("team_daily_usage", { p_team: teamId, p_from: from }),
+      db.from("domains").select("id", { count: "exact", head: true }).eq("team_id", teamId),
+      db.from("team_members").select("user_id", { count: "exact", head: true }).eq("team_id", teamId),
+    ]);
+    let peak = { day: null as string | null, emails: 0 };
+    for (const r of (days.data || []) as Any[]) if (Number(r.n) > peak.emails) peak = { day: String(r.day), emails: Number(r.n) };
+    return { from, emails: Number(tot.data || 0), peak_day: peak.day, peak_day_emails: peak.emails, domains: doms.count || 0, team_members: mems.count || 0 };
+  }
+
+  // Published pricing (the same as delivrie.io/pricing.json).
+  route("GET", "/pricing", async () => PRICING);
+
+  // Which plan fits: each plan's monthly cost at this volume (included emails plus overage), and whether it has room for
+  // the team's domains, members and daily peak. Uses the last 30 days unless emails/domains/members are given.
+  route("GET", "/pricing/recommend", async (_r, c, _p, url) => {
+    const q = (k: string) => { const v = url.searchParams.get(k); return v != null && v !== "" && Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : null; };
+    const used = await last30(c.teamId);
+    const emails = q("emails") ?? used.emails, domains = q("domains") ?? used.domains, members = q("members") ?? used.team_members;
+    const peak = q("peak_day") ?? used.peak_day_emails;
+    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).maybeSingle();
+    const fits = (lim: number | null, v: number) => lim == null || v <= lim;
+    const plans = (PRICING.plans as Any[]).map((p) => {
+      const extra = Math.max(0, emails - p.emails_per_month);
+      const cost = Math.round((p.monthly_usd + extra / 1000 * p.overage_usd_per_1000) * 100) / 100;
+      const blockers: string[] = [];
+      if (!fits(p.custom_domains, domains)) blockers.push(`allows ${p.custom_domains} custom domain${p.custom_domains === 1 ? "" : "s"}, and you use ${domains}`);
+      if (!fits(p.team_members, members)) blockers.push(`allows ${p.team_members} team member${p.team_members === 1 ? "" : "s"}, and you have ${members}`);
+      if (!fits(p.daily_limit, peak)) blockers.push(`stops at ${p.daily_limit.toLocaleString("en-US")} emails a day, and your busiest day was ${peak.toLocaleString("en-US")}`);
+      return { plan: p.id, name: p.name, monthly_usd: p.monthly_usd, included_emails: p.emails_per_month, extra_emails: extra, estimated_monthly_usd: cost, fits: !blockers.length, blockers };
+    });
+    const ok = plans.filter((p) => p.fits).sort((a, b) => a.estimated_monthly_usd - b.estimated_monthly_usd || a.monthly_usd - b.monthly_usd);
+    const best = emails > 1_000_000 || !ok.length ? null : ok[0];
+    return {
+      object: "plan_recommendation", current_plan: t?.plan_transactional || "free",
+      based_on: { emails_per_month: emails, busiest_day: peak, busiest_day_date: q("peak_day") != null ? null : used.peak_day, domains, team_members: members, source: url.searchParams.has("emails") ? "given" : "last_30_days" },
+      recommended: best ? best.plan : "enterprise", plans,
+      note: best ? `${best.name} fits at about $${best.estimated_monthly_usd.toFixed(2)} a month.` : "Over 1M emails a month, or more than Scale allows: talk to sales at https://delivrie.io/contact-sales.",
+      upgrade: "Upgrades always wait for a person to confirm in Billing: https://delivrie.io/billing",
+    };
+  });
+
+  route("GET", "/usage", async (_r, c, _p, url) => {
     const { data: t } = await db.from("teams").select("name,plan_transactional,plan_marketing,credits").eq("id", c.teamId).single();
     const plan = t?.plan_transactional || "free";
     const L = LIMITS[plan] || LIMITS.free;
     const now = new Date();
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const [m, dd] = await Promise.all([db.rpc("team_usage", { p_team: c.teamId, p_from: month.toISOString() }), db.rpc("team_usage", { p_team: c.teamId, p_from: day.toISOString() })]);
-    return { object: "usage", team_name: t?.name || null, plan, marketing_plan: t?.plan_marketing || "free", emails_this_month: Number(m.data || 0), monthly_allowance: L.month || null, emails_today: Number(dd.data || 0), daily_limit: L.day || null, credits_emails: Number(t?.credits || 0), overage_after_allowance: !!L.overage, billing_url: "https://delivrie.io/billing" };
+    return { object: "usage", team_name: t?.name || null, plan, marketing_plan: t?.plan_marketing || "free", emails_this_month: Number(m.data || 0), monthly_allowance: L.month || null, emails_today: Number(dd.data || 0), daily_limit: L.day || null, credits_emails: Number(t?.credits || 0), overage_after_allowance: !!L.overage, billing_url: "https://delivrie.io/billing" , ...(url.searchParams.get("period") === "30d" ? { last_30_days: await last30(c.teamId) } : {}) };
   });
 
   // ------------------------------------------------------------ received mail

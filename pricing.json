@@ -1,0 +1,165 @@
+{
+  "object": "pricing",
+  "currency": "USD",
+  "prices_exclude_tax": true,
+  "updated": "2026-12-05",
+  "url": "https://delivrie.io/pricing",
+  "test_mode": {
+    "price_usd": 0,
+    "card_needed": false,
+    "emails_per_month": 4000,
+    "daily_limit": 133,
+    "who_you_can_email": "Your own team and the test addresses (delivered@, bounced@ and complained@test.delivrie.io)",
+    "sender": "A shared Delivrie sender; no custom domain"
+  },
+  "plans": [
+    {
+      "id": "basic",
+      "name": "Basic",
+      "monthly_usd": 4,
+      "yearly_usd": 40,
+      "emails_per_month": 8000,
+      "daily_limit": null,
+      "overage_usd_per_1000": 0.45,
+      "custom_domains": 1,
+      "team_members": 1,
+      "webhook_endpoints": 1,
+      "contacts_included": 2500,
+      "retention_days": 30,
+      "brand_kit": false,
+      "dedicated_ip": false,
+      "support": "email",
+      "free_test_mode": true
+    },
+    {
+      "id": "starter",
+      "name": "Starter",
+      "monthly_usd": 10,
+      "yearly_usd": 100,
+      "emails_per_month": 20000,
+      "daily_limit": 1500,
+      "overage_usd_per_1000": 0.45,
+      "custom_domains": 12,
+      "team_members": 5,
+      "webhook_endpoints": 10,
+      "contacts_included": 1000,
+      "retention_days": 30,
+      "brand_kit": true,
+      "dedicated_ip": false,
+      "support": "email",
+      "free_test_mode": false
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "monthly_usd": 20,
+      "yearly_usd": 200,
+      "emails_per_month": 60000,
+      "daily_limit": null,
+      "overage_usd_per_1000": 0.45,
+      "custom_domains": 250,
+      "team_members": 5,
+      "webhook_endpoints": 10,
+      "contacts_included": 1000,
+      "retention_days": 30,
+      "brand_kit": true,
+      "dedicated_ip": false,
+      "support": "email",
+      "free_test_mode": false
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "monthly_usd": 80,
+      "yearly_usd": 800,
+      "emails_per_month": 100000,
+      "daily_limit": null,
+      "overage_usd_per_1000": 0.4,
+      "custom_domains": 1000,
+      "team_members": null,
+      "webhook_endpoints": null,
+      "contacts_included": 1000,
+      "retention_days": 30,
+      "brand_kit": true,
+      "dedicated_ip": "on request",
+      "support": "priority",
+      "free_test_mode": false
+    }
+  ],
+  "enterprise": {
+    "id": "enterprise",
+    "name": "Enterprise",
+    "price": "custom",
+    "for": "Over 1M emails a month, SSO, dedicated IPs, custom terms and a named contact.",
+    "contact": "https://delivrie.io/contact-sales"
+  },
+  "every_plan_includes": [
+    "REST API, SMTP relay and SDKs",
+    "Batch and scheduled sends",
+    "Spending cap",
+    "Claude Code plugin and skills",
+    "MCP server",
+    "Per-key limits, expiry and recipient rules",
+    "Approvals for big sends",
+    "AI activity with Undo",
+    "Inbox with agent-drafted replies",
+    "Templates and visual editor",
+    "HTML import with checks",
+    "Header blocks and designed templates",
+    "Automations",
+    "Unlimited broadcasts",
+    "Audit log (30 days)",
+    "Two-factor sign-in"
+  ],
+  "broadcast_contacts": {
+    "note": "Priced by contacts kept, on top of any plan. Each email a broadcast sends counts toward the plan's monthly emails. Past a plan's included contacts, add Growth or Pro marketing.",
+    "tiers": [
+      {
+        "id": "starter",
+        "name": "Starter",
+        "monthly_usd": 0,
+        "yearly_usd": 0,
+        "contacts": 1000,
+        "extra_per_1000_usd": null
+      },
+      {
+        "id": "growth",
+        "name": "Growth",
+        "monthly_usd": 20,
+        "yearly_usd": 200,
+        "contacts": 5000,
+        "extra_per_1000_usd": null
+      },
+      {
+        "id": "pro_marketing",
+        "name": "Pro marketing",
+        "monthly_usd": 40,
+        "yearly_usd": 400,
+        "contacts": 10000,
+        "extra_per_1000_usd": 3.5
+      }
+    ]
+  },
+  "credits": {
+    "note": "Prepaid, never expire. Top up without changing plans.",
+    "packs": [
+      {
+        "usd": 5,
+        "emails": 8300
+      },
+      {
+        "usd": 25,
+        "emails": 41600
+      },
+      {
+        "usd": 100,
+        "emails": 172400
+      },
+      {
+        "usd": 500,
+        "emails": 925900
+      }
+    ]
+  },
+  "agent_sends": "Emails sent by agents count like any other email. Big sends wait for a person to approve."
+}

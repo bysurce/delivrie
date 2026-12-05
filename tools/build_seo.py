@@ -181,7 +181,7 @@ def llms(d, api_mds, mcp):
     for e in d["ALL_ENDPOINTS"]:
         idx.append(f"- [{e['title']}]({SITE}/docs/api/{e['slug']}.md): `{e['m']} {e['path']}`. {e.get('desc', '')}")
     idx.extend(["", "## Optional", "", f"- [MCP server]({SITE}/docs/mcp.md): install in Claude, Cursor, Codex, v0, Antigravity and VS Code, and the full tool list",
-                f"- [Everything in one file]({SITE}/llms-full.txt): all guides and the full API reference", f"- [Pricing]({SITE}/pricing)", ""])
+                f"- [Everything in one file]({SITE}/llms-full.txt): all guides and the full API reference", f"- [Pricing]({SITE}/pricing.md): plans, limits, overage and contacts pricing as Markdown (JSON at {SITE}/pricing.json)", ""])
     wr("llms.txt", "\n".join(idx))
     full = ["\n".join(idx[:6]), ""]
     for group, items in d["GROUPS"]:
@@ -206,8 +206,8 @@ def docs():
             g = by_id[gid]
             pages.append((f"/docs/{gid}" if gid != "getting-started" else "/docs", g["title"], short(g["description"]),
                           f"<h1>{E(g['title'])}</h1><p>{E(g['description'])}</p>{d['html'][gid]}", [("Docs", "/docs"), (g["title"], f"/docs/{gid}")]))
-    pages.append(("/docs/mcp", "MCP server", "Connect Claude, ChatGPT, Cursor, Codex, Antigravity or VS Code to Delivrie with the remote MCP server at https://delivrie.io/api/mcp: 96 tools, OAuth sign-in and scoped access.",
-                  "<h1>Delivrie MCP server</h1><p>Server URL: <code>https://delivrie.io/api/mcp</code> (streamable HTTP). Sign in with OAuth or use an API key. 96 tools for sending email, broadcasts, automations, contacts, domains, metrics and inbox replies.</p>", [("Docs", "/docs"), ("MCP server", "/docs/mcp")]))
+    pages.append(("/docs/mcp", "MCP server", "Connect Claude, ChatGPT, Cursor, Codex, Antigravity or VS Code to Delivrie with the remote MCP server at https://delivrie.io/api/mcp: 98 tools, OAuth sign-in and scoped access.",
+                  "<h1>Delivrie MCP server</h1><p>Server URL: <code>https://delivrie.io/api/mcp</code> (streamable HTTP). Sign in with OAuth or use an API key. 98 tools for sending email, broadcasts, automations, contacts, domains, metrics and inbox replies.</p>", [("Docs", "/docs"), ("MCP server", "/docs/mcp")]))
     pages.append(("/docs/api", "API reference", f"The Delivrie REST API: {len(d['ALL_ENDPOINTS'])} endpoints for emails, domains, contacts, broadcasts, templates, webhooks and more, with request and response examples.",
                   "<h1>API reference</h1><p>Base URL <code>https://delivrie.io/api</code>. Authenticate with <code>Authorization: Bearer dlv_…</code>.</p><ul>" + api_nav + "</ul>", [("Docs", "/docs"), ("API reference", "/docs/api")]))
     for e in d["ALL_ENDPOINTS"]:
