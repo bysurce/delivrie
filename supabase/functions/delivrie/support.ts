@@ -7,7 +7,7 @@ import { hasAws } from "./ses.ts";
 import { deliver } from "./send.ts";
 import { searchDocs } from "./docs.js";
 import { senderFor, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
-import { type Rendered, supportNewRequest, supportReply, supportResolved } from "../_shared/emails.ts";
+import { notice, type Rendered, supportNewRequest, supportReply, supportResolved } from "../_shared/emails.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -50,6 +50,9 @@ async function systemTeam(): Promise<string | null> {
 // Delivrie's own emails come from "Matthew from Delivrie" and replies go to the support inbox, where a person reads them.
 export async function notify(to: string[], subject: string, html: string, text: string, category = "support") {
   if (!to.length || !SYSTEM_FROM || !hasAws()) return false;
+  // Every email goes out in the Delivrie design (black, white and yellow in every app, see _shared/brand-email.ts):
+  // anything not already built from _shared/emails.ts is laid out from its text.
+  if (!/^\s*<!doctype html/i.test(html)) ({ html, text } = notice(subject, text));
   const team = await systemTeam();
   if (!team) return false;
   try {

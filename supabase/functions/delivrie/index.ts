@@ -1798,12 +1798,14 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
         const w = await loadWrapped(String(b.login));
         if (!w) throw bad("Make your Wrapped first");
         const link = `${APP_URL}/wrapped/${w.login}`;
-        const esc = (x: unknown) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-        const row = (k: string, val: string) => `<tr><td style="padding:8px 0;color:#8b8e99;font-size:14px">${k}</td><td style="padding:8px 0;text-align:right;font-size:14px;font-weight:600;color:#f2f2f4">${esc(val)}</td></tr>`;
         const s = w.stats;
-        const html = `<!doctype html><html><body style="margin:0;background:#0b0b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#f2f2f4"><table role="presentation" width="100%" style="background:#0b0b0d"><tr><td align="center" style="padding:40px 16px"><table role="presentation" width="100%" style="max-width:520px;background:#141418;border:1px solid #25262e;border-radius:16px"><tr><td style="padding:32px 32px 8px"><div style="font-size:13px;color:#fde050;font-weight:600;letter-spacing:.04em">DELIVRIE WRAPPED ${w.year}</div><div style="font-size:26px;font-weight:600;margin-top:10px;line-height:1.2">@${esc(w.login)}, you were ${esc(w.personality.title)}</div><div style="font-size:15px;color:#c4c6ce;margin-top:8px;line-height:1.5">${esc(w.personality.line)}</div></td></tr><tr><td style="padding:16px 32px"><table role="presentation" width="100%">${row("Contributions", s.total.toLocaleString("en-US"))}${row("Longest streak", `${s.longestStreak} days`)}${row("Busiest day", s.bestDay?.date ? `${new Date(s.bestDay.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric" })} · ${s.bestDay.n}` : "—")}${w.languages?.[0] ? row("Top language", w.languages[0].name) : ""}${row("Written with AI", `${w.ai.pct}% of commits`)}</table></td></tr><tr><td style="padding:8px 32px 32px"><a href="${link}" style="display:inline-block;background:#fde050;color:#141414;text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:10px">See your whole year</a></td></tr></table><div style="font-size:12px;color:#5f626c;margin-top:16px">Sent by Delivrie, the email API for your agents.</div></td></tr></table></body></html>`;
-        const text = `Delivrie Wrapped ${w.year}\n\n@${w.login}, you were ${w.personality.title}. ${w.personality.line}\n\nContributions: ${s.total}\nLongest streak: ${s.longestStreak} days\nWritten with AI: ${w.ai.pct}% of commits\n\nSee your whole year: ${link}`;
-        const ok = await notify([to], `Your ${w.year} in code, @${w.login}`, html, text, "wrapped");
+        const mail = Mail.wrapped({
+          year: w.year, login: w.login, title: w.personality.title, line: w.personality.line, link,
+          stats: [["Contributions", s.total.toLocaleString("en-US")], ["Longest streak", `${s.longestStreak} days`],
+            ["Busiest day", s.bestDay?.date ? `${new Date(s.bestDay.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric" })} · ${s.bestDay.n}` : "—"],
+            ...(w.languages?.[0] ? [["Top language", w.languages[0].name] as [string, string]] : []), ["Written with AI", `${w.ai.pct}% of commits`]],
+        });
+        const ok = await notify([to], mail.subject, mail.html, mail.text, "wrapped");
         if (!ok) throw new HttpError(503, "unavailable", "Email isn’t available right now. Try again later.");
         return json({ sent: true, to });
       }

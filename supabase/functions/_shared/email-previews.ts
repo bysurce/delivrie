@@ -32,6 +32,8 @@ export function emailPreviews(): [string, Rendered][] {
     "26-weekly-digest": E.weeklyDigest({ team: "Acme", sent: 184210, delivered: 182736, opened: 89526, used: 46210, limit: 60000 }),
     "30-domain-paused": E.domainPaused({ domain: "acme.com", domainId: "d1", records: [{ name: "DKIM", host: "dlv._domainkey", ok: false }, { name: "SPF", host: "send", ok: true }, { name: "MX", host: "send", ok: false }], missing: { host: "dlv._domainkey.acme.com", type: "TXT", value: "p=MIGfMA0GCSqGSIb3DQEB…" } }),
     "27-daily-quota": E.dailyQuota({ team: "Acme", limit: 133, plan: "Free", free: true }),
+    "31-wrapped": E.wrapped({ year: 2026, login: "ada", title: "The Night Owl", line: "Most of your commits landed after 10pm.", link: "https://delivrie.io/wrapped/ada", stats: [["Contributions", "1,284"], ["Longest streak", "41 days"], ["Written with AI", "38% of commits"]] }),
+    "32-notice": E.notice("Dedicated IPs are ready", "Acme's dedicated IPs in us-east-1 are warmed up and sending.\n\nNothing to do on your side. Reply to this email with any questions."),
   };
   return Object.entries(all).map(([k, v]) => [k, fill(v)]);
 }

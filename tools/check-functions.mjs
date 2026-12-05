@@ -19,4 +19,16 @@ for (const f of files) {
   if (r.status) { bad++; console.log(`FAIL ${path.relative(root, f)}\n${r.stderr.split("\n").slice(0, 5).join("\n")}`); }
 }
 console.log(bad ? `${bad} file(s) won't parse` : `${files.length} function files parse`);
+
+// Every yellow part of the system emails needs its picture (tools/build_email_art.mjs), or Gmail on iPhone recolours it.
+const art = fs.readFileSync(path.join(root, "_shared/email-art.ts"), "utf8");
+const emails = files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
+const cl = fs.readFileSync(path.join(root, "delivrie/changelog-data.ts"), "utf8");
+const need = [
+  ...[...emails.matchAll(/button\("([^"]+)"/g)].map((m) => `btn:${m[1]}`),
+  ...[...cl.matchAll(/"tags": \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => `tag:${x[1].toUpperCase()}`)),
+  "tick:", "great:", "fill:", "step:1", "tag:NEW",
+];
+const missing = [...new Set(need)].filter((k) => !art.includes(JSON.stringify(k) + ":"));
+if (missing.length) { bad++; console.log(`Email pictures missing (run node tools/build_email_art.mjs): ${missing.join(", ")}`); }
 process.exit(bad ? 1 : 0);

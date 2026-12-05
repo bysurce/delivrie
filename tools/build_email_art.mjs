@@ -20,7 +20,8 @@ const Y = "#fde050", INK = "#141414";
 export const slug = (s) => s.toLowerCase().normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // Every label the emails use.
-const emails = fs.readFileSync(path.join(ROOT, "supabase/functions/_shared/emails.ts"), "utf8");
+const FN = path.join(ROOT, "supabase/functions");
+const emails = fs.readdirSync(FN, { recursive: true }).filter((f) => f.endsWith(".ts")).map((f) => fs.readFileSync(path.join(FN, f), "utf8")).join("\n");
 const buttons = new Set([...emails.matchAll(/button\("([^"]+)"/g)].map((m) => m[1]));
 for (const m of emails.matchAll(/button\(o\.[a-z]+ \|\| [^?]+\? "([^"]+)" : "([^"]+)"/g)) { buttons.add(m[1]); buttons.add(m[2]); }
 for (const plan of ["Starter", "Pro", "Growth", "Scale"]) buttons.add(`Explore ${plan}`);

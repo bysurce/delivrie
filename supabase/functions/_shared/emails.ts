@@ -153,6 +153,20 @@ export const supportNewRequest = (o: { ticket: string; who: string; org?: string
     button(o.fresh || !o.accepted ? "Open and accept it" : "Reply in Delivrie", o.link), ...(o.fresh ? [small("Everyone on the support team got this. Whoever accepts it first takes it; the others see who did.")] : [])],
 });
 
+// ------------------------------------------------------------ Anything else
+/** Plain-text notices (staff alerts, dedicated IP updates…) in the same design, so every email Delivrie sends looks
+ * the same. notify() in delivrie/support.ts uses it for any email that isn't already built from this file. */
+export const notice = (subject: string, text: string) => renderEmail({
+  subject, preheader: text.split("\n")[0].slice(0, 140), illustration: "envelope", headline: subject,
+  blocks: text.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).map((x) => p(esc(x).replace(/\n/g, "<br>"), { html: true })),
+});
+
+// ------------------------------------------------------------ Wrapped
+export const wrapped = (o: { year: number | string; login: string; title: string; line: string; stats: [string, string][]; link: string }) => renderEmail({
+  subject: `Your ${o.year} in code, @${o.login}`, preheader: `You were ${o.title}.`, label: `WRAPPED ${o.year}`, illustration: "launch", headline: `@${o.login}, you were ${o.title}`,
+  blocks: [p(o.line), rows(o.stats), button("See your whole year", o.link)],
+});
+
 // ------------------------------------------------------------ Product (these carry an unsubscribe link)
 export const whatsNew = (o: { name?: string | null; month: string; intro: string; items: { title: string; text: string }[]; link: string; signoff: [string, string]; unsubscribe: string }) => renderEmail({
   subject: `What’s new in Delivrie · ${o.month}`, preheader: o.items.map((x) => x.title).join(", "), label: o.month.toUpperCase(), illustration: "launch", headline: "What’s new in Delivrie", footer: "product", unsubscribe: o.unsubscribe,
