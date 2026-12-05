@@ -4,7 +4,7 @@ import { esc, icon, ago, fmtDateTime, toast, errToast, menu, modal, formModal, c
 const T = () => state.team.id;
 
 // ------------------------------------------------------------ guardrails (see supabase/functions/delivrie/guardrails.ts)
-const KEY_COLS = "id,name,prefix,permission,domain_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
+const KEY_COLS = "id,name,prefix,permission,domain_id,inbox_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
 const n = (v) => Number(v).toLocaleString("en-US");
 function guardBadges(k) {
   const out = [];
@@ -54,6 +54,9 @@ export async function apiKeys(ctx) {
   const root = ctx.root;
   const { data: domains } = await sb.from("domains").select("id,name").eq("team_id", T());
   const dn = Object.fromEntries((domains || []).map((d) => [d.id, d.name]));
+  let inboxes = [];
+  try { inboxes = (await api("GET", "/inboxes")).data || []; } catch { /* the page still works without them */ }
+  const ib = Object.fromEntries(inboxes.map((i) => [i.id, i.address]));
   root.innerHTML = `<div class="page wide"><div class="page-head"><h1>API keys</h1><div class="actions"><a class="btn btn-ghost" href="/docs#api-keys">${icon("book", 13)} Docs</a><button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");
   let rows = [];
@@ -61,22 +64,29 @@ export async function apiKeys(ctx) {
     body.innerHTML = `<div class="table-wrap"><table class="t"><tbody>${skeletonRows(5, 3)}</tbody></table></div>`;
     const { data, error } = await sb.from("api_keys").select(KEY_COLS).eq("team_id", T()).order("created_at", { ascending: false });
     if (error) throw error; rows = data;
-    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td style="white-space:normal"><div style="display:flex;flex-wrap:wrap;gap:4px">${guardBadges(k) || `<span class="dim">None</span>`}</div></td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
+    body.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Token</th><th>Permission</th><th>Last used</th><th>Guardrails</th><th class="r">Created</th><th></th></tr></thead><tbody>${rows.map((k) => `<tr><td><div class="cell">${icon("key", 13, "dim")}${esc(k.name)}</div></td><td class="mono dim">${esc(k.prefix)}•••••••••••</td><td>${k.inbox_id ? `${badge("One inbox", "purple")} <span class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(ib[k.inbox_id] || "deleted inbox")}</span>` : k.permission === "full" ? badge("Full access", "yellow") : badge("Sending access", "blue")}${k.domain_id ? ` <span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(dn[k.domain_id] || "deleted domain")}</span>` : ""}</td><td class="muted">${k.last_used_at ? ago(k.last_used_at) : "Never"}</td><td style="white-space:normal"><div style="display:flex;flex-wrap:wrap;gap:4px">${guardBadges(k) || `<span class="dim">None</span>`}</div></td><td class="r muted">${ago(k.created_at)}</td><td class="act"><button class="ibtn" data-row="${k.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`
       : emptyState({ icon: "key", title: "No API keys yet", desc: "Create a key to send email and manage resources from your code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 13)} Create API key</button>` });
   }
   const create = () => {
     modal({ title: "Create API key", body: `<div class="field"><label>Name</label><input class="input" name="name" placeholder="Production"></div>
-      <div class="field"><label>Permission</label><label class="radio-card"><input type="radio" name="perm" value="full" checked><div><div style="font-weight:500">Full access</div><div class="hint">Create, read, update and delete everything.</div></div></label><label class="radio-card"><input type="radio" name="perm" value="sending"><div><div style="font-weight:500">Sending access</div><div class="hint">Only send emails. Best for production apps.</div></div></label></div>
+      <div class="field"><label>Permission</label><label class="radio-card"><input type="radio" name="perm" value="full" checked><div><div style="font-weight:500">Full access</div><div class="hint">Create, read, update and delete everything.</div></div></label><label class="radio-card"><input type="radio" name="perm" value="sending"><div><div style="font-weight:500">Sending access</div><div class="hint">Only send emails. Best for production apps.</div></div></label><label class="radio-card"><input type="radio" name="perm" value="inbox"${inboxes.length ? "" : " disabled"}><div><div style="font-weight:500">One inbox</div><div class="hint">${inboxes.length ? "Read and answer one inbox and send from its address, nothing else. Best for giving an agent its own key." : `Create an inbox first in <a href="/inbox">Inbox</a>.`}</div></div></label></div>
+      <div class="field hidden" data-inboxf><label>Inbox</label>${selectHtml("inbox", inboxes.map((i) => ({ value: i.id, label: i.address })), inboxes[0]?.id || "")}<div class="hint" style="margin-top:6px">The key can only see this inbox's conversations and drafts, send from its address, and read emails to or from it.</div></div>
       <div class="field hidden" data-domf><label>Domain</label>${selectHtml("domain", [{ value: "", label: "All domains" }, ...(domains || []).map((d) => ({ value: d.id, label: d.name }))], "")}</div>
       ${guardFields()}`,
       foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-ok>Create</button>`,
       onMount(m, close) {
         bindSelects(m); bindGuard(m);
-        m.querySelectorAll("input[name=perm]").forEach((r) => r.onchange = () => m.querySelector("[data-domf]").classList.toggle("hidden", m.querySelector("input[name=perm]:checked").value !== "sending"));
+        m.querySelectorAll("input[name=perm]").forEach((r) => r.onchange = () => {
+          const v = m.querySelector("input[name=perm]:checked").value;
+          m.querySelector("[data-domf]").classList.toggle("hidden", v !== "sending");
+          m.querySelector("[data-inboxf]").classList.toggle("hidden", v !== "inbox");
+        });
         const go = async () => {
           const name = m.querySelector("[name=name]").value.trim(); if (!name) return toast("Name your key", "err");
           const perm = m.querySelector("input[name=perm]:checked").value;
-          try { const r = await api("POST", "/api-keys", { name, permission: perm, domain_id: perm === "sending" ? m.querySelector("input[name=domain]").value || null : null, ...readGuard(m) }); close(true); reveal(name, r.token); load(); }
+          const inbox = perm === "inbox" ? m.querySelector("input[name=inbox]").value : null;
+          if (perm === "inbox" && !inbox) return toast("Choose an inbox", "err");
+          try { const r = await api("POST", "/api-keys", { name, permission: perm === "inbox" ? "full" : perm, domain_id: perm === "sending" ? m.querySelector("input[name=domain]").value || null : null, ...(inbox ? { inbox } : {}), ...readGuard(m) }); close(true); reveal(name, r.token); load(); }
           catch (e) { errToast(e); }
         };
         m.querySelector("[data-ok]").onclick = go;

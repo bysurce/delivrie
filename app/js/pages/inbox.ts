@@ -2,7 +2,7 @@
 // labels, assignment, internal notes, shared drafts (the agent's included), spam and trash, and Gmail-style search.
 import { attAttr } from "../lib/attachments.js";
 import { sb, state, api } from "../lib/sb.js";
-import { esc, icon, ago, fmtDateTime, num, toast, errToast, menu, formModal, confirmModal, emptyState, initials, on, debounce, drawer, EMAIL_RE, type El } from "../lib/ui.js";
+import { esc, icon, ago, fmtDateTime, num, toast, errToast, menu, formModal, modal, confirmModal, emptyState, initials, on, debounce, drawer, EMAIL_RE, type El } from "../lib/ui.js";
 
 const COLORS = ["#4c8df6", "#3fa672", "#e2b400", "#f2994a", "#a774f2", "#e5484d", "#8a8f98"];
 const FOLDERS = [["all", "All mail", "inbox"], ["unread", "Unread", "mail"], ["needs", "Needs reply", "reply"], ["mine", "Assigned to me", "users"], ["drafts", "Drafts", "edit"], ["sent", "Sent", "send"], ["archived", "Archived", "archive"], ["spam", "Spam", "alert"], ["trash", "Trash", "trash"]];
@@ -359,17 +359,80 @@ export default async function inbox(ctx) {
   };
 
   // ------------------------------------------------------------ inboxes: create and settings (agent setup)
+  // Two kinds of inbox: an instant address on agents.delivrie.io (no DNS, ready now; good for an agent), or an
+  // address on one of your own receiving domains.
+  const AGENT_DOMAIN = "agents.delivrie.io";
+  const USER_RE = /^[a-z0-9](?:[a-z0-9._-]{1,38})[a-z0-9]$/;
+  const WORDS = ["amber", "brisk", "cedar", "delta", "ember", "fable", "harbor", "indigo", "juniper", "lumen", "maple", "nova", "orbit", "pixel", "quartz", "river", "sable", "tidal", "vivid", "willow"];
+  const randomName = () => `agent-${WORDS[Math.floor(Math.random() * WORDS.length)]}-${Math.random().toString(36).slice(2, 6)}`;
   const newInbox = () => {
     if (!admin) return toast("Only team admins can create inboxes", "info");
     const hosts = receiving.map(hostFor);
-    formModal({ title: "New inbox", desc: `An inbox is an address on a receiving domain. Mail to it lands here, and it can have its own agent. Receiving on: ${hosts.map((h) => `<span class="mono">${esc(h)}</span>`).join(", ")}.`,
-      fields: [{ name: "address", label: "Address", placeholder: `support@${hosts[0]}`, mono: true }, { name: "name", label: "Name", placeholder: "Support", optional: true }],
-      submit: "Create inbox", validate: (v) => EMAIL_RE.test(v.address || ""),
-      async onSubmit(v) {
-        const i = await api("POST", "/inboxes", { address: v.address, name: v.name || undefined });
-        await load(); sel = i.id; pref.inbox = i.id; save(); drawSide(); drawList();
-        toast(`Inbox ${i.name} created`);
-        inboxSettings(i.id);
+    let kind = "agent";
+    modal({ title: "New inbox", body: `
+      <div class="seg seg-full" style="margin-bottom:16px" role="tablist">
+        <button type="button" class="on" data-kind="agent">${icon("zap", 13)} Instant address</button>
+        <button type="button" data-kind="domain">${icon("globe", 13)} Your domain</button>
+      </div>
+      <div data-pane="agent">
+        <p class="desc" style="margin:0 0 14px">An address on <span class="mono">${AGENT_DOMAIN}</span>, ready straight away with no DNS. Good for giving an agent its own email. It can send up to 100 emails a day.</p>
+        <div class="field"><label for="nb-user">Address</label>
+          <div class="row-flex nb-row" style="gap:8px">
+            <div class="input-affix grow"><input class="input mono" id="nb-user" autocomplete="off" spellcheck="false" placeholder="research-agent" maxlength="40"><span class="mono dim">@${AGENT_DOMAIN}</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-random title="Pick a random address">${icon("refresh", 13)} Random</button>
+          </div>
+          <div class="hint" data-user-hint>3 to 40 lowercase letters, numbers, dots, dashes or underscores.</div>
+        </div>
+      </div>
+      <div data-pane="domain" hidden>
+        ${hosts.length ? `<p class="desc" style="margin:0 0 14px">An address on one of your receiving domains: ${hosts.map((h) => `<span class="mono">${esc(h)}</span>`).join(", ")}.</p>
+        <div class="field"><label for="nb-addr">Address</label><input class="input mono" id="nb-addr" autocomplete="off" spellcheck="false" placeholder="support@${esc(hosts[0])}"></div>`
+        : `<p class="desc" style="margin:0 0 14px">You don't have a domain that receives email yet. Turn on receiving for a domain in <a href="/domains">Domains</a>, or use an instant address.</p>`}
+      </div>
+      <div class="field"><label for="nb-name">Name <span class="dim">(optional)</span></label><input class="input" id="nb-name" placeholder="Research agent" maxlength="60"></div>`,
+      foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-create>Create inbox</button>`,
+      onMount(m, close) {
+        const user = m.querySelector("#nb-user") as HTMLInputElement, addr = m.querySelector("#nb-addr") as HTMLInputElement | null;
+        const name = m.querySelector("#nb-name") as HTMLInputElement, go = m.querySelector("[data-create]") as HTMLButtonElement, hint = m.querySelector("[data-user-hint]") as HTMLElement;
+        const valid = () => kind === "agent" ? USER_RE.test(user.value.trim()) && !/[._-]{2}/.test(user.value) : !!addr && EMAIL_RE.test(addr.value.trim());
+        const check = () => {
+          go.disabled = !valid();
+          if (kind === "agent") {
+            const v = user.value.trim();
+            hint.classList.toggle("bad", !!v && !valid());
+            hint.innerHTML = !v ? "3 to 40 lowercase letters, numbers, dots, dashes or underscores." : valid() ? `Mail to <span class="mono">${esc(v)}@${AGENT_DOMAIN}</span> lands in this inbox.` : "Use 3 to 40 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.";
+          }
+        };
+        user.addEventListener("input", () => { const c = user.selectionStart; user.value = user.value.toLowerCase().replace(/\s+/g, "-"); user.setSelectionRange(c, c); check(); });
+        addr?.addEventListener("input", check);
+        m.querySelector("[data-random]").addEventListener("click", () => { user.value = randomName(); check(); user.focus(); });
+        m.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
+          kind = (b as HTMLElement).dataset.kind;
+          m.querySelectorAll("[data-kind]").forEach((x) => x.classList.toggle("on", x === b));
+          m.querySelectorAll("[data-pane]").forEach((x) => { (x as HTMLElement).hidden = (x as HTMLElement).dataset.pane !== kind; });
+          m.querySelector("[data-form-err]")?.remove(); check(); (kind === "agent" ? user : addr || name).focus();
+        }));
+        const submit = async () => {
+          if (!valid()) return;
+          go.disabled = true; go.innerHTML = `<span class="spinner"></span>`; m.querySelector("[data-form-err]")?.remove();
+          try {
+            const body = kind === "agent" ? { username: user.value.trim(), name: name.value.trim() || undefined } : { address: addr.value.trim().toLowerCase(), name: name.value.trim() || undefined };
+            const i = await api("POST", "/inboxes", body);
+            close(true);
+            await load(); sel = i.id; pref.inbox = i.id; save(); drawSide(); drawList();
+            toast(`${i.address} is ready`, "ok");
+            inboxSettings(i.id);
+          } catch (e) {
+            const msg = (e as Error)?.message || "Something went wrong";
+            const box = document.createElement("div"); box.className = "banner warn"; box.dataset.formErr = ""; box.style.marginTop = "12px";
+            box.innerHTML = `${icon("alert", 14)} <span>${esc(msg)}</span>`;
+            (m.querySelector(".modal-body") || m).appendChild(box);
+            go.disabled = false; go.textContent = "Create inbox";
+          }
+        };
+        go.addEventListener("click", submit);
+        m.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.target as Element).tagName === "INPUT") { e.preventDefault(); submit(); } });
+        check(); setTimeout(() => user.focus(), 50);
       } });
   };
   function inboxSettings(id) {
