@@ -53,6 +53,11 @@ function answerHtml(m: Msg) {
     let n: ChildNode | null = a;
     while (n && n instanceof HTMLAnchorElement && n.classList.contains("dai-cite")) { const next = n.nextSibling; sup.appendChild(n); n = next; }
   });
+  // In a list where bullets in a row cite the same source, show it once, on the last of them.
+  box.querySelectorAll("ul, ol").forEach((list) => {
+    const items = [...list.children].map((li) => [...li.querySelectorAll(":scope > sup.dai-cites, :scope > p > sup.dai-cites")].pop() || null);
+    items.forEach((sup, i) => { const next = items[i + 1]; if (sup && next && sup.textContent === next.textContent) sup.remove(); });
+  });
   return box.innerHTML;
 }
 function msgHtml(m: Msg, i: number) {
