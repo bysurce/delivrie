@@ -38,6 +38,7 @@ COMPARE = [
 ]
 
 FAQ = [
+    ("How much do broadcasts cost?", "Broadcasts are priced by contacts, on top of any plan: free up to 1,000 contacts, $20 a month up to 5,000, and $40 a month up to 10,000, then $3.50 per extra 1,000. So 2,000 contacts is $20 a month. Each email a broadcast sends counts toward your plan’s monthly emails. Sending from your code needs no contacts at all."),
     ("What happens if I go over my plan?", "Emails keep sending. Extra emails cost $0.45 per 1,000 on Starter and Pro and $0.40 on Scale, billed at the end of the month; on Free we pause at the limit and tell you."),
     ("Do agent emails count differently?", "No. An email sent by an agent through the plugin or the MCP server counts the same as one sent from your code: each recipient is one email. A spending cap in Billing stops a runaway loop."),
     ("Can I change plans any time?", "Yes. Upgrades start straight away and the difference is charged for the rest of the period. If you downgrade, you keep your plan until the end of the period you paid for."),
