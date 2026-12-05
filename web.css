@@ -47,12 +47,13 @@ body.w-site { margin: 0; background: var(--w-bg); color: var(--w-text); font-fam
 .w-wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--w-pad); }
 
 /* ---------------------------------------------------------------- buttons (Delivrie/Button 711:738) */
-.w-btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-weight: 500; font-size: 14px; line-height: normal; white-space: nowrap; padding: 8px 14px; transition: background .15s, border-color .15s, filter .15s; }
-.w-btn.sm { font-size: 13px; padding: 5px 10px; }
+/* Every button is the hero's size: 13px text, 39px tall (small ones 25px). Each has a 1px border, transparent unless
+   it's outlined, so a yellow and an outlined button side by side are always the same height. */
+.w-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; font-weight: 500; font-size: 13px; line-height: 17px; white-space: nowrap; padding: 10px 17px; transition: background .15s, border-color .15s, filter .15s; }
+.w-btn.sm { font-size: 13px; line-height: 15px; padding: 4px 9px; }
 .w-btn.primary { background: var(--w-yellow); color: var(--w-ink); }
 .w-btn.primary:hover { filter: brightness(1.06); }
 .w-btn.secondary { background: var(--w-surface); border: 1px solid var(--w-border); color: var(--w-text); box-shadow: 0 1px 1px rgba(0,0,0,.15); }
-.w-btn.sm.secondary { padding: 4px 9px; }
 .w-btn.secondary:hover { border-color: #34353f; background: #16171d; }
 .w-btn .w-ic { width: 14px; height: 14px; }
 .w-btn.sm .w-ic { width: 12px; height: 12px; }
@@ -202,7 +203,6 @@ html.w-site { scroll-padding-top: 84px; }
 .w-hero-in { position: relative; max-width: 1440px; height: 1360px; margin: 0 auto; }
 .w-hero .copy { position: absolute; left: var(--w-pad); top: 82px; display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
 .w-hero .copy .btns { display: flex; gap: 10px; }
-.w-hero .copy .btns .w-btn { padding: 11px 18px; font-size: 13px; }
 .w-hero .avail { display: flex; align-items: center; gap: 14px; }
 .w-hero .avail .w-eyebrow { margin: 0; }
 .w-hero .avail img { display: block; object-fit: contain; opacity: .85; }
@@ -564,7 +564,8 @@ html.w-lock, html.w-lock body { overflow: hidden; }
   .w-stack .grid { flex-direction: column; }
   .w-stack .c { width: 100%; flex: none; }
   .w-hero .copy .btns { flex-direction: column; gap: 10px; }
-  .w-hero .copy .btns .w-btn { justify-content: center; padding: 12px 18px; font-size: 14px; }
+  .w-hero .copy .btns .w-btn { justify-content: center; }
+  .w-btn:not(.sm) { padding: 11px 17px; font-size: 14px; line-height: 18px; }
   .w-skill { width: 100%; height: auto; padding: 17px; gap: 6px; }
   .w-skill p { width: auto; font-size: 13.5px; line-height: 19px; color: var(--w-dim); }
   .w-guard .head, .w-teams { gap: 18px; }
@@ -994,7 +995,6 @@ html:has(.w-docs), html:has(.w-docs) body { background: #0a0b0d; }
 .w-clhero h1 { margin: 0; font-size: 56px; font-weight: 500; line-height: 61.6px; letter-spacing: -1.12px; }
 .w-clhero p { margin: 0; font-size: 18px; line-height: 28px; color: var(--w-text-2); }
 .w-clhero .r { display: flex; gap: 10px; }
-.w-btn.sm.ghost { padding: 5px 10px; }
 .w-entries { max-width: 1440px; margin: 0 auto; padding: 40px var(--w-pad) 100px; display: flex; flex-direction: column; gap: 40px; align-items: flex-start; }
 .w-entries .e { width: 100%; display: flex; gap: 40px; padding: 36px 0; border-bottom: 1px solid var(--w-line); }
 .w-entries .e[hidden] { display: none; }
@@ -1944,7 +1944,7 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
 .pr-plan .ct b { font-size: 15px; font-weight: 500; color: var(--w-text); }
 .pr-plan .ct span { font-size: 12px; color: var(--w-dim); padding-bottom: 1px; }
 .pr-plan .ct .s { font-size: 11px; color: #5f626c; }
-.pr-plan .w-btn { justify-content: center; padding: 9px 10px; font-size: 13px; }
+.pr-plan .w-btn { justify-content: center; }
 .pr-plan .try { margin: 0; padding: 8px 10px; background: #1c1d23; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--w-text-2); }
 .pr-plan hr { width: 100%; height: 1px; margin: 0; border: 0; background: var(--w-border); }
 .pr-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -1955,7 +1955,7 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
 .pr-ent h2 { margin: 0 0 4px; font-size: 17px; font-weight: 500; line-height: normal; }
 .pr-ent p { margin: 0; font-size: 14px; color: var(--w-dim); line-height: normal; }
 .pr-ent .sp { flex: 1 0 0; }
-.pr-ent .w-btn { padding: 9px 10px; font-size: 13px; }
+.pr-ent .w-btn { justify-content: center; }
 .pr-plans .note { margin: 0; font-size: 12px; color: #5f626c; line-height: normal; }
 .pr-sec { position: relative; max-width: 1440px; margin: 0 auto; padding: 96px var(--w-pad) 24px; display: flex; flex-direction: column; gap: 32px; }
 .pr-sec::before { content: ""; position: absolute; top: 0; left: 50%; width: 100vw; transform: translateX(-50%); height: 1px; background: #1c1d23; }
