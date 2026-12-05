@@ -54,10 +54,10 @@ const raw = (s: string): Block => ({ h: s, t: "" });
 // Blocks used to be wrapped one by one; now the whole email body is wrapped once in renderEmail (gmailKeep), so
 // every block type is covered. keep() stays a plain pass-through for the blocks that still call it.
 export const keep = (html: string) => html;
-/** Gmail's Android app in dark mode turns light text dark (invisible on our black). Wrapping the content in two black
- * layers, blended with screen then difference (CSS only Gmail sees: u + .body …), cancels that inversion so the black
- * design shows as designed. Known trade-off: Gmail on iPhone in dark mode can show these emails with faint text. */
-const gmailKeep = (html: string) => `<div class="gm-s"><div class="gm-d">${html}</div></div>`;
+/** No tricks for the Gmail apps' dark modes: their iPhone and Android apps recolour emails in opposite ways, and every
+ * workaround (gradient backgrounds, text clipped to gradients, screen/difference blends) left text invisible in one of
+ * them. With plain colours each app recolours the whole email consistently, so it's always readable. */
+const gmailKeep = (html: string) => html;
 export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-tx" style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-mu" style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 // The Figma system emails open straight with the message, so greetings render nothing.
@@ -139,20 +139,8 @@ export type EmailParts = {
 };
 export type Rendered = { subject: string; html: string; text: string };
 
-/**
- * Keeps the black design black: every solid background also gets the same colour as a gradient image, which mail
- * apps' dark modes leave alone. Text keeps its real colour. (Painting text with a gradient clipped to the letters, an
- * older trick here, came out invisible in Gmail's Android app, in light and dark mode alike.)
- */
-function darkProof(html: string) {
-  const solid = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i;
-  return html.replace(/<([a-z][a-z0-9]*)\b([^>]*?)\sstyle="([^"]*)"([^>]*)>/gi, (m, tag: string, pre: string, css: string, post: string) => {
-    if (/background-image|background-clip|display:none/i.test(css)) return m;
-    const bg = css.match(/background(?:-color)?:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i);
-    if (!bg || !solid.test(bg[1])) return m;
-    return `<${tag}${pre} style="${css.replace(/;\s*$/, "")};background-image:linear-gradient(${bg[1]},${bg[1]})"${post}>`;
-  });
-}
+/** Plain colours throughout (see gmailKeep). */
+function darkProof(html: string) { return html; }
 
 export function renderEmail(o: EmailParts): Rendered {
   // The headline is plain text: the brand cursor (an underscore) is only used in the website's hero.
@@ -164,11 +152,10 @@ export function renderEmail(o: EmailParts): Rendered {
   const foot = (href: string, label: string) => `<a href="${esc(href)}" style="font:400 13px/16px ${FONT};color:${C.body};text-decoration:underline">${label}</a>`;
   // Black as a one-colour gradient: the Gmail apps in dark mode recolour background colours but not background
   // images (tested on Gmail iOS), and a gradient is an image. The plain colour covers clients without gradients.
-  const BLACK = "background-color:#000000;background-image:linear-gradient(#000000,#000000)";
+  const BLACK = "background-color:#000000";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
 :root{color-scheme:dark only;supported-color-schemes:dark only}
-u + .body .gm-s{background:#000000;mix-blend-mode:screen}u + .body .gm-d{background:#000000;mix-blend-mode:difference}
 @media (max-width:620px){.dlv-pad{padding-left:24px!important;padding-right:24px!important}.dlv-top{padding-top:48px!important}.dlv-h{font-size:32px!important;line-height:38px!important}}</style></head>
 <body class="dlv-bg body" bgcolor="#000000" style="margin:0;padding:0;${BLACK};-webkit-font-smoothing:antialiased">
 ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}</div>` : ""}
