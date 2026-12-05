@@ -12,6 +12,7 @@
 //! ```
 
 use base64::{engine::general_purpose::STANDARD, Engine};
+use hmac::digest::KeyInit;
 use hmac::{Hmac, Mac};
 use serde_json::Value;
 use sha2::Sha256;
@@ -97,7 +98,7 @@ pub fn verify_at<K: AsRef<str>, V: AsRef<str>>(
         if version != "v1" {
             return false;
         }
-        let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(&key) else {
+        let Ok(mut mac) = <Hmac<Sha256> as KeyInit>::new_from_slice(&key) else {
             return false;
         };
         mac.update(format!("{id}.{ts}.{payload}").as_bytes());
