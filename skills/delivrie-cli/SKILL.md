@@ -1,10 +1,20 @@
 ---
 name: delivrie-cli
 description: Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current. Use when the user wants to do something with Delivrie from the shell or automate it in a pipeline.
+license: MIT
+version: 1.3.0
 ---
 # The Delivrie CLI
 
 Docs: https://delivrie.io/docs/cli.md. Install: `npm install -g delivrie-cli` (or `npx delivrie-cli <command>`). Node 18+.
+
+## References
+
+| File | When |
+| --- | --- |
+| `references/docs-cli.md` | Every command and option |
+| `references/docs-test-mode.md` | Test addresses and how they behave |
+| `references/ci-recipes.md` | GitHub Actions, GitLab CI and shell recipes: template sync, smoke tests, domain checks, skills updates |
 
 ## Sign in
 
@@ -71,3 +81,16 @@ This key needs full access (templates), so keep it in the repo's secrets and lim
 - Send real emails only when the user asked; otherwise use the test addresses.
 - Don't delete domains, keys or webhooks without the user's explicit go-ahead in this conversation.
 - New API keys are shown once: tell the user to store it in their secret manager, and don't print it into logs or commit it.
+
+## Common mistakes
+
+| Mistake | Fix |
+| --- | --- |
+| `delivrie login` in CI | Set `DELIVRIE_API_KEY` as a secret |
+| Passing the key with `--api-key` in logged commands | Environment variable |
+| Full-access key in a job that only sends | `keys create … --sending` |
+| `--yes` on deletes in scripts that don't need them | Leave confirmation on |
+| A smoke test that emails real people | `delivered@test.delivrie.io` |
+| Re-running a job sends the email again | `--idempotency-key` from the commit or job id |
+| Parsing human output with grep | `--json` and `jq` |
+| Forgetting `templates publish` after `update` | Publish, or `import --publish` |

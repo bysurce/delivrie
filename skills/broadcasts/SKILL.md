@@ -1,12 +1,22 @@
 ---
 name: broadcasts
 description: Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review. Use when the user wants to email a list of contacts at once, not a one-to-one transactional email.
+license: MIT
+version: 1.3.0
 ---
 # Write and schedule a broadcast
 
 Needs the Delivrie MCP tools (`read`, `send`; `manage` only to create segments). Docs: https://delivrie.io/docs/broadcasts.md
 
 A broadcast is the same message to a segment of contacts. For emails triggered by something one user did (receipts, resets, alerts), use the send-email skill or an automation instead.
+
+## References
+
+| File | When |
+| --- | --- |
+| `references/docs-broadcasts.md` | Every broadcast field and endpoint, recipients, webhooks, personalisation, unsubscribing |
+| `references/docs-contacts.md` | Contacts, properties, segments and topics |
+| `references/docs-templates.md` | Variables and the brand kit |
 
 ## Steps
 
@@ -33,3 +43,17 @@ A broadcast is the same message to a segment of contacts. For emails triggered b
 ## After it's sent
 
 `list_broadcast_recipients` (filter `status`) and `list_broadcast_links` show delivered, opened, clicked, bounced and unsubscribed. Summarise in a sentence or two, and flag a bounce rate over 4% or any complaints.
+
+## Common mistakes
+
+| Mistake | Fix |
+| --- | --- |
+| Sending or scheduling without the user's explicit go-ahead | Draft, report, wait |
+| `{{unsubscribe_url}}` with two braces (gets escaped) | `{{{unsubscribe_url}}}` |
+| Scheduling in the user's local time but passing it as UTC | Convert, and state both times |
+| Using a transactional sender (`orders@`) for a newsletter | A separate marketing sender or subdomain |
+| Emailing everyone instead of people who opted in | The opted-in segment, plus a topic |
+| Splitting a segment to get under an API key's approval limit | A person sends it from the dashboard |
+| Image-only email or a subject in all caps | Real text, honest subject |
+| Editing a scheduled broadcast | `cancel_broadcast` (back to draft), edit, reschedule |
+| Testing by sending to the real segment | Send test to the user's inbox |

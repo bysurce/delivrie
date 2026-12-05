@@ -1,6 +1,8 @@
 ---
 name: email-templates
 description: Build email templates in the codebase - hand-written HTML or React Email components - that render well in Gmail, Outlook and Apple Mail, then publish them to Delivrie with the CLI or API and send them by alias. Use when the user wants email templates kept in their repo, designed in code, or converted from another provider.
+license: MIT
+version: 1.3.0
 ---
 # Email templates in code
 
@@ -14,6 +16,14 @@ Two ways to keep templates in the repo. Pick by stack:
 | Where it renders | Delivrie, with `{{variables}}` | The app, at send time |
 | Send with | `template: { id: "welcome", variables: {...} }` | `react: <Welcome name={...} />` (Node SDK) |
 | Change without a deploy | Yes: edit and publish in Delivrie | No |
+
+## References
+
+| File | When |
+| --- | --- |
+| `references/docs-templates.md` | Template API, variables, versions, the brand kit, sending by alias |
+| `references/docs-ai-writing.md` | Writing templates with AI in the brand voice |
+| `references/html-email.md` | Client support matrix, a tested base layout, dark mode, Outlook fixes |
 
 ## A. HTML templates published to Delivrie
 
@@ -77,3 +87,17 @@ To manage it in Delivrie instead, render once to HTML (`await render(<Welcome na
 ## Converting from another provider
 
 Copy each template's HTML into `emails/`, convert its variable syntax to `{{name}}` (Handlebars-style `{{name}}` usually works as-is; Resend/React Email props become variables), import, publish, and switch the send calls to `template: { id }`. The migrate-from-resend skill covers the code changes.
+
+## Common mistakes
+
+| Mistake | Fix |
+| --- | --- |
+| Flexbox/grid layouts or external CSS | Tables and inline styles |
+| User input in `{{{triple}}}` braces | `{{double}}` |
+| Relative image URLs (`/logo.png`) | Absolute `https://` URLs |
+| Changing the template file and forgetting to publish | `templates publish` after `update` |
+| Different alias in code and in Delivrie | Alias = file name; send by that alias |
+| Rendering React Email without `@react-email/render` installed | Install it alongside `delivrie` |
+| A 200 KB template full of base64 images | Hosted images; under ~100 KB |
+| `<button>` or JavaScript in email | Styled `<a>` links |
+| Testing only in a browser preview | Test send to real inboxes, including Outlook and mobile |

@@ -1,12 +1,21 @@
 ---
 name: contacts-sync
 description: Keep Delivrie contacts in step with an app's users - create and update contacts on sign-up and profile changes, store properties for personalisation and segments, honour unsubscribes in both directions, delete on account deletion, and import an existing list. Use when the user wants their users or customers available for broadcasts, segments or automations.
+license: MIT
+version: 1.3.0
 ---
 # Sync contacts from an app
 
 Docs: https://delivrie.io/docs/contacts.md
 
 Contacts are only needed for broadcasts, segments and automations. Transactional email from code doesn't need them.
+
+## References
+
+| File | When |
+| --- | --- |
+| `references/docs-contacts.md` | Create/update, imports, properties, segments, topics, unsubscribed contacts |
+| `references/docs-webhooks.md` | `contact.*` events and signature verification |
 
 ## 1. Decide what to sync
 
@@ -52,3 +61,17 @@ Other languages: the same JSON to `POST https://delivrie.io/api/contacts` (updat
 ## 5. Check it
 
 Sign up a test user, then `get_contact` by email to confirm the properties and segment, change the preference and confirm `unsubscribed`, and delete the user and confirm the contact is gone.
+
+## Common mistakes
+
+| Mistake | Fix |
+| --- | --- |
+| Adding every user to the newsletter segment | Only people who opted in |
+| Setting `unsubscribed: false` on every profile save | Only on an explicit opt-in |
+| Syncing from the browser | Server-side only |
+| A sync failure breaking sign-up | Log, retry in a job |
+| Email change creating a duplicate contact | Create the new one with the same data, delete the old |
+| Keeping contacts after account deletion | `DELETE /contacts/:email` |
+| Sensitive data in properties | Only what personalisation or segments need |
+| Importing a stale list | Re-confirm first |
+| Ignoring the plan's contact allowance | `get_usage`, `get_pricing`; add-on if needed |

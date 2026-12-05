@@ -47,6 +47,8 @@ codex plugin marketplace add bysurce/delivrie
 
 Then enable **Delivrie** in `/plugins`. In ChatGPT, use the [Delivrie app](/docs/mcp) instead.
 
+Each skill is a playbook with requirements, steps, rules and a table of common mistakes, plus reference files the agent reads only when it needs them: the relevant Delivrie docs, SDK guides for every language, and guides such as security levels for inbound mail, bounce codes, DNS providers and compliance by region.
+
 ## Skills without the plugin
 
 Install the skills into any project with the [CLI](/docs/cli):

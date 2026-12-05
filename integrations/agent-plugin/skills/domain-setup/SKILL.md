@@ -1,10 +1,21 @@
 ---
 name: domain-setup
 description: Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.
+license: MIT
+version: 1.3.0
 ---
 # Set up a domain
 
 Needs the Delivrie MCP tools (`manage` scope to add a domain). Docs: https://delivrie.io/docs/domains.md and https://delivrie.io/docs/domain-not-verifying.md
+
+## References
+
+| File | When |
+| --- | --- |
+| `references/docs-domains.md` | Records, Cloudflare one-click, provider-specific entry, statuses, settings |
+| `references/docs-domain-not-verifying.md` | Troubleshooting each failing record |
+| `references/docs-dmarc.md` | DMARC policy, reports, moving from `p=none` to `p=reject` |
+| `references/providers.md` | Step-by-step record entry for each DNS provider, with CLI commands |
 
 ## 1. Pick the name
 
@@ -50,3 +61,18 @@ Rules:
 ## 5. Finish
 
 Send a test with `send_email` from the new domain to `delivered@test.delivrie.io` and confirm it with `get_email`. Mention optional settings (`update_domain`: open/click tracking, enforced TLS) only if relevant.
+
+## Common mistakes
+
+| Mistake | Fix |
+| --- | --- |
+| Using the root domain when it already has Google Workspace/Microsoft 365 mail | A subdomain (`mail.acme.com`) |
+| Typing the full name at a provider that appends the domain (`send.mail.acme.com.acme.com`) | Short name (`send.mail`) at GoDaddy, Namecheap, Hostinger, Vercel, Cloudflare |
+| Proxying records through Cloudflare (orange cloud) | DNS only (grey cloud) |
+| A second SPF record on the same name | Merge into one |
+| Replacing an existing DMARC policy | Keep theirs |
+| Touching an existing MX record | Never; report it |
+| Wrapping or splitting the DKIM value wrongly (Route 53 needs quotes; some UIs add spaces) | Paste the exact value; quotes only where the provider needs them |
+| Verifying once and giving up | DNS can take minutes to hours; check with `dig` and retry |
+| Changing `return_path` without adding the new records | New records are needed for the new label |
+| Deleting a domain to "start over" | Fix the record; deleting stops all sending from it |

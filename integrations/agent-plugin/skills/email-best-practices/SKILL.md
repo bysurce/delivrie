@@ -1,12 +1,25 @@
 ---
 name: email-best-practices
 description: Make an app's email legal, deliverable and pleasant to receive - consent and compliance (CAN-SPAM, GDPR, CASL, PECR), transactional vs marketing, unsubscribe, authentication, sending patterns, accessibility and localisation. Use when designing or reviewing how an app emails people, or when the user asks "is this allowed" or "best practice" questions about email.
+license: MIT
+version: 1.3.0
 ---
 # Email best practices
 
 Docs: https://delivrie.io/docs/deliverability.md, https://delivrie.io/docs/dmarc.md, https://delivrie.io/docs/contacts.md
 
 This is guidance, not legal advice: when a rule depends on the user's country or audience, say so and suggest they confirm with their own counsel.
+
+## References
+
+| File | When |
+| --- | --- |
+| `references/docs-deliverability.md` | Limits, automatic pause, warm-up, list hygiene, content |
+| `references/docs-dmarc.md` | DMARC from `p=none` to `p=reject` |
+| `references/docs-contacts.md` | Topics, segments, unsubscribed contacts |
+| `references/docs-api-keys.md` | Guardrails for agent keys: limits, recipient rules, approvals, expiry |
+| `references/docs-suppressions.md` | Bounces, complaints and manual suppressions |
+| `references/compliance.md` | Country-by-country consent and content rules, with a review checklist |
 
 ## 1. Transactional or marketing?
 
@@ -69,3 +82,18 @@ In Delivrie: put people who agreed into a segment, use **topics** so they can op
 ## Reviewing an app
 
 Walk its email code and list, per email: type (transactional/marketing), consent basis, sender, unsubscribe, idempotency, and anything to fix, most important first.
+
+## Common mistakes
+
+| Mistake | Fix |
+| --- | --- |
+| Pre-ticked "send me news" boxes | Unticked, specific opt-in |
+| A promo block inside receipts or resets | Keep transactional email transactional |
+| Unsubscribe that needs a login or a reason | One click, no login |
+| Unsubscribing from news also stops password resets | Separate transactional from marketing |
+| No postal address in marketing email | Add one (CAN-SPAM, CASL) |
+| No record of when and how someone consented | Store `consent_source` and `consent_at` |
+| Importing an old or bought list | Only people who opted in; re-confirm old lists |
+| Sending marketing from the transactional domain | A separate subdomain |
+| An invite feature that emails any address with user-written text | Rate-limit, fixed template, no free text |
+| Personal or sensitive data in email bodies | Only what the email needs |

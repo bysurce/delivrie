@@ -1,8 +1,14 @@
-"""Publishes the agent plugin's skills on the website, for `delivrie init` and `delivrie skills status|update`.
+"""The agent plugin's skills: generated references, and publishing on the website.
 
-integrations/agent-plugin/skills/<name>/SKILL.md → skills/<name>/SKILL.md, plus skills/index.json listing each skill with
-its description and the SHA-256 of its content, so the CLI can tell when an installed copy is out of date.
+1. Each skill gets the docs pages it relies on as reference files, copied from the built Markdown docs (docs-md/, made by
+   build_docs.py, which runs first) into integrations/agent-plugin/skills/<name>/references/docs-<page>.md. They're
+   regenerated on every build, so a skill's references never drift from the docs. Hand-written references (any other
+   file in references/) are left alone.
+2. Every skill is published at /skills/<name>/<file>, with /skills/index.json listing each skill's files and their
+   SHA-256, plus a hash over all of them, so `delivrie skills status` can tell when an installed copy is out of date.
+   `sha256` stays the hash of SKILL.md alone, which is what CLI 0.3.0 compares; 0.4.0+ compares every file.
 """
+import glob
 import hashlib
 import json
 import os
@@ -12,8 +18,28 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "integrations", "agent-plugin", "skills")
 OUT = os.path.join(ROOT, "skills")
+DOCS = os.path.join(ROOT, "docs-md")
 # The skills shown on the site, in this order; the rest follow alphabetically.
 FIRST = ["send-email", "inbox-triage", "broadcasts", "domain-setup", "deliverability-check", "automations"]
+
+LANGS = ["sdks", "python", "go", "php", "ruby", "java", "dotnet", "rust", "smtp", "nextjs", "express", "cloudflare-workers", "supabase", "vercel"]
+# Docs pages each skill carries as references (docs-md/<page>.md).
+REFERENCES = {
+    "send-email": ["send-email", "errors", "idempotency", "limits", "test-mode", "email-status", "api-keys"] + LANGS,
+    "email-webhooks": ["webhooks", "email-status", "errors"],
+    "receive-email": ["receiving", "webhooks", "inbox"],
+    "inbox-triage": ["inbox"],
+    "broadcasts": ["broadcasts", "contacts", "templates"],
+    "domain-setup": ["domains", "domain-not-verifying", "dmarc"],
+    "deliverability-check": ["deliverability", "suppressions", "email-status", "dmarc", "domain-not-verifying", "errors"],
+    "automations": ["automations", "templates", "contacts"],
+    "email-templates": ["templates", "ai-writing"],
+    "email-content": ["templates", "ai-writing"],
+    "contacts-sync": ["contacts", "webhooks"],
+    "email-best-practices": ["deliverability", "dmarc", "contacts", "api-keys", "suppressions"],
+    "delivrie-cli": ["cli", "test-mode"],
+    "migrate-from-resend": ["migrate-from-resend", "errors", "webhooks"],
+}
 
 
 def front(md):
@@ -25,19 +51,54 @@ def front(md):
     return meta
 
 
+def references():
+    for name, pages in REFERENCES.items():
+        ref = os.path.join(SRC, name, "references")
+        os.makedirs(ref, exist_ok=True)
+        for old in glob.glob(os.path.join(ref, "docs-*.md")):
+            os.remove(old)
+        for page in pages:
+            src = os.path.join(DOCS, f"{page}.md")
+            if not os.path.exists(src):
+                raise SystemExit(f"skills_publish: {name} references docs page {page}, which doesn't exist")
+            body = open(src).read()
+            head = f"<!-- Generated from https://delivrie.io/docs/{page} by tools/skills_publish.py. Edit the docs page, not this file. -->\n"
+            open(os.path.join(ref, f"docs-{page}.md"), "w").write(head + body)
+
+
+def skill_files(name):
+    base = os.path.join(SRC, name)
+    files = []
+    for dirpath, _, names in os.walk(base):
+        for f in names:
+            if f.startswith("."):
+                continue
+            files.append(os.path.relpath(os.path.join(dirpath, f), base).replace(os.sep, "/"))
+    return sorted(files, key=lambda p: (p != "SKILL.md", p))
+
+
+def combined(entries):
+    return hashlib.sha256("".join(f"{e['path']}:{e['sha256']}\n" for e in entries).encode()).hexdigest()
+
+
 def write():
+    references()
     plugin = json.load(open(os.path.join(ROOT, "integrations", "agent-plugin", ".claude-plugin", "plugin.json")))
     names = sorted(d for d in os.listdir(SRC) if os.path.isfile(os.path.join(SRC, d, "SKILL.md")))
     names = [n for n in FIRST if n in names] + [n for n in names if n not in FIRST]
     shutil.rmtree(OUT, ignore_errors=True)
     skills = []
     for n in names:
-        raw = open(os.path.join(SRC, n, "SKILL.md"), "rb").read()
-        meta = front(raw.decode())
-        os.makedirs(os.path.join(OUT, n))
-        open(os.path.join(OUT, n, "SKILL.md"), "wb").write(raw)
-        skills.append({"name": n, "description": meta.get("description", ""), "sha256": hashlib.sha256(raw).hexdigest(),
-                       "url": f"https://delivrie.io/skills/{n}/SKILL.md", "files": ["SKILL.md"]})
+        entries = []
+        for rel in skill_files(n):
+            raw = open(os.path.join(SRC, n, rel), "rb").read()
+            dest = os.path.join(OUT, n, rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            open(dest, "wb").write(raw)
+            entries.append({"path": rel, "sha256": hashlib.sha256(raw).hexdigest(), "url": f"https://delivrie.io/skills/{n}/{rel}"})
+        meta = front(open(os.path.join(SRC, n, "SKILL.md")).read())
+        skills.append({"name": n, "description": meta.get("description", ""), "version": meta.get("version", plugin["version"]),
+                       "sha256": entries[0]["sha256"], "bundle_sha256": combined(entries), "url": f"https://delivrie.io/skills/{n}/SKILL.md", "files": entries})
     index = {"object": "skills", "version": plugin["version"], "plugin": "delivrie", "install": "npx delivrie-cli init",
              "marketplace": "bysurce/delivrie", "skills": skills}
     open(os.path.join(OUT, "index.json"), "w").write(json.dumps(index, indent=2) + "\n")

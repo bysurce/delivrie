@@ -521,29 +521,49 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
           if (!r.ok) throw new ApiError(r.status, "skills_unavailable", `Couldn't download ${url} (${r.status})`);
           return r;
         };
-        const index: { version: string; skills: { name: string; description: string; sha256: string; url: string; files: string[] }[] } = (await (await get(`${base}/index.json`)).json()) as any;
+        type SkillFile = { path: string; sha256: string; url: string };
+        type Skill = { name: string; description: string; sha256: string; url: string; files: (SkillFile | string)[] };
+        const index: { version: string; skills: Skill[] } = (await (await get(`${base}/index.json`)).json()) as any;
+        // Older indexes listed file names only (SKILL.md); newer ones list every file with its hash.
+        const filesOf = (s: Skill): SkillFile[] => s.files.map((f) => typeof f === "string" ? { path: f, sha256: s.sha256, url: f === "SKILL.md" ? s.url : `${base}/${s.name}/${f}` } : f);
         const manifestPath = path.join(dir, ".delivrie.json");
-        const manifest: { version?: string; skills: Record<string, string> } = (() => { try { return JSON.parse(fs.readFileSync(manifestPath, "utf8")); } catch { return { skills: {} }; } })();
+        type Entry = { sha256: string; files: string[] };
+        const manifest: { version?: string; skills: Record<string, Entry | string> } = (() => { try { return JSON.parse(fs.readFileSync(manifestPath, "utf8")); } catch { return { skills: {} }; } })();
         manifest.skills ||= {};
+        const entry = (n: string): Entry | null => { const e = manifest.skills[n]; return !e ? null : typeof e === "string" ? { sha256: e, files: ["SKILL.md"] } : e; };
         const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
-        const fileOf = (n: string) => path.join(dir, n, "SKILL.md");
+        const safe = (n: string, rel: string) => {
+          const p = path.resolve(dir, n, rel);
+          if (!p.startsWith(path.resolve(dir, n) + path.sep)) throw new UsageError(`Refusing to write outside ${dir}: ${rel}`);
+          return p;
+        };
+        const combinedOf = (files: { path: string; sha256: string }[]) => sha(files.map((f) => `${f.path}:${f.sha256}\n`).join(""));
+        // The hash of what's on disk for these files (missing files count as changed).
+        const localHash = (n: string, files: string[], legacy: boolean) => {
+          if (legacy) return fs.existsSync(safe(n, "SKILL.md")) ? sha(fs.readFileSync(safe(n, "SKILL.md"))) : "";
+          return combinedOf(files.map((f) => ({ path: f, sha256: fs.existsSync(safe(n, f)) ? sha(fs.readFileSync(safe(n, f))) : "missing" })));
+        };
         // Each installed skill: missing, current, outdated (Delivrie published a newer one), edited (changed locally).
-        const state = (n: string, remote: string) => {
-          if (!fs.existsSync(fileOf(n))) return "missing";
-          const local = sha(fs.readFileSync(fileOf(n)));
-          if (manifest.skills[n] && local !== manifest.skills[n]) return "edited";
-          return local === remote ? "current" : "outdated";
+        const state = (s: Skill) => {
+          if (!fs.existsSync(safe(s.name, "SKILL.md"))) return "missing";
+          const e = entry(s.name), legacy = !!e && typeof manifest.skills[s.name] === "string";
+          if (e && localHash(s.name, e.files, legacy) !== e.sha256) return "edited";
+          const remote = filesOf(s);
+          return localHash(s.name, remote.map((f) => f.path), false) === combinedOf(remote) ? "current" : "outdated";
         };
         const install = async (names: string[]) => {
           const done: string[] = [], kept: string[] = [];
           for (const s of index.skills.filter((x) => names.includes(x.name))) {
-            const st = state(s.name, s.sha256);
-            if (st === "current") { manifest.skills[s.name] = s.sha256; continue; }
+            const st = state(s), files = filesOf(s);
+            if (st === "current") { manifest.skills[s.name] = { sha256: combinedOf(files), files: files.map((f) => f.path) }; continue; }
             if (st === "edited" && !flags.force) { kept.push(s.name); continue; }
-            const body = Buffer.from(await (await get(s.url)).arrayBuffer());
-            fs.mkdirSync(path.dirname(fileOf(s.name)), { recursive: true });
-            fs.writeFileSync(fileOf(s.name), body);
-            manifest.skills[s.name] = sha(body); done.push(s.name);
+            const bodies: [SkillFile, Buffer][] = [];
+            for (const f of files) bodies.push([f, Buffer.from(await (await get(f.url)).arrayBuffer())]);
+            // Remove files an older version had that this one doesn't.
+            for (const old of entry(s.name)?.files || []) if (!files.some((f) => f.path === old)) fs.rmSync(safe(s.name, old), { force: true });
+            for (const [f, body] of bodies) { const p = safe(s.name, f.path); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body); }
+            manifest.skills[s.name] = { sha256: combinedOf(bodies.map(([f, b]) => ({ path: f.path, sha256: sha(b) }))), files: files.map((f) => f.path) };
+            done.push(s.name);
           }
           manifest.version = index.version;
           fs.mkdirSync(dir, { recursive: true });
@@ -575,7 +595,7 @@ export async function run(argv: string[], io: RunIO = {}): Promise<number> {
           return 0;
         }
         if (action === "status") {
-          const rows = index.skills.map((s) => ({ name: s.name, status: state(s.name, s.sha256), tracked: !!manifest.skills[s.name] }))
+          const rows = index.skills.map((s) => ({ name: s.name, status: state(s), tracked: !!manifest.skills[s.name] }))
             .filter((r) => r.status !== "missing" || Object.keys(manifest.skills).length);
           if (flags.json) return json({ dir, latest: index.version, installed: manifest.version || null, skills: rows }), 0;
           if (!rows.length) { print(`No Delivrie skills in ${rel}. Run ${out.bold("delivrie init")} to install them.`); return 0; }

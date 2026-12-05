@@ -10,7 +10,13 @@ import { run } from "../dist/cli.js";
 const KEY = "dlv_test_1234567890";
 import { createHash } from "node:crypto";
 let SKILL = "---\nname: send-email\ndescription: Send email. Use when sending.\n---\n# v1\n";
-const skillIndex = () => [200, { object: "skills", version: "1.1.0", skills: [{ name: "send-email", description: "Send email. Use when sending.", sha256: createHash("sha256").update(SKILL).digest("hex"), url: `${base}/skills/send-email/SKILL.md`, files: ["SKILL.md"] }] }];
+let REF = "# errors v1\n";
+const h = (b) => createHash("sha256").update(b).digest("hex");
+const skillIndex = () => {
+  const files = [{ path: "SKILL.md", sha256: h(SKILL), url: `${base}/skills/send-email/SKILL.md` }];
+  if (REF !== null) files.push({ path: "references/errors.md", sha256: h(REF), url: `${base}/skills/send-email/references/errors.md` });
+  return [200, { object: "skills", version: "1.3.0", skills: [{ name: "send-email", description: "Send email. Use when sending.", sha256: h(files.map((f) => `${f.path}:${f.sha256}\n`).join("")), url: files[0].url, files }] }];
+};
 let server, base, calls = [];
 const now = new Date().toISOString();
 const routes = {
@@ -29,6 +35,7 @@ const routes = {
   "PATCH /templates/t_1": () => [200, { object: "template", id: "t_1", status: "published", note: "Saved. Publish the template to use these changes when sending." }],
   "GET /skills/index.json": () => skillIndex(),
   "GET /skills/send-email/SKILL.md": () => [200, SKILL],
+  "GET /skills/send-email/references/errors.md": () => [200, REF],
   "GET /emails/missing": () => [404, { name: "not_found", message: "Email not found", statusCode: 404 }],
 };
 
@@ -252,4 +259,16 @@ test("init installs skills, status tracks updates and local edits", async () => 
   assert.match(fs.readFileSync(file, "utf8"), /my note/);
   const u3 = io({ env }); await run(["skills", "update", "--dir", dir, "--force"], u3.io);
   assert.match(fs.readFileSync(file, "utf8"), /v3/);
+  const ref = path.join(dir, "send-email", "references", "errors.md");
+  assert.equal(fs.readFileSync(ref, "utf8"), REF);
+  // A changed reference file makes the skill outdated; a removed one is deleted on update.
+  REF = "# errors v2\n";
+  const s3 = io({ env }); await run(["skills", "status", "--dir", dir, "--json"], s3.io);
+  assert.equal(JSON.parse(s3.out()).skills[0].status, "outdated");
+  fs.writeFileSync(ref, "edited\n");
+  const s4 = io({ env }); await run(["skills", "status", "--dir", dir, "--json"], s4.io);
+  assert.equal(JSON.parse(s4.out()).skills[0].status, "edited");
+  REF = null;
+  const u4 = io({ env }); await run(["skills", "update", "--dir", dir, "--force"], u4.io);
+  assert.equal(fs.existsSync(ref), false);
 });
