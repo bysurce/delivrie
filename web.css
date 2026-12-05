@@ -2065,3 +2065,5 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
   .pr-agents .cmp .b { order: 3; width: 100%; }
   .pr-agents .tools p { white-space: normal; }
 }
+/* The glow ends with the hero: fade its last 64px so there's no hard edge for the moving sweep to flicker against. */
+.pr-hero .w-glow { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 64px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 64px), transparent); }

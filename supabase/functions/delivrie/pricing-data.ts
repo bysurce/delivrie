@@ -44,7 +44,7 @@ export const PRICING: any = {
    "custom_domains": 12,
    "team_members": 5,
    "webhook_endpoints": 10,
-   "contacts_included": 1000,
+   "contacts_included": 5000,
    "retention_days": 30,
    "brand_kit": true,
    "dedicated_ip": false,
@@ -62,7 +62,7 @@ export const PRICING: any = {
    "custom_domains": 250,
    "team_members": 5,
    "webhook_endpoints": 10,
-   "contacts_included": 1000,
+   "contacts_included": 10000,
    "retention_days": 30,
    "brand_kit": true,
    "dedicated_ip": false,
@@ -80,7 +80,7 @@ export const PRICING: any = {
    "custom_domains": 1000,
    "team_members": null,
    "webhook_endpoints": null,
-   "contacts_included": 1000,
+   "contacts_included": 25000,
    "retention_days": 30,
    "brand_kit": true,
    "dedicated_ip": "on request",
@@ -114,16 +114,8 @@ export const PRICING: any = {
   "Two-factor sign-in"
  ],
  "broadcast_contacts": {
-  "note": "Priced by contacts kept, on top of any plan. Each email a broadcast sends counts toward the plan's monthly emails. Past a plan's included contacts, add Growth or Pro marketing.",
+  "note": "Every plan includes contacts for broadcasts. Add-ons add contacts on top of what your plan includes. Broadcasts don't use the plan's monthly emails.",
   "tiers": [
-   {
-    "id": "starter",
-    "name": "Starter",
-    "monthly_usd": 0,
-    "yearly_usd": 0,
-    "contacts": 1000,
-    "extra_per_1000_usd": null
-   },
    {
     "id": "growth",
     "name": "Growth",

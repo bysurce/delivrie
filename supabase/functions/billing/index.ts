@@ -73,11 +73,14 @@ const PLAN_LIMITS: Record<string, { domains: number; members: number; retention_
   scale: { domains: 1000, members: 0, retention_days: 30, day: 0 },
 };
 const MARKETING_CONTACTS: Record<string, number> = { free: 1_000, growth: 5_000, pro: 10_000 };
-// The Basic email plan includes broadcasts to 2,500 contacts; a marketing plan above that still raises it.
+// Every email plan includes contacts for broadcasts, about a quarter of its monthly emails (so four sends a month fit
+// the plan). A contacts add-on adds its contacts on top. Keep in step with tools/pricing_data.py and delivrie/util.ts.
 // Free became a sandbox on SANDBOX_START; workspaces made before keep the old Free plan until FREE_GRACE_END.
 // Keep in step with supabase/functions/delivrie/util.ts.
 const SANDBOX_START = "2026-12-05T14:00:00Z", FREE_GRACE_END = "2027-01-04T14:00:00Z";
-const contactLimit = (plan: string, marketing: string) => Math.max(MARKETING_CONTACTS[marketing || "free"] || 0, plan === "basic" ? 2_500 : 0);
+export const INCLUDED_CONTACTS: Record<string, number> = { free: 1_000, basic: 2_500, starter: 5_000, pro: 10_000, scale: 25_000 };
+const included = (plan: string) => INCLUDED_CONTACTS[plan] ?? 1_000;
+const contactLimit = (plan: string, marketing: string) => included(plan) + (marketing && marketing !== "free" ? MARKETING_CONTACTS[marketing] || 0 : 0);
 const INTERVALS = ["monthly", "yearly"];
 const catalog = (kind: string) => (kind === "marketing" ? MARKETING : PLANS) as Record<string, { name: string; monthly: Price; yearly: Price }>;
 const fmt = (n: number, cur: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n / 100);
@@ -246,9 +249,9 @@ async function adminName(teamId: string) {
 const RANK: Record<string, number> = { free: 0, basic: 1, starter: 2, pro: 3, scale: 4, enterprise: 5 };
 const FEATURES: Record<string, string[]> = {
   basic: ["8,000 emails a month, no daily limit", "1 custom domain", "Broadcasts to 2,500 contacts", "$0.45 per extra 1,000 emails, so sending never stops"],
-  starter: ["20,000 emails a month (1,500 a day)", "12 custom domains", "Webhooks and batch sending", "Email support"],
-  pro: ["60,000 emails a month, no daily limit", "250 custom domains", "$0.45 per extra 1,000 emails, so sending never stops", "Email support"],
-  scale: ["100,000 emails a month, no daily limit", "1,000 custom domains", "Multiple team members", "Priority support"],
+  starter: ["20,000 emails a month (1,500 a day)", "12 custom domains", "Broadcasts to 5,000 contacts", "Email support"],
+  pro: ["60,000 emails a month, no daily limit", "250 custom domains", "Broadcasts to 10,000 contacts", "$0.45 per extra 1,000 emails, so sending never stops"],
+  scale: ["100,000 emails a month, no daily limit", "1,000 custom domains", "Broadcasts to 25,000 contacts", "Priority support"],
 };
 // Receipts and failed payments, once per invoice and status.
 async function invoiceEmail(t: Any, inv: Any, prevStatus: string | null, status: string, planName: string, card: string | null, nextPayment?: string | null) {
@@ -714,7 +717,7 @@ async function overageRun() {
     const lines = over ? [`${over.toLocaleString("en-US")} emails over ${PLANS[t.plan_transactional].name}`] : [];
     if (t.plan_marketing === "pro") {
       const { count } = await db.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", t.id);
-      const extra = Math.max(0, (count || 0) - MARKETING.pro.contacts);
+      const extra = Math.max(0, (count || 0) - MARKETING.pro.contacts - included(t.plan_transactional));
       if (extra) { amount += Math.ceil(extra / 1000) * MARKETING.pro.extra![cur]; lines.push(`${extra.toLocaleString("en-US")} extra contacts`); }
     }
     if (!amount) continue;

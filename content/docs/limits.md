@@ -12,7 +12,7 @@ description: Email allowances, daily limits, domains, webhooks, data retention a
 | Daily limit | 133 | None | 1,500 | None | None |
 | Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
 | Custom domains | None (shared sender) | 1 | 12 | 250 | 1,000 |
-| Broadcast contacts included | — | 2,500 | 1,000 | 1,000 | 1,000 |
+| Broadcast contacts included | — | 2,500 | 5,000 | 10,000 | 25,000 |
 | Webhook endpoints | 1 | 1 | 10 | 10 | Unlimited |
 | Team members | 1 | 1 | 5 | 5 | Unlimited |
 | Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days | 30 days |

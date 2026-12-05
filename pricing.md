@@ -13,7 +13,7 @@ Prices in US dollars, before tax. Updated 2026-12-05. Machine-readable: https://
 | Custom domains | 1 | 12 | 250 | 1,000 |
 | Team members | 1 | 5 | 5 | Unlimited |
 | Webhook endpoints | 1 | 10 | 10 | Unlimited |
-| Contacts included | 2,500 | 1,000 | 1,000 | 1,000 |
+| Contacts included | 2,500 | 5,000 | 10,000 | 25,000 |
 | Brand kit | No | Yes | Yes | Yes |
 | Dedicated IP | No | No | No | On request |
 | Support | Email | Email | Email | Priority |
@@ -34,13 +34,12 @@ Before you pay, test free with no card: up to 4,000 test emails a month (133 a d
 
 ## Broadcasts and contacts
 
-Newsletters and announcements are priced by how many contacts you keep, on top of any plan. Each email a broadcast sends counts toward your monthly emails. Sending from your code needs no contacts. The Basic plan includes 2,500 contacts.
+Every plan includes contacts for newsletters and announcements: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000. Need more? Add-ons add contacts on top of your plan. Broadcasts don't use your monthly emails, so send to your list as often as you like. Sending from your code needs no contacts.
 
-- **Starter**: free, up to 1,000 contacts
-- **Growth**: $20 a month ($200 a year), up to 5,000 contacts
-- **Pro marketing**: $40 a month ($400 a year), up to 10,000 contacts, then $3.50 per extra 1,000, with no cap
+- **Growth**: $20 a month ($200 a year), adds 5,000 contacts
+- **Pro marketing**: $40 a month ($400 a year), adds 10,000 contacts, then $3.50 per extra 1,000, with no cap
 
-Example: 12,000 contacts is $40 + 2 × $3.50 = $47 a month.
+Example: Pro with 30,000 contacts is $20 + Pro marketing $40 (20,000 contacts in all) + 10 × $3.50 = $95 a month.
 
 ## Every plan includes
 

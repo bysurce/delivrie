@@ -182,7 +182,7 @@ function overviewPaid(B) {
 }
 
 // One line per paid plan, for the "Recommended" card.
-const PLAN_LINE = { basic: "no daily limit, 1 domain, broadcasts to 2,500 contacts", starter: "1,500 a day, 12 domains, brand kit", pro: "no daily limit, 250 domains, brand kit", scale: "no daily limit, 1,000 domains, unlimited members" };
+const PLAN_LINE = { basic: "no daily limit, 1 domain, 2,500 contacts", starter: "1,500 a day, 12 domains, 5,000 contacts", pro: "no daily limit, 250 domains, 10,000 contacts", scale: "no daily limit, 1,000 domains, 25,000 contacts" };
 function overviewFree(B) {
   const s = B.s, cur = s.currency, u = s.usage, P = s.period;
   const pro = s.plans.find((p) => p.id === "basic") || s.plans.find((p) => p.id === "starter"); // the first paid plan
@@ -450,12 +450,12 @@ function changePlan(B: BillingView, kind: string, startMode?: string, preselect?
         const cur = currency;
         let list;
         if (kind === "marketing") {
-          list = row("free", "Starter", "Up to 1,000 contacts · unlimited broadcasts", money(0, cur) + "<em>/mo</em>", (s.plan_marketing || "free") === "free")
-            + s.marketing.map((p) => row(p.id, p.name, `Up to ${num(p.contacts)} contacts${p.extra ? ` · +${money(p.extra[cur], cur, true)} per extra 1,000` : ""}`, money(p.monthly[cur], cur) + "<em>/mo</em>", s.plan_marketing === p.id)).join("");
+          list = row("free", "Included with your plan", "Basic 2,500 · Starter 5,000 · Pro 10,000 · Scale 25,000 contacts", money(0, cur) + "<em>/mo</em>", (s.plan_marketing || "free") === "free")
+            + s.marketing.map((p) => row(p.id, p.name, `Adds ${num(p.contacts)} contacts to your plan${p.extra ? ` · +${money(p.extra[cur], cur, true)} per extra 1,000` : ""}`, money(p.monthly[cur], cur) + "<em>/mo</em>", s.plan_marketing === p.id)).join("");
         } else {
           const yr = mode === "yearly";
           list = row("free", "Free sandbox", "Send to your team and test addresses · no custom domain", money(0, cur) + "<em>/mo</em>", s.plan === "free")
-            + s.plans.map((p) => row(p.id, p.name, `${num(p.emails)} emails/month${p.id === "starter" ? " · 1,500/day" : ""}${p.id === "basic" ? " · 2,500 contacts" : ""} · ${money(p.overage[cur], cur, true)} per extra 1k${yr ? ` · ${money(p.yearly[cur], cur)} billed yearly` : ""}`, money(yr ? Math.round(p.yearly[cur] / 12) : p.monthly[cur], cur, yr) + "<em>/mo</em>", isCurrent(p.id))).join("")
+            + s.plans.map((p) => row(p.id, p.name, `${num(p.emails)} emails/month${p.id === "starter" ? " · 1,500/day" : ""}${({ basic: " · 2,500 contacts", starter: " · 5,000 contacts", pro: " · 10,000 contacts", scale: " · 25,000 contacts" } as Record<string, string>)[p.id] || ""} · ${money(p.overage[cur], cur, true)} per extra 1k${yr ? ` · ${money(p.yearly[cur], cur)} billed yearly` : ""}`, money(yr ? Math.round(p.yearly[cur] / 12) : p.monthly[cur], cur, yr) + "<em>/mo</em>", isCurrent(p.id))).join("")
             + `<a class="pick" href="/contact-sales" target="_blank" data-native><span class="radio" style="visibility:hidden"></span><span class="grow"><b>Enterprise</b><span class="dim">Custom volume, SSO, SLA</span></span><span class="pr">Talk to sales</span></a>`;
         }
         mb.innerHTML = `<div class="row-flex" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">${kind === "marketing" ? "" : segmented([["monthly", "Monthly"], ["yearly", `Yearly <span class="save">2 months free</span>`]], mode, "data-m")}<span class="grow"></span><span class="dim sm">Prices in USD${s.tax_ready ? ", plus tax where it applies" : ""}</span></div>
@@ -493,6 +493,6 @@ async function cancelMkt(B) {
   const m = B.s.marketing_subscription;
   if (!m?.can_manage) return toast("There's no paid marketing plan to cancel.", "info");
   const until = m.next_payment_date ? fmtDate(m.next_payment_date) : "the end of this billing period";
-  if (!(await confirmModal({ title: "Cancel marketing", desc: `You'll keep your marketing plan until <b>${until}</b>, then move to Starter (1,000 contacts).`, confirm: "Cancel marketing" }))) return;
+  if (!(await confirmModal({ title: "Cancel marketing", desc: `You'll keep your marketing plan until <b>${until}</b>, then keep the contacts your plan includes.`, confirm: "Cancel marketing" }))) return;
   try { await B.refresh(await api("POST", "/billing/cancel", { kind: "marketing" })); toast(`Canceled. You keep marketing until ${until}.`); } catch (e) { errToast(e); }
 }

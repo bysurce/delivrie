@@ -134,7 +134,7 @@ const PRICING_KB = {
   id: "pricing", title: "Pricing", href: "/pricing",
   body: [
     `Free sandbox: $0, no card. Send to your own team and the test addresses (delivered@, bounced@ and complained@test.delivrie.io) from the shared sender, with the full API, MCP server and dashboard. No custom domain.`,
-    `Basic: $4 a month (or $40 a year), 8,000 emails a month, no daily limit, 1 custom domain, 1 member, broadcasts to 2,500 contacts, then $0.45 per extra 1,000 emails.`,
+    `Basic: $4 a month (or $40 a year), 8,000 emails a month, no daily limit, 1 custom domain, 1 member, broadcasts to 2,500 contacts (Starter 5,000, Pro 10,000, Scale 25,000; Growth adds 5,000 for $20 a month and Pro marketing 10,000 for $40), then $0.45 per extra 1,000 emails.`,
     ...Object.entries(PLAN_PRICES).filter(([id]) => id !== "basic").map(([id, p]) => `${id[0].toUpperCase() + id.slice(1)}: $${p.month} a month (or $${p.year} a year), ${n(LIMITS[id].month)} emails a month${LIMITS[id].day ? ` (${n(LIMITS[id].day)} a day)` : ", no daily limit"}, then $${(LIMITS[id].overage!.USD / 100).toFixed(2)} per extra 1,000 emails.`),
     "Every plan includes the API, SMTP relay and MCP server. Paid plans are billed in US dollars through Stripe, and you can change or cancel any time from Billing. Bigger volumes or special terms: Talk to a person.",
   ].join("\n"),

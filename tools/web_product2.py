@@ -116,7 +116,7 @@ await delivrie.broadcasts.send(id, { scheduledAt: '2026-12-08T08:00:00Z' });""",
                   ("send", "Test sends", "Send a test to up to five inboxes and check it on your phone first."),
                   ("clock", "Scheduling", "Pick a time, or send now. Cancel a scheduled send and it goes back to a draft."),
                   ("chart", "Results per person", "Delivered, opened, clicked, bounced and unsubscribed, plus every clicked link.")],
-                 [("Free", "up to 1,000 contacts"), ("$20", "a month up to 5,000 contacts"), ("$40", "a month up to 10,000 contacts"), ("5", "test inboxes per send")],
+                 [("2,500", "to 25,000 contacts included with your plan"), ("$20", "a month adds 5,000 contacts"), ("$40", "a month adds 10,000 contacts"), ("5", "test inboxes per send")],
                  eyebrow_nums="Broadcasts at a glance")
 
 

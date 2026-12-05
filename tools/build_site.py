@@ -421,7 +421,7 @@ ALTS = {
     "faq": [("Is Delivrie cheaper than Brevo?", "For email, yes: Starter is $10 a month for 20,000 emails (Brevo Starter is $32), 100,000 emails cost $38 (Brevo Starter is $82), and there’s no paid add-on to remove a provider footer."),
             ("Is Delivrie a good Brevo alternative?", "If you mainly send transactional email and newsletters from your product, yes. If you rely on Brevo’s SMS, WhatsApp or CRM, Brevo still covers more."),
             ("Does Delivrie add a footer to my emails?", "No. Delivrie doesn’t add its own branding to your transactional emails on any plan."),
-            ("Can I send newsletters with Delivrie?", "Yes. Broadcasts are free up to 1,000 contacts, with segments, topics and an unsubscribe page included.")],
+            ("Can I send newsletters with Delivrie?", "Yes. Every plan includes contacts for broadcasts, from 2,500 on Basic to 25,000 on Scale, with segments, topics and an unsubscribe page included.")],
   },
 }
 

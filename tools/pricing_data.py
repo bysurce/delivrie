@@ -17,13 +17,13 @@ PLANS = [
      "retention_days": 30, "brand_kit": False, "dedicated_ip": False, "support": "email",
      "free_test_mode": True},
     {"id": "starter", "name": "Starter", "monthly_usd": 10, "yearly_usd": 100, "emails_per_month": 20000, "daily_limit": 1500,
-     "overage_usd_per_1000": 0.45, "custom_domains": 12, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 1000,
+     "overage_usd_per_1000": 0.45, "custom_domains": 12, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 5000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "support": "email", "free_test_mode": False},
     {"id": "pro", "name": "Pro", "monthly_usd": 20, "yearly_usd": 200, "emails_per_month": 60000, "daily_limit": None,
-     "overage_usd_per_1000": 0.45, "custom_domains": 250, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 1000,
+     "overage_usd_per_1000": 0.45, "custom_domains": 250, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 10000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "support": "email", "free_test_mode": False},
     {"id": "scale", "name": "Scale", "monthly_usd": 80, "yearly_usd": 800, "emails_per_month": 100000, "daily_limit": None,
-     "overage_usd_per_1000": 0.40, "custom_domains": 1000, "team_members": None, "webhook_endpoints": None, "contacts_included": 1000,
+     "overage_usd_per_1000": 0.40, "custom_domains": 1000, "team_members": None, "webhook_endpoints": None, "contacts_included": 25000,
      "retention_days": 30, "brand_kit": True, "dedicated_ip": "on request", "support": "priority", "free_test_mode": False},
 ]
 
@@ -34,8 +34,8 @@ TEST_MODE = {"price_usd": 0, "card_needed": False, "emails_per_month": 4000, "da
              "who_you_can_email": "Your own team and the test addresses (delivered@, bounced@ and complained@test.delivrie.io)",
              "sender": "A shared Delivrie sender; no custom domain"}
 
+# Add-ons stack on top of the contacts a plan includes.
 CONTACT_ADDONS = [
-    {"id": "starter", "name": "Starter", "monthly_usd": 0, "yearly_usd": 0, "contacts": 1000, "extra_per_1000_usd": None},
     {"id": "growth", "name": "Growth", "monthly_usd": 20, "yearly_usd": 200, "contacts": 5000, "extra_per_1000_usd": None},
     {"id": "pro_marketing", "name": "Pro marketing", "monthly_usd": 40, "yearly_usd": 400, "contacts": 10000, "extra_per_1000_usd": 3.50},
 ]
@@ -51,7 +51,7 @@ EVERY_PLAN = ["REST API, SMTP relay and SDKs", "Batch and scheduled sends", "Spe
 def data():
     return {"object": "pricing", "currency": "USD", "prices_exclude_tax": True, "updated": CHECKED, "url": "https://delivrie.io/pricing",
             "test_mode": TEST_MODE, "plans": PLANS, "enterprise": ENTERPRISE, "every_plan_includes": EVERY_PLAN,
-            "broadcast_contacts": {"note": "Priced by contacts kept, on top of any plan. Each email a broadcast sends counts toward the plan's monthly emails. Past a plan's included contacts, add Growth or Pro marketing.",
+            "broadcast_contacts": {"note": "Every plan includes contacts for broadcasts. Add-ons add contacts on top of what your plan includes. Broadcasts don't use the plan's monthly emails.",
                                    "tiers": CONTACT_ADDONS},
             "credits": {"note": "Prepaid, never expire. Top up without changing plans.", "packs": CREDITS},
             "agent_sends": "Emails sent by agents count like any other email. Big sends wait for a person to approve."}
@@ -79,8 +79,8 @@ def markdown():
             ("Support", [p["support"].capitalize() for p in PLANS])]
     t = ["| | " + " | ".join(p["name"] for p in PLANS) + " |", "| --- |" + " --- |" * len(PLANS)]
     t += [f"| {k} | " + " | ".join(v) + " |" for k, v in rows]
-    tiers = "\n".join(f"- **{a['name']}**: " + ("free" if not a["monthly_usd"] else f"{money(a['monthly_usd'])} a month ({money(a['yearly_usd'])} a year)")
-                      + f", up to {n(a['contacts'])} contacts" + (f", then {money(a['extra_per_1000_usd'])} per extra 1,000, with no cap" if a["extra_per_1000_usd"] else "") for a in CONTACT_ADDONS)
+    tiers = "\n".join(f"- **{a['name']}**: {money(a['monthly_usd'])} a month ({money(a['yearly_usd'])} a year)"
+                      + f", adds {n(a['contacts'])} contacts" + (f", then {money(a['extra_per_1000_usd'])} per extra 1,000, with no cap" if a["extra_per_1000_usd"] else "") for a in CONTACT_ADDONS)
     return f"""# Delivrie pricing
 
 Prices in US dollars, before tax. Updated {CHECKED}. Machine-readable: https://delivrie.io/pricing.json
@@ -105,11 +105,11 @@ Before you pay, test free with no card: up to {n(TEST_MODE['emails_per_month'])}
 
 ## Broadcasts and contacts
 
-Newsletters and announcements are priced by how many contacts you keep, on top of any plan. Each email a broadcast sends counts toward your monthly emails. Sending from your code needs no contacts. The Basic plan includes 2,500 contacts.
+Every plan includes contacts for newsletters and announcements: Basic 2,500, Starter 5,000, Pro 10,000 and Scale 25,000. Need more? Add-ons add contacts on top of your plan. Broadcasts don't use your monthly emails, so send to your list as often as you like. Sending from your code needs no contacts.
 
 {tiers}
 
-Example: 12,000 contacts is $40 + 2 × $3.50 = $47 a month.
+Example: Pro with 30,000 contacts is $20 + Pro marketing $40 (20,000 contacts in all) + 10 × $3.50 = $95 a month.
 
 ## Every plan includes
 
