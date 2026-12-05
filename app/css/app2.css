@@ -752,3 +752,4 @@ body.wr-body { background: #0b0b0d; }
 .wr-miss p { color: var(--f2); margin: 0; }
 @media (max-width: 520px) { .wr-top { padding: 14px 16px; } .wr-stage { padding: 0 0 0; } .wr-phone { width: 100%; height: calc(100dvh - 58px); border-radius: 18px 18px 0 0; border-bottom: 0; } }
 @media (prefers-reduced-motion: reduce) { .wr-slide, .wr-slide > *, .wr-heat i, .wr-hours i, .wr-lang i, .wr-tool i { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; } .wr-slide:not(.on) { opacity: 0 !important; } }
+.bbanner.info { border-color: rgba(76, 139, 245, .35); background: rgba(76, 139, 245, .1); color: #7aa7f7; }

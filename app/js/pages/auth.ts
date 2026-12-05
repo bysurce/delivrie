@@ -38,7 +38,7 @@ async function afterLogin(ctx) {
 
 export async function signup(ctx) {
   document.title = "Sign up to Delivrie";
-  const card = layout(ctx.root, `${mark}<h1>Sign up to Delivrie</h1><p class="sub">Free for 4,000 emails a month. No card needed.</p>${sso()}
+  const card = layout(ctx.root, `${mark}<h1>Sign up to Delivrie</h1><p class="sub">Build and test free, no card. Send for real from $4 a month.</p>${sso()}
     <button type="button" class="btn btn-secondary btn-lg btn-block" data-email-open>${icon("mail", 14)} Continue with email</button>
     <form novalidate hidden><div class="field"><label for="email">Work email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
     ${pwField("password_new", "Password", "••••••••", '<div class="hint">At least 10 characters.</div>')}

@@ -76,13 +76,25 @@ export function waitUntil(p: Promise<unknown>) {
 
 // Plan limits from the pricing page. 0 = no limit. Paid plans keep sending past `month` and pay overage.
 export const LIMITS: Record<string, { month: number; day: number; domains: number; members: number; webhooks: number; retention_days: number; contacts: number; segments: number; overage: Record<string, number> | null }> = {
+  // Free is a sandbox: send to your own team and the test addresses from the shared sender. Workspaces made before
+  // SANDBOX_START keep the old Free plan (their own domain, anyone) until FREE_GRACE_END, then must pick a plan.
   free: { month: 4000, day: 133, domains: 1, members: 1, webhooks: 1, retention_days: 30, contacts: 1000, segments: 3, overage: null },
+  basic: { month: 8000, day: 0, domains: 1, members: 1, webhooks: 1, retention_days: 30, contacts: 2500, segments: 0, overage: { USD: 45 } },
   starter: { month: 20_000, day: 1500, domains: 12, members: 5, webhooks: 10, retention_days: 30, contacts: 0, segments: 0, overage: { USD: 45 } },
   pro: { month: 60_000, day: 0, domains: 250, members: 5, webhooks: 10, retention_days: 30, contacts: 0, segments: 0, overage: { USD: 45 } },
   scale: { month: 100_000, day: 0, domains: 1000, members: 0, webhooks: 0, retention_days: 30, contacts: 0, segments: 0, overage: { USD: 40 } },
   enterprise: { month: 0, day: 0, domains: 0, members: 0, webhooks: 0, retention_days: 30, contacts: 0, segments: 0, overage: null },
 };
 // Marketing add-on: contacts allowed per tier.
+export const SANDBOX_START = "2026-12-05T14:00:00Z";
+export const FREE_GRACE_END = "2027-01-04T14:00:00Z";
+/** Free workspaces are sandboxes, except ones made before the change while their 30 days of notice run. */
+export function sandboxed(t: { plan_transactional?: string | null; created_at?: string | null } | null) {
+  if ((t?.plan_transactional || "free") !== "free") return false;
+  const legacy = t?.created_at && t.created_at < SANDBOX_START;
+  return !(legacy && Date.now() < Date.parse(FREE_GRACE_END));
+}
+export const SANDBOX_MSG = "Free workspaces are a sandbox: send to your team and the test addresses from the shared sender. Sending from your own domain starts on the Basic plan, $4 a month for 8,000 emails. Upgrade in Billing.";
 export function asArray(v: unknown): string[] {
   if (v == null || v === "") return [];
   return (Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean);

@@ -21,7 +21,7 @@ def landing():
          body, jsonld=[org, site], full_title=True)
 
 def pricing():
-    page("/pricing", "Pricing: free email API, plans from $10 a month", "Start free with 4,000 emails a month. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails. Starter $10, Pro $20, Scale $80.",
+    page("/pricing", "Pricing: email API plans from $4 a month", "Build free in the sandbox, then send for real from $4 a month for 8,000 emails. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails. Starter $10, Pro $20, Scale $80.",
          PR.body(), jsonld=PR.jsonld(SITE))
 
 def product():

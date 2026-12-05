@@ -6,7 +6,7 @@ This takes about five minutes. You'll send a test email right away, then set up 
 
 ## 1. Create an account
 
-Sign up at [delivrie.io/signup](https://delivrie.io/signup). The Free plan includes 4,000 emails a month (up to 133 a day), so you don't need a card.
+Sign up at [delivrie.io/signup](https://delivrie.io/signup). The free sandbox needs no card: send to yourself, your team and the [test addresses](/docs/test-mode) from a shared Delivrie sender while you build. To send from your own domain to anyone, choose a plan in Billing; Basic is $4 a month for 8,000 emails.
 
 ## 2. Create an API key
 

@@ -54,7 +54,7 @@ def about_body():
                  "Delivrie is built by Surce Inc, because sending a receipt shouldn’t need a deliverability team. Developers, and their agents, ship email with us.",
                  btns(("Start for free", "/signup", "primary"), ("Read the docs", "/docs", "secondary")), GLOW)
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in
-                 [("4,000", "free emails every month"), ("$10", "paid plans from, a month"), ("96", "MCP tools for AI agents"), ("1 call", "to send an email")])
+                 [("$0", "to build and test, no card"), ("$4", "a month for 8,000 emails"), ("96", "MCP tools for AI agents"), ("1 call", "to send an email")])
     nums = f'<section class="w-sec w-nums"><p class="w-eyebrow">Delivrie in numbers</p><div class="stats">{st}</div></section>'
     why = """<section class="w-sec w-split">
   <div class="l"><p class="w-eyebrow">Our story</p><h2 class="w-h2">Why we built it</h2></div>
@@ -320,12 +320,14 @@ def alt_body(key, a):
 Y, N = icon("check"), '<span class="no">—</span>'
 P = lambda v, plan: f"<b>{v}</b><span class=\"plan\">{plan}</span>"
 COMPARE_ROWS = [
-    ("Free plan", P("4,000 / month", "133 a day"), P("3,000 / month", "100 a day"), P("300 / day", "about 9,000 a month"),
-     "Free plans are where you build and launch. Delivrie gives you a third more than Resend’s monthly allowance. Brevo’s 300 a day adds up to more over a month, but every email carries a “Sent with Brevo” footer."),
-    ("20,000 emails a month", P("$10", "Starter"), P("$20", "Pro"), P("$32", "Starter"),
+    ("Free plan", P("Sandbox", "test sends, no card"), P("3,000 / month", "100 a day"), P("300 / day", "about 9,000 a month"),
+     "Where you build. Delivrie’s free sandbox sends to your team and test addresses only; real sending starts at $4 a month for 8,000 emails. Resend’s free plan sends 3,000 real emails. Brevo’s 300 a day carries a “Sent with Brevo” footer."),
+    ("8,000 emails a month", P("$4", "Basic"), P("$20", "Pro"), P("$0", "Free, with the Brevo footer"),
+     "A side project with real users. Delivrie’s Basic plan has no daily limit. Resend’s free plan stops at 3,000, so 8,000 needs its $20 Pro plan. Brevo’s free 300 a day covers it if you accept its footer."),
+    ("20,000 emails a month", P("$10", "Starter"), P("$20", "Pro, 50,000 included"), P("$32", "Starter"),
      "A typical early product: sign-ups, receipts, password resets. Resend costs about twice as much and Brevo about three times. Brevo’s Starter also keeps the Brevo footer unless you pay $12 a month more."),
-    ("100,000 emails a month", P("$38", "Pro + 40,000 extra"), P("$35", "Pro"), P("$82", "Starter"),
-     "A product with steady traffic. Resend is a little cheaper at exactly this volume: its $35 Pro plan includes 100,000. Past it, Delivrie’s extra emails cost less than half of Resend’s $0.90 per 1,000. Brevo moves you up a Starter tier."),
+    ("100,000 emails a month", P("$38", "Pro + 40,000 extra"), P("$65", "Pro + 50,000 extra"), P("$82", "Starter"),
+     "A product with steady traffic. Resend’s $20 Pro plan now includes 50,000, and the rest costs $0.90 per 1,000 (its $90 Scale plan includes 100,000). Delivrie’s extra emails cost half that. Brevo moves you up a Starter tier."),
     ("Extra emails, per 1,000", "$0.40 – $0.45", "$0.90", "Move up a plan",
      "What a busy month costs. Delivrie keeps sending past your allowance and bills the extra at month end. Resend charges about twice as much per 1,000. Brevo has no per-email overage: you move to a bigger plan."),
     ("SMTP relay", f"{Y} Ports 587 and 465", Y, Y,

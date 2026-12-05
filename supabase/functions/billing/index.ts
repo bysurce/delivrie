@@ -41,6 +41,7 @@ const STRIPE_VERSION = "2024-06-20";
 type Price = Record<string, number>;
 const DEFAULT_CAP = true; // see syncSubscription
 export const PLANS: Record<string, { name: string; emails: number; monthly: Price; yearly: Price; overage: Price }> = {
+  basic: { name: "Basic", emails: 8_000, monthly: { USD: 4_00 }, yearly: { USD: 40_00 }, overage: { USD: 45 } },
   starter: { name: "Starter", emails: 20_000, monthly: { USD: 10_00 }, yearly: { USD: 100_00 }, overage: { USD: 45 } },
   pro: { name: "Pro", emails: 60_000, monthly: { USD: 20_00 }, yearly: { USD: 200_00 }, overage: { USD: 45 } },
   scale: { name: "Scale", emails: 100_000, monthly: { USD: 80_00 }, yearly: { USD: 800_00 }, overage: { USD: 40 } },
@@ -66,11 +67,17 @@ const MAX_TOPUP: Price = { USD: 10_000_00 };
 const DEFAULT_THRESHOLD: Price = { USD: 2_00 };
 const PLAN_LIMITS: Record<string, { domains: number; members: number; retention_days: number; day: number }> = {
   free: { domains: 1, members: 1, retention_days: 30, day: 133 },
+  basic: { domains: 1, members: 1, retention_days: 30, day: 0 },
   starter: { domains: 12, members: 5, retention_days: 30, day: 1500 },
   pro: { domains: 250, members: 5, retention_days: 30, day: 0 },
   scale: { domains: 1000, members: 0, retention_days: 30, day: 0 },
 };
 const MARKETING_CONTACTS: Record<string, number> = { free: 1_000, growth: 5_000, pro: 10_000 };
+// The Basic email plan includes broadcasts to 2,500 contacts; a marketing plan above that still raises it.
+// Free became a sandbox on SANDBOX_START; workspaces made before keep the old Free plan until FREE_GRACE_END.
+// Keep in step with supabase/functions/delivrie/util.ts.
+const SANDBOX_START = "2026-12-05T14:00:00Z", FREE_GRACE_END = "2027-01-04T14:00:00Z";
+const contactLimit = (plan: string, marketing: string) => Math.max(MARKETING_CONTACTS[marketing || "free"] || 0, plan === "basic" ? 2_500 : 0);
 const INTERVALS = ["monthly", "yearly"];
 const catalog = (kind: string) => (kind === "marketing" ? MARKETING : PLANS) as Record<string, { name: string; monthly: Price; yearly: Price }>;
 const fmt = (n: number, cur: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n / 100);
@@ -236,8 +243,9 @@ async function adminName(teamId: string) {
   const { data } = await db.from("profiles").select("full_name").eq("id", a[0].user_id).maybeSingle();
   return data?.full_name || null;
 }
-const RANK: Record<string, number> = { free: 0, starter: 1, pro: 2, scale: 3, enterprise: 4 };
+const RANK: Record<string, number> = { free: 0, basic: 1, starter: 2, pro: 3, scale: 4, enterprise: 5 };
 const FEATURES: Record<string, string[]> = {
+  basic: ["8,000 emails a month, no daily limit", "1 custom domain", "Broadcasts to 2,500 contacts", "$0.45 per extra 1,000 emails, so sending never stops"],
   starter: ["20,000 emails a month (1,500 a day)", "12 custom domains", "Webhooks and batch sending", "Email support"],
   pro: ["60,000 emails a month, no daily limit", "250 custom domains", "$0.45 per extra 1,000 emails, so sending never stops", "Email support"],
   scale: ["100,000 emails a month, no daily limit", "1,000 custom domains", "Multiple team members", "Priority support"],
@@ -564,12 +572,14 @@ async function summary(teamId: string, admin: boolean, country?: string | null) 
     limits: {
       domains: { used: domainsQ.count || 0, limit: L.domains },
       members: { used: membersQ.count || 0, limit: L.members },
-      contacts: { used: contactsQ.count || 0, limit: MARKETING_CONTACTS[t.plan_marketing || "free"] || 0 },
+      contacts: { used: contactsQ.count || 0, limit: contactLimit(plan, t.plan_marketing) },
       retention_days: L.retention_days,
     },
     next_invoice: { date: renewal ? sub!.next_payment_date : to.toISOString(), plan: renewal, plan_currency: cur, overage: projOver.cost, overage_units: Math.ceil(projOver.over / 1000), credits: creditsApplied, vat, total: renewal + projOver.cost - creditsApplied + vat, currency: cur },
     customer_since: t.created_at,
     plan_since: b.plan_since || firstPlanInvoice || (plan === "free" ? t.created_at : null),
+    free_grace_until: plan === "free" && t.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END) ? FREE_GRACE_END : null,
+    sandbox: plan === "free" && !(t.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END)),
     auto_topup: { enabled: false, pack: 1, threshold: DEFAULT_THRESHOLD[cur], ...(b.auto_topup || {}) },
     alerts: { p80: true, p100: true, credits_low: true, cap: true, ...(b.alerts || {}) },
     spend_cap: b.spend_cap || null,
@@ -670,7 +680,7 @@ async function watchRun() {
     const from = env("SYSTEM_FROM");
     if (from) {
       const ms = monthStart(), resets = new Date(Date.UTC(ms.getUTCFullYear(), ms.getUTCMonth() + 1, 1)).toISOString();
-      const order = ["free", "starter", "pro", "scale"], next = order[order.indexOf(t.plan_transactional) + 1];
+      const order = ["free", "basic", "starter", "pro", "scale"], next = order[order.indexOf(t.plan_transactional) + 1];
       const name = await adminName(t.id);
       for (const k of fire) {
         const r = k.startsWith("cap") ? capAlert(t.name, name, k === "cap100" ? 100 : k === "cap80" ? 80 : 50, capCost, cap)

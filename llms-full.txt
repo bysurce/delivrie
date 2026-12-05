@@ -100,7 +100,7 @@ This takes about five minutes. You'll send a test email right away, then set up 
 
 ## 1. Create an account
 
-Sign up at [delivrie.io/signup](https://delivrie.io/signup). The Free plan includes 4,000 emails a month (up to 133 a day), so you don't need a card.
+Sign up at [delivrie.io/signup](https://delivrie.io/signup). The free sandbox needs no card: send to yourself, your team and the [test addresses](/docs/test-mode) from a shared Delivrie sender while you build. To send from your own domain to anyone, choose a plan in Billing; Basic is $4 a month for 8,000 emails.
 
 ## 2. Create an API key
 
@@ -587,18 +587,21 @@ Pausing all sending stops both.
 
 # Plans and limits
 
-Email allowances, daily limits, domains, webhooks, data retention and team seats on Free, Starter, Pro and Scale, plus what happens when you reach a limit.
+Email allowances, daily limits, domains, webhooks, data retention and team seats on the free sandbox, Basic, Starter, Pro and Scale, plus what happens when you reach a limit.
 
-| | Free | Starter | Pro | Scale |
-| --- | --- | --- | --- | --- |
-| Emails a month | 4,000 | 20,000 | 60,000 | 100,000 |
-| Daily limit | 133 | 1,500 | None | None |
-| Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
-| Domains | 1 | 12 | 250 | 1,000 |
-| Webhook endpoints | 1 | 10 | 10 | Unlimited |
-| Team members | 1 | 5 | 5 | Unlimited |
-| Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days |
-| API request logs kept | 30 days | 30 days | 30 days | 30 days |
+| | Free sandbox | Basic | Starter | Pro | Scale |
+| --- | --- | --- | --- | --- | --- |
+| Price | $0 | $4 a month | $10 a month | $20 a month | $80 a month |
+| Who you can email | Your team and the test addresses | Anyone | Anyone | Anyone | Anyone |
+| Emails a month | 4,000 test sends | 8,000 | 20,000 | 60,000 | 100,000 |
+| Daily limit | 133 | None | 1,500 | None | None |
+| Over the allowance | Sending pauses (or uses credits) | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 | Keeps sending, billed per 1,000 |
+| Custom domains | None (shared sender) | 1 | 12 | 250 | 1,000 |
+| Broadcast contacts included | — | 2,500 | 1,000 | 1,000 | 1,000 |
+| Webhook endpoints | 1 | 1 | 10 | 10 | Unlimited |
+| Team members | 1 | 1 | 5 | 5 | Unlimited |
+| Email content kept (sent and received) | 30 days | 30 days | 30 days | 30 days | 30 days |
+| API request logs kept | 30 days | 30 days | 30 days | 30 days | 30 days |
 
 Prices are on the [pricing page](https://delivrie.io/pricing). Enterprise plans with custom volumes, retention and support are available through [sales](https://delivrie.io/contact-sales).
 
@@ -623,11 +626,13 @@ Check where you are with `GET /usage` or in [Billing](https://delivrie.io/billin
 
 ## When you reach a limit
 
-**Free plan.** At 133 emails in a day or 4,000 in a month, sends fail with `429 daily_quota_exceeded` or `429 monthly_quota_exceeded`. If you've bought pay-as-you-go credits, Delivrie uses them instead and keeps sending. One credit is one email, and credits never expire. Daily limits reset at midnight UTC; monthly limits on the 1st (UTC).
+**Free sandbox.** The free plan is for building and testing: it sends from a shared Delivrie sender to your own team and the [test addresses](/docs/test-mode), and can't add a custom domain. Sending from your own domain or to anyone else fails with `402 plan_required`; choose a plan in Billing (Basic is $4 a month). Workspaces created before 5 December 2026 keep the old Free plan, with their own domain, until 4 January 2027. At 133 emails in a day or 4,000 in a month, sends fail with `429 daily_quota_exceeded` or `429 monthly_quota_exceeded`. If you've bought pay-as-you-go credits, Delivrie uses them instead and keeps sending. One credit is one email, and credits never expire. Daily limits reset at midnight UTC; monthly limits on the 1st (UTC).
 
 **Starter daily limit.** Starter sends up to 1,500 emails a day. Past that, sends fail with `429 daily_quota_exceeded` until midnight UTC; credits don't lift it. Pro and Scale have no daily limit.
 
-**Paid plans.** Sending never stops at the monthly allowance. Emails over it are billed per 1,000 at the end of the month. To put a ceiling on that, set a spending cap in [Billing](https://delivrie.io/billing); a send that would go past it fails with `429 spending_cap_reached`. A team that moves from Free to a paid plan starts with a cap of twice the plan's price (Starter $20, Pro $40, Scale $90 of extra emails a month), which you can raise or remove. You get an email when extra emails reach 50%, 80% and 100% of the cap.
+**Basic.** 8,000 emails a month with no daily limit, one custom domain and broadcasts to 2,500 contacts.
+
+**Paid plans.** Sending never stops at the monthly allowance. Emails over it are billed per 1,000 at the end of the month. To put a ceiling on that, set a spending cap in [Billing](https://delivrie.io/billing); a send that would go past it fails with `429 spending_cap_reached`. A team that moves from Free to a paid plan starts with a cap of twice the plan's price (Basic $8, Starter $20, Pro $40, Scale $160 of extra emails a month), which you can raise or remove. You get an email when extra emails reach 50%, 80% and 100% of the cap.
 
 To limit one API key rather than the whole team, give it [guardrails](/docs/api-keys#guardrails-for-ai-agents): emails per day or month, who it can email, and approval for big sends.
 
@@ -2937,7 +2942,8 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 409 | `domain_in_use` | Another team owns the domain | Claim it from the Domains page if it's yours |
 | 422 | `validation_error` | A field is missing or invalid, or the `from` domain isn't verified | Read `message`; it names the field |
 | 429 | `daily_quota_exceeded` | Free plan: 133 emails today. Starter: 1,500 | Wait until midnight UTC, buy credits or upgrade |
-| 429 | `monthly_quota_exceeded` | Free plan: 4,000 emails this month | Buy credits or upgrade |
+| 429 | `monthly_quota_exceeded` | Free sandbox: 4,000 test emails this month | Buy credits or upgrade |
+| 402 | `plan_required` | The free sandbox can't send from your own domain or to people outside your team | Choose a plan in Billing; Basic is $4 a month |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
 | 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |

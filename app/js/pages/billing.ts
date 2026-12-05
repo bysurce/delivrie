@@ -181,26 +181,32 @@ function overviewPaid(B) {
     </div></div>`;
 }
 
+// One line per paid plan, for the "Recommended" card.
+const PLAN_LINE = { basic: "no daily limit, 1 domain, broadcasts to 2,500 contacts", starter: "1,500 a day, 12 domains, brand kit", pro: "no daily limit, 250 domains, brand kit", scale: "no daily limit, 1,000 domains, unlimited members" };
 function overviewFree(B) {
   const s = B.s, cur = s.currency, u = s.usage, P = s.period;
-  const pro = s.plans.find((p) => p.id === "starter") || s.plans.find((p) => p.id === "pro"); // the first paid plan
+  const pro = s.plans.find((p) => p.id === "basic") || s.plans.find((p) => p.id === "starter"); // the first paid plan
   const dayFull = u.day_limit && u.today >= u.day_limit, monthFull = u.month >= u.included;
   const now = new Date(), midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
   const mins = Math.max(0, Math.round((midnight.getTime() - now.getTime()) / 6e4));
   const resetIn = `${Math.floor(mins / 60)}h ${mins % 60}m`;
   const dPct = u.day_limit ? Math.min(1, u.today / u.day_limit) : 0, mPct = u.included ? Math.min(1, u.month / u.included) : 0;
   const nextMonth = new Date(new Date(P.end).getTime() + 1);
-  B.body.innerHTML = `${payBanner(s)}
+  const until = s.free_grace_until ? new Date(s.free_grace_until).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
+  const freeNote = s.free_grace_until
+    ? banner("warn", `Free is becoming a sandbox on ${until}`, `After that, a free workspace can only send to your team and the test addresses. To keep sending from your own domain to anyone, choose a plan. Basic is ${money(pro?.monthly[cur] || 400, cur)} a month for ${num(pro?.emails || 8000)} emails with no daily limit.`, s.admin ? `<button class="btn btn-primary btn-sm" data-upgrade="${pro?.id || "basic"}">Choose ${esc(pro?.name || "Basic")}</button>` : "")
+    : s.sandbox ? banner("info", "You're in the free sandbox", `Try everything: send to your team and the test addresses from the shared sender. To send from your own domain to anyone, choose a plan. Basic is ${money(pro?.monthly[cur] || 400, cur)} a month for ${num(pro?.emails || 8000)} emails.`, s.admin ? `<button class="btn btn-primary btn-sm" data-upgrade="${pro?.id || "basic"}">Choose ${esc(pro?.name || "Basic")}</button>` : "") : "";
+  B.body.innerHTML = `${payBanner(s)}${freeNote}
     ${dayFull || monthFull ? banner("err", dayFull && !monthFull ? `Daily limit reached · ${num(u.today)} of ${num(u.day_limit)} emails sent today` : `Monthly limit reached · ${num(u.month)} of ${num(u.included)} emails`, dayFull && !monthFull ? `Sending is paused until midnight UTC (resets in ${resetIn}). Upgrade or switch to pay as you go to keep sending.` : `Sending is paused until ${shortDate(nextMonth)}. Upgrade or switch to pay as you go to keep sending.`, s.admin ? `<button class="btn btn-primary btn-sm" data-upgrade="${pro?.id || "starter"}">Upgrade to ${esc(pro?.name || "Starter")}</button><button class="btn btn-secondary btn-sm" data-topup>Buy credits</button>` : "")
       : mPct >= 0.8 ? banner("warn", `You’ve used ${Math.floor(mPct * 100)}% of this month’s free emails`, "When you hit the limit, sending pauses. Upgrade or buy credits to keep going.", s.admin ? `<button class="btn btn-primary btn-sm" data-upgrade="${pro?.id || "starter"}">Upgrade to ${esc(pro?.name || "Starter")}</button><button class="btn btn-secondary btn-sm" data-topup>Buy credits</button>` : "") : ""}
     <div class="bgrid"><div class="bcol">
-      <div class="card bcard"><div class="row-flex" style="gap:8px"><h3 class="pc-name">Free</h3><span class="badge yellow">Current plan</span><span class="grow"></span><a class="btn btn-secondary btn-sm" href="/pricing" target="_blank" data-native>Compare plans</a></div>
+      <div class="card bcard"><div class="row-flex" style="gap:8px"><h3 class="pc-name">${s.sandbox ? "Free sandbox" : "Free"}</h3><span class="badge yellow">Current plan</span><span class="grow"></span><a class="btn btn-secondary btn-sm" href="/pricing" target="_blank" data-native>Compare plans</a></div>
         <p class="dim sm">${num(u.included)} emails / month · ${num(u.day_limit)} / day · 1 domain · customer since ${fullDate(s.customer_since)} (${since(s.customer_since)})</p></div>
       <div class="card bcard"><div class="row-flex"><h3>Today</h3><span class="grow"></span><span class="${dayFull ? "err-t" : ""}">${num(u.today)} / ${num(u.day_limit)}</span></div><div class="meter fat ${dayFull ? "err" : ""}"><i style="width:${dPct * 100}%"></i></div><p class="dim sm">Resets at 00:00 UTC</p></div>
       <div class="card bcard"><div class="row-flex"><h3>This month</h3><span class="grow"></span><span class="${monthFull ? "err-t" : ""}">${num(u.month)} / ${num(u.included)}</span></div><div class="meter fat ${monthFull ? "err" : ""}"><i style="width:${mPct * 100}%"></i></div><p class="dim sm">Resets ${shortDate(nextMonth)} · ${P.days - P.day + 1} days left</p></div>
     </div>
     <div class="bcol bside">
-      ${pro ? `<div class="card bcard rec"><div class="row-flex"><h3>${esc(pro.name)}</h3><span class="grow"></span><span class="badge yellow">Recommended</span></div><div class="price">${money(pro.monthly[cur], cur)} / month</div><p class="dim sm">${num(pro.emails)} emails, no daily limit, 10 domains</p>${s.admin ? `<button class="btn btn-primary btn-block" data-upgrade="${pro.id}" ${s.payments_ready ? "" : "disabled"}>Upgrade to ${esc(pro.name)}</button>` : ""}</div>` : ""}
+      ${pro ? `<div class="card bcard rec"><div class="row-flex"><h3>${esc(pro.name)}</h3><span class="grow"></span><span class="badge yellow">Recommended</span></div><div class="price">${money(pro.monthly[cur], cur)} / month</div><p class="dim sm">${num(pro.emails)} emails a month, ${PLAN_LINE[pro.id] || "no daily limit"}</p>${s.admin ? `<button class="btn btn-primary btn-block" data-upgrade="${pro.id}" ${s.payments_ready ? "" : "disabled"}>Upgrade to ${esc(pro.name)}</button>` : ""}</div>` : ""}
       <div class="card bcard"><h3>Pay as you go</h3><div class="price">${rateLine(s).replace(" / ", " / ")} emails</div><p class="dim sm">No monthly fee, credits never expire. Used after the free allowance.</p>${s.admin ? `<button class="btn btn-secondary btn-block" data-topup ${s.payments_ready ? "" : "disabled"}>Buy credits</button>` : ""}</div>
     </div></div>`;
 }
@@ -448,8 +454,8 @@ function changePlan(B: BillingView, kind: string, startMode?: string, preselect?
             + s.marketing.map((p) => row(p.id, p.name, `Up to ${num(p.contacts)} contacts${p.extra ? ` · +${money(p.extra[cur], cur, true)} per extra 1,000` : ""}`, money(p.monthly[cur], cur) + "<em>/mo</em>", s.plan_marketing === p.id)).join("");
         } else {
           const yr = mode === "yearly";
-          list = row("free", "Free", "4,000 emails/month · 133/day", money(0, cur) + "<em>/mo</em>", s.plan === "free")
-            + s.plans.map((p) => row(p.id, p.name, `${num(p.emails)} emails/month${p.id === "starter" ? " · 1,500/day" : ""} · ${money(p.overage[cur], cur, true)} per extra 1k${yr ? ` · ${money(p.yearly[cur], cur)} billed yearly` : ""}`, money(yr ? Math.round(p.yearly[cur] / 12) : p.monthly[cur], cur, yr) + "<em>/mo</em>", isCurrent(p.id))).join("")
+          list = row("free", "Free sandbox", "Send to your team and test addresses · no custom domain", money(0, cur) + "<em>/mo</em>", s.plan === "free")
+            + s.plans.map((p) => row(p.id, p.name, `${num(p.emails)} emails/month${p.id === "starter" ? " · 1,500/day" : ""}${p.id === "basic" ? " · 2,500 contacts" : ""} · ${money(p.overage[cur], cur, true)} per extra 1k${yr ? ` · ${money(p.yearly[cur], cur)} billed yearly` : ""}`, money(yr ? Math.round(p.yearly[cur] / 12) : p.monthly[cur], cur, yr) + "<em>/mo</em>", isCurrent(p.id))).join("")
             + `<a class="pick" href="/contact-sales" target="_blank" data-native><span class="radio" style="visibility:hidden"></span><span class="grow"><b>Enterprise</b><span class="dim">Custom volume, SSO, SLA</span></span><span class="pr">Talk to sales</span></a>`;
         }
         mb.innerHTML = `<div class="row-flex" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">${kind === "marketing" ? "" : segmented([["monthly", "Monthly"], ["yearly", `Yearly <span class="save">2 months free</span>`]], mode, "data-m")}<span class="grow"></span><span class="dim sm">Prices in USD${s.tax_ready ? ", plus tax where it applies" : ""}</span></div>

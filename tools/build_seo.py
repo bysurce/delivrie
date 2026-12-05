@@ -43,7 +43,7 @@ def pricing_data():
     return {"usd": prices("USD"), "faq": out}
 
 def app_ld(pd):
-    offers = [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "description": "4,000 emails a month, 133 a day"}]
+    offers = [{"@type": "Offer", "name": "Free sandbox", "price": "0", "priceCurrency": "USD", "description": "Test sends to your team and test addresses"}, {"@type": "Offer", "name": "Basic", "price": "4", "priceCurrency": "USD", "description": "8,000 emails a month, no daily limit"}]
     for cur, (starter, pro, scale) in (("USD", pd["usd"]),):
         offers += [{"@type": "Offer", "name": "Starter", "price": str(starter), "priceCurrency": cur, "description": "20,000 emails a month",
                     "priceSpecification": {"@type": "UnitPriceSpecification", "price": str(starter), "priceCurrency": cur, "unitCode": "MON"}},
@@ -81,14 +81,14 @@ def marketing():
     # Resend / Brevo comparison still comes from the classic pricing page (pricing-classic.html).
     redesigned = 'class="w-site"' in home
     home = home if redesigned else set_head(home, title="Delivrie | Email API & MCP for Modern Developers",
-                    desc="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. 4,000 free emails a month, paid plans from $10 a month.",
+                    desc="Email API, SMTP relay and MCP server you can hand to an AI agent: keys limited to what it needs, a log of every request and a hard spending cap. Free sandbox, plans from $4 a month.",
                     extra_ld=ld(ORG, {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}, app_ld(pd)))
     wr("index.html", home)
 
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pd["faq"]]}
     pr = rd("pricing-classic.html" if redesigned else "pricing.html")
-    pricing = set_head(pr, title="Pricing: free email API, plans from $10 a month · Delivrie",
-                       desc=f"Delivrie pricing: 4,000 free emails a month, Starter ${pd['usd'][0]}, Pro ${pd['usd'][1]} and Scale ${pd['usd'][2]} a month. Prepaid credits, a hard spending cap, and API, SMTP and MCP on every plan.",
+    pricing = set_head(pr, title="Pricing: email API plans from $4 a month · Delivrie",
+                       desc=f"Delivrie pricing: a free sandbox, Basic $4 for 8,000 emails, Starter ${pd['usd'][0]}, Pro ${pd['usd'][1]} and Scale ${pd['usd'][2]} a month. Prepaid credits, a hard spending cap, and API, SMTP and MCP on every plan.",
                        canonical=f"{SITE}/pricing", extra_ld=ld(app_ld(pd), faq, crumbs(("Home", "/"), ("Pricing", "/pricing"))))
     if not redesigned: wr("pricing.html", pricing)
     compare = set_head(pricing, title="Resend vs Brevo vs Delivrie: email API pricing compared (2026)",
@@ -316,7 +316,7 @@ def noindex_app():
 # shell with its own title, description and canonical. The app routes them the same as before.
 AUTH_PAGES = {
     "login": ("Log in · Delivrie", "Log in to Delivrie to send email, manage domains and API keys, and see every delivery. Don’t have an account? Sign up free."),
-    "signup": ("Create a Delivrie account", "Create a free Delivrie account: 4,000 emails a month, an email API, SMTP relay and an MCP server. No card needed."),
+    "signup": ("Create a Delivrie account", "Create a free Delivrie account: build and test with the email API, SMTP relay and MCP server in the sandbox. No card needed. Plans from $4 a month."),
 }
 def auth_pages():
     app = rd("app.html")

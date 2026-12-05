@@ -1,6 +1,6 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
+import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -220,6 +220,7 @@ async function checkFrom(c: Ctx, from: string, recipients: string[]) {
     return null;
   }
   const d = owned;
+  if (ENFORCE_LIMITS && await teamSandboxed(c.teamId)) throw new HttpError(402, "plan_required", SANDBOX_MSG);
   if (!d) throw bad(`The from domain ${fromDomain} is not verified. Add it in Domains.`);
   if (d.status !== "verified") throw bad(`The from domain ${fromDomain} is not verified yet (status: ${d.status}).`);
   if (!d.sending_enabled) throw bad(`Sending is turned off for ${d.name}.`);
@@ -227,6 +228,10 @@ async function checkFrom(c: Ctx, from: string, recipients: string[]) {
   return d;
 }
 
+async function teamSandboxed(teamId: string) {
+  const { data: t } = await db.from("teams").select("plan_transactional,created_at").eq("id", teamId).maybeSingle();
+  return sandboxed(t);
+}
 async function checkQuota(c: Ctx, n: number) {
   if (!ENFORCE_LIMITS) return;
   const { data: t } = await db.from("teams").select("plan_transactional,billing,credits").eq("id", c.teamId).single();
@@ -296,7 +301,8 @@ async function overDailyLimit(teamId: string): Promise<string | null> {
 }
 
 // Automatic forwards of received mail are sends too, so they count against the same allowance.
-setQuotaCheck((teamId, n) => checkQuota({ teamId } as Ctx, n));
+// A sandbox has no domain of its own to forward from.
+setQuotaCheck(async (teamId, n) => { if (ENFORCE_LIMITS && await teamSandboxed(teamId)) throw new HttpError(402, "plan_required", SANDBOX_MSG); return checkQuota({ teamId } as Ctx, n); });
 setOnBadSignal((teamId) => bounceBreaker(teamId));
 
 async function checkLimit(c: Ctx, table: "domains" | "webhooks", key: "domains" | "webhooks", label: string) {
@@ -1031,6 +1037,7 @@ async function getDomain(c: Ctx, id: string) {
 route("GET", "/domains", async (_r, c) => { needFull(c); const { data } = await db.from("domains").select("*").eq("team_id", c.teamId).order("created_at", { ascending: false }); return list((data || []).map(domainOut)); });
 route("POST", "/domains", async (_r, c, _p, _u, b) => {
   needFull(c);
+  if (ENFORCE_LIMITS && await teamSandboxed(c.teamId)) throw new HttpError(402, "plan_required", "Custom domains start on the Basic plan, $4 a month for 8,000 emails. Upgrade in Billing, then add your domain.");
   await checkLimit(c, "domains", "domains", "custom domain");
   const want = String(b?.name || "").trim().toLowerCase();
   const { data: taken } = await db.from("domains").select("team_id").eq("name", want).maybeSingle();
@@ -1256,12 +1263,13 @@ const dash = (h: Handler): Handler => (req, c, p, u, b) => { if (c.via !== "dash
 
 route("GET", "/dashboard/status", dash(async (_r, c) => {
   const { data: d } = await db.from("domains").select("region").eq("team_id", c.teamId).limit(1);
-  const { data: t } = await db.from("teams").select("plan_transactional,credits").eq("id", c.teamId).single();
+  const { data: t } = await db.from("teams").select("plan_transactional,credits,created_at").eq("id", c.teamId).single();
   // Customers only learn whether sending works; account-wide quota and provider details are for platform admins.
   const full = await accountStatus(d?.[0]?.region || "eu-west-1");
   const { data: adm } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).neq("role", "support").maybeSingle() : { data: null };
   const aws = adm ? full : { configured: !!full?.configured, sending: full?.configured ? full?.sending !== false : false };
-  return { credits: t?.credits || 0, aws, system_from: SYSTEM_FROM ? senderFrom(SYSTEM_FROM) : null, regions: (await sendingRegions()).map((id) => ({ id, label: regionLabel(id) })), limits_enforced: ENFORCE_LIMITS, plan: t?.plan_transactional || "free", limits: LIMITS[t?.plan_transactional || "free"] || LIMITS.free };
+  return { credits: t?.credits || 0, aws, system_from: SYSTEM_FROM ? senderFrom(SYSTEM_FROM) : null, regions: (await sendingRegions()).map((id) => ({ id, label: regionLabel(id) })), limits_enforced: ENFORCE_LIMITS, plan: t?.plan_transactional || "free", limits: LIMITS[t?.plan_transactional || "free"] || LIMITS.free,
+    sandbox: sandboxed(t), free_grace_until: (t?.plan_transactional || "free") === "free" && t?.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END) ? FREE_GRACE_END : null };
 }));
 // Admin → Domains (Figma Admin, Customers → Domains): every domain on Delivrie with its workspace, status and 30-day
 // numbers. Platform admins only.

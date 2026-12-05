@@ -21,7 +21,7 @@ def customers_body():
   <div class="w-glow" style="--wash:520px;--sweep:370px;--hz:402px"><div class="wash"></div><div class="sweep"></div><div class="horizon"></div></div>
   <div class="in"><h1>Teams that ship email<br class="w-d"> with their agents</h1><p>What startups, shops and developer tools send with Delivrie.</p></div>
 </section>"""
-    facts = [("4,000", "free emails every month"), ("30 days", "of email history on every plan"), ("96", "MCP tools for your agents")]
+    facts = [("$4", "a month for 8,000 emails"), ("30 days", "of email history on every plan"), ("96", "MCP tools for your agents")]
     st = "".join(f'<div class="s"><b>{a}</b><span>{b}</span></div>' for a, b in facts)
     featured = f"""<section class="w-feat-story">
   <div class="story"><div class="l"><p class="w-eyebrow">Customer stories · Your team here</p>

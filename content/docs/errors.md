@@ -34,7 +34,8 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 409 | `domain_in_use` | Another team owns the domain | Claim it from the Domains page if it's yours |
 | 422 | `validation_error` | A field is missing or invalid, or the `from` domain isn't verified | Read `message`; it names the field |
 | 429 | `daily_quota_exceeded` | Free plan: 133 emails today. Starter: 1,500 | Wait until midnight UTC, buy credits or upgrade |
-| 429 | `monthly_quota_exceeded` | Free plan: 4,000 emails this month | Buy credits or upgrade |
+| 429 | `monthly_quota_exceeded` | Free sandbox: 4,000 test emails this month | Buy credits or upgrade |
+| 402 | `plan_required` | The free sandbox can't send from your own domain or to people outside your team | Choose a plan in Billing; Basic is $4 a month |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
 | 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |

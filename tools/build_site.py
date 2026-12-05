@@ -42,7 +42,7 @@ CTA = """<section class="cta">
     <div class="wrap reveal">
       <img class="cta-mark" src="/assets/mark.svg" width="72" height="51" alt="">
       <h2>Email for builders.<br> Ready when you are.</h2>
-      <p>4,000 free emails every month. No card required.</p>
+      <p>Build free in the sandbox, no card. Send for real from $4 a month.</p>
       <div class="btn-row"><a class="b-primary" href="/signup">Start for free</a><a class="b-secondary" href="/contact-sales">Talk to sales</a></div>
     </div>
   </section>"""
@@ -184,7 +184,7 @@ def cards(items, cols=4):
 def about():
     body = hero("About", "Email infrastructure,<br> built for builders.", "Delivrie is built by Surce Inc, because sending a receipt should not need a deliverability team. Developers, and their agents, ship email with us.", [("Start for free", "/signup", "b-primary"), ("Read the docs", "/docs", "b-secondary")], center=True)
     body += """<section class="section"><div class="wrap"><div class="stats reveal-stagger">
-      <div><b>4,000</b><span>free emails every month</span></div><div><b>$10</b><span>paid plans from, a month</span></div><div><b>64</b><span>MCP tools for AI agents</span></div><div><b>1 call</b><span>to send an email</span></div></div></div></section>"""
+      <div><b>$0</b><span>to build and test, no card</span></div><div><b>$4</b><span>a month for 8,000 emails</span></div><div><b>64</b><span>MCP tools for AI agents</span></div><div><b>1 call</b><span>to send an email</span></div></div></div></section>"""
     body += f"""<section class="section"><div class="wrap split-2">
       <div class="reveal"><h2 class="h2">Why we built it</h2></div>
       <div class="prose reveal"><p>Teams everywhere kept hitting the same wall: emails that never arrived, dashboards that hid the reason, and pricing in dollars that punished growth.</p>
@@ -339,21 +339,22 @@ def not_found():
     page("/404", "Page not found", "This page doesn’t exist.", body, noindex=True)
 
 # ---------------------------------------------------------------- alternative pages (search: "Resend alternative", "cheaper than Resend", "Brevo alternative")
-# Competitor figures: their published US-dollar prices (Resend checked 30 Nov 2026, Brevo 13 Nov 2026 via its Starter plan). Keep in step with pricing.ts.
+# Competitor figures: their published US-dollar prices (Resend checked 5 Dec 2026, Brevo 13 Nov 2026 via its Starter plan). Keep in step with pricing.ts.
 ALTS = {
   "resend": {
-    "name": "Resend", "slug": "resend-alternative", "checked": "30 November 2026",
+    "name": "Resend", "slug": "resend-alternative", "checked": "5 December 2026",
     "title": "Resend alternative you can hand to an AI agent · Delivrie",
-    "desc": "A Resend alternative with the same API request format, keys an AI agent can't misuse, prepaid credits and a hard spending cap. $10 for 20,000 emails, and extra emails and marketing contacts at half Resend's price.",
+    "desc": "A Resend alternative with the same API request format, keys an AI agent can't misuse, prepaid credits and a hard spending cap. $4 for 8,000 emails, $10 for 20,000, and extra emails at half Resend's price.",
     "h1": "The Resend alternative<br> you can hand to an agent.",
     "lede": "Same request format as Resend’s /emails endpoint, so switching is a URL and key change. Give agents keys that can only send, from one domain, set a hard spending cap, and pay less at most volumes.",
-    "rows": [("Free plan", "4,000 / month, 133 a day", "3,000 / month, 100 a day"),
+    "rows": [("Free plan", "Sandbox: test sends to your team, no card", "3,000 / month, 100 a day"),
+             ("8,000 emails a month", "$4 (Basic)", "$20 (Pro)"),
              ("20,000 emails a month", "$10 (Starter)", "$20 (Pro)"),
              ("60,000 emails a month", "$20 (Pro)", "$29 (Pro + 10,000 extra at $0.90 per 1,000)"),
-             ("100,000 emails a month", "$38 (Pro + 40,000 extra at $0.45 per 1,000)", "$35 (Pro)"),
-             ("200,000 emails a month", "$83 (Pro + 140,000 extra at $0.45 per 1,000)", "$125 (Pro + 100,000 extra at $0.90 per 1,000)"),
+             ("100,000 emails a month", "$38 (Pro + 40,000 extra at $0.45 per 1,000)", "$65 (Pro + 50,000 extra), or $90 (Scale)"),
+             ("200,000 emails a month", "$83 (Pro + 140,000 extra at $0.45 per 1,000)", "$155 (Pro + 150,000 extra at $0.90 per 1,000)"),
              ("Extra emails, per 1,000", "$0.40 to $0.45", "$0.90"),
-             ("Marketing, 10,000 contacts", "$40 a month", "$80 a month"),
+             ("Marketing, 10,000 contacts", "$40 a month", "Not listed on Resend’s pricing page"),
              ("SMTP relay", "Yes, ports 587 and 465", "Yes"),
              ("MCP server for AI agents", "Yes, 96 tools with OAuth", "Yes"),
              ("Shared inbox for replies", "Yes", "Yes"),
@@ -361,36 +362,36 @@ ALTS = {
     "why": [("shield", "Safe to hand to an agent", "Give an agent a key with its own daily limit, a list of who it may email, and approval for big sends. It can’t lift those limits itself, and one switch pauses all sending."),
             ("zap", "A bill you can predict", "Buy prepaid credits that never expire, or set a hard spending cap: a send that would take overage past it is refused, not billed."),
             ("code", "Same API shape", "POST /emails with from, to, subject, html, text, cc, bcc, reply_to, headers, attachments, tags, template and an Idempotency-Key header. The response is { id }."),
-            ("mail", "Less at most volumes", "$10 for 20,000 emails, extra emails at $0.40 to $0.45 per 1,000 instead of $0.90, and marketing contacts at half the price.")],
+            ("mail", "Less at every volume", "$4 for 8,000 emails, $10 for 20,000, and extra emails at $0.40 to $0.45 per 1,000 instead of $0.90.")],
     "better": {
       "us": [("Keys built for agents", "Per-key daily and monthly limits, an allowed-recipients rule, big sends held for a person to approve, expiry dates, a pause-all-sending switch, test addresses that never reach a real inbox, and an audit log on every plan."),
              ("No surprise bills", "Prepaid credits that never expire, and a hard spending cap you set in Billing."),
-             ("Less at most volumes", "20,000 emails for $10 instead of $20, extra emails at $0.40 to $0.45 per 1,000 instead of $0.90, and 10,000 marketing contacts for $40 instead of $80. More free email too: 4,000 a month instead of 3,000."),
+             ("Less at every volume", "8,000 emails for $4 and 20,000 for $10 instead of $20, 100,000 for $38 instead of $65, and extra emails at $0.40 to $0.45 per 1,000 instead of $0.90."),
              ("Switch without rewriting", "Keep the official Resend SDK and change one environment variable, or use ours, which sends React Email components the same way. We test the switch against our live API every day."),
              ("Built for AI coding", "An MCP server with 96 tools for Claude, Cursor and Codex, and docs your assistant can read as llms.txt and Markdown.")],
-      "them": [("Cheaper at 100,000 emails", "Resend’s $35 Pro plan includes 100,000 emails a month; on Delivrie that’s $38 (Pro plus 40,000 extra). Past that, Delivrie’s extra emails cost less than half."),
+      "them": [("A free plan that sends to anyone", "Resend’s free plan sends 3,000 real emails a month. Delivrie’s free sandbox only sends to your team and test addresses; real sending starts at $4."),
                ("Sending regions on four continents", "Resend sends from the US, Ireland, Brazil and Japan. Delivrie sends from Ireland today."),
                ("A longer track record", "Resend has been running at large scale for longer, which matters if your procurement team asks.")],
-      "pick_us": "You let AI agents send email and want keys they can’t misuse and a bill that can’t run away, or you send under 60,000 or well over 100,000 emails a month.",
-      "pick_them": "You need to send from the US, Brazil or Japan, or you send about 100,000 emails a month and price is what matters most.",
+      "pick_us": "You let AI agents send email and want keys they can’t misuse and a bill that can’t run away, or price matters: Delivrie costs less at every volume from 8,000 emails a month.",
+      "pick_them": "You need to send from the US, Brazil or Japan, or you send under 3,000 emails a month and want to pay nothing.",
     },
     "before": 'curl https://api.resend.com/emails \\\n  -H "Authorization: Bearer re_…" \\\n  -H "Content-Type: application/json" \\\n  -d \'{\n    "from": "Acme <hi@acme.com>",\n    "to": "ada@example.com",\n    "subject": "Welcome",\n    "html": "<p>Hi Ada</p>"\n  }\'',
     "after": 'curl https://delivrie.io/api/emails \\\n  -H "Authorization: Bearer dlv_…" \\\n  -H "Content-Type: application/json" \\\n  -d \'{\n    "from": "Acme <hi@acme.com>",\n    "to": "ada@example.com",\n    "subject": "Welcome",\n    "html": "<p>Hi Ada</p>"\n  }\'',
     "steps": "Add and verify your domain in Delivrie, create an API key, then change the base URL and key, or keep the Resend SDK and set RESEND_BASE_URL=https://delivrie.io/api. Webhook events and payloads are the same; only the signature headers are named webhook-* instead of svix-*.",
-    "faq": [("Is Delivrie cheaper than Resend?", "At most volumes. Starter is $10 a month for 20,000 emails (Resend Pro is $20), extra emails are $0.40 to $0.45 per 1,000 (Resend charges $0.90), marketing contacts cost half as much, and the free plan sends 4,000 a month instead of 3,000. At exactly 100,000 emails a month Resend is a little cheaper: $35 against $38 on Delivrie (Pro plus 40,000 extra)."),
+    "faq": [("Is Delivrie cheaper than Resend?", "Yes, from 8,000 emails a month up. Basic is $4 for 8,000 emails, Starter $10 for 20,000 (Resend Pro is $20 for 50,000), and extra emails are $0.40 to $0.45 per 1,000 where Resend charges $0.90: 100,000 emails a month is $38 on Delivrie and $65 on Resend. Under 3,000 emails a month, Resend’s free plan costs nothing; Delivrie’s free sandbox is for testing only."),
             ("Is Delivrie a good Resend alternative?", "If you send transactional email through an API or SMTP, yes: the request format matches Resend’s /emails endpoint, and Delivrie adds broadcasts, automations, a shared inbox and an MCP server for AI agents on every plan."),
             ("Can I let an AI agent send email with Delivrie?", "Yes. Create a sending-only key and give it guardrails: a daily limit, who it may email (your contacts, or set domains), and a number of recipients above which a person must approve the send. Only a person in the dashboard can loosen them. Keep a spending cap in Billing, and use the test addresses while you build."),
             ("Can I switch from Resend without rewriting my code?", "Yes. Keep the official Resend SDK and set RESEND_BASE_URL=https://delivrie.io/api with a Delivrie API key, or change the base URL in your own HTTP calls. We run the Resend SDK against Delivrie’s live API every day to make sure it keeps working. Verify your sending domain in Delivrie first."),
-            ("Is Delivrie better than Resend?", "It’s built for teams that let agents send: tighter keys, a hard spending cap and prepaid credits, and it costs less at most volumes. Resend sends from more regions and is cheaper at exactly 100,000 emails a month. Pick the one that fits how you send."),
+            ("Is Delivrie better than Resend?", "It’s built for teams that let agents send: tighter keys, a hard spending cap and prepaid credits, and it costs less from 8,000 emails a month up. Resend sends from more regions and has a free plan for real sending. Pick the one that fits how you send."),
             ("Does Delivrie work for teams in the US?", "Yes. Prices are in US dollars, you can pay by card, and the API, SMTP relay and MCP server work from anywhere.")],
   },
   "brevo": {
     "name": "Brevo", "slug": "brevo-alternative",
     "title": "Brevo alternative for developers: cheaper email API · Delivrie",
-    "desc": "A Brevo alternative built for developers: a simple email API, SMTP and MCP, no “Sent with Brevo” footer, 4,000 free emails a month and Starter at $10 instead of $32.",
+    "desc": "A Brevo alternative built for developers: a simple email API, SMTP and MCP, no “Sent with Brevo” footer, Basic at $4 for 8,000 emails and Starter at $10 instead of $32.",
     "h1": "The Brevo alternative<br> built for developers.",
     "lede": "Brevo is a marketing suite. Delivrie is an email API: transactional email, broadcasts and an inbox with a clean REST API, SMTP and an MCP server, no provider footer and a third of the price at 20,000 emails.",
-    "rows": [("Free plan", "4,000 / month, 133 a day", "300 a day, with a “Sent with Brevo” footer"),
+    "rows": [("Free plan", "Sandbox: test sends to your team, no card", "300 a day, with a “Sent with Brevo” footer"),
              ("20,000 emails a month", "$10 (Starter)", "$32 (Starter)"),
              ("100,000 emails a month", "$38 (Pro + 40,000 extra)", "$82 (Starter)"),
              ("Extra emails", "$0.40 to $0.45 per 1,000", "Move up a plan"),
