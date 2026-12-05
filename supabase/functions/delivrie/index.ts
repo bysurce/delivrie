@@ -1074,6 +1074,7 @@ route("POST", "/domains/claims", async (_r, c, _p, _u, b) => {
   const name = String(b?.name || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   const { data: existing } = await db.from("domains").select("id,team_id").eq("name", name).maybeSingle();
   if (!existing) throw bad(`${name} isn't on Delivrie yet. Add it as a new domain instead.`);
+  if (name === AGENT_DOMAIN) notAgentDomain({ name });
   if (existing.team_id === c.teamId) throw bad(`${name} is already in this team.`);
   await checkLimit(c, "domains", "domains", "custom domain");
   const { data: open } = await db.from("domain_claims").select("*").eq("team_id", c.teamId).eq("name", name).eq("status", "pending").gt("expires_at", new Date().toISOString()).maybeSingle();
@@ -1150,8 +1151,13 @@ route("POST", "/domains/:id/cloudflare", async (_r, c, p, _u, b) => {
   if (u.status === "verified" && d.status !== "verified") waitUntil(domainVerifiedEmail(u));
   return { ...domainOut(u), cloudflare: result };
 });
-route("PATCH", "/domains/:id", async (_r, c, p, _u, b) => { needFull(c); return domainOut(await updateDomainConfig(await getDomain(c, p.id), b || {})); });
-route("DELETE", "/domains/:id", async (_r, c, p) => { needFull(c); const d = await getDomain(c, p.id); await deleteDomain(d); return { object: "domain", id: d.id, deleted: true }; });
+/** agents.delivrie.io carries every team's instant agent addresses: nobody changes or deletes it through the API. */
+function notAgentDomain(d: Any) {
+  if (d?.name === AGENT_DOMAIN) throw new HttpError(403, "domain_managed", `${AGENT_DOMAIN} is managed by Delivrie: it serves every team's instant agent addresses, so it can't be changed or deleted here.`);
+  return d;
+}
+route("PATCH", "/domains/:id", async (_r, c, p, _u, b) => { needFull(c); return domainOut(await updateDomainConfig(notAgentDomain(await getDomain(c, p.id)), b || {})); });
+route("DELETE", "/domains/:id", async (_r, c, p) => { needFull(c); const d = notAgentDomain(await getDomain(c, p.id)); await deleteDomain(d); return { object: "domain", id: d.id, deleted: true }; });
 
 // audit log, every plan: newest first, filter by action prefix or actor, cursor with ?before=<id>. Enterprise sees
 // the full history; other plans see the last AUDIT_DAYS days (everything is recorded, so upgrading shows it all).

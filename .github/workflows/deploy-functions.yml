@@ -29,9 +29,18 @@ jobs:
           node-version: 22
       - name: Check every function file parses
         run: npm install --no-save --silent typescript@5 && node tools/check-functions.mjs
+      # setup-cli looks up "latest" through the GitHub API, which sometimes hits its rate limit; the release download is the fallback.
       - uses: supabase/setup-cli@v1
+        id: cli
+        continue-on-error: true
         with:
           version: latest
+      - name: Supabase CLI from the release download (if the step above failed)
+        if: steps.cli.outcome == 'failure'
+        run: |
+          # The release download link isn't rate-limited like the API (and npm can't install the CLI globally).
+          curl -fsSL --retry 3 https://github.com/supabase/cli/releases/latest/download/supabase_linux_amd64.tar.gz | sudo tar -xz -C /usr/local/bin supabase
+          supabase --version
       # Both functions check their own credentials (API keys, user sessions, Paystack signatures),
       # so Supabase's JWT gate stays off.
       - run: supabase functions deploy delivrie --project-ref "$PROJECT_REF" --no-verify-jwt --yes

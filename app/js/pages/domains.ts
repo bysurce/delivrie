@@ -137,6 +137,7 @@ export async function detail(ctx) {
     root.innerHTML = `<div class="page wide"><div class="page-head"><div><div class="eyebrow">${statusBadge(d.status)}<span class="dim" style="margin-left:8px">${FLAG[d.region] || ""} ${esc(d.region_label || d.region)}</span></div><h1 style="margin-top:6px">${esc(d.name)}</h1></div>
       <div class="actions"><button class="btn btn-secondary" data-verify>${icon("refresh", 13)} Verify DNS</button><button class="ibtn boxed" data-more>${icon("more")}</button></div></div>
       ${ctx.query.new && d.status !== "verified" ? `<div class="banner">${icon("info", 14)} <span>Add these records at your DNS provider (Cloudflare, Route 53, GoDaddy…). Names are relative to <b>${esc(d.name)}</b>; some providers want the full name, e.g. <span class="mono">${esc(d.records?.[0]?.name || "")}.${esc(d.name)}</span>.</span></div>` : ""}
+      ${d.name === "agents.delivrie.io" ? `<div class="banner">${icon("lock", 14)} <span>Managed by Delivrie. This domain serves every team's instant agent addresses, so it can't be changed or deleted here. Teams create addresses on it from Inbox → New inbox.</span></div>` : ""}
       ${d.status === "failed" ? `<div class="banner warn">${icon("alert", 14)} We couldn’t find your records within 72 hours. Double-check them, then click Verify DNS to start again.<a class="btn btn-secondary btn-sm" href="/docs#domain-not-verifying">Troubleshoot</a></div>` : ""}
       <div class="card card-pad" style="margin-bottom:18px"><div class="timeline">${tl.map(([n, t, ok]) => `<div class="tl-item"><div class="tl-dot" style="${ok ? "border-color:#2e5b45;background:rgba(63,166,114,.12);color:var(--green-2)" : "color:var(--fg-3)"}">${icon(ok ? "check" : "clock", 13)}</div><div class="n">${n}</div><div class="t">${t ? fmtDateTime(t) : d.status === "pending" ? "Checking…" : "—"}</div></div>`).join("")}</div></div>
       <div class="ul-tabs"><button class="ul-tab ${tab === "records" ? "on" : ""}" data-tab="records">DNS records</button><button class="ul-tab ${tab === "configuration" ? "on" : ""}" data-tab="configuration">Configuration</button></div>
@@ -163,7 +164,7 @@ export async function detail(ctx) {
     { label: "Copy records as text", icon: "copy", onClick: () => navigator.clipboard.writeText((d.records || []).map((r) => `${r.type}\t${r.name}.${d.name}\t${r.priority ? r.priority + " " : ""}${r.value}`).join("\n")).then(() => toast("Records copied")) },
     { label: "Send with this domain", icon: "code", onClick: () => drawer({ title: "Send from " + esc(d.name), wide: true, body: codeBlock(`curl -X POST ${location.origin}/api/emails \\\n  -H "Authorization: Bearer dlv_xxxxxxxxx" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "from": "${state.team.name} <hello@${d.name}>",\n    "to": ["you@example.com"],\n    "subject": "Hello",\n    "html": "<p>It works!</p>"\n  }'`, { lang: "sh" }) }) },
     { label: "Copy ID", icon: "copy", onClick: () => navigator.clipboard.writeText(id).then(() => toast("ID copied")) },
-    { sep: true }, { label: "Delete domain", icon: "trash", danger: true, onClick: () => del(d, ctx) }], { align: "right" }));
+    ...(d.name === "agents.delivrie.io" ? [] : [{ sep: true }, { label: "Delete domain", icon: "trash", danger: true, onClick: () => del(d, ctx) }])], { align: "right" }));
   draw();
 }
 
