@@ -55,7 +55,7 @@ export async function add(ctx) {
       <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Advanced options</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
         <div class="field"><label>Custom return path</label><input class="input mono" data-rp value="send"><span class="hint">Subdomain used for SPF and bounces. Defaults to <span class="mono">send</span>.</span></div>
         <label class="row-flex" style="justify-content:space-between"><span>Click tracking</span><input type="checkbox" class="toggle" data-click></label>
-        <label class="row-flex" style="justify-content:space-between"><span>Open tracking</span><input type="checkbox" class="toggle" data-open></label>
+        <label class="row-flex" style="justify-content:space-between"><span>Open tracking</span><input type="checkbox" class="toggle" data-open checked></label>
         <label class="row-flex" style="justify-content:space-between"><span>Receive emails on this domain</span><input type="checkbox" class="toggle" data-recv></label></div></details>
       <div class="row-flex" style="margin-top:16px"><button class="btn btn-primary" data-add>Add domain</button></div></div></div>
       <div class="step disabled"><div class="step-num">2</div><div class="step-card"><h3>Add DNS records</h3><p class="sub">Copy the records into your DNS provider.</p></div></div>

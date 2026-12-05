@@ -19,7 +19,7 @@ curl -X POST https://delivrie.io/api/domains \
   -d '{ "name": "mail.acme.com" }'
 ```
 
-The response lists the records to add. Options: `return_path` (bounce subdomain, default `send`), `open_tracking` and `click_tracking` (both off by default). Mail is sent from Ireland (`eu-west-1`).
+The response lists the records to add. Options: `return_path` (bounce subdomain, default `send`), `open_tracking` (on by default) and `click_tracking` (off by default). Mail is sent from Ireland (`eu-west-1`).
 
 ## The DNS records
 
@@ -85,7 +85,7 @@ Change these on the domain's page or with `PATCH /domains/:id`:
 
 | Setting | What it does |
 | --- | --- |
-| `open_tracking` | Adds an invisible image to count opens. Off by default |
+| `open_tracking` | Adds an invisible image to count opens. On by default; pass `false` to turn it off |
 | `click_tracking` | Rewrites links to count clicks. Off by default |
 | `tls` | `opportunistic` (default) uses TLS when the receiving server supports it; `enforced` only delivers over TLS |
 | `return_path` | The bounce subdomain label, default `send`. Changing it gives you new SPF records to add |

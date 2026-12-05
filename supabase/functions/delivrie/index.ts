@@ -1918,21 +1918,24 @@ Deno.serve(async (req) => {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       return json(await agentMailSelfTest(req));
     }
-    // Turns open/click tracking on or off for Delivrie's own domains, including the managed agents.delivrie.io that the
-    // dashboard can't change (scheduler secret required; only the team that owns SYSTEM_FROM's domain).
+    // Turns open/click tracking on or off for Delivrie's own domains (including the managed agents.delivrie.io that the
+    // dashboard can't change), or with all_without for every domain that has it off. Scheduler secret required.
     if (path === "/maintenance/tracking" && req.method === "POST") {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       const b = await req.json().catch(() => ({}));
       const { data: sys } = await db.from("domains").select("team_id").eq("name", domainOf(SYSTEM_FROM)).eq("status", "verified").maybeSingle();
       const patch: Any = {};
       for (const k of ["open_tracking", "click_tracking"]) if (typeof b?.[k] === "boolean") patch[k] = b[k];
-      if (!sys || !Object.keys(patch).length || !Array.isArray(b?.domains)) return json({ error: "Pass domains and open_tracking or click_tracking" }, 400);
+      // all_without: every domain (any team) that has the setting off, e.g. after the default changed to on.
+      if (!sys || !Object.keys(patch).length || !(Array.isArray(b?.domains) || b?.all_without)) return json({ error: "Pass domains (or all_without: true) and open_tracking or click_tracking" }, 400);
       const out = [];
-      for (const name of b.domains.slice(0, 20)) {
-        const { data: d } = await db.from("domains").select("*").eq("team_id", sys.team_id).eq("name", String(name)).maybeSingle();
-        if (!d) { out.push({ name, error: "not found in Delivrie's team" }); continue; }
-        try { const r = await updateDomainConfig(d, patch); out.push({ name, open_tracking: r.open_tracking, click_tracking: r.click_tracking }); }
-        catch (e) { out.push({ name, error: String((e as Error).message || e) }); }
+      const key = Object.keys(patch)[0];
+      const rows: Any[] = b?.all_without
+        ? (await db.from("domains").select("*").eq(key, !patch[key]).limit(500)).data || []
+        : (await db.from("domains").select("*").eq("team_id", sys.team_id).in("name", b.domains.slice(0, 20).map(String))).data || [];
+      for (const d of rows) {
+        try { const r = await updateDomainConfig(d, patch); out.push({ name: d.name, open_tracking: r.open_tracking, click_tracking: r.click_tracking }); }
+        catch (e) { out.push({ name: d.name, error: String((e as Error).message || e) }); }
       }
       return json({ data: out });
     }

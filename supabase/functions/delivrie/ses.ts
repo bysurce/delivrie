@@ -110,7 +110,7 @@ export async function createDomain(teamId: string, name: string, region: string,
   const { priv, pub } = await generateDkimKey();
   const { data: d, error } = await db.from("domains").insert({
     team_id: teamId, name, region, status: "not_started", return_path: opts.return_path || "send",
-    receiving_enabled: !!opts.receiving_enabled, click_tracking: !!opts.click_tracking, open_tracking: !!opts.open_tracking, tls: opts.tls || "opportunistic",
+    receiving_enabled: !!opts.receiving_enabled, click_tracking: !!opts.click_tracking, open_tracking: opts.open_tracking !== false, // on unless turned off: opens show in metrics from the first email tls: opts.tls || "opportunistic",
   }).select().single();
   if (error) throw new HttpError(422, "validation_error", error.message);
   try {
