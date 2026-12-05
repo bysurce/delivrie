@@ -54,10 +54,17 @@ const raw = (s: string): Block => ({ h: s, t: "" });
 // Blocks used to be wrapped one by one; now the whole email body is wrapped once in renderEmail (gmailKeep), so
 // every block type is covered. keep() stays a plain pass-through for the blocks that still call it.
 export const keep = (html: string) => html;
-/** No tricks for the Gmail apps' dark modes: their iPhone and Android apps recolour emails in opposite ways, and every
- * workaround (gradient backgrounds, text clipped to gradients, screen/difference blends) left text invisible in one of
- * them. With plain colours each app recolours the whole email consistently, so it's always readable. */
-const gmailKeep = (html: string) => html;
+/**
+ * Fixed colours in Gmail's dark mode: black background, white and grey text, yellow highlights, whatever the app does.
+ *  - The page's black is a background image (a one-colour gradient), which Gmail never recolours.
+ *  - Gmail on iPhone recolours every colour it can see, including this <style> block: in dark mode the two wrappers'
+ *    black turns white, and "screen" then "difference" over white inverts their contents back. So the headline, text,
+ *    buttons and badges inside use plain colours only (Gmail flips them, the wrappers flip them back).
+ *  - Images aren't recoloured by Gmail, so the logo stays outside the wrappers (inside, it would be flipped).
+ *  - Everywhere else (Gmail in light mode, Gmail on the web, Apple Mail, Outlook) the wrappers stay black, and black
+ *    screen/difference changes nothing.
+ */
+const gmailKeep = (html: string) => `<div class="gm-s"><div class="gm-d">${html}</div></div>`;
 export const p = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-tx" style="margin:0;font:400 16px/25px ${FONT};color:${C.body}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 export const small = (text: string, o: { html?: boolean } = {}): Block => ({ h: keep(`<p class="dlv-mu" style="margin:0;font:400 13px/1.55 ${FONT};color:${C.mute}">${o.html ? text : esc(text)}</p>`), t: o.html ? text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : text });
 // The Figma system emails open straight with the message, so greetings render nothing.
@@ -152,19 +159,21 @@ export function renderEmail(o: EmailParts): Rendered {
   const foot = (href: string, label: string) => `<a href="${esc(href)}" style="font:400 13px/16px ${FONT};color:${C.body};text-decoration:underline">${label}</a>`;
   // Black as a one-colour gradient: the Gmail apps in dark mode recolour background colours but not background
   // images (tested on Gmail iOS), and a gradient is an image. The plain colour covers clients without gradients.
-  const BLACK = "background-color:#000000";
+  const BLACK = "background-color:#000000;background-image:linear-gradient(#000000,#000000)";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no"><meta name="color-scheme" content="dark only"><meta name="supported-color-schemes" content="dark"><title>${esc(o.subject)}</title>
 <style>@font-face{font-family:'Calamantus';font-weight:400;src:url(${SITE}/assets/fonts/Calamantus-Regular.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:500;src:url(${SITE}/assets/fonts/Calamantus-Medium.woff) format('woff')}@font-face{font-family:'Calamantus';font-weight:600;src:url(${SITE}/assets/fonts/Calamantus-SemiBold.woff) format('woff')}
 :root{color-scheme:dark only;supported-color-schemes:dark only}
+u + .body .gm-s{background:#000000;mix-blend-mode:screen}u + .body .gm-d{background:#000000;mix-blend-mode:difference}
 @media (max-width:620px){.dlv-pad{padding-left:24px!important;padding-right:24px!important}.dlv-top{padding-top:48px!important}.dlv-h{font-size:32px!important;line-height:38px!important}}</style></head>
 <body class="dlv-bg body" bgcolor="#000000" style="margin:0;padding:0;${BLACK};-webkit-font-smoothing:antialiased">
 ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}</div>` : ""}
 <table role="presentation" class="dlv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="${BLACK}"><tr><td class="dlv-bg" align="center" bgcolor="#000000" style="${BLACK}">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" class="dlv-bg" style="width:100%;max-width:640px;${BLACK}">
-<tr><td style="padding:0">${gmailKeep(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td class="dlv-pad dlv-top" align="left" style="padding:80px 64px 0">
-<a href="${SITE}" style="text-decoration:none"><img src="${SITE}/assets/delivrie-icon.png" width="64" height="64" alt="Delivrie" style="display:block;border:0;width:64px;height:64px;border-radius:16px"></a>
-<div style="margin:48px 0 0">${keep(`<h1 class="dlv-h dlv-ink" style="margin:0;font:400 40px/46px ${FONT};letter-spacing:-0.8px;color:${C.ink}">${headline}</h1>`)}</div></td></tr>
+<a href="${SITE}" style="text-decoration:none"><img src="${SITE}/assets/delivrie-icon.png" width="64" height="64" alt="Delivrie" style="display:block;border:0;width:64px;height:64px;border-radius:16px"></a></td></tr>
+<tr><td style="padding:0">${gmailKeep(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="dlv-pad" align="left" style="padding:48px 64px 0">
+<h1 class="dlv-h dlv-ink" style="margin:0;font:400 40px/46px ${FONT};letter-spacing:-0.8px;color:${C.ink}">${headline}</h1></td></tr>
 <tr><td class="dlv-pad" align="left" style="padding:20px 64px 0">${blocks.map((b, i) => `<div style="${i ? `margin-top:${b.m ?? blocks[i - 1].after ?? 24}px` : ""}">${b.h}</div>`).join("")}</td></tr>
 <tr><td class="dlv-pad" align="left" style="padding:72px 64px 72px">
 ${keep(`<p class="dlv-mu" style="margin:0;font:400 13px/22px ${FONT};color:${C.mute}">8 The&#8203; Green, Suite&#8203; R<br>Dover,&#8203; DE&#8203; 19901, United&#8203; States</p>
