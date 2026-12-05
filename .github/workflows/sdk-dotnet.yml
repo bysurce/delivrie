@@ -25,11 +25,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Resource methods match tools/sdk_spec.py
         working-directory: .
         run: python3 tools/gen_sdks.py --check
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       - run: dotnet build src/Delivrie/Delivrie.csproj -c Release
@@ -46,8 +46,8 @@ jobs:
     env:
       HAS_NUGET_KEY: ${{ secrets.NUGET_API_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       - name: Sign in to NuGet (trusted publishing)

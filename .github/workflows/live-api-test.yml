@@ -21,8 +21,8 @@ jobs:
       DELIVRIE_TEST_KEY: ${{ secrets.DELIVRIE_TEST_KEY }}
       RESEND_BASE_URL: https://delivrie.io/api
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install the published SDKs
@@ -32,7 +32,7 @@ jobs:
         run: npm install --no-audit --no-fund && npm run build
       - name: Run the live test (Node SDK, Resend SDK, CLI)
         run: node tools/live-test.mjs
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         if: always()
         with:
           go-version: stable
