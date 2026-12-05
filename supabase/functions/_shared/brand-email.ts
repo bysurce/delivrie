@@ -22,7 +22,7 @@ const SENDERS: Record<string, [string, string]> = {
   domains: [TEAM, "notifications"], developers: [TEAM, "notifications"], dedicated_ips: [TEAM, "notifications"], preview: [TEAM, "notifications"],
   billing: [TEAM, "billing"],
   support: [TEAM, "support"],
-  changelog: [TEAM, "updates"], updates: [TEAM, "updates"],
+  changelog: [SENDER_NAME, "updates"], updates: [SENDER_NAME, "updates"],
 };
 /** The sender for one kind of email, e.g. senderFor("welcome", SYSTEM_FROM) → "Delivrie Onboarding <onboarding@delivrie.io>". */
 export function senderFor(category: string, systemFrom: string) {
