@@ -187,4 +187,5 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 
 - [MCP server](https://delivrie.io/docs/mcp.md): install in Claude, Cursor, Codex, v0, Antigravity and VS Code, and the full tool list
 - [Everything in one file](https://delivrie.io/llms-full.txt): all guides and the full API reference
+- [OpenAPI spec](https://delivrie.io/openapi.json): the whole API as OpenAPI 3.1
 - [Pricing](https://delivrie.io/pricing.md): plans, limits, overage and contacts pricing as Markdown (JSON at https://delivrie.io/pricing.json)

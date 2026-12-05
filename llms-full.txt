@@ -258,6 +258,7 @@ AI coding tools write better email code when they read the right docs. Delivrie 
 | --- | --- |
 | [delivrie.io/llms.txt](https://delivrie.io/llms.txt) | An index of every guide and API endpoint, with links to Markdown versions |
 | [delivrie.io/llms-full.txt](https://delivrie.io/llms-full.txt) | All guides and the full API reference in one Markdown file |
+| [delivrie.io/openapi.json](https://delivrie.io/openapi.json) | The API as an OpenAPI 3.1 spec, for client generators, API tools and agent frameworks |
 | `https://delivrie.io/docs/<page>.md` | Any docs page as Markdown, for example [/docs/quickstart.md](https://delivrie.io/docs/quickstart.md) or [/docs/api/send-email.md](https://delivrie.io/docs/api/send-email.md) |
 
 Every docs page also has **Copy page** (Markdown for your clipboard) and **Open in Claude** buttons.
@@ -652,7 +653,7 @@ To limit one API key rather than the whole team, give it [guardrails](/docs/api-
 
 The official delivrie npm package for Node.js and TypeScript: install, configuration, results and errors, retries, every method, attachments and webhook verification.
 
-The `delivrie` package is the official SDK for Node.js and TypeScript. It has no dependencies and uses only web-standard APIs (`fetch` and Web Crypto), so the same code runs on Node.js 18+, Bun, Deno, Cloudflare Workers and Vercel Edge. Source: [github.com/bysurce/delivrie](https://github.com/bysurce/delivrie/tree/main/sdk/node).
+The `delivrie` package is the official SDK for Node.js and TypeScript. It has no dependencies and uses only web-standard APIs (`fetch` and Web Crypto), so the same code runs on Node.js 18+, Bun, Deno, Cloudflare Workers and Vercel Edge. Source: [github.com/bysurce/delivrie](https://github.com/bysurce/delivrie/tree/main/sdk/node). For other languages and tools, the whole API is also published as an [OpenAPI 3.1 spec](https://delivrie.io/openapi.json).
 
 ```bash npm
 npm install delivrie

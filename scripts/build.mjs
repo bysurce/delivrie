@@ -57,6 +57,8 @@ let copied = 0;
 })(root);
 
 console.log(`Built out/: compiled the TypeScript and copied ${copied} files.`);
+// The OpenAPI spec, from the API reference (out/openapi.json).
+await import(path.join(root, "scripts/build_openapi.mjs"));
 
 // The Content-Security-Policy (vercel.json) forbids inline scripts and inline event handlers, so the browser would
 // silently skip them. Fail the build instead, pointing at the file. Data scripts (JSON-LD) are fine.

@@ -181,7 +181,7 @@ def llms(d, api_mds, mcp):
     for e in d["ALL_ENDPOINTS"]:
         idx.append(f"- [{e['title']}]({SITE}/docs/api/{e['slug']}.md): `{e['m']} {e['path']}`. {e.get('desc', '')}")
     idx.extend(["", "## Optional", "", f"- [MCP server]({SITE}/docs/mcp.md): install in Claude, Cursor, Codex, v0, Antigravity and VS Code, and the full tool list",
-                f"- [Everything in one file]({SITE}/llms-full.txt): all guides and the full API reference", f"- [Pricing]({SITE}/pricing.md): plans, limits, overage and contacts pricing as Markdown (JSON at {SITE}/pricing.json)", ""])
+                f"- [Everything in one file]({SITE}/llms-full.txt): all guides and the full API reference", f"- [OpenAPI spec]({SITE}/openapi.json): the whole API as OpenAPI 3.1", f"- [Pricing]({SITE}/pricing.md): plans, limits, overage and contacts pricing as Markdown (JSON at {SITE}/pricing.json)", ""])
     wr("llms.txt", "\n".join(idx))
     full = ["\n".join(idx[:6]), ""]
     for group, items in d["GROUPS"]:
