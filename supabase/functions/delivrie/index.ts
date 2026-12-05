@@ -1918,6 +1918,24 @@ Deno.serve(async (req) => {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       return json(await agentMailSelfTest(req));
     }
+    // Turns open/click tracking on or off for Delivrie's own domains, including the managed agents.delivrie.io that the
+    // dashboard can't change (scheduler secret required; only the team that owns SYSTEM_FROM's domain).
+    if (path === "/maintenance/tracking" && req.method === "POST") {
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
+      const b = await req.json().catch(() => ({}));
+      const { data: sys } = await db.from("domains").select("team_id").eq("name", domainOf(SYSTEM_FROM)).eq("status", "verified").maybeSingle();
+      const patch: Any = {};
+      for (const k of ["open_tracking", "click_tracking"]) if (typeof b?.[k] === "boolean") patch[k] = b[k];
+      if (!sys || !Object.keys(patch).length || !Array.isArray(b?.domains)) return json({ error: "Pass domains and open_tracking or click_tracking" }, 400);
+      const out = [];
+      for (const name of b.domains.slice(0, 20)) {
+        const { data: d } = await db.from("domains").select("*").eq("team_id", sys.team_id).eq("name", String(name)).maybeSingle();
+        if (!d) { out.push({ name, error: "not found in Delivrie's team" }); continue; }
+        try { const r = await updateDomainConfig(d, patch); out.push({ name, open_tracking: r.open_tracking, click_tracking: r.click_tracking }); }
+        catch (e) { out.push({ name, error: String((e as Error).message || e) }); }
+      }
+      return json({ data: out });
+    }
     if (path === "/docs") return json({ docs: DOCS });
     const oauth = await oauthPublic(req, path);
     if (oauth) return oauth;
