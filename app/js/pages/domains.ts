@@ -157,7 +157,12 @@ export async function detail(ctx) {
   on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; history.replaceState({}, "", `/domains/${id}${tab === "configuration" ? "?tab=configuration" : ""}`); draw(); });
   on(root, "change", "[data-cfg]", (_e, cb) => patch({ [cb.dataset.cfg]: cb.checked }));
   on(root, "click", "[data-saverp]", () => patch({ return_path: root.querySelector("[data-rp]").value.trim().toLowerCase() }));
-  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, (u) => { d = u; ctx.query.new = null; draw(); }));
+  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, async (u) => {
+    d = u; ctx.query.new = null; draw();
+    toast(u.cloudflare?.created?.length ? `Added ${u.cloudflare.created.length} DNS records on Cloudflare. Checking them now…` : "Your Cloudflare DNS is already set up. Checking it now…");
+    // Check straight away rather than leaving the domain on Pending until the next background check.
+    const v = await verify(id).catch(() => null); if (v) { d = v; draw(); }
+  }));
   on(root, "click", "[data-verify]", async (_e, b) => { b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`; const u = await verify(id); if (u) d = u; ctx.query.new = null; draw(); });
   on(root, "click", "[data-more]", (_e, b) => menu(b, [
     { label: "Copy records as text", icon: "copy", onClick: () => navigator.clipboard.writeText((d.records || []).map((r) => `${r.type}\t${r.name}.${d.name}\t${r.priority ? r.priority + " " : ""}${r.value}`).join("\n")).then(() => toast("Records copied")) },
