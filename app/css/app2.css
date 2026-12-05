@@ -764,3 +764,9 @@ body.wr-body { background: #0b0b0d; }
 .ib-flag.dangerous { border-color: rgba(242,119,123,.4); background: rgba(242,119,123,.08); color: #f2a3a6; }
 .ib-flag .ico { flex: none; margin-top: 2px; }
 .ib-flag b { font-weight: 600; margin-right: 2px; }
+/* Inbox · meeting invite card */
+.ib-event { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); font-size: calc(13px + var(--fs-up, 0px)); }
+.ib-event .ic { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: rgba(76,141,246,.12); color: #7fa8f5; }
+.ib-event b { display: block; font-weight: 600; margin-bottom: 2px; }
+.ib-event .dim { line-height: 1.5; overflow-wrap: anywhere; }
+.ib-event.off b { text-decoration: line-through; color: var(--fg-3); }

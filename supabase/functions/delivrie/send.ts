@@ -1,5 +1,6 @@
 import { AwsError, sesv2 } from "./aws.ts";
 import { screenEmail } from "./armor.ts";
+import { saveInvite } from "./calendar.ts";
 import { isDeactivated } from "./inbox-rules.ts";
 import { buildMime, EMAIL_RE, formatAddress, parseAddress, parseMime, b64ToBytes } from "./mime.ts";
 import { creds } from "./ses.ts";
@@ -440,6 +441,12 @@ async function handleInbound(msg: Any) {
       await emit(d.team_id, "email.received", { email_id: e.id, from: e.from, to: e.to, subject: e.subject, created_at: e.created_at, message_id: e.headers?.["message-id"] || null, attachments: (e.attachments || []).map((a: Any) => ({ id: a.id, filename: a.filename, content_type: a.content_type, size: a.size })) });
       await autoForward(d, e, rcpt, parsed, msg).catch((err) => console.error("auto-forward failed", e.id, err));
       if (onInboundMail) await onInboundMail(e, msg.receipt?.spamVerdict?.status === "FAIL").catch((err) => console.error("inbox handling failed", e.id, err));
+      // A meeting invite becomes a calendar event for the inbox it was sent to (calendar.ts).
+      if (parsed?.calendar && e.screening?.verdict !== "dangerous") {
+        try {
+          for (const ev of await saveInvite(d.team_id, e, parsed.calendar)) await emit(d.team_id, ev.status === "cancelled" ? "inbox.calendar.cancelled" : "inbox.calendar.invite", { event_id: ev.id, inbox_id: ev.inbox_id, thread_id: ev.thread_id, email_id: e.id, uid: ev.uid, summary: ev.summary, starts_at: ev.starts_at, ends_at: ev.ends_at, organizer: ev.organizer, status: ev.status });
+        } catch (err) { console.error("calendar invite", e.id, err); }
+      }
     }
   }
 }

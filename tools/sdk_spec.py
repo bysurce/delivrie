@@ -134,6 +134,8 @@ RESOURCES = [
     ]),
     ("inbox", "Inbox", "Conversations, drafts and notes in the Inbox.", [
         ("threads", "GET", "/inbox/threads", "query", "Threads, newest first. Filters: inbox, status, unread, needs_reply, assignee, label, q."),
+        ("events", "GET", "/inbox/events", "query", "Meeting invites received in the Inbox: { inbox, thread, status, from, to, limit }."),
+        ("respond_to_invite", "POST", "/inbox/events/{id}/respond", "id,body", "Accept, decline or tentatively accept an invite: { response, comment }."),
         ("search", "GET", "/inbox/search", "query", "Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score."),
         ("thread", "GET", "/inbox/threads/{id}", "id", "A thread with its messages, notes and drafts."),
         ("update_thread", "PATCH", "/inbox/threads/{id}", "id,body", "Change status, unread, assignee or labels."),

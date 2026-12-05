@@ -6,6 +6,7 @@ import { emit } from "./send.ts";
 import { allowedBy, inboxStatus, normRules } from "./inbox-rules.ts";
 import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, copilot, runAgent, textToHtml } from "./agent.ts";
 import { embedEmail, extractFromEmail, matchLabelRules, normLabelRules, semanticSearch } from "./smart.ts";
+import { eventOut, respondToInvite } from "./calendar.ts";
 
 // deno-lint-ignore no-explicit-any
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
@@ -461,6 +462,37 @@ export function registerInbox(route: Route, d: Deps) {
     if (sc(c)) { const { data: t } = e.thread_id ? await db.from("inbox_threads").select("inbox_id").eq("id", e.thread_id).maybeSingle() : { data: null }; if (!t || !sc(c)!.includes(t.inbox_id)) throw notFound("Email"); }
     return { object: "extraction", email_id: e.id, data: await extractFromEmail(c.teamId, e, b) };
   });
+  // ---------------------------------------------------------------- calendar: invites received in the Inbox
+  route("GET", "/inbox/events", async (_r, c, _p, url) => {
+    d.needFull(c);
+    const sp = url.searchParams;
+    let q = db.from("calendar_events").select("*").eq("team_id", c.teamId).order("starts_at", { ascending: true }).limit(clampLimit(url, 50, 200));
+    if (sc(c)) q = q.in("inbox_id", sc(c)!);
+    if (sp.get("inbox")) q = q.eq("inbox_id", (await getInbox(c.teamId, sp.get("inbox")!, sc(c))).id);
+    if (sp.get("thread")) q = q.eq("thread_id", sp.get("thread")!);
+    const status = sp.get("status");
+    if (status) { if (!["needs_action", "accepted", "declined", "tentative", "cancelled"].includes(status)) throw bad("status must be needs_action, accepted, declined, tentative or cancelled"); q = q.eq("status", status); }
+    // Upcoming by default; from/to are ISO dates.
+    const from = sp.get("from") || (sp.get("past") === "true" ? null : new Date(Date.now() - 86400e3).toISOString());
+    if (from) { if (isNaN(Date.parse(from))) throw bad("from must be an ISO 8601 date"); q = q.gte("starts_at", new Date(from).toISOString()); }
+    if (sp.get("to")) { if (isNaN(Date.parse(sp.get("to")!))) throw bad("to must be an ISO 8601 date"); q = q.lte("starts_at", new Date(sp.get("to")!).toISOString()); }
+    const { data } = await q;
+    return { object: "list", data: (data || []).map(eventOut) };
+  });
+  const getEvent = async (c: Any, id: string) => {
+    if (!isUuid(id)) throw notFound("Event");
+    const { data: ev } = await db.from("calendar_events").select("*").eq("team_id", c.teamId).eq("id", id).maybeSingle();
+    if (!ev || (sc(c) && !sc(c)!.includes(ev.inbox_id))) throw notFound("Event");
+    return ev;
+  };
+  route("GET", "/inbox/events/:id", async (_r, c, p) => { d.needFull(c); return eventOut(await getEvent(c, p.id)); });
+  route("POST", "/inbox/events/:id/respond", async (_r, c, p, _u, b) => {
+    d.needFull(c);
+    const ev = await getEvent(c, p.id);
+    const out = await respondToInvite(c, ev, b, d.sendEmails);
+    await emit(c.teamId, "inbox.calendar.responded", { event_id: ev.id, inbox_id: ev.inbox_id, thread_id: ev.thread_id, uid: ev.uid, response: out.status });
+    return eventOut(out);
+  });
   route("GET", "/inbox/threads/:id", async (_r, c, p) => {
     d.needFull(c);
     const t = await getThread(c.teamId, p.id, sc(c));
@@ -471,6 +503,7 @@ export function registerInbox(route: Route, d: Deps) {
       db.from("inbox_drafts").select("*").eq("thread_id", t.id).eq("status", "draft").order("updated_at", { ascending: false }),
       db.from("inbox_agent_runs").select("id,status,actions,summary,error,created_at").eq("thread_id", t.id).order("created_at", { ascending: false }).limit(5),
     ]);
+    const { data: events } = await db.from("calendar_events").select("*").eq("thread_id", t.id).order("starts_at");
     const who = await people([t.assignee_id, ...(notes || []).map((n: Any) => n.author_id)]);
     const strip = (h: string) => h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
     return {
@@ -479,6 +512,7 @@ export function registerInbox(route: Route, d: Deps) {
       notes: (notes || []).map((n: Any) => ({ id: n.id, body: n.body, author: n.author_kind === "agent" ? { agent: true } : who.get(n.author_id) || null, created_at: n.created_at })),
       drafts: (drafts || []).map(draftOut),
       agent_runs: runs || [],
+      calendar_events: (events || []).map(eventOut),
     };
   });
   route("POST", "/inbox/threads/:id/reply", async (_r, c, p, _u, b) => {

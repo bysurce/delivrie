@@ -173,7 +173,7 @@ function param(h: string, name: string): string | null {
   return m ? (m[1] ?? m[2]) : null;
 }
 
-export interface ParsedMail { headers: Record<string, string>; subject: string; from: string; to: string[]; cc: string[]; html: string | null; text: string | null; attachments: { filename: string; content_type: string; size: number; content?: string; content_id?: string }[] }
+export interface ParsedMail { headers: Record<string, string>; subject: string; from: string; to: string[]; cc: string[]; html: string | null; text: string | null; calendar?: string | null; attachments: { filename: string; content_type: string; size: number; content?: string; content_id?: string }[] }
 
 // `keepContent` also returns each attachment's bytes (base64) and Content-ID, for forwarding the message on.
 // Nothing stores them: callers that save the result keep only the name, type and size.
@@ -193,6 +193,11 @@ export function parseMime(raw: string, keepContent = false): ParsedMail {
     const disp = headers["content-disposition"] || "";
     const filename = param(disp, "filename") || param(ct, "name");
     const bytes = cte === "base64" ? b64ToBytes(body) : cte === "quoted-printable" ? decodeQP(body) : enc.encode(body);
+    // A meeting invite (text/calendar part or .ics file): kept as text for the Inbox's calendar (calendar.ts).
+    if (!out.calendar && (/^(text\/calendar|application\/ics)/i.test(ct) || /\.ics$/i.test(filename || ""))) {
+      try { out.calendar = new TextDecoder((param(ct, "charset") || "utf-8").toLowerCase()).decode(bytes); } catch { out.calendar = new TextDecoder().decode(bytes); }
+      if (!/BEGIN:VCALENDAR/i.test(out.calendar)) out.calendar = null;
+    }
     if (filename || /attachment/i.test(disp)) { const cid = (headers["content-id"] || "").trim().replace(/^<|>$/g, "");
       out.attachments.push({ filename: decodeWords(filename || "attachment"), content_type: ct.split(";")[0], size: bytes.length, ...(keepContent ? { content: b64(bytes), ...(cid ? { content_id: cid } : {}) } : {}) });
       return;

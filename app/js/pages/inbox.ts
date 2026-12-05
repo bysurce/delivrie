@@ -43,7 +43,7 @@ const IN_STATUS = { inbox: "open", open: "open", archive: "archived", archived: 
 export default async function inbox(ctx) {
   ctx.crumb("inbox", "Inbox");
   const T = state.team.id, root = ctx.root, me = state.user.id, admin = state.role === "admin";
-  let threads = [], labels = [], inboxes = [], drafts = [], members = [], withAttachments: Set<string> | null = null;
+  let threads = [], labels = [], inboxes = [], drafts = [], members = [], withAttachments: Set<string> | null = null, events = [];
   let sel: string | null = null, folder = ctx.query.folder || "all", labelF = null, q = "", openId = ctx.params.id || null, msgs = [], notes = [], runs = [];
   let pref: { inbox?: string | null; [k: string]: any } = {}; try { pref = JSON.parse(localStorage.getItem("dlv_inbox") || "{}"); } catch {}
   const save = () => { try { localStorage.setItem("dlv_inbox", JSON.stringify(pref)); } catch {} };
@@ -204,15 +204,16 @@ export default async function inbox(ctx) {
     const t = threads.find((x) => x.id === id);
     if (!t) { $("[data-view]").innerHTML = `<div class="ib-none">${emptyState({ icon: "mail", title: "Select a conversation", desc: "Pick a thread on the left to read and reply." })}</div>`; return; }
     $("[data-view]").innerHTML = `<div class="ib-load"><span class="spinner"></span></div>`;
-    const [{ data, error }, { data: nt }, { data: rn }, { data: dr }] = await Promise.all([
+    const [{ data, error }, { data: nt }, { data: rn }, { data: dr }, { data: ev }] = await Promise.all([
       sb.from("emails").select("id,direction,from,to,cc,subject,html,text,headers,attachments,created_at,status,screening").eq("thread_id", id).order("created_at"),
       sb.from("inbox_notes").select("*").eq("thread_id", id).order("created_at"),
       sb.from("inbox_agent_runs").select("id,status,actions,summary,error,created_at").eq("thread_id", id).order("created_at", { ascending: false }).limit(1),
       sb.from("inbox_drafts").select("*").eq("thread_id", id).eq("status", "draft").order("updated_at", { ascending: false }).limit(1),
+      sb.from("calendar_events").select("*").eq("thread_id", id).order("starts_at"),
     ]);
     if (error) return errToast(error);
     if (openId !== id) return;
-    msgs = data || []; notes = nt || []; runs = rn || [];
+    msgs = data || []; notes = nt || []; runs = rn || []; events = ev || [];
     if (t.unread) { t.unread = false; sb.from("inbox_threads").update({ unread: false }).eq("id", id).then(() => {}); drawSide(); drawList(); }
     drawThread(t, (dr || [])[0] || null);
   }
@@ -232,7 +233,7 @@ export default async function inbox(ctx) {
     $("[data-view]").innerHTML = `<div class="ibx-ch">${avatar(who, 32)}<div class="tx"><b class="ellipsis">${esc(who)}</b><span class="ellipsis">${esc(t.subject)}</span></div><span class="grow"></span>
         <button class="rb" data-act="more" title="More">${icon("more", 14)}</button><button class="rb" data-act="label" title="Labels">${icon("tag", 14)}</button><button class="rb" data-act="assign" title="Assign">${icon("users", 14)}</button>
         <button class="rb show-panel" data-show-panel title="Show details">${icon("sidebar", 14)}</button><button class="btn btn-primary" data-act="archive">${icon(t.status === "archived" ? "inbox" : "check-circle", 14)} ${t.status === "archived" ? "Reopen" : "Close"}</button></div>
-      <div class="ibx-thread">${folderNote}${agentBanner(t)}${items.map((x) => x.html).join("")}</div>
+      <div class="ibx-thread">${folderNote}${agentBanner(t)}${events.map(eventCard).join("")}${items.map((x) => x.html).join("")}</div>
       <div class="ibx-cw"><div class="ibx-composer">
         <div class="ibx-mode"><button class="on" data-mode="reply">${icon("reply", 14)} Reply</button><button data-mode="note">${icon("edit", 13)} Note</button><span class="grow"></span><span class="dim" data-replyinfo>to ${esc(who)} from <span class="mono">${esc(t.mailbox)}</span></span></div>
         <div data-draftinfo></div>
@@ -301,6 +302,29 @@ export default async function inbox(ctx) {
     };
     root.querySelectorAll("iframe[data-body]").forEach((f: El) => { f.addEventListener("load", () => { try { f.style.height = Math.min(900, f.contentDocument.body.scrollHeight + 24) + "px"; } catch {} }); });
   }
+  // A meeting invite in the conversation: when, where, who, and Accept / Maybe / Decline.
+  const STATUS_WORD = { needs_action: "Waiting for your answer", accepted: "You accepted", declined: "You declined", tentative: "You said maybe", cancelled: "Cancelled by the organizer" };
+  function eventCard(ev) {
+    const start = ev.starts_at ? new Date(ev.starts_at) : null, end = ev.ends_at ? new Date(ev.ends_at) : null;
+    const when = !start ? "Time not given" : ev.all_day ? start.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+      : `${start.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${end ? ` – ${end.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : ""}`;
+    const link = /^https?:\/\//.test(ev.location || "") ? `<a href="${esc(ev.location)}" target="_blank" rel="noopener">${esc(ev.location)}</a>` : esc(ev.location || "");
+    const can = ev.status !== "cancelled" && ev.organizer;
+    const btn = (r, l) => `<button class="btn btn-sm ${ev.status === r ? "btn-primary" : "btn-secondary"}" data-rsvp="${r}" data-ev="${ev.id}">${l}</button>`;
+    return `<div class="ib-event${ev.status === "cancelled" ? " off" : ""}"><span class="ic">${icon("calendar", 15)}</span><div class="grow">
+      <b>${esc(ev.summary || "Meeting invite")}</b><div class="dim">${esc(when)}${ev.location ? ` · ${link}` : ""}</div>
+      <div class="dim">From ${esc(ev.organizer || "unknown")} to ${esc(ev.address)} · ${STATUS_WORD[ev.status] || ev.status}</div>
+      ${can ? `<div class="row-flex" style="gap:6px;margin-top:8px">${btn("accepted", "Accept")}${btn("tentative", "Maybe")}${btn("declined", "Decline")}</div>` : ""}</div></div>`;
+  }
+  on(root, "click", "[data-rsvp]", async (_e, b) => {
+    const ev = events.find((x) => x.id === b.dataset.ev); if (!ev) return;
+    b.disabled = true;
+    try {
+      const out = await api("POST", `/inbox/events/${ev.id}/respond`, { response: b.dataset.rsvp });
+      Object.assign(ev, out); toast(`${STATUS_WORD[out.status]}. ${ev.organizer} gets your reply.`);
+      const t = threads.find((x) => x.id === openId); if (t) openThread(t.id, false);
+    } catch (e) { errToast(e); b.disabled = false; }
+  });
   function msgHtml(m) {
     const out = m.direction !== "inbound";
     const name = out ? "You" : (m.from.replace(/<.*>/, "").replace(/"/g, "").trim() || m.from);

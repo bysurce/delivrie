@@ -57,6 +57,8 @@ const TOOLS: Tool[] = [
   T("list_inbox_threads", "List inbox threads", "Conversations in the Inbox. Filter by inbox, folder, unread, needs reply, assignee or label, or search with Gmail-style syntax: from:ada subject:refund label:billing is:unread has:attachment after:2026-11-01.", s({ inbox: str("Inbox id or address; \"none\" for mail outside any inbox"), status: { type: "string", enum: ["open", "archived", "spam", "trash", "all"], description: "Folder, default open" }, unread: bool("Only unread"), needs_reply: bool("Only threads whose last message is from the customer"), assignee: str("me, a team member's email, or none"), label: str("Label name"), q: str("Search: words, \"phrases\", from: to: subject: label: is: in: has: before: after:"), limit: num("1-100, default 20") }), RO, (a, c) => c("GET", `/inbox/threads${q({ inbox: a.inbox, status: a.status, unread: a.unread, needs_reply: a.needs_reply, assignee: a.assignee, label: a.label, q: a.q, limit: a.limit })}`, null)),
   T("search_inbox", "Search inbox by meaning", "Find conversations by what they're about, not exact words: \"customers asking for a refund\", \"invoices from AWS\". Returns the best matching conversations with the email that matched and a score.", s({ q: str("What you're looking for, in plain words"), inbox: str("Optional inbox id or address"), limit: num("1-50, default 10") }, ["q"]), RO, (a, c) => c("GET", `/inbox/search?${new URLSearchParams(Object.entries({ q: a.q, inbox: a.inbox, limit: a.limit }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))}`, null)),
   T("extract_email_data", "Extract data from an email", "Turn one email into structured data: pass the fields you want (name → what it is) or a JSON Schema. Values the email doesn't contain come back null.", s({ id: str("Email id"), fields: { type: "object", description: "Field name → description, e.g. {\"order_id\": \"The order number\", \"total\": \"Order total with currency\"}", additionalProperties: { type: "string" } }, schema: { type: "object", description: "Or a JSON Schema object (type object with properties) instead of fields" }, instructions: str("Optional extra guidance") }, ["id"]), RO, (a, c) => c("POST", `/emails/${enc(a.id)}/extract`, { fields: a.fields, schema: a.schema, instructions: a.instructions })),
+  T("list_calendar_events", "List calendar invites", "Meeting invites received in the Inbox, upcoming first, with their status (needs_action, accepted, declined, tentative, cancelled). Filter by inbox, thread, status or a from/to date range.", s({ inbox: str("Inbox id or address"), thread: str("Thread id"), status: { type: "string", enum: ["needs_action", "accepted", "declined", "tentative", "cancelled"] }, from: str("ISO 8601 date (default: yesterday)"), to: str("ISO 8601 date"), limit: num("1-200, default 50") }), RO, (a, c) => c("GET", `/inbox/events?${new URLSearchParams(Object.entries({ inbox: a.inbox, thread: a.thread, status: a.status, from: a.from, to: a.to, limit: a.limit }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))}`, null)),
+  T("respond_to_invite", "Respond to an invite", "Accept, decline or tentatively accept a meeting invite received in the Inbox. Sends a standard calendar reply to the organizer from the inbox's address, so their calendar updates.", s({ id: str("Calendar event id"), response: { type: "string", enum: ["accepted", "declined", "tentative"] }, comment: str("Optional note to the organizer") }, ["id", "response"]), EXTERNAL_EDIT, (a, c) => c("POST", `/inbox/events/${enc(a.id)}/respond`, { response: a.response, comment: a.comment })),
   T("get_inbox_thread", "Get inbox thread", "A conversation with every message as plain text (oldest first), internal notes, open drafts and the agent's recent runs.", s({ id: str("Thread id") }, ["id"]), RO, (a, c) => c("GET", `/inbox/threads/${enc(a.id)}`, null)),
   T("reply_to_thread", "Reply to thread", "Reply in an Inbox conversation. Threads correctly with In-Reply-To and References. Sends from the address the mail arrived at unless `from` is given.", s({ id: str("Thread id"), text: str("Reply as plain text"), html: str("Reply as HTML (optional)"), from: str("Optional sender, e.g. \"Acme Support <support@acme.com>\""), cc: arr("Optional Cc") }, ["id", "text"]), EXTERNAL, (a, c) => c("POST", `/inbox/threads/${enc(a.id)}/reply`, { text: a.text, html: a.html, from: a.from, cc: a.cc })),
   T("update_thread", "Update thread", "Move a thread between folders (open, archived, spam, trash), mark it read or unread, assign it, or set its labels. labels replaces the thread's labels (new ones are created).", s({ id: str("Thread id"), status: { type: "string", enum: ["open", "archived", "spam", "trash"] }, unread: bool("Mark unread (true) or read (false)"), assignee: str("me, a team member's email, or none to unassign"), labels: arr("Label names; replaces the thread's labels") }, ["id"]), EDIT, (a, c) => c("PATCH", `/inbox/threads/${enc(a.id)}`, { status: a.status, unread: a.unread, assignee: a.assignee, labels: a.labels })),
@@ -175,7 +177,11 @@ const INSTRUCTIONS = `Delivrie: email API for transactional email, broadcasts, a
 
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const rpcErr = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
-const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+// 2026-07-28 is stateless (no initialize: each request names its version in _meta, server/discover advertises); the
+// older versions start with initialize. The server keeps no session either way, so both work on the same endpoint.
+const SUPPORTED = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+const HANDSHAKE = SUPPORTED.slice(1); // versions negotiated with initialize
+const STATELESS = "2026-07-28";
 
 // Secrets never go back to the assistant: API key tokens, webhook signing secrets and the like are replaced with a
 // pointer to the dashboard, where a person can copy them. (Assistant platforms forbid passing authentication
@@ -198,17 +204,27 @@ export async function handleMcp(req: Request, call: Call): Promise<Response> {
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...CORS, allow: "POST, DELETE" } });
   const msg = await req.json().catch(() => null);
   if (!msg) return new Response(JSON.stringify(rpcErr(null, -32700, "Parse error")), { status: 400, headers });
+  const SERVER_INFO = { name: "delivrie", title: "Delivrie", version: "1.1.1", websiteUrl: "https://delivrie.io" };
   const handle = async (m: Any) => {
     if (m.id === undefined) return null; // notification
+    // 2026-07-28: the version comes with each request; results say they're complete and who answered.
+    const v = m.params?._meta?.["io.modelcontextprotocol/protocolVersion"];
+    if (v && !SUPPORTED.includes(v)) return { jsonrpc: "2.0", id: m.id, error: { code: -32022, message: `Unsupported protocol version ${v}`, data: { supported: SUPPORTED } } };
+    const res = await route(m);
+    if (v === STATELESS && res && "result" in res) res.result = { ...res.result, resultType: "complete", _meta: { ...(res.result._meta || {}), "io.modelcontextprotocol/serverInfo": SERVER_INFO } };
+    return res;
+  };
+  const route = async (m: Any): Promise<Any> => {
     switch (m.method) {
+      case "server/discover": return rpc(m.id, { supportedVersions: SUPPORTED, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
       case "initialize": {
         const want = m.params?.protocolVersion;
-        return rpc(m.id, { protocolVersion: SUPPORTED.includes(want) ? want : SUPPORTED[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "delivrie", title: "Delivrie", version: "1.1.1", websiteUrl: "https://delivrie.io" }, instructions: INSTRUCTIONS });
+        return rpc(m.id, { protocolVersion: HANDSHAKE.includes(want) ? want : HANDSHAKE[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "delivrie", title: "Delivrie", version: "1.1.1", websiteUrl: "https://delivrie.io" }, instructions: INSTRUCTIONS });
       }
       case "ping": return rpc(m.id, {});
-      case "tools/list": return rpc(m.id, { tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } })) });
-      case "resources/list": return rpc(m.id, { resources: [] });
-      case "prompts/list": return rpc(m.id, { prompts: [] });
+      case "tools/list": return rpc(m.id, { tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } })), ttlMs: 3_600_000, cacheScope: "private" });
+      case "resources/list": return rpc(m.id, { resources: [], ttlMs: 3_600_000, cacheScope: "public" });
+      case "prompts/list": return rpc(m.id, { prompts: [], ttlMs: 3_600_000, cacheScope: "public" });
       case "tools/call": {
         const tool = TOOLS.find((t) => t.name === m.params?.name);
         if (!tool) return rpcErr(m.id, -32602, `Unknown tool ${m.params?.name}`);

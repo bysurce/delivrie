@@ -2095,7 +2095,18 @@ async function agentMailSelfTest(req: Request) {
       check("extraction respects key scope", !exScoped.ok && exScoped.status === 404, exScoped);
     } else check("search by meaning (no embedded mail yet)", false, "no embeddings");
     // IMAP endpoints on an inbox with mail
-    const { data: withMail } = await db.from("inboxes").select("address").eq("team_id", teamId).eq("address", "research-bot@agents.delivrie.io").maybeSingle();
+    // An inbox with mail for the IMAP and network checks: this run's inbox b, sent one email first (cleaned up after).
+    let withMail: Any = null;
+    if (bAddr) {
+      const seed = await call(full, "POST", "/emails", { from: "Delivrie Test <hello@delivrie.io>", to: bAddr, subject: `selftest seed ${tag}`, text: "Mail for the IMAP checks." });
+      for (let i = 0; seed.ok && i < 20 && !withMail; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const { data: got } = await db.from("emails").select("id").eq("team_id", teamId).eq("direction", "inbound").eq("subject", `selftest seed ${tag}`).limit(1);
+        if (got?.length) withMail = { address: bAddr };
+      }
+      check("mail reaches a new agent inbox", !!withMail, seed);
+      await new Promise((r) => setTimeout(r, 2500)); // let the inbox step thread it
+    }
     if (withMail) {
       const folders = await call(full, "GET", `/imap/folders?inbox=${encodeURIComponent(withMail.address)}`);
       const inboxF = folders.v?.data?.find((f: Any) => f.name === "INBOX");
@@ -2119,7 +2130,7 @@ async function agentMailSelfTest(req: Request) {
     // ---- over the network, with a key that exists only inside this run
     if (withMail) {
       const secret = "dlv_" + randomToken(24);
-      const { data: rb } = await db.from("inboxes").select("id,address,receive_rules").eq("team_id", teamId).eq("address", "research-bot@agents.delivrie.io").single();
+      const { data: rb } = await db.from("inboxes").select("id,address,receive_rules").eq("team_id", teamId).eq("address", bAddr).single();
       const { data: lk } = await db.from("api_keys").insert({ team_id: teamId, name: `selftest live ${tag}`, prefix: secret.slice(0, 8), key_hash: await sha256(secret), permission: "full" }).select("id").single();
       made.keys.push(lk.id);
       // WebSocket: connect with the key as a subprotocol (the browser way), wait for ready, then see a new event arrive.
@@ -2190,6 +2201,14 @@ async function agentMailSelfTest(req: Request) {
   } catch (e) {
     check("selftest crashed", false, String((e as Any)?.stack || e));
   } finally {
+    // Remove what this run made, including the test conversations, so nothing is left in the Inbox.
+    const { data: addrs } = made.inboxes.length ? await db.from("inboxes").select("address").in("id", made.inboxes) : { data: [] };
+    const mailboxes = (addrs || []).map((x: Any) => x.address);
+    if (mailboxes.length) {
+      const { data: th } = await db.from("inbox_threads").select("id").eq("team_id", teamId).in("mailbox", mailboxes);
+      const ids = (th || []).map((x: Any) => x.id);
+      if (ids.length) { await db.from("emails").delete().in("thread_id", ids); await db.from("inbox_threads").delete().in("id", ids); }
+    }
     for (const id of made.inboxes) await db.from("inboxes").delete().eq("id", id);
     for (const id of made.keys) await db.from("api_keys").delete().eq("id", id);
     for (const id of made.pods) await db.from("pods").delete().eq("id", id);

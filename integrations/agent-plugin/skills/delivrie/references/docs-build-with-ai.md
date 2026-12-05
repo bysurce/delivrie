@@ -11,6 +11,7 @@ AI coding tools write better email code when they read the right docs. Delivrie 
 | --- | --- |
 | [delivrie.io/llms.txt](https://delivrie.io/llms.txt) | An index of every guide and API endpoint, with links to Markdown versions |
 | [delivrie.io/llms-full.txt](https://delivrie.io/llms-full.txt) | All guides and the full API reference in one Markdown file |
+| [delivrie.io/openapi.json](https://delivrie.io/openapi.json) | The API as an OpenAPI 3.1 spec, for client generators, API tools and agent frameworks |
 | `https://delivrie.io/docs/<page>.md` | Any docs page as Markdown, for example [/docs/quickstart.md](https://delivrie.io/docs/quickstart.md) or [/docs/api/send-email.md](https://delivrie.io/docs/api/send-email.md) |
 
 Every docs page also has **Copy page** (Markdown for your clipboard) and **Open in Claude** buttons.

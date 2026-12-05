@@ -55,6 +55,7 @@ export function scopeAllows(scopes: string[], method: string, path: string) {
   if (method === "POST" && /^\/emails\/[^/]+\/extract$/.test(path)) return scopes.includes("read");
   if (/^\/emails(\/batch)?$/.test(path) || /^\/emails\/[^/]+\/(cancel|forward)$/.test(path) || (method === "PATCH" && /^\/emails\/[^/]+$/.test(path))) return scopes.includes("send");
   if (/^\/inbox\/threads\/[^/]+\/reply$/.test(path) || path === "/events") return scopes.includes("send");
+  if (/^\/inbox\/events\/[^/]+\/respond$/.test(path)) return scopes.includes("send");
   if (method === "PATCH" && /^\/inbox\/threads\/[^/]+$/.test(path)) return scopes.includes("send");
   if (/^\/inbox\/(drafts(\/[^/]+(\/send)?)?|threads\/[^/]+\/(notes|agent)|notes\/[^/]+)$/.test(path)) return scopes.includes("send");
   if (/^\/domains\/[^/]+\/verify$/.test(path)) return scopes.includes("read");
