@@ -2114,13 +2114,14 @@ async function agentMailSelfTest(req: Request) {
       const subj = `selftest receive ${tag}`;
       const s1 = await call(full, "POST", "/emails", { from: "Delivrie Test <hello@delivrie.io>", to: rb.address, subject: subj, text: "blocked sender test" });
       const s2 = deadAddr ? await call(full, "POST", "/emails", { from: "Delivrie Test <hello@delivrie.io>", to: deadAddr, subject: subj + " dead", text: "deactivated inbox test" }) : null;
-      let thread: Any = null, deadArrived = false;
-      for (let i = 0; i < 25 && !thread; i++) {
+      let thread: Any = null, threadId: string | null = null, deadArrived = false;
+      for (let i = 0; i < 25 && !threadId; i++) {
         await new Promise((r) => setTimeout(r, 1500));
         const { data: got } = await db.from("emails").select("thread_id").eq("team_id", teamId).eq("direction", "inbound").eq("subject", subj).limit(1);
-        if (got?.[0]?.thread_id) { const { data: t } = await db.from("inbox_threads").select("status").eq("id", got[0].thread_id).single(); thread = t; }
+        threadId = got?.[0]?.thread_id || null;
       }
-      await new Promise((r) => setTimeout(r, 4000));
+      await new Promise((r) => setTimeout(r, 4000)); // the inbox step runs just after the email is stored
+      if (threadId) { const { data: t } = await db.from("inbox_threads").select("status").eq("id", threadId).single(); thread = t; }
       const { data: dead } = await db.from("emails").select("id").eq("direction", "inbound").eq("subject", subj + " dead").limit(1);
       deadArrived = !!dead?.length;
       await db.from("inboxes").update({ receive_rules: prevRules }).eq("id", rb.id);

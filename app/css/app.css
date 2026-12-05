@@ -73,6 +73,8 @@ h1, h2, h3, h4 { margin: 0; font-weight: 500; }
 .field > label, .label { font-size: calc(12px + var(--fs-up, 0px)); color: var(--fg-2); font-weight: 500; }
 .hint { font-size: calc(12px + var(--fs-up, 0px)); color: var(--fg-3); }
 .hint.bad { color: var(--red); }
+.ib-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 640px) { .ib-rules { grid-template-columns: 1fr; } }
 .input-affix { display: flex; align-items: center; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg, var(--surface)); padding-right: 10px; }
 .input-affix:focus-within { border-color: var(--border-strong); }
 .input-affix .input, .input-affix .input:focus, .input-affix .input:hover { border: 0; background: transparent; box-shadow: none; outline: none; flex: 1; min-width: 0; }

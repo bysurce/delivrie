@@ -445,13 +445,28 @@ export default async function inbox(ctx) {
       <div class="field"><label>Name</label><input class="input" name="name" value="${esc(i.name)}" ${dis}></div>
       <div class="field"><label>Address</label><input class="input mono" value="${esc(i.address)}" disabled><div class="hint">Mail to this address lands in this inbox.</div></div>
       <div class="field"><label>Description <span class="dim">Optional</span></label><input class="input" name="description" value="${esc(i.description || "")}" placeholder="What this inbox is for" ${dis}></div>
+      <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("send", 14)} Sending</h3>
+      <div class="field"><label>Sender name <span class="dim">Optional</span></label><input class="input" name="display_name" value="${esc(i.display_name || "")}" placeholder="${esc(i.name)}" maxlength="80" ${dis}><div class="hint">Shown as the sender on emails from ${esc(i.address)} when no name is given.</div></div>
+      <div class="field"><label>Email signature <span class="dim">Optional</span></label><textarea class="textarea" name="sig_text" rows="3" placeholder="Ada · Research agent at Acme" ${dis}>${esc(i.signature?.text || "")}</textarea><div class="hint">Added to every email and reply sent from this address (send <span class="mono">signature: false</span> to skip it once).</div></div>
+      <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("shield", 14)} Who it can email and hear from</h3>
+      <p class="hint" style="margin:-4px 0 12px">Email addresses or domains, one per line or comma-separated. A domain covers its subdomains. Blocked always wins; with an allow list, only those get through.</p>
+      <div class="ib-rules">
+        <div class="field"><label>May email only <span class="dim">Allow list</span></label><textarea class="textarea mono" name="send_allow" rows="2" placeholder="Anyone" ${dis}>${esc((i.send_rules?.allow || []).join("\n"))}</textarea></div>
+        <div class="field"><label>Never email <span class="dim">Block list</span></label><textarea class="textarea mono" name="send_block" rows="2" placeholder="Nobody" ${dis}>${esc((i.send_rules?.block || []).join("\n"))}</textarea></div>
+        <div class="field"><label>Accept mail only from</label><textarea class="textarea mono" name="recv_allow" rows="2" placeholder="Anyone" ${dis}>${esc((i.receive_rules?.allow || []).join("\n"))}</textarea></div>
+        <div class="field"><label>Send to Spam mail from</label><textarea class="textarea mono" name="recv_block" rows="2" placeholder="Nobody" ${dis}>${esc((i.receive_rules?.block || []).join("\n"))}</textarea></div>
+      </div>
+      <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("clock", 14)} Status</h3>
+      <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Active</b><span class="hint" style="display:block">A deactivated inbox can't send, and mail to it isn't delivered. Its conversations stay.</span></span><input type="checkbox" class="toggle" name="active" ${i.status !== "deactivated" ? "checked" : ""} ${dis}></label>
+      <div class="field"><label>Deactivate automatically on <span class="dim">Optional</span></label><input class="input" type="datetime-local" name="deactivate_at" value="${i.deactivate_at ? new Date(new Date(i.deactivate_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}" ${dis}><div class="hint">For short-lived agents: the inbox switches off on its own at this time.</div></div>
+      ${i.pod_id || Object.keys(i.metadata || {}).length ? `<div class="hint" style="margin:-4px 0 12px">${i.pod_id ? `In pod <span class="mono">${esc(i.pod_id)}</span>. ` : ""}${Object.keys(i.metadata || {}).length ? `Metadata: <span class="mono">${esc(JSON.stringify(i.metadata))}</span>` : ""}</div>` : ""}
       <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("sparkle", 14)} Agent</h3>
       <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Run the agent on new mail</b><span class="hint" style="display:block">It reads each new email and acts within what you allow. It never sends replies itself: they wait as drafts for someone to review.</span></span><input type="checkbox" class="toggle" name="enabled" ${a.enabled ? "checked" : ""} ${dis}></label>
       <div class="field"><label>Instructions</label><textarea class="textarea" name="instructions" rows="6" placeholder="Who we are, what this inbox handles, how to answer common questions, when to hand over to a person, and what never to promise." ${dis}>${esc(a.instructions)}</textarea><div class="hint">Plain language works best. Include your refund policy, opening hours, links you want shared, and who handles what.</div></div>
       <div class="field"><label>Tone</label><div class="row-flex" style="gap:6px;flex-wrap:wrap">${tones.map((t) => `<label class="ib-chip"><input type="radio" name="tone" value="${t}" ${a.tone === t ? "checked" : ""} ${dis}>${t[0].toUpperCase() + t.slice(1)}</label>`).join("")}<label class="ib-chip"><input type="radio" name="tone" value="custom" ${tones.includes(a.tone) ? "" : "checked"} ${dis}>Custom</label><input class="input" name="tone_custom" placeholder="e.g. warm and plain-spoken" value="${tones.includes(a.tone) ? "" : esc(a.tone)}" style="flex:1;min-width:180px" ${dis}></div></div>
       <div class="field"><label>What the agent may do</label><div class="ib-actions">${AGENT_ACTIONS.map(([k, l, d]) => `<label class="ib-action"><input type="checkbox" name="act" value="${k}" ${a.actions.includes(k) ? "checked" : ""} ${dis}><span><b>${l}</b><span class="hint">${d}</span></span></label>`).join("")}</div></div>
       <div class="field"><label>Addresses it may forward to</label><input class="input mono" name="forward_to" value="${esc(a.forward_to.join(", "))}" placeholder="billing@yourcompany.com, oncall@yourcompany.com" ${dis}><div class="hint">Up to 5. The agent can't forward anywhere else, even if an email asks it to.</div></div>
-      <div class="field"><label>Signature <span class="dim">Optional</span></label><textarea class="textarea" name="signature" rows="2" placeholder="The Acme team" ${dis}>${esc(a.signature)}</textarea></div>
+      <div class="field"><label>Agent's sign-off <span class="dim">Optional</span></label><textarea class="textarea" name="signature" rows="2" placeholder="The Acme team" ${dis}>${esc(a.signature)}</textarea><div class="hint">Ends the replies the agent drafts.</div></div>
       ${admin ? `<div class="row-flex" style="justify-content:space-between;margin-top:8px"><button class="btn btn-ghost" data-del-inbox style="color:var(--red)">${icon("trash", 13)} Delete inbox</button><button class="btn btn-primary" data-save-inbox>Save</button></div>` : ""}
       <h3 class="section-title">Recent agent activity</h3><div data-runs><div class="ib-load" style="height:80px"><span class="spinner"></span></div></div>`,
       onMount(d, close) {
@@ -465,8 +480,16 @@ export default async function inbox(ctx) {
           const toneSel = d.querySelector("[name=tone]:checked")?.value || "friendly";
           const agent = { enabled: f("enabled").checked, instructions: f("instructions").value, tone: toneSel === "custom" ? (f("tone_custom").value.trim() || "friendly") : toneSel, actions: [...d.querySelectorAll("[name=act]:checked")].map((x: El) => x.value), forward_to: f("forward_to").value, signature: f("signature").value };
           try {
-            const out = await api("PATCH", `/inboxes/${i.id}`, { name: f("name").value, description: f("description").value, agent });
-            Object.assign(i, { name: out.name, description: out.description, agent: out.agent });
+            const listOf = (n) => f(n).value.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+            const when = f("deactivate_at").value;
+            const out = await api("PATCH", `/inboxes/${i.id}`, {
+              name: f("name").value, description: f("description").value, agent,
+              display_name: f("display_name").value.trim() || null, signature: { text: f("sig_text").value.trim() || null },
+              send_rules: { allow: listOf("send_allow"), block: listOf("send_block") }, receive_rules: { allow: listOf("recv_allow"), block: listOf("recv_block") },
+              status: f("active").checked ? "active" : "deactivated",
+              ...(when ? (new Date(when).toISOString() !== (i.deactivate_at || "") ? { deactivate_at: new Date(when).toISOString() } : {}) : i.deactivate_at ? { deactivate_at: null } : {}),
+            });
+            Object.assign(i, out);
             drawSide(); toast(out.agent.enabled ? "Saved · the agent runs on new mail" : "Saved"); close();
           } catch (err) { errToast(err); b.disabled = false; }
         });
