@@ -2109,7 +2109,14 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
 .dai-md code { font-family: var(--mono); font-size: .92em; }
 .dai-md :not(pre) > code { background: #17181d; border: 1px solid #22232a; border-radius: 4px; padding: 0 4px; color: var(--fg); }
 .dai-md a { color: var(--fg); text-decoration: underline; text-decoration-color: rgba(253,224,80,.5); text-underline-offset: 2px; }
-.dai-md a.dai-cite { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; margin: 0 1px; border-radius: 5px; background: rgba(253,224,80,.12); color: var(--yellow); font-size: 11px; font-weight: 600; text-decoration: none; vertical-align: 1px; }
+.dai-md sup.dai-cites { display: inline-flex; gap: 2px; margin-left: 1px; vertical-align: super; line-height: 0; font-size: 0; }
+.dai-md a.dai-cite { display: inline-block; min-width: 14px; padding: 2px 3px; border-radius: 4px; background: rgba(253,224,80,.12); color: var(--yellow); font: 600 10px/10px var(--sans); text-align: center; text-decoration: none; }
+.dai-md a.dai-cite:hover { background: rgba(253,224,80,.24); }
+.dai-md table { border: 1px solid #1e1f26; border-radius: 8px; }
+.dai-md th { color: var(--fg); font-weight: 500; background: #121318; }
+.dai-md table { display: table; width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.dai-md th, .dai-md td { border: 0; border-bottom: 1px solid #1e1f26; }
+.dai-md tr:last-child td { border-bottom: 0; }
 .dai-md h1, .dai-md h2, .dai-md h3 { font-size: 14px; margin: 12px 0 6px; }
 .dai-md table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 12px; display: block; overflow-x: auto; }
 .dai-md th, .dai-md td { border: 1px solid #1e1f26; padding: 5px 8px; text-align: left; }

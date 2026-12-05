@@ -27,8 +27,16 @@ const BY_PAGE: [RegExp, string[]][] = [
 const suggestions = () => [...(BY_PAGE.find(([re]) => re.test(location.pathname))?.[1] || []), ...GENERAL].slice(0, 4);
 
 /** Answer Markdown → HTML: [n] citations become links to their source; links are limited to http(s) and site paths. */
+/** Tidies citations before rendering: none inside tables, none before punctuation ("free [1]." → "free.[1]"),
+ * no space before them, and repeats in a row dropped ("[2][2]"). */
+function tidyCites(text: string) {
+  return text.split("\n").map((line) => /^\s*\|/.test(line) ? line.replace(/\s*\[\d{1,2}\](?!\()/g, "") : line).join("\n")
+    .replace(/\s+((?:\[\d{1,2}\](?!\())+)/g, "$1")
+    .replace(/((?:\[\d{1,2}\](?!\())+)([.,;:!?])/g, "$2$1")
+    .replace(/(\[\d{1,2}\])\1+/g, "$1");
+}
 function answerHtml(m: Msg) {
-  const src = m.content.replace(/\[(\d{1,2})\](?!\()/g, (all, n) => { const s = m.sources?.find((x) => x.n === +n); return s ? `[${n}](${s.url})` : all; });
+  const src = tidyCites(m.content).replace(/\[(\d{1,2})\](?!\()/g, (all, n) => { const s = m.sources?.find((x) => x.n === +n); return s ? `[${n}](${s.url})` : ""; });
   const { html } = renderMarkdown(src);
   const box = document.createElement("div"); box.innerHTML = html;
   box.querySelectorAll("a").forEach((a) => {
@@ -36,6 +44,14 @@ function answerHtml(m: Msg) {
     if (!/^(https?:\/\/|\/|#)/.test(href)) { a.replaceWith(document.createTextNode(a.textContent || "")); return; }
     if (/^\d{1,2}$/.test(a.textContent || "")) { a.className = "dai-cite"; a.title = m.sources?.find((s) => s.url === href)?.title || ""; }
     if (/^https?:/.test(href) && !href.startsWith("https://delivrie.io")) { a.target = "_blank"; a.rel = "noopener"; a.dataset.native = ""; }
+  });
+  // Citations next to each other sit together as one small superscript group.
+  box.querySelectorAll("a.dai-cite").forEach((a) => {
+    if (a.parentElement?.classList.contains("dai-cites")) return;
+    const sup = document.createElement("sup"); sup.className = "dai-cites";
+    a.before(sup);
+    let n: ChildNode | null = a;
+    while (n && n instanceof HTMLAnchorElement && n.classList.contains("dai-cite")) { const next = n.nextSibling; sup.appendChild(n); n = next; }
   });
   return box.innerHTML;
 }
