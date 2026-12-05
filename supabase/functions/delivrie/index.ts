@@ -2084,6 +2084,7 @@ async function agentMailSelfTest(req: Request) {
       check("search by meaning finds the conversation", found.ok && (found.v?.data || []).some((x: Any) => x.id === m?.thread_id), found.ok ? found.v?.data?.map((x: Any) => [x.subject, x.match?.score]) : found);
       const ex = await call(full, "POST", `/emails/${m?.id}/extract`, { fields: { topic: "What the email is about, in a few words", sender_name: "The sender's name" } });
       check("extract data from an email", ex.ok && typeof ex.v?.data === "object" && "topic" in (ex.v?.data || {}), ex);
+      // A key limited to another inbox can't see this email (it isn't in its inbox).
       const exScoped = await call(inboxCtx, "POST", `/emails/${m?.id}/extract`, { fields: { topic: "x" } });
       check("extraction respects key scope", !exScoped.ok && exScoped.status === 404, exScoped);
     } else check("search by meaning (no embedded mail yet)", false, "no embeddings");
@@ -2194,7 +2195,7 @@ async function agentMailSelfTest(req: Request) {
 // address; /pods shows only its own pod; /events/live streams only its inboxes' events.
 const INBOX_KEY_ROUTES: [string, RegExp][] = [
   ["*", /^\/inboxes(\/[^/]+(\/agent-runs)?)?$/], ["*", /^\/inbox\//], ["POST", /^\/emails(\/batch)?$/],
-  ["GET", /^\/emails\/(?!received$|batch$)[^/]+$/], ["GET", /^\/pods(\/[^/]+)?$/], ["*", /^\/imap\//], ["GET", /^\/events\/live$/],
+  ["GET", /^\/emails\/(?!received$|batch$)[^/]+$/], ["POST", /^\/emails\/[^/]+\/extract$/], ["GET", /^\/pods(\/[^/]+)?$/], ["*", /^\/imap\//], ["GET", /^\/events\/live$/],
 ];
 async function dispatch(req: Request, c: Ctx, method: string, path: string, body: Any, url: URL) {
   for (const [m, re, keys, h] of routes) {
