@@ -285,6 +285,31 @@ public sealed class EventsResource
 
     /// <summary>Event names your app has sent, or recent events with { name }.</summary>
     public Task<JsonObject> ListAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/events", null, query, null, cancellationToken);
+
+    /// <summary>Live events after { since } (polling). For a stream, open a WebSocket to /events/live.</summary>
+    public Task<JsonObject> LiveAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/events/live", null, query, null, cancellationToken);
+}
+
+/// <summary>Pods: groups of inboxes kept apart, e.g. one per customer.</summary>
+public sealed class PodsResource
+{
+    private readonly DelivrieClient _c;
+    internal PodsResource(DelivrieClient c) => _c = c;
+
+    /// <summary>Pods with their inbox counts. Filter: client_id.</summary>
+    public Task<JsonObject> ListAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/pods", null, query, null, cancellationToken);
+
+    /// <summary>Create a pod: { name, client_id, metadata }.</summary>
+    public Task<JsonObject> CreateAsync(object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", "/pods", body, null, null, cancellationToken);
+
+    /// <summary>A pod by id or client_id.</summary>
+    public Task<JsonObject> GetAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", $"/pods/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
+
+    /// <summary>Change its name or metadata.</summary>
+    public Task<JsonObject> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("PATCH", $"/pods/{DelivrieClient.Enc(id)}", body, null, null, cancellationToken);
+
+    /// <summary>Delete an empty pod.</summary>
+    public Task<JsonObject> DeleteAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("DELETE", $"/pods/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
 }
 
 /// <summary>Automations.</summary>
@@ -330,16 +355,19 @@ public sealed class InboxesResource
     private readonly DelivrieClient _c;
     internal InboxesResource(DelivrieClient c) => _c = c;
 
-    /// <summary>Inboxes with open, unread and needs-reply counts.</summary>
+    /// <summary>Inboxes with open, unread and needs-reply counts and their settings.</summary>
     public Task<JsonObject> ListAsync(CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/inboxes", null, null, null, cancellationToken);
 
-    /// <summary>Create an inbox: { address, name }.</summary>
+    /// <summary>Inboxes filtered by pod (id, client_id or none) or client_id.</summary>
+    public Task<JsonObject> FindAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/inboxes", null, query, null, cancellationToken);
+
+    /// <summary>Create an inbox: { username } (or {}) for an instant agents.delivrie.io address, or { address } on your receiving domain; plus display_name, signature, metadata, client_id, pod, send_rules, receive_rules.</summary>
     public Task<JsonObject> CreateAsync(object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", "/inboxes", body, null, null, cancellationToken);
 
     /// <summary>An inbox by id or address.</summary>
     public Task<JsonObject> GetAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", $"/inboxes/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
 
-    /// <summary>Change its name, description or agent.</summary>
+    /// <summary>Change its name, display_name, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent.</summary>
     public Task<JsonObject> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("PATCH", $"/inboxes/{DelivrieClient.Enc(id)}", body, null, null, cancellationToken);
 
     /// <summary>Remove an inbox.</summary>
@@ -459,6 +487,9 @@ public sealed partial class DelivrieClient
     private EventsResource? _events;
     /// <summary>Events that start automations.</summary>
     public EventsResource Events => _events ??= new EventsResource(this);
+    private PodsResource? _pods;
+    /// <summary>Pods: groups of inboxes kept apart, e.g. one per customer.</summary>
+    public PodsResource Pods => _pods ??= new PodsResource(this);
     private AutomationsResource? _automations;
     /// <summary>Automations.</summary>
     public AutomationsResource Automations => _automations ??= new AutomationsResource(this);

@@ -57,6 +57,7 @@ type Client struct {
 	Automations  *AutomationsService
 	Inbox        *InboxService
 	Inboxes      *InboxesService
+	Pods         *PodsService
 	AI           *AIService
 	Metrics      *MetricsService
 	Logs         *LogsService
@@ -113,6 +114,7 @@ func New(apiKey string, opts ...Option) *Client {
 	c.Automations = &AutomationsService{c}
 	c.Inbox = &InboxService{c}
 	c.Inboxes = &InboxesService{c}
+	c.Pods = &PodsService{c}
 	c.AI = &AIService{c}
 	c.Metrics = &MetricsService{c}
 	c.Logs = &LogsService{c}

@@ -3,7 +3,7 @@
 
 `PATCH https://delivrie.io/api/inboxes/:id`
 
-Rename an inbox or set up its agent. The agent runs on new mail and acts only within the actions you allow. It drafts replies for people to send and never sends them itself, and it forwards only to the addresses in forward_to.
+Change an inbox's settings (sender name, signature, metadata, allow and block lists, status, scheduled deactivation, pod) or set up its agent. The agent runs on new mail and acts only within the actions you allow. It drafts replies for people to send and never sends them itself, and it forwards only to the addresses in forward_to.
 
 Access: Needs a full access key.. MCP tool: `update_inbox`.
 
@@ -23,8 +23,16 @@ Access: Needs a full access key.. MCP tool: `update_inbox`.
 
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | No | Display name. |
+| `name` | string | No | Name in Delivrie. |
+| `display_name` | string \| null | No | Sender name on emails from the address. |
 | `description` | string | No | Description. |
+| `signature` | object \| null | No | { text, html }, or null to remove. |
+| `metadata` | object \| null | No | Merged into the current metadata; a key set to null is removed; null clears it. |
+| `send_rules` | object | No | { allow, block } (lists of addresses or domains): who it may email. |
+| `receive_rules` | object | No | { allow, block } (lists of addresses or domains): whose mail it accepts. |
+| `status` | string | No | active or deactivated. A deactivated inbox can't send, and mail to it isn't delivered. |
+| `deactivate_at` | string \| null | No | ISO 8601 time to deactivate it, or null to cancel. |
+| `pod` | string \| null | No | Move it into a pod (id or client_id), or null to take it out. |
 | `agent.enabled` | boolean | No | Run the agent on new mail. |
 | `agent.instructions` | string | No | Plain-language instructions, up to 4,000 characters. |
 | `agent.tone` | string | No | friendly, professional, concise, or your own words. Default: `friendly`. |

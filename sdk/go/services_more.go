@@ -2,6 +2,7 @@ package delivrie
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -254,6 +255,68 @@ func (s *InboxesService) Create(ctx context.Context, address, name string) (Raw,
 		body["name"] = name
 	}
 	return s.c.raw(ctx, http.MethodPost, "/inboxes", body)
+}
+
+// CreateWith creates an inbox from any fields: leave out "address" for an instant agents.delivrie.io address
+// ("username" picks the name), and add display_name, signature, metadata, client_id, pod, send_rules, receive_rules.
+func (s *InboxesService) CreateWith(ctx context.Context, fields Raw) (Raw, error) {
+	if fields == nil {
+		fields = Raw{}
+	}
+	return s.c.raw(ctx, http.MethodPost, "/inboxes", fields)
+}
+
+// Find returns inboxes filtered by pod (id, client_id or "none") or client_id.
+func (s *InboxesService) Find(ctx context.Context, filters map[string]string) (*List[Raw], error) {
+	q := url.Values{}
+	for k, v := range filters {
+		q.Set(k, v)
+	}
+	return s.c.rawList(ctx, "/inboxes", q)
+}
+
+// PodsService manages pods: groups of inboxes kept apart, e.g. one per customer of your product.
+type PodsService struct{ c *Client }
+
+// List returns pods with their inbox counts.
+func (s *PodsService) List(ctx context.Context) (*List[Raw], error) {
+	return s.c.rawList(ctx, "/pods", nil)
+}
+
+// Create adds a pod. clientID (optional) makes it idempotent: the same clientID returns the same pod.
+func (s *PodsService) Create(ctx context.Context, name, clientID string) (Raw, error) {
+	body := Raw{"name": name}
+	if clientID != "" {
+		body["client_id"] = clientID
+	}
+	return s.c.raw(ctx, http.MethodPost, "/pods", body)
+}
+
+// Get returns a pod by id or client_id.
+func (s *PodsService) Get(ctx context.Context, idOrClientID string) (Raw, error) {
+	return s.c.raw(ctx, http.MethodGet, "/pods/"+pathEscape(idOrClientID), nil)
+}
+
+// Update changes a pod's name or metadata.
+func (s *PodsService) Update(ctx context.Context, idOrClientID string, changes Raw) (Raw, error) {
+	return s.c.raw(ctx, http.MethodPatch, "/pods/"+pathEscape(idOrClientID), changes)
+}
+
+// Delete removes an empty pod.
+func (s *PodsService) Delete(ctx context.Context, idOrClientID string) (*Deleted, error) {
+	return s.c.deleted(ctx, "/pods/"+pathEscape(idOrClientID), nil)
+}
+
+// LiveEvents returns events after since (0 = the latest), for polling. For a stream, open a WebSocket to /events/live.
+func (c *Client) LiveEvents(ctx context.Context, since int64, filters map[string]string) (Raw, error) {
+	q := url.Values{}
+	if since > 0 {
+		q.Set("since", fmt.Sprint(since))
+	}
+	for k, v := range filters {
+		q.Set(k, v)
+	}
+	return c.raw(ctx, http.MethodGet, "/events/live", nil, withQuery(q))
 }
 
 // Get returns an inbox by id or address.

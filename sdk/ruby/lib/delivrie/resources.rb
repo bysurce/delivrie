@@ -419,6 +419,39 @@ module Delivrie
     def list(params = nil, **fields)
       @client.request(:get, "/events", query: merge(params, fields))
     end
+
+    # Live events after { since } (polling). For a stream, open a WebSocket to /events/live.
+    def live(params = nil, **fields)
+      @client.request(:get, "/events/live", query: merge(params, fields))
+    end
+  end
+
+  # Pods: groups of inboxes kept apart, e.g. one per customer.
+  class Pods < Resource
+    # Pods with their inbox counts. Filter: client_id.
+    def list(params = nil, **fields)
+      @client.request(:get, "/pods", query: merge(params, fields))
+    end
+
+    # Create a pod: { name, client_id, metadata }.
+    def create(params = nil, **fields)
+      @client.request(:post, "/pods", merge(params, fields))
+    end
+
+    # A pod by id or client_id.
+    def get(id)
+      @client.request(:get, "/pods/#{enc(id)}")
+    end
+
+    # Change its name or metadata.
+    def update(id, params = nil, **fields)
+      @client.request(:patch, "/pods/#{enc(id)}", merge(params, fields))
+    end
+
+    # Delete an empty pod.
+    def delete(id)
+      @client.request(:delete, "/pods/#{enc(id)}")
+    end
   end
 
   # Automations.
@@ -476,12 +509,17 @@ module Delivrie
 
   # Inboxes and their agent settings.
   class Inboxes < Resource
-    # Inboxes with open, unread and needs-reply counts.
+    # Inboxes with open, unread and needs-reply counts and their settings.
     def list
       @client.request(:get, "/inboxes")
     end
 
-    # Create an inbox: { address, name }.
+    # Inboxes filtered by pod (id, client_id or none) or client_id.
+    def find(params = nil, **fields)
+      @client.request(:get, "/inboxes", query: merge(params, fields))
+    end
+
+    # Create an inbox: { username } (or {}) for an instant agents.delivrie.io address, or { address } on your receiving domain; plus display_name, signature, metadata, client_id, pod, send_rules, receive_rules.
     def create(params = nil, **fields)
       @client.request(:post, "/inboxes", merge(params, fields))
     end
@@ -491,7 +529,7 @@ module Delivrie
       @client.request(:get, "/inboxes/#{enc(id)}")
     end
 
-    # Change its name, description or agent.
+    # Change its name, display_name, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent.
     def update(id, params = nil, **fields)
       @client.request(:patch, "/inboxes/#{enc(id)}", merge(params, fields))
     end
@@ -622,6 +660,7 @@ module Delivrie
     def templates = @templates ||= Templates.new(self)
     def suppressions = @suppressions ||= Suppressions.new(self)
     def events = @events ||= Events.new(self)
+    def pods = @pods ||= Pods.new(self)
     def automations = @automations ||= Automations.new(self)
     def inboxes = @inboxes ||= Inboxes.new(self)
     def inbox = @inbox ||= Inbox.new(self)

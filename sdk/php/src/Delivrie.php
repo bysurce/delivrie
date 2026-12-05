@@ -40,6 +40,7 @@ final class Delivrie
     public readonly Resources\Automations $automations;
     public readonly Resources\Inbox $inbox;
     public readonly Resources\Inboxes $inboxes;
+    public readonly Resources\Pods $pods;
     public readonly Resources\Ai $ai;
     public readonly Resources\Logs $logs;
 
@@ -83,6 +84,7 @@ final class Delivrie
         $this->automations = new Resources\Automations($this);
         $this->inbox = new Resources\Inbox($this);
         $this->inboxes = new Resources\Inboxes($this);
+        $this->pods = new Resources\Pods($this);
         $this->ai = new Resources\Ai($this);
         $this->logs = new Resources\Logs($this);
     }

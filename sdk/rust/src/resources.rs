@@ -438,6 +438,43 @@ impl Events<'_> {
     pub async fn list(&self, query: &[(&str, &str)]) -> Result<Value> {
         self.c.request("GET", "/events", None::<&Value>, query, None).await
     }
+
+    /// Live events after { since } (polling). For a stream, open a WebSocket to /events/live.
+    pub async fn live(&self, query: &[(&str, &str)]) -> Result<Value> {
+        self.c.request("GET", "/events/live", None::<&Value>, query, None).await
+    }
+}
+
+/// Pods: groups of inboxes kept apart, e.g. one per customer.
+pub struct Pods<'a> {
+    pub(crate) c: &'a Client,
+}
+
+impl Pods<'_> {
+    /// Pods with their inbox counts. Filter: client_id.
+    pub async fn list(&self, query: &[(&str, &str)]) -> Result<Value> {
+        self.c.request("GET", "/pods", None::<&Value>, query, None).await
+    }
+
+    /// Create a pod: { name, client_id, metadata }.
+    pub async fn create(&self, body: &impl Serialize) -> Result<Value> {
+        self.c.request("POST", "/pods", Some(body), &[], None).await
+    }
+
+    /// A pod by id or client_id.
+    pub async fn get(&self, id: &str) -> Result<Value> {
+        self.c.request("GET", &format!("/pods/{}", enc(id)), None::<&Value>, &[], None).await
+    }
+
+    /// Change its name or metadata.
+    pub async fn update(&self, id: &str, body: &impl Serialize) -> Result<Value> {
+        self.c.request("PATCH", &format!("/pods/{}", enc(id)), Some(body), &[], None).await
+    }
+
+    /// Delete an empty pod.
+    pub async fn delete(&self, id: &str) -> Result<Value> {
+        self.c.request("DELETE", &format!("/pods/{}", enc(id)), None::<&Value>, &[], None).await
+    }
 }
 
 /// Automations.
@@ -503,12 +540,17 @@ pub struct Inboxes<'a> {
 }
 
 impl Inboxes<'_> {
-    /// Inboxes with open, unread and needs-reply counts.
+    /// Inboxes with open, unread and needs-reply counts and their settings.
     pub async fn list(&self) -> Result<Value> {
         self.c.request("GET", "/inboxes", None::<&Value>, &[], None).await
     }
 
-    /// Create an inbox: { address, name }.
+    /// Inboxes filtered by pod (id, client_id or none) or client_id.
+    pub async fn find(&self, query: &[(&str, &str)]) -> Result<Value> {
+        self.c.request("GET", "/inboxes", None::<&Value>, query, None).await
+    }
+
+    /// Create an inbox: { username } (or {}) for an instant agents.delivrie.io address, or { address } on your receiving domain; plus display_name, signature, metadata, client_id, pod, send_rules, receive_rules.
     pub async fn create(&self, body: &impl Serialize) -> Result<Value> {
         self.c.request("POST", "/inboxes", Some(body), &[], None).await
     }
@@ -518,7 +560,7 @@ impl Inboxes<'_> {
         self.c.request("GET", &format!("/inboxes/{}", enc(id)), None::<&Value>, &[], None).await
     }
 
-    /// Change its name, description or agent.
+    /// Change its name, display_name, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent.
     pub async fn update(&self, id: &str, body: &impl Serialize) -> Result<Value> {
         self.c.request("PATCH", &format!("/inboxes/{}", enc(id)), Some(body), &[], None).await
     }
@@ -690,6 +732,10 @@ impl Client {
     /// Events that start automations.
     pub fn events(&self) -> Events<'_> {
         Events { c: self }
+    }
+    /// Pods: groups of inboxes kept apart, e.g. one per customer.
+    pub fn pods(&self) -> Pods<'_> {
+        Pods { c: self }
     }
     /// Automations.
     pub fn automations(&self) -> Automations<'_> {

@@ -13,6 +13,7 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [List received attachments](https://delivrie.io/docs/api/list-received-attachments.md): `GET /emails/received/:id/attachments`
 - [Share email](https://delivrie.io/docs/api/share-email.md): `POST /emails/:id/share`
 - [Forward email](https://delivrie.io/docs/api/forward-email.md): `POST /emails/:id/forward`
+- [Live events](https://delivrie.io/docs/api/live-events.md): `GET /events/live`
 - [Send event](https://delivrie.io/docs/api/send-event.md): `POST /events`
 - [List events](https://delivrie.io/docs/api/list-events.md): `GET /events`
 - [List automations](https://delivrie.io/docs/api/list-automations.md): `GET /automations`
@@ -34,6 +35,11 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [List drafts](https://delivrie.io/docs/api/list-drafts.md): `GET /inbox/drafts`
 - [Create draft](https://delivrie.io/docs/api/create-draft.md): `POST /inbox/drafts`
 - [Send draft](https://delivrie.io/docs/api/send-draft.md): `POST /inbox/drafts/:id/send`
+- [List pods](https://delivrie.io/docs/api/list-pods.md): `GET /pods`
+- [Create pod](https://delivrie.io/docs/api/create-pod.md): `POST /pods`
+- [Retrieve pod](https://delivrie.io/docs/api/retrieve-pod.md): `GET /pods/:id`
+- [Update pod](https://delivrie.io/docs/api/update-pod.md): `PATCH /pods/:id`
+- [Delete pod](https://delivrie.io/docs/api/delete-pod.md): `DELETE /pods/:id`
 - [Create domain](https://delivrie.io/docs/api/create-domain.md): `POST /domains`
 - [Retrieve domain](https://delivrie.io/docs/api/retrieve-domain.md): `GET /domains/:id`
 - [Set up DNS on Cloudflare](https://delivrie.io/docs/api/cloudflare-domain.md): `POST /domains/:id/cloudflare`

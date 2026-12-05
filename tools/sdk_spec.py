@@ -101,6 +101,14 @@ RESOURCES = [
     ("events", "Events", "Events that start automations.", [
         ("send", "POST", "/events", "body", "Record an event: { name, email, data }."),
         ("list", "GET", "/events", "query", "Event names your app has sent, or recent events with { name }."),
+        ("live", "GET", "/events/live", "query", "Live events after { since } (polling). For a stream, open a WebSocket to /events/live."),
+    ]),
+    ("pods", "Pods", "Pods: groups of inboxes kept apart, e.g. one per customer.", [
+        ("list", "GET", "/pods", "query", "Pods with their inbox counts. Filter: client_id."),
+        ("create", "POST", "/pods", "body", "Create a pod: { name, client_id, metadata }."),
+        ("get", "GET", "/pods/{id}", "id", "A pod by id or client_id."),
+        ("update", "PATCH", "/pods/{id}", "id,body", "Change its name or metadata."),
+        ("delete", "DELETE", "/pods/{id}", "id", "Delete an empty pod."),
     ]),
     ("automations", "Automations", "Automations.", [
         ("create", "POST", "/automations", "body", "Create an automation: a trigger and send/wait steps."),
@@ -115,10 +123,11 @@ RESOURCES = [
         ("duplicate", "POST", "/automations/{id}/duplicate", "id?body", "Copy it as a new draft."),
     ]),
     ("inboxes", "Inboxes", "Inboxes and their agent settings.", [
-        ("list", "GET", "/inboxes", "", "Inboxes with open, unread and needs-reply counts."),
-        ("create", "POST", "/inboxes", "body", "Create an inbox: { address, name }."),
+        ("list", "GET", "/inboxes", "", "Inboxes with open, unread and needs-reply counts and their settings."),
+        ("find", "GET", "/inboxes", "query", "Inboxes filtered by pod (id, client_id or none) or client_id."),
+        ("create", "POST", "/inboxes", "body", "Create an inbox: { username } (or {}) for an instant agents.delivrie.io address, or { address } on your receiving domain; plus display_name, signature, metadata, client_id, pod, send_rules, receive_rules."),
         ("get", "GET", "/inboxes/{id}", "id", "An inbox by id or address."),
-        ("update", "PATCH", "/inboxes/{id}", "id,body", "Change its name, description or agent."),
+        ("update", "PATCH", "/inboxes/{id}", "id,body", "Change its name, display_name, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent."),
         ("delete", "DELETE", "/inboxes/{id}", "id", "Remove an inbox."),
         ("agent_runs", "GET", "/inboxes/{id}/agent-runs", "id,query", "The agent's recent runs."),
     ]),

@@ -32,6 +32,7 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 409 | `domain_exists` | The domain is already in this team | Use the existing domain |
 | 403 | `inbox_deactivated` | The inbox sending this is deactivated | Reactivate it (`PATCH /inboxes/:id { "status": "active" }`) |
 | 403 | `recipient_not_allowed` | The inbox's send list doesn't allow these recipients | Change the inbox's `send_rules`, or send from another address |
+| 403 | `domain_managed` | `agents.delivrie.io` is managed by Delivrie and can't be changed, deleted or claimed | Use `POST /inboxes` to get addresses on it |
 | 409 | `pod_not_empty` | The pod still has inboxes | Delete or move its inboxes first |
 | 409 | `pod_exists` | A pod with that `client_id` already exists | Use the existing pod |
 | 409 | `address_taken` | That `agents.delivrie.io` address is reserved or another team has it | Pick another `username`, or leave it out for a random one |

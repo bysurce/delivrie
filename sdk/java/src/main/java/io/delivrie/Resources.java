@@ -305,6 +305,34 @@ public final class Resources {
     public Map<String, Object> list() { return c.request("GET", "/events", null, null, null); }
     /** Event names your app has sent, or recent events with { name }. */
     public Map<String, Object> list(Map<String, ?> query) { return c.request("GET", "/events", null, query, null); }
+
+    /** Live events after { since } (polling). For a stream, open a WebSocket to /events/live. */
+    public Map<String, Object> live() { return c.request("GET", "/events/live", null, null, null); }
+    /** Live events after { since } (polling). For a stream, open a WebSocket to /events/live. */
+    public Map<String, Object> live(Map<String, ?> query) { return c.request("GET", "/events/live", null, query, null); }
+  }
+
+  /** Pods: groups of inboxes kept apart, e.g. one per customer. */
+  public static final class Pods {
+    private final Delivrie c;
+    Pods(Delivrie c) { this.c = c; }
+
+    /** Pods with their inbox counts. Filter: client_id. */
+    public Map<String, Object> list() { return c.request("GET", "/pods", null, null, null); }
+    /** Pods with their inbox counts. Filter: client_id. */
+    public Map<String, Object> list(Map<String, ?> query) { return c.request("GET", "/pods", null, query, null); }
+
+    /** Create a pod: { name, client_id, metadata }. */
+    public Map<String, Object> create(Object body) { return c.request("POST", "/pods", body, null, null); }
+
+    /** A pod by id or client_id. */
+    public Map<String, Object> get(String id) { return c.request("GET", "/pods/" + Delivrie.enc(id) + "", null, null, null); }
+
+    /** Change its name or metadata. */
+    public Map<String, Object> update(String id, Object body) { return c.request("PATCH", "/pods/" + Delivrie.enc(id) + "", body, null, null); }
+
+    /** Delete an empty pod. */
+    public Map<String, Object> delete(String id) { return c.request("DELETE", "/pods/" + Delivrie.enc(id) + "", null, null, null); }
   }
 
   /** Automations. */
@@ -352,16 +380,21 @@ public final class Resources {
     private final Delivrie c;
     Inboxes(Delivrie c) { this.c = c; }
 
-    /** Inboxes with open, unread and needs-reply counts. */
+    /** Inboxes with open, unread and needs-reply counts and their settings. */
     public Map<String, Object> list() { return c.request("GET", "/inboxes", null, null, null); }
 
-    /** Create an inbox: { address, name }. */
+    /** Inboxes filtered by pod (id, client_id or none) or client_id. */
+    public Map<String, Object> find() { return c.request("GET", "/inboxes", null, null, null); }
+    /** Inboxes filtered by pod (id, client_id or none) or client_id. */
+    public Map<String, Object> find(Map<String, ?> query) { return c.request("GET", "/inboxes", null, query, null); }
+
+    /** Create an inbox: { username } (or {}) for an instant agents.delivrie.io address, or { address } on your receiving domain; plus display_name, signature, metadata, client_id, pod, send_rules, receive_rules. */
     public Map<String, Object> create(Object body) { return c.request("POST", "/inboxes", body, null, null); }
 
     /** An inbox by id or address. */
     public Map<String, Object> get(String id) { return c.request("GET", "/inboxes/" + Delivrie.enc(id) + "", null, null, null); }
 
-    /** Change its name, description or agent. */
+    /** Change its name, display_name, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent. */
     public Map<String, Object> update(String id, Object body) { return c.request("PATCH", "/inboxes/" + Delivrie.enc(id) + "", body, null, null); }
 
     /** Remove an inbox. */

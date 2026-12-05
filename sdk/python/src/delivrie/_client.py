@@ -111,6 +111,7 @@ class Delivrie:
         self.automations = Automations(self)
         self.inbox = Inbox(self)
         self.inboxes = Inboxes(self)
+        self.pods = Pods(self)
         self.ai = Ai(self)
         self.metrics = Metrics(self)
         self.logs = Logs(self)
@@ -510,6 +511,30 @@ class Events(_Resource):
     def list(self) -> JSON:
         return self._r("GET", "/events")
 
+    def live(self, since: Optional[int] = None, **params: Any) -> JSON:
+        """Live events after `since` (polling). For a stream, open a WebSocket to /events/live (see the docs)."""
+        return self._r("GET", "/events/live", query={**({"since": since} if since is not None else {}), **params})
+
+
+class Pods(_Resource):
+    """Pods: groups of inboxes kept apart, e.g. one per customer of your product."""
+
+    def list(self, **params: Any) -> JSON:
+        return self._r("GET", "/pods", query=params) if params else self._r("GET", "/pods")
+
+    def create(self, name: str, **params: Any) -> JSON:
+        """Optional: client_id (creating again with it returns the same pod), metadata."""
+        return self._r("POST", "/pods", {"name": name, **params})
+
+    def get(self, id_or_client_id: str) -> JSON:
+        return self._r("GET", f"/pods/{_q(id_or_client_id)}")
+
+    def update(self, id_or_client_id: str, **params: Any) -> JSON:
+        return self._r("PATCH", f"/pods/{_q(id_or_client_id)}", params)
+
+    def remove(self, id_or_client_id: str) -> JSON:
+        return self._r("DELETE", f"/pods/{_q(id_or_client_id)}")
+
 
 class Automations(_Resource):
     def list(self) -> JSON:
@@ -606,13 +631,16 @@ class Inbox(_Resource):
 
 
 class Inboxes(_Resource):
-    """Inboxes (addresses on receiving domains) and their agent settings."""
+    """Inboxes and their settings: addresses on your receiving domains, or instant ones on agents.delivrie.io."""
 
-    def list(self) -> JSON:
-        return self._r("GET", "/inboxes")
+    def list(self, **params: Any) -> JSON:
+        """Filters: pod (id, client_id or "none"), client_id."""
+        return self._r("GET", "/inboxes", query=params) if params else self._r("GET", "/inboxes")
 
-    def create(self, address: str, **params: Any) -> JSON:
-        return self._r("POST", "/inboxes", {"address": address, **params})
+    def create(self, address: Optional[str] = None, **params: Any) -> JSON:
+        """No address: an instant address on agents.delivrie.io (pass username=..., or nothing for a random one).
+        Optional: name, display_name, signature, metadata, client_id, pod, send_rules, receive_rules, deactivate_at."""
+        return self._r("POST", "/inboxes", {**({"address": address} if address else {}), **params})
 
     def get(self, id_or_address: str) -> JSON:
         return self._r("GET", f"/inboxes/{_q(id_or_address)}")

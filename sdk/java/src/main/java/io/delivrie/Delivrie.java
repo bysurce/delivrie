@@ -125,6 +125,9 @@ public final class Delivrie {
   private final Resources.Events events = new Resources.Events(this);
   /** Events that start automations. */
   public Resources.Events events() { return events; }
+  private final Resources.Pods pods = new Resources.Pods(this);
+  /** Pods: groups of inboxes kept apart, e.g. one per customer. */
+  public Resources.Pods pods() { return pods; }
   private final Resources.Automations automations = new Resources.Automations(this);
   /** Automations. */
   public Resources.Automations automations() { return automations; }

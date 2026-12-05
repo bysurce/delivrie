@@ -2,7 +2,7 @@
 
 `GET https://delivrie.io/api/inboxes`
 
-Inboxes on your receiving domains, with open, unread and needs-reply counts and each inbox's agent settings.
+Inboxes (on your receiving domains and on agents.delivrie.io), with open, unread and needs-reply counts, their settings and agent.
 
 Access: Needs a full access key.. MCP tool: `list_inboxes`.
 
@@ -11,6 +11,13 @@ Access: Needs a full access key.. MCP tool: `list_inboxes`.
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `Authorization` | string | Yes | Bearer dlv_your_key |
+
+## Query parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pod` | string | No | A pod's id or client_id, or none for inboxes outside any pod. |
+| `client_id` | string | No | An inbox's client_id. |
 
 ## Example request
 

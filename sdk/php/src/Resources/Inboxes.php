@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace Delivrie\Resources;
 
-/** Inboxes (addresses on receiving domains) and their agent settings. */
+/** Inboxes and their settings: addresses on your receiving domains, or instant ones on agents.delivrie.io. */
 final class Inboxes extends Resource
 {
-    public function list(): array
+    /** Filters: pod (id, client_id or "none"), client_id. */
+    public function list(array $filters = []): array
     {
-        return $this->client->request('GET', '/inboxes');
+        return $this->client->request('GET', '/inboxes', null, self::page($filters));
     }
 
-    public function create(array $params): array
+    /** Leave out address for an instant agents.delivrie.io address (username picks the name). */
+    public function create(array $params = []): array
     {
         return $this->client->request('POST', '/inboxes', $params);
     }

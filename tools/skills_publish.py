@@ -50,7 +50,7 @@ REFERENCES["email-webhooks"] += ["receiving", "inbox", "live-events"]
 
 # API reference pages (docs-md/api/<page>.md) by area; each skill carries the areas whose endpoints it uses.
 def api_area(page):
-    for k, a in [("webhook-events", "webhooks"), ("ai-", "ai"), ("thread", "inbox"), ("inbox", "inbox"), ("draft", "inbox"),
+    for k, a in [("webhook-events", "webhooks"), ("ai-", "ai"), ("thread", "inbox"), ("inbox", "inbox"), ("draft", "inbox"), ("pod", "inbox"), ("live-events", "inbox"),
                  ("received", "receiving"), ("forward", "receiving"), ("broadcast", "broadcasts"), ("segment", "segments"),
                  ("contact", "contacts"), ("topic", "contacts"), ("suppression", "suppressions"), ("template", "templates"),
                  ("email-content", "templates"), ("automation", "automations"), ("event", "events"), ("webhook", "webhooks"),

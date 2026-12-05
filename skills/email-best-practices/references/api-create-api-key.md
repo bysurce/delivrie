@@ -20,6 +20,8 @@ Access: Needs a full access key..
 | `name` | string | Yes | A name to recognise the key. |
 | `permission` | string | No | full_access or sending_access. Default: `full_access`. |
 | `domain_id` | string | No | Limit a sending key to one domain. |
+| `inbox` | string | No | Limit the key to one inbox (id or address): its conversations and drafts, sending from its address, IMAP and its live events. |
+| `pod` | string | No | Limit the key to one pod (id or client_id): every inbox in it, and creating inboxes there. |
 | `daily_limit` | number | No | Most emails a day (UTC). Past it: 429 key_limit_reached. |
 | `monthly_limit` | number | No | Most emails a calendar month. |
 | `recipient_rule` | string | No | any, contacts (your contacts and people who've emailed you) or domains. Default: `any`. |

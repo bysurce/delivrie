@@ -16,4 +16,10 @@ final class Events extends Resource
     {
         return $this->client->request('GET', '/events');
     }
+
+    /** Live events after $since (polling). For a stream, open a WebSocket to /events/live. */
+    public function live(?int $since = null, array $filters = []): array
+    {
+        return $this->client->request('GET', '/events/live', null, self::page(['since' => $since] + $filters));
+    }
 }
