@@ -23,7 +23,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Resource methods match tools/sdk_spec.py
         working-directory: .
         run: python3 tools/gen_sdks.py --check
@@ -42,7 +42,7 @@ jobs:
     env:
       CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           if [ -z "$CARGO_REGISTRY_TOKEN" ]; then echo "::error::Add the CARGO_REGISTRY_TOKEN secret to publish."; exit 1; fi
