@@ -66,6 +66,7 @@
 <p>Each list can have up to 1,000 entries.</p>
 <h2 id="pods">Pods</h2>
 <p>A pod is a group of inboxes kept apart from the rest: one per customer of your product, one per environment (dev, staging, production), or one per project. Give each pod&#39;s owner a key limited to that pod.</p>
+<p>In the dashboard, open the inbox menu and choose <b>Pods</b> to create, rename or delete them, and move an inbox into a pod from its settings. With the API:</p>
 <pre><code class="language-bash"># A pod for a customer (client_id makes it safe to retry)
 curl -X POST https://delivrie.io/api/pods -H &quot;Authorization: Bearer $DELIVRIE_API_KEY&quot; -H &quot;Content-Type: application/json&quot; \
   -d &#39;{ &quot;name&quot;: &quot;Acme Corp&quot;, &quot;client_id&quot;: &quot;cus_123&quot; }&#39;

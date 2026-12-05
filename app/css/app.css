@@ -1371,3 +1371,9 @@ body:has(.overlay) .sc { display: none; } /* the support chat button would cover
 /* Zapier's brand orange; the same in both themes. */
 .btn-zapier, .d-art a.btn-zapier { background: #ff4f00; color: #fff; border: 1px solid #ff4f00; text-decoration: none; gap: 8px; }
 .btn-zapier:hover:not(:disabled) { background: #e64700; border-color: #e64700; }
+
+/* Inbox · Pods drawer */
+.ib-pods { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.ib-pod { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: calc(13px + var(--fs-up, 0px)); }
+.ib-pod:last-child { border-bottom: 0; }
+.ib-pod .dim { font-size: calc(12px + var(--fs-up, 0px)); }

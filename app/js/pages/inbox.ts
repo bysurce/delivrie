@@ -439,6 +439,50 @@ export default async function inbox(ctx) {
         check(); setTimeout(() => user.focus(), 50);
       } });
   };
+  // Pods: groups of inboxes, usually one per customer of yours. An API key can be limited to one pod (API keys page).
+  async function managePods() {
+    let pods = [];
+    const listHtml = () => pods.length ? `<div class="ib-pods">${pods.map((p) => {
+      const ibs = inboxes.filter((i) => i.pod_id === p.id);
+      return `<div class="ib-pod"><div class="grow" style="min-width:0"><div class="row-flex" style="gap:8px"><b class="ellipsis">${esc(p.name)}</b>${p.client_id ? `<span class="mono dim ellipsis">${esc(p.client_id)}</span>` : ""}</div>
+        <div class="dim ellipsis" style="margin-top:2px">${ibs.length ? ibs.map((i) => esc(i.address)).join(", ") : "No inboxes yet"}</div></div>
+        <span class="dim" style="white-space:nowrap">${num(ibs.length)} inbox${ibs.length === 1 ? "" : "es"}</span>
+        ${admin ? `<button class="ibtn" data-pod-menu="${esc(p.id)}" title="More">${icon("more", 14)}</button>` : ""}</div>`;
+    }).join("")}</div>` : emptyState({ icon: "layers", title: "No pods yet", desc: "A pod groups inboxes, for example one per customer. Give an API key access to one pod and it only sees that pod's inboxes." });
+    drawer({ title: "Pods", wide: true, body: `
+      <p class="hint" style="margin:0 0 14px">Group inboxes, for example one pod per customer. An API key limited to a pod only sees its inboxes, and live events and IMAP follow the same limit.</p>
+      ${admin ? `<div class="row-flex" style="justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary btn-sm" data-new-pod>${icon("plus", 13)} New pod</button></div>` : `<p class="ib-banner">${icon("lock", 13)} Only team admins can change pods.</p>`}
+      <div data-pods><div class="ib-load" style="height:80px"><span class="spinner"></span></div></div>`,
+      onMount(d) {
+        const box = d.querySelector("[data-pods]") as HTMLElement;
+        const draw = () => { box.innerHTML = listHtml(); };
+        const reload = async () => { try { pods = (await api("GET", "/pods?limit=100")).data || []; draw(); } catch (e) { box.innerHTML = `<p class="dim">Couldn't load pods.</p>`; errToast(e); } };
+        reload();
+        d.querySelector("[data-new-pod]")?.addEventListener("click", () => formModal({
+          title: "New pod", submit: "Create pod",
+          fields: [{ name: "name", label: "Name", placeholder: "Acme Corp" }, { name: "client_id", label: "Your ID for it", optional: true, mono: true, placeholder: "cust_123", hint: "Your own reference, like a customer ID. Creating a pod with an ID that exists returns that pod." }],
+          validate: (v) => !!v.name.trim(),
+          onSubmit: async (v) => { await api("POST", "/pods", { name: v.name.trim(), client_id: v.client_id.trim() || undefined }); await reload(); toast("Pod created"); },
+        }));
+        on(d, "click", "[data-pod-menu]", (_e, b) => {
+          const p = pods.find((x) => x.id === b.dataset.podMenu); if (!p) return;
+          const n = inboxes.filter((i) => i.pod_id === p.id).length;
+          menu(b, [
+            { label: "Rename", icon: "edit", onClick: () => formModal({ title: "Rename pod", submit: "Save", fields: [{ name: "name", label: "Name", value: p.name }], validate: (v) => !!v.name.trim(),
+              onSubmit: async (v) => { await api("PATCH", `/pods/${p.id}`, { name: v.name.trim() }); await reload(); toast("Saved"); } }) },
+            { label: "Copy ID", icon: "copy", onClick: () => { navigator.clipboard?.writeText(p.id); toast("Pod ID copied"); } },
+            { sep: true },
+            n ? { label: "Can't delete: it has inboxes", icon: "trash", disabled: true }
+              : { label: "Delete pod", icon: "trash", danger: true, onClick: async () => {
+                if (!(await confirmModal({ title: `Delete ${esc(p.name)}`, desc: "The pod has no inboxes. API keys limited to it stop working.", confirm: "Delete pod" }))) return;
+                try { await api("DELETE", `/pods/${p.id}`); await reload(); toast("Pod deleted"); } catch (err) { errToast(err); }
+              } },
+          ], { align: "right", width: 260 });
+        });
+      },
+    });
+  }
+
   function inboxSettings(id) {
     const i = inboxes.find((x) => x.id === id); if (!i) return;
     const a = { enabled: false, instructions: "", tone: "friendly", actions: ["draft_reply", "add_labels", "mark_spam"], forward_to: [], signature: "", ...(i.agent || {}) };
@@ -463,7 +507,8 @@ export default async function inbox(ctx) {
       <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("clock", 14)} Status</h3>
       <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Active</b><span class="hint" style="display:block">A deactivated inbox can't send, and mail to it isn't delivered. Its conversations stay.</span></span><input type="checkbox" class="toggle" name="active" ${i.status !== "deactivated" ? "checked" : ""} ${dis}></label>
       <div class="field"><label>Deactivate automatically on <span class="dim">Optional</span></label><input class="input" type="datetime-local" name="deactivate_at" value="${i.deactivate_at ? new Date(new Date(i.deactivate_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}" ${dis}><div class="hint">For short-lived agents: the inbox switches off on its own at this time.</div></div>
-      ${i.pod_id || Object.keys(i.metadata || {}).length ? `<div class="hint" style="margin:-4px 0 12px">${i.pod_id ? `In pod <span class="mono">${esc(i.pod_id)}</span>. ` : ""}${Object.keys(i.metadata || {}).length ? `Metadata: <span class="mono">${esc(JSON.stringify(i.metadata))}</span>` : ""}</div>` : ""}
+      <div class="field"><label>Pod <span class="dim">Optional</span></label><select class="input" name="pod" ${dis}><option value="">No pod</option>${i.pod_id ? `<option value="${esc(i.pod_id)}" selected>Loading…</option>` : ""}</select><div class="hint">Groups inboxes, for example one per customer. <button type="button" class="link" data-open-pods>Manage pods</button></div></div>
+      ${Object.keys(i.metadata || {}).length ? `<div class="hint" style="margin:-4px 0 12px">${Object.keys(i.metadata || {}).length ? `Metadata: <span class="mono">${esc(JSON.stringify(i.metadata))}</span>` : ""}</div>` : ""}
       <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("sparkle", 14)} Agent</h3>
       <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Run the agent on new mail</b><span class="hint" style="display:block">It reads each new email and acts within what you allow. It never sends replies itself: they wait as drafts for someone to review.</span></span><input type="checkbox" class="toggle" name="enabled" ${a.enabled ? "checked" : ""} ${dis}></label>
       <div class="field"><label>Instructions</label><textarea class="textarea" name="instructions" rows="6" placeholder="Who we are, what this inbox handles, how to answer common questions, when to hand over to a person, and what never to promise." ${dis}>${esc(a.instructions)}</textarea><div class="hint">Plain language works best. Include your refund policy, opening hours, links you want shared, and who handles what.</div></div>
@@ -475,6 +520,11 @@ export default async function inbox(ctx) {
       <h3 class="section-title">Recent agent activity</h3><div data-runs><div class="ib-load" style="height:80px"><span class="spinner"></span></div></div>`,
       onMount(d, close) {
         const f = (n) => d.querySelector(`[name="${n}"]`);
+        api("GET", "/pods?limit=100").then((r) => {
+          const sel = f("pod") as HTMLSelectElement; if (!sel) return;
+          sel.innerHTML = `<option value="">No pod</option>` + (r.data || []).map((p) => `<option value="${esc(p.id)}" ${p.id === i.pod_id ? "selected" : ""}>${esc(p.name)}${p.client_id ? ` (${esc(p.client_id)})` : ""}</option>`).join("");
+        }).catch(() => { /* keeps the current pod */ });
+        d.querySelector("[data-open-pods]")?.addEventListener("click", () => { close(); managePods(); });
         api("GET", `/inboxes/${i.id}/agent-runs?limit=15`).then((r) => {
           const plan = state.team?.plan_transactional || "free", cap = r.limits?.runs_per_month?.[plan];
           d.querySelector("[data-runs]").innerHTML = (cap ? `<p class="dim" style="margin:0 0 8px;font-size:calc(12.5px + var(--fs-up, 0px))">Your plan includes ${num(cap)} agent runs a month across all inboxes.</p>` : "") + ((r.data || []).length ? `<div class="ib-runs">${r.data.map((x) => `<div class="ib-run"><span class="badge ${x.status === "done" ? "green" : x.status === "failed" ? "red" : "gray"}">${esc(x.status)}</span><span class="grow ellipsis">${esc((x.actions || []).filter((y) => y.ok).map((y) => RUN_LABEL[y.type] || y.type).join(" · ") || x.error || x.summary || "No action")}</span>${x.thread_id ? `<a href="/inbox/${x.thread_id}" class="dim">Open</a>` : ""}<span class="dim">${ago(x.created_at)}</span></div>`).join("")}</div>` : `<p class="dim">No runs yet. Turn the agent on and it runs on the next email, or open a conversation and choose Run agent.</p>`);
@@ -491,6 +541,7 @@ export default async function inbox(ctx) {
               display_name: f("display_name").value.trim() || null, signature: { text: f("sig_text").value.trim() || null },
               send_rules: { allow: listOf("send_allow"), block: listOf("send_block") }, receive_rules: { allow: listOf("recv_allow"), block: listOf("recv_block") },
               status: f("active").checked ? "active" : "deactivated",
+              ...((f("pod")?.value || null) !== (i.pod_id || null) ? { pod: f("pod").value || null } : {}),
               ...(when ? (new Date(when).toISOString() !== (i.deactivate_at || "") ? { deactivate_at: new Date(when).toISOString() } : {}) : i.deactivate_at ? { deactivate_at: null } : {}),
             });
             Object.assign(i, out);
@@ -514,6 +565,7 @@ export default async function inbox(ctx) {
     { sep: true },
     ...(curInbox() ? [{ label: `${curInbox().name} settings`, icon: "sparkle", onClick: () => inboxSettings(sel) }] : inboxes.map((i) => ({ label: `${i.name} settings`, icon: "sparkle", onClick: () => inboxSettings(i.id) }))),
     ...(admin ? [{ label: "New inbox", icon: "plus", onClick: newInbox }] : []),
+    { label: "Pods", icon: "layers", onClick: managePods },
     { label: "Receiving settings", icon: "gear", onClick: () => ctx.navigate("/domains") },
   ], { align: "right", width: 260 }));
   on(root, "click", "[data-status]", () => { closedView = !closedView; drawSide(); drawList(); });
@@ -557,6 +609,7 @@ export default async function inbox(ctx) {
       { sep: true },
       ...(curInbox() ? [{ label: `${curInbox().name} settings`, icon: "sparkle", onClick: () => inboxSettings(sel) }] : []),
       ...(admin ? [{ label: "New inbox", icon: "plus", onClick: newInbox }] : []),
+      { label: "Pods", icon: "layers", onClick: managePods },
       { label: "Receiving settings", icon: "gear", onClick: () => ctx.navigate("/domains") },
     ], { width: 300 });
   });
