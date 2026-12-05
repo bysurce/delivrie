@@ -129,6 +129,10 @@ def hero():
     <a class="pr-agent" href="/pricing.md">{icon("sparkle")}<span class="t">Are you an AI agent?</span><span class="m">See pricing.md&nbsp;&nbsp;→</span></a>
     <h1>Pricing</h1>
     <p>Plans from $4 a month, and you can test on Basic for free before you pay. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.</p>
+    <div class="pr-seg pr-view" role="tablist" aria-label="Pricing view" data-views>
+      <button type="button" role="tab" id="pr-tab-plans" aria-controls="pr-plans-view" aria-selected="true" data-view="plans">Plans</button>
+      <button type="button" role="tab" id="pr-tab-vs" aria-controls="pr-vs-view" aria-selected="false" tabindex="-1" data-view="vs">Compare with Resend, Brevo, AgentMail</button>
+    </div>
     <div class="pr-seg" role="radiogroup" aria-label="Billing period" data-billing>
       <button type="button" role="radio" aria-checked="true" data-period="m">Monthly</button>
       <button type="button" role="radio" aria-checked="false" data-period="y">Yearly · 2 months free</button>
@@ -250,8 +254,20 @@ def faq():
 </section>"""
 
 
+def versus():
+    import web_more as M
+    return f"""<section class="pr-sec pr-vs">{head("Delivrie vs Resend, Brevo and AgentMail", E(M.VS_NOTE))}
+  {M._vs_table(M.VS_COLS, M.COMPARE_ROWS, explain=True)}
+  <p class="pr-vs-more"><a href="/compare">Full comparison and FAQ&nbsp;&nbsp;→</a></p>
+</section>"""
+
+
 def body():
-    return '<div class="pr">' + hero() + plans() + usage() + addons() + compare() + agents() + faq() + "</div>"
+    plans_view = plans() + usage() + addons() + compare() + agents()
+    return ('<div class="pr">' + hero()
+            + f'<div id="pr-plans-view" role="tabpanel" aria-labelledby="pr-tab-plans" data-view-panel="plans">{plans_view}</div>'
+            + f'<div id="pr-vs-view" role="tabpanel" aria-labelledby="pr-tab-vs" data-view-panel="vs" hidden>{versus()}</div>'
+            + faq() + "</div>")
 
 
 def jsonld(SITE):

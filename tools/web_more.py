@@ -297,7 +297,7 @@ def alt_body(key, a):
     n = a["name"]
     h1 = a["h1"].replace("<br>", "<br class=w-d>").rstrip(".")
     hero = phero(f"{n} alternative", h1, E(a["lede"]),
-                 btns(("Start free", "/signup", "primary"), ("Compare all three", "/compare", "secondary")), (580, 450, 482))
+                 btns(("Start free", "/signup", "primary"), ("Compare all four", "/compare", "secondary")), (580, 450, 482))
     rows = [(x[0], E(x[1]), E(x[2])) for x in a["rows"]]
     table = blk(f"Delivrie vs {E(n)}", _vs_table([US, (n, f"/assets/compare/{key}.png", 17)], rows),
                 sub=f'Prices in US dollars, from {E(n)}’s website on {a.get("checked", "13 November 2026")}. They can change.')
@@ -319,39 +319,46 @@ def alt_body(key, a):
 # ================================================================ Compare (Resend vs Brevo vs Delivrie)
 Y, N = icon("check"), '<span class="no">—</span>'
 P = lambda v, plan: f"<b>{v}</b><span class=\"plan\">{plan}</span>"
+VS_NOTE = "Prices from each company’s website (Resend and Brevo on 30 November 2026, AgentMail on 6 December 2026) and can change. Brevo prices are its Starter plan, billed monthly. Open “Explain” on any row for the detail."
+# Columns: Delivrie, Resend, Brevo, AgentMail. Competitor prices from their websites (AgentMail: agentmail.to/pricing, 6 December 2026).
+VS_COLS = [US, ("Resend", "/assets/compare/resend.svg", 17), ("Brevo", "/assets/compare/brevo.png", 17), ("AgentMail", "/assets/compare/agentmail.png", 19)]
 COMPARE_ROWS = [
-    ("Free plan", P("Sandbox", "test sends, no card"), P("3,000 / month", "100 a day"), P("300 / day", "about 9,000 a month"),
-     "Where you build. Delivrie’s free sandbox sends to your team and test addresses only; real sending starts at $4 a month for 8,000 emails. Resend’s free plan sends 3,000 real emails. Brevo’s 300 a day carries a “Sent with Brevo” footer."),
-    ("8,000 emails a month", P("$4", "Basic"), P("$20", "Pro"), P("$0", "Free, with the Brevo footer"),
-     "A side project with real users. Delivrie’s Basic plan has no daily limit. Resend’s free plan stops at 3,000, so 8,000 needs its $20 Pro plan. Brevo’s free 300 a day covers it if you accept its footer."),
-    ("20,000 emails a month", P("$10", "Starter"), P("$20", "Pro, 50,000 included"), P("$32", "Starter"),
-     "A typical early product: sign-ups, receipts, password resets. Resend costs about twice as much and Brevo about three times. Brevo’s Starter also keeps the Brevo footer unless you pay $12 a month more."),
-    ("100,000 emails a month", P("$38", "Pro + 40,000 extra"), P("$65", "Pro + 50,000 extra"), P("$82", "Starter"),
-     "A product with steady traffic. Resend’s $20 Pro plan now includes 50,000, and the rest costs $0.90 per 1,000 (its $90 Scale plan includes 100,000). Delivrie’s extra emails cost half that. Brevo moves you up a Starter tier."),
-    ("Extra emails, per 1,000", "$0.40 – $0.45", "$0.90", "Move up a plan",
-     "What a busy month costs. Delivrie keeps sending past your allowance and bills the extra at month end. Resend charges about twice as much per 1,000. Brevo has no per-email overage: you move to a bigger plan."),
-    ("SMTP relay", f"{Y} Ports 587 and 465", Y, Y,
-     "For tools that can’t call an API, like WordPress, Laravel or Supabase Auth. All three offer it. On Delivrie, SMTP mail gets the same limits, logs and webhooks as the API."),
-    ("Provider branding", "None", "None", "“Sent with Brevo” on Starter",
+    ("Free plan", P("Sandbox", "test sends, no card"), P("3,000 / month", "100 a day"), P("300 / day", "about 9,000 a month"), P("3,000 / month", "100 a day, 3 inboxes"),
+     "Where you build. Delivrie’s free sandbox sends to your team and test addresses only; real sending starts at $4 a month for 8,000 emails. Resend’s and AgentMail’s free plans send 3,000 real emails, 100 a day. Brevo’s 300 a day carries a “Sent with Brevo” footer."),
+    ("8,000 emails a month", P("$4", "Basic"), P("$20", "Pro"), P("$0", "Free, with the Brevo footer"), P("$20", "Developer"),
+     "A side project with real users. Delivrie’s Basic plan has no daily limit. Resend’s and AgentMail’s free plans stop at 3,000, so 8,000 needs their $20 plans. Brevo’s free 300 a day covers it if you accept its footer."),
+    ("20,000 emails a month", P("$10", "Starter"), P("$20", "Pro, 50,000 included"), P("$32", "Starter"), P("$40", "Developer + 10,000 extra"),
+     "A typical early product: sign-ups, receipts, password resets. Resend costs about twice as much, Brevo about three times and AgentMail four times. AgentMail’s $20 Developer plan includes 10,000, and more comes in $2 packs of 1,000."),
+    ("100,000 emails a month", P("$38", "Pro + 40,000 extra"), P("$65", "Pro + 50,000 extra"), P("$82", "Starter"), P("$200", "Startup"),
+     "A product with steady traffic. Resend’s $20 Pro plan includes 50,000, and the rest costs $0.90 per 1,000. Delivrie’s extra emails cost half that. Brevo moves you up a Starter tier, and AgentMail to its $200 Startup plan, which caps sending at 15,000 a day."),
+    ("Extra emails, per 1,000", "$0.40 – $0.45", "$0.90", "Move up a plan", "$2, in monthly packs",
+     "What a busy month costs. Delivrie keeps sending past your allowance and bills the extra at month end. Resend charges about twice as much per 1,000. AgentMail sells extra sending as a monthly add-on at $2 per 1,000. Brevo has no per-email overage: you move to a bigger plan."),
+    ("Inboxes for AI agents", f"{Y} Inbox with an AI agent", Y, N, f"{Y} 3 – 150 by plan",
+     "An address your agent can receive and reply from. AgentMail is built around inboxes. Delivrie’s Inbox adds an agent that can answer, label and draft replies, plus search and data extraction. Brevo’s inbox is for live chat and support, not an API for agents."),
+    ("SMTP relay", f"{Y} Ports 587 and 465", Y, Y, Y,
+     "For tools that can’t call an API, like WordPress, Laravel or Supabase Auth. All four offer it. On Delivrie, SMTP mail gets the same limits, logs and webhooks as the API."),
+    ("Broadcasts and automations", Y, Y, Y, N,
+     "Newsletters to a list and emails triggered by events. Delivrie, Resend and Brevo have both. AgentMail focuses on inboxes for agents and doesn’t list them."),
+    ("Provider branding", "None", "None", "“Sent with Brevo” on Starter", "None",
      "A footer from your email provider sits at the bottom of every email and tells customers which plan you’re on. On Brevo Starter, removing it is a paid add-on."),
-    ("Email content kept", "30 days", "30 days", "Not published",
-     "How long you can open the full body of an email in the dashboard and API. After that the body and attachments are deleted, while the recipient, status and every event stay."),
-    ("MCP server for AI agents", f"{Y} 98 tools", Y, Y, "Lets Claude Code, Cursor or ChatGPT send email and check delivery for you. All three have one."),
-    ("Guardrails for agent keys", f"{Y} Limits, allow-lists, approvals", N, N,
-     "Delivrie keys can carry a daily limit, a list of who they may email and a recipient count above which a person must approve. Only a person in the dashboard can loosen them."),
-    ("SMS and WhatsApp", N, N, Y, "Brevo is a full marketing suite with SMS, WhatsApp and a CRM. If you need those in one place, Brevo covers more. Delivrie and Resend focus on email."),
+    ("Email content kept", "30 days", "30 days", "Not published", "Up to your storage, 3 GB free",
+     "How long you can open the full body of an email in the dashboard and API. On Delivrie and Resend the body and attachments are deleted after 30 days, while the recipient, status and every event stay. AgentMail keeps mail up to a storage limit per plan."),
+    ("MCP server for AI agents", f"{Y} {MCP_TOOLS} tools", Y, Y, Y, "Lets Claude Code, Cursor or ChatGPT send email and check delivery for you. All four have one."),
+    ("Guardrails for agent keys", f"{Y} Limits, allow-lists, approvals", N, N, "Allow and block lists",
+     "Delivrie keys can carry a daily limit, a list of who they may email and a recipient count above which a person must approve. Only a person in the dashboard can loosen them. AgentMail lets you allow or block addresses per inbox."),
+    ("SMS and WhatsApp", N, N, Y, N, "Brevo is a full marketing suite with SMS, WhatsApp and a CRM. If you need those in one place, Brevo covers more. Delivrie, Resend and AgentMail focus on email."),
 ]
 COMPARE_FAQ = [("Which is cheapest: Resend, Brevo or Delivrie?", "At 8,000 emails a month Delivrie is $4, while Resend needs its $20 Pro plan and Brevo’s free plan adds its footer. At 20,000 Delivrie is $10, Resend $20 and Brevo $32. At 100,000 Delivrie is $38, Resend $65 and Brevo $82, and Delivrie’s extra emails cost about half of Resend’s."),
+               ("How does Delivrie compare with AgentMail?", "Both give AI agents their own inboxes, with SMTP, MCP and webhooks. AgentMail is built only around inboxes and costs $20 a month for 10,000 emails and $200 for 100,000. Delivrie also sends transactional email, broadcasts and automations, and costs $4 for 8,000 and $38 for 100,000."),
                ("Can I switch from Resend without rewriting code?", "Yes. Keep the official Resend SDK and set RESEND_BASE_URL=https://delivrie.io/api with a Delivrie API key. The request format matches Resend’s /emails endpoint."),
                ("When is Brevo the better choice?", "When your marketing team needs SMS, WhatsApp and a CRM in one place more than an email API.")]
 
 
 def compare_body():
-    hero = phero("Compare", "Resend vs Brevo<br class=w-d> vs Delivrie",
-                 "Side by side in US dollars: price at 20,000 and 100,000 emails, free plans, overage, SMTP, branding and MCP. Each column shows the cheapest plan that covers the volume.",
+    hero = phero("Compare", "Resend, Brevo and AgentMail<br class=w-d> vs Delivrie",
+                 "Side by side in US dollars: price at 20,000 and 100,000 emails, free plans, overage, inboxes for agents, SMTP and MCP. Each column shows the cheapest plan that covers the volume.",
                  btns(("Start free", "/signup", "primary"), ("See Delivrie pricing", "/pricing", "secondary")), GLOW)
-    table = blk("Side by side", _vs_table([US, ("Resend", "/assets/compare/resend.png", 17), ("Brevo", "/assets/compare/brevo.png", 17)], COMPARE_ROWS, explain=True),
-                sub="Resend and Brevo prices are from their websites on 30 November 2026 and can change. Brevo prices are its Starter plan, billed monthly. Open “Explain” on any row for the detail.")
+    table = blk("Side by side", _vs_table(VS_COLS, COMPARE_ROWS, explain=True), sub=VS_NOTE)
     more = blk("Read the full comparison", linkcards([
         ("split", "Delivrie vs Resend", "Same API shape, keys built for agents, and less at most volumes. Where Resend wins too.", "/resend-alternative", "Resend alternative"),
         ("split", "Delivrie vs Brevo", "An email API for developers instead of a marketing suite, at a third of the price.", "/brevo-alternative", "Brevo alternative")]), cls="two")

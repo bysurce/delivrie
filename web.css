@@ -1916,7 +1916,15 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
 .pr-hero .in > p { width: 560px; max-width: 100%; }
 .pr-seg { display: inline-flex; gap: 2px; padding: 3px; background: #0e0f13; border: 1px solid var(--w-border); border-radius: 10px; }
 .pr-seg button { padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 400; color: var(--w-dim); line-height: normal; transition: background .15s, color .15s; }
-.pr-seg button[aria-checked="true"] { background: #24252c; color: var(--w-text); }
+.pr-seg button[aria-checked="true"], .pr-seg button[aria-selected="true"] { background: #24252c; color: var(--w-text); }
+.pr-seg[hidden] { display: none !important; }
+.pr-view { margin-bottom: -4px; }
+.pr-seg.pr-view button[aria-selected="true"], .pr-seg.pr-view button[aria-selected="true"]:hover { background: var(--w-yellow); color: #0b0b0d; }
+.pr-vs .w-vs thead img { max-height: 19px; }
+
+.pr-vs-more { margin: 16px 0 0; font-size: 14px; }
+.pr-vs-more a { color: var(--w-text); text-decoration: none; }
+.pr-vs-more a:hover { text-decoration: underline; }
 .pr-seg button:hover { color: var(--w-text); }
 .pr-card { background: #0e0f13; border: 1px solid var(--w-border); border-radius: 14px; }
 .pr-plans { max-width: 1440px; margin: 0 auto; padding: 8px var(--w-pad) 24px; display: flex; flex-direction: column; gap: 20px; }
@@ -2042,6 +2050,7 @@ body:has(.w-sheet:not([hidden])) .w-chat-tab, body:has(.w-sheet:not([hidden])) .
   .pr-hero .in { align-items: stretch; }
   .pr-agent { align-self: flex-start; }
   .pr-seg { display: flex; }
+  .pr-view button { padding: 8px 10px; }
   .pr-seg button { flex: 1 0 0; }
   .pr-plans { max-width: 640px; padding: 8px 20px 24px; gap: 16px; }
   .pr-vol { padding: 18px; gap: 14px; }

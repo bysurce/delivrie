@@ -430,7 +430,7 @@ def alternative(key):
     rows = "".join(f'<tr class="{x[3] if len(x) > 3 else ""}"><th scope="row">{E(x[0])}</th><td class="us">{E(x[1])}</td><td>{E(x[2])}</td></tr>' for x in a["rows"])
     why = cards(a["why"], 4)
     faq = "".join(f'<details class="faq-i"><summary>{E(q)}</summary><p>{E(x)}</p></details>' for q, x in a["faq"])
-    body = hero(f"{n} alternative", a["h1"], a["lede"], [("Start free", "/signup", "b-primary"), ("Compare all three", "/compare", "b-secondary")], center=True)
+    body = hero(f"{n} alternative", a["h1"], a["lede"], [("Start free", "/signup", "b-primary"), ("Compare all four", "/compare", "b-secondary")], center=True)
     body += f"""<section class="section"><div class="wrap">{head2("Side by side", f"Delivrie vs {E(n)}", lede_html=f'Prices in US dollars, checked {a.get("checked", "13 November 2026")}.')}
       <div class="cmp-wrap reveal"><table class="cmp alt"><thead><tr><th></th><th class="us"><img src="/assets/logo.svg" alt="Delivrie" height="18"></th><th><img src="/assets/compare/{key}.png" alt="{E(n)}" height="17"></th></tr></thead><tbody>{rows}</tbody></table></div></div></section>"""
     body += f'<section class="section"><div class="wrap">{head2("Why switch", f"Why teams move from {E(n)} to Delivrie")}{why}</div></section>'
