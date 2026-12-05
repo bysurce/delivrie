@@ -1,4 +1,5 @@
 import { AwsError, sesv2 } from "./aws.ts";
+import { isDeactivated } from "./inbox-rules.ts";
 import { buildMime, EMAIL_RE, formatAddress, parseAddress, parseMime, b64ToBytes } from "./mime.ts";
 import { creds } from "./ses.ts";
 import { type Any, APP_URL, db, domainOf, emailOnly, FUNCTION_URL, hmacB64, hmacUrl, HttpError, randomToken, setting, SYSTEM_FROM, SYSTEM_REGION, AGENT_DOMAIN } from "./util.ts";
@@ -23,7 +24,22 @@ export function nextStatus(cur: string, ev: string) {
 }
 
 // ---------------- webhooks ----------------
+/** Records the event for WebSocket clients (GET /events/live), tagged with its inbox and pod so scoped keys see theirs. */
+async function recordLive(teamId: string, type: string, data: Any) {
+  try {
+    let inboxId: string | null = data?.inbox_id || null;
+    if (!inboxId && data?.email_id) {
+      const { data: e } = await db.from("emails").select("thread_id").eq("id", data.email_id).maybeSingle();
+      if (e?.thread_id) { const { data: t } = await db.from("inbox_threads").select("inbox_id").eq("id", e.thread_id).maybeSingle(); inboxId = t?.inbox_id || null; }
+    }
+    let podId: string | null = null;
+    if (inboxId) { const { data: i } = await db.from("inboxes").select("pod_id").eq("id", inboxId).maybeSingle(); podId = i?.pod_id || null; }
+    await db.from("live_events").insert({ team_id: teamId, inbox_id: inboxId, pod_id: podId, type, data });
+  } catch (e) { console.error("live event", type, e); }
+}
+
 export async function emit(teamId: string, type: string, data: Any) {
+  await recordLive(teamId, type, data);
   const { data: hooks } = await db.from("webhooks").select("id,events,status").eq("team_id", teamId).eq("status", "enabled");
   const targets = (hooks || []).filter((h: Any) => (h.events || []).includes(type) || (h.events || []).includes("*"));
   if (!targets.length) return;
@@ -385,11 +401,14 @@ async function handleInbound(msg: Any) {
     // The shared agent domain: mail belongs to the team whose inbox has this exact address; anything else is dropped.
     if (d && d.name === AGENT_DOMAIN) {
       if (dom !== AGENT_DOMAIN) continue;
-      const { data: ib } = await db.from("inboxes").select("team_id").eq("address", String(rcpt).toLowerCase()).limit(1);
+      const { data: ib } = await db.from("inboxes").select("team_id,deactivated_at,deactivate_at").eq("address", String(rcpt).toLowerCase()).limit(1);
       if (!ib?.length) continue;
       d = { ...d, team_id: ib[0].team_id, receiving_subdomain: null, receiving_mode: "all", receiving_forward_to: [] };
     }
     if (!d || seenTeams.has(d.team_id)) continue;
+    // A deactivated inbox doesn't receive: mail to its address isn't delivered (and isn't kept for later).
+    const { data: rcptInbox } = await db.from("inboxes").select("deactivated_at,deactivate_at").eq("team_id", d.team_id).eq("address", emailOnly(String(rcpt)).toLowerCase()).maybeSingle();
+    if (isDeactivated(rcptInbox)) continue;
     if (d.receiving_subdomain && dom !== `${d.receiving_subdomain}.${d.name}`) continue;
     // "Only specific addresses": mail to anything not on the list is dropped.
     if (d.receiving_mode === "specific" && !(d.receiving_addresses || []).includes(String(rcpt).toLowerCase())) continue;

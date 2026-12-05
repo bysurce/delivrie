@@ -122,7 +122,7 @@ export async function setSendingHeld(teamId: string, on: boolean, by: string) {
 }
 
 // ---------------------------------------------------------------- the key fields
-export const KEY_COLUMNS = "id,name,prefix,permission,domain_id,inbox_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
+export const KEY_COLUMNS = "id,name,prefix,permission,domain_id,inbox_id,pod_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
 /**
  * The optional guardrails a key can carry (see guardrails.ts), read from a create or update body. Only fields that
  * were passed are returned; pass null to clear one.

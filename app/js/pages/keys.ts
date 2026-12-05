@@ -4,7 +4,7 @@ import { esc, icon, ago, fmtDateTime, toast, errToast, menu, modal, formModal, c
 const T = () => state.team.id;
 
 // ------------------------------------------------------------ guardrails (see supabase/functions/delivrie/guardrails.ts)
-const KEY_COLS = "id,name,prefix,permission,domain_id,inbox_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
+const KEY_COLS = "id,name,prefix,permission,domain_id,inbox_id,pod_id,last_used_at,created_at,daily_limit,monthly_limit,expires_at,recipient_rule,recipient_domains,approval_over";
 const n = (v) => Number(v).toLocaleString("en-US");
 function guardBadges(k) {
   const out = [];

@@ -3,6 +3,7 @@
 import { type Any, AGENT_DOMAIN, bad, db, HttpError, inboxLimit, notFound, RESERVED_LOCAL_PARTS, waitUntil } from "./util.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { emit } from "./send.ts";
+import { allowedBy, inboxStatus, normRules } from "./inbox-rules.ts";
 import { agentConfig, AGENT_ACTIONS, AGENT_RUNS, AGENT_TONES, copilot, runAgent, textToHtml } from "./agent.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -10,9 +11,9 @@ type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<
 interface Deps { needFull: (c: Any) => void; sendEmails: (c: Any, bodies: Any[], idem: string | null) => Promise<{ id: string }[]> }
 
 const STATUSES = ["open", "archived", "spam", "trash"];
-/** An API key limited to one inbox (api_keys.inbox_id): it only ever sees and acts on that inbox. */
-const sc = (c: Any): string | null => c?.apiKey?.inbox_id || null;
-const scopedOut = (c: Any) => { if (sc(c)) throw new HttpError(403, "restricted_api_key", "This API key is limited to one inbox and can't create or delete inboxes"); };
+/** The inboxes an API key may use: one (an inbox key) or a pod's (a pod key). Null = every inbox in the team. */
+const sc = (c: Any): string[] | null => c?.inboxScope || null;
+const scopedOut = (c: Any) => { if (c?.apiKey?.inbox_id) throw new HttpError(403, "restricted_api_key", "This API key is limited to one inbox and can't create or delete inboxes"); };
 const clampLimit = (url: URL, d = 20, max = 100) => Math.min(Math.max(parseInt(url.searchParams.get("limit") || String(d)) || d, 1), max);
 const lower = (s: unknown) => String(s ?? "").trim().toLowerCase();
 // Safe inside PostgREST or()/ilike filters: no separators, wildcards or brackets from the caller.
@@ -61,23 +62,70 @@ const threadOut = (t: Any, labels: Map<string, string>, who: Map<string, Any>) =
   last_at: t.last_at, needs_reply: needsReply(t), created_at: t.created_at,
 });
 const inboxOut = (i: Any, counts?: Any) => ({
-  object: "inbox", id: i.id, name: i.name, address: i.address, description: i.description, domain_id: i.domain_id,
+  object: "inbox", id: i.id, name: i.name, address: i.address, display_name: i.display_name || null, description: i.description, domain_id: i.domain_id,
+  pod_id: i.pod_id || null, client_id: i.client_id || null, status: inboxStatus(i), deactivate_at: i.deactivate_at || null,
+  signature: { text: i.signature_text || null, html: i.signature_html || null }, metadata: i.metadata || {},
+  send_rules: { allow: i.send_rules?.allow || [], block: i.send_rules?.block || [] }, receive_rules: { allow: i.receive_rules?.allow || [], block: i.receive_rules?.block || [] },
   agent: agentConfig({}, i.agent), created_at: i.created_at, updated_at: i.updated_at, ...(counts ? { counts } : {}),
 });
+// ------------------------------------------------------------------ settings shared by create and update
+const MAX_META = 256;
+/** Metadata: up to 256 keys; keys and string values up to 256 characters. On update it merges; null removes a key. */
+function metaFrom(input: Any, current: Any = {}) {
+  if (input === null) return {};
+  if (typeof input !== "object" || Array.isArray(input)) throw bad("metadata must be an object of keys and values");
+  const out: Any = { ...(current || {}) };
+  for (const [k, v] of Object.entries(input)) {
+    if (!k || k.length > 256) throw bad("metadata keys must be 1 to 256 characters");
+    if (v === null) { delete out[k]; continue; }
+    if (!["string", "number", "boolean"].includes(typeof v)) throw bad(`metadata.${k} must be a string, number or true/false`);
+    if (typeof v === "string" && v.length > 256) throw bad(`metadata.${k} can be up to 256 characters`);
+    out[k] = v;
+  }
+  if (Object.keys(out).length > MAX_META) throw bad(`metadata can have up to ${MAX_META} keys`);
+  return out;
+}
+function settingsFrom(b: Any, current: Any = null) {
+  const out: Any = {};
+  if (b?.display_name !== undefined) out.display_name = b.display_name ? String(b.display_name).replace(/[\r\n<>"]/g, "").trim().slice(0, 80) || null : null;
+  const sig = b?.signature;
+  if (sig !== undefined) {
+    if (sig === null) { out.signature_text = null; out.signature_html = null; }
+    else if (typeof sig === "string") { out.signature_text = sig.slice(0, 1000) || null; out.signature_html = null; }
+    else if (typeof sig === "object") {
+      if (sig.text !== undefined) out.signature_text = sig.text ? String(sig.text).slice(0, 1000) : null;
+      if (sig.html !== undefined) out.signature_html = sig.html ? String(sig.html).slice(0, 4000) : null;
+    } else throw bad("signature must be text, or { text, html }");
+  }
+  if (b?.metadata !== undefined) out.metadata = metaFrom(b.metadata, current ? current.metadata : {});
+  if (b?.client_id !== undefined) out.client_id = b.client_id ? String(b.client_id).trim().slice(0, 128) : null;
+  if (b?.send_rules !== undefined) out.send_rules = normRules(b.send_rules, "send_rules");
+  if (b?.receive_rules !== undefined) out.receive_rules = normRules(b.receive_rules, "receive_rules");
+  if (b?.deactivate_at !== undefined) {
+    if (b.deactivate_at === null) out.deactivate_at = null;
+    else { const t = Date.parse(String(b.deactivate_at)); if (isNaN(t) || t <= Date.now()) throw bad("deactivate_at must be a future date and time (ISO 8601)"); out.deactivate_at = new Date(t).toISOString(); }
+  }
+  if (b?.status !== undefined) {
+    if (b.status === "deactivated") out.deactivated_at = current?.deactivated_at || new Date().toISOString();
+    else if (b.status === "active") { out.deactivated_at = null; if (current?.deactivate_at && new Date(current.deactivate_at).getTime() <= Date.now()) out.deactivate_at = null; }
+    else throw bad("status must be active or deactivated");
+  }
+  return out;
+}
 const draftOut = (d: Any) => ({ object: "inbox_draft", id: d.id, thread_id: d.thread_id, inbox_id: d.inbox_id, from: d.from, to: d.to, cc: d.cc, bcc: d.bcc, subject: d.subject, text: d.text, html: d.html, source: d.source, note: d.note, status: d.status, sent_email_id: d.sent_email_id, created_at: d.created_at, updated_at: d.updated_at });
 
 // ------------------------------------------------------------------ lookups
-async function getThread(teamId: string, id: string, scope: string | null = null) {
+async function getThread(teamId: string, id: string, scope: string[] | null = null) {
   if (!isUuid(id)) throw notFound("Thread");
   const { data: t } = await db.from("inbox_threads").select("*").eq("team_id", teamId).eq("id", id).maybeSingle();
-  if (!t || (scope && t.inbox_id !== scope)) throw notFound("Thread");
+  if (!t || (scope && !scope.includes(t.inbox_id))) throw notFound("Thread");
   return t;
 }
 /** An inbox by id or address. */
-async function getInbox(teamId: string, ref: string, scope: string | null = null) {
+async function getInbox(teamId: string, ref: string, scope: string[] | null = null) {
   const r = String(ref || "").trim();
   const { data } = await db.from("inboxes").select("*").eq("team_id", teamId).eq(isUuid(r) ? "id" : "address", isUuid(r) ? r : r.toLowerCase()).maybeSingle();
-  if (!data || (scope && data.id !== scope)) throw notFound("Inbox");
+  if (!data || (scope && !scope.includes(data.id))) throw notFound("Inbox");
   return data;
 }
 /** A team member by "me", email or user id. */
@@ -114,7 +162,13 @@ export async function onInboundMail(e: Any, spam: boolean) {
   if (!t) return;
   // A new conversation that the receiving server flagged as spam starts in Spam.
   if (spam && t.message_count <= 1 && t.status !== "spam") { await db.from("inbox_threads").update({ status: "spam" }).eq("id", t.id); t.status = "spam"; }
-  await emit(t.team_id, "inbox.email.received", { email_id: e.id, thread_id: t.id, inbox_id: t.inbox_id, from: e.from, to: e.to, subject: e.subject, status: t.status, created_at: e.created_at });
+  // The inbox's receive list: mail from a sender it doesn't allow goes to Spam, and the agent doesn't see it.
+  let blocked = false;
+  if (t.inbox_id) {
+    const { data: ib } = await db.from("inboxes").select("receive_rules").eq("id", t.inbox_id).maybeSingle();
+    if (ib && !allowedBy(ib.receive_rules, e.from)) { blocked = true; if (t.status !== "spam") { await db.from("inbox_threads").update({ status: "spam" }).eq("id", t.id); t.status = "spam"; } }
+  }
+  await emit(t.team_id, "inbox.email.received", { email_id: e.id, thread_id: t.id, inbox_id: t.inbox_id, from: e.from, to: e.to, subject: e.subject, status: t.status, ...(blocked ? { blocked: true } : {}), created_at: e.created_at });
   if (!t.inbox_id || t.status === "spam" || t.status === "trash") return;
   const { data: inbox } = await db.from("inboxes").select("agent").eq("id", t.inbox_id).maybeSingle();
   if (!inbox?.agent?.enabled) return;
@@ -142,12 +196,84 @@ function randomUsername() {
   return `agent-${WORDS[r[0] % WORDS.length]}-${(r[1] % 1_000_000).toString(36).padStart(4, "0")}`;
 }
 
+// ------------------------------------------------------------------ pods
+/** A pod by id or client_id. A pod key only ever sees its own pod. */
+async function getPod(c: Any, ref: string) {
+  const r = String(ref || "").trim();
+  const { data } = await db.from("pods").select("*").eq("team_id", c.teamId).eq(isUuid(r) ? "id" : "client_id", r).maybeSingle();
+  if (!data || (c.podId && data.id !== c.podId) || (c.apiKey?.inbox_id && !c.podId)) throw notFound("Pod");
+  return data;
+}
+const podOut = (p: Any, inboxes?: number) => ({ object: "pod", id: p.id, name: p.name, client_id: p.client_id || null, metadata: p.metadata || {}, created_at: p.created_at, updated_at: p.updated_at, ...(inboxes !== undefined ? { inbox_count: inboxes } : {}) });
+const POD_LIMITS: Record<string, number> = { free: 1, basic: 3, starter: 25, pro: 250, scale: 2500, enterprise: 0 };
+
 export function registerInbox(route: Route, d: Deps) {
-  // ------------------------------------------------------------ inboxes
-  route("GET", "/inboxes", async (_r, c) => {
+  // ------------------------------------------------------------ pods: groups of inboxes, e.g. one per customer
+  route("GET", "/pods", async (_r, c, _p, url) => {
     d.needFull(c);
+    let q = db.from("pods").select("*").eq("team_id", c.teamId).order("created_at", { ascending: false }).limit(clampLimit(url, 50, 100));
+    if (c.podId) q = q.eq("id", c.podId); else if (c.apiKey?.inbox_id) return { object: "list", data: [] };
+    const cid = url.searchParams.get("client_id"); if (cid) q = q.eq("client_id", cid);
+    const { data } = await q;
+    const ids = (data || []).map((p: Any) => p.id);
+    const { data: ib } = ids.length ? await db.from("inboxes").select("pod_id").in("pod_id", ids) : { data: [] };
+    const n = (id: string) => (ib || []).filter((x: Any) => x.pod_id === id).length;
+    return { object: "list", data: (data || []).map((p: Any) => podOut(p, n(p.id))) };
+  });
+  route("POST", "/pods", async (_r, c, _p, _u, b) => {
+    d.needFull(c);
+    if (c.inboxScope) throw new HttpError(403, "restricted_api_key", "This API key can't create pods");
+    const name = String(b?.name || "").trim().slice(0, 80);
+    if (!name) throw bad("Give the pod a name");
+    const client_id = b?.client_id ? String(b.client_id).trim().slice(0, 128) : null;
+    if (client_id) { const { data: had } = await db.from("pods").select("*").eq("team_id", c.teamId).eq("client_id", client_id).maybeSingle(); if (had) return podOut(had); }
+    const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).maybeSingle();
+    const cap = POD_LIMITS[t?.plan_transactional || "free"] ?? POD_LIMITS.free;
+    const { count } = await db.from("pods").select("id", { count: "exact", head: true }).eq("team_id", c.teamId);
+    if (cap && (count || 0) >= cap) throw new HttpError(403, "plan_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} pod${cap === 1 ? "" : "s"}. Upgrade in Billing for more: https://delivrie.io/billing`);
+    const { data: p, error } = await db.from("pods").insert({ team_id: c.teamId, name, client_id, metadata: b?.metadata !== undefined ? metaFrom(b.metadata) : {} }).select().single();
+    if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "pod_exists", `A pod with client_id ${client_id} already exists`) : bad(error.message);
+    await emit(c.teamId, "pod.created", { pod_id: p.id, name: p.name });
+    return podOut(p, 0);
+  });
+  route("GET", "/pods/:id", async (_r, c, p) => {
+    d.needFull(c);
+    const pod = await getPod(c, decodeURIComponent(p.id));
+    const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).eq("pod_id", pod.id);
+    return podOut(pod, count || 0);
+  });
+  route("PATCH", "/pods/:id", async (_r, c, p, _u, b) => {
+    d.needFull(c);
+    if (c.inboxScope) throw new HttpError(403, "restricted_api_key", "This API key can't change pods");
+    const pod = await getPod(c, decodeURIComponent(p.id));
+    const patch: Any = { updated_at: new Date().toISOString() };
+    if (b?.name !== undefined) { const n = String(b.name || "").trim().slice(0, 80); if (!n) throw bad("name can't be empty"); patch.name = n; }
+    if (b?.metadata !== undefined) patch.metadata = metaFrom(b.metadata, pod.metadata);
+    if (Object.keys(patch).length === 1) throw bad("Nothing to change. Pass name or metadata.");
+    const { data: out } = await db.from("pods").update(patch).eq("id", pod.id).select().single();
+    return podOut(out);
+  });
+  route("DELETE", "/pods/:id", async (_r, c, p) => {
+    d.needFull(c);
+    if (c.inboxScope) throw new HttpError(403, "restricted_api_key", "This API key can't delete pods");
+    const pod = await getPod(c, decodeURIComponent(p.id));
+    const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).eq("pod_id", pod.id);
+    if (count) throw new HttpError(409, "pod_not_empty", `This pod still has ${count} inbox${count === 1 ? "" : "es"}. Delete or move them first.`);
+    await db.from("pods").delete().eq("id", pod.id);
+    await emit(c.teamId, "pod.deleted", { pod_id: pod.id });
+    return { object: "pod", id: pod.id, deleted: true };
+  });
+
+  // ------------------------------------------------------------ inboxes
+  route("GET", "/inboxes", async (_r, c, _p, url) => {
+    d.needFull(c);
+    let iq = db.from("inboxes").select("*").eq("team_id", c.teamId).order("name");
+    if (sc(c)) iq = iq.in("id", sc(c)!);
+    const podRef = url.searchParams.get("pod");
+    if (podRef) iq = podRef === "none" ? iq.is("pod_id", null) : iq.eq("pod_id", (await getPod(c, podRef)).id);
+    const cid = url.searchParams.get("client_id"); if (cid) iq = iq.eq("client_id", cid);
     const [{ data: rows }, { data: th }] = await Promise.all([
-      sc(c) ? db.from("inboxes").select("*").eq("team_id", c.teamId).eq("id", sc(c)) : db.from("inboxes").select("*").eq("team_id", c.teamId).order("name"),
+      iq,
       db.from("inbox_threads").select("inbox_id,status,unread,last_inbound_at,last_outbound_at").eq("team_id", c.teamId).in("status", ["open"]).limit(10000),
     ]);
     const counts = (id: string) => { const mine = (th || []).filter((t: Any) => t.inbox_id === id); return { open: mine.length, unread: mine.filter((t: Any) => t.unread).length, needs_reply: mine.filter(needsReply).length }; };
@@ -156,6 +282,14 @@ export function registerInbox(route: Route, d: Deps) {
   route("POST", "/inboxes", async (_r, c, _p, _u, b) => {
     d.needFull(c);
     scopedOut(c);
+    const settings = settingsFrom(b);
+    // A pod key creates inboxes in its own pod; anyone else can pass pod (its id or client_id).
+    const podId = c.podId || (b?.pod || b?.pod_id ? (await getPod(c, String(b.pod_id || b.pod))).id : null);
+    // client_id makes creating idempotent: the same client_id returns the inbox already made with it.
+    if (settings.client_id) {
+      const { data: had } = await db.from("inboxes").select("*").eq("team_id", c.teamId).eq("client_id", settings.client_id).maybeSingle();
+      if (had) return inboxOut(had);
+    }
     // An address on your own receiving domain, or an instant one on the shared agent domain: pass `username`
     // (or nothing, for a generated one) to get username@agents.delivrie.io with no DNS to set up.
     let address = lower(b?.address);
@@ -175,10 +309,11 @@ export function registerInbox(route: Route, d: Deps) {
     const name = String(b?.name || address.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (x) => x.toUpperCase())).trim().slice(0, 60);
     const { data: i, error } = await db.from("inboxes").insert({
       team_id: c.teamId, domain_id: dom.id, address, name: name || "Inbox", description: b?.description ? String(b.description).slice(0, 300) : null,
-      agent: agentConfig(b?.agent || {}), created_by: c.userId,
+      agent: agentConfig(b?.agent || {}), created_by: c.userId, pod_id: podId, ...settings,
     }).select().single();
     if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "address_taken", shared ? `${address} is taken. Try another username.` : `There's already an inbox for ${address}`) : bad(error.message);
-    await emit(c.teamId, "inbox.created", { inbox_id: i.id, address: i.address, name: i.name });
+    if (c.inboxScope) c.inboxScope.push(i.id); // a pod key can use the inbox it just made
+    await emit(c.teamId, "inbox.created", { inbox_id: i.id, pod_id: i.pod_id, address: i.address, name: i.name });
     return inboxOut(i);
   });
   route("GET", "/inboxes/:id", async (_r, c, p) => { d.needFull(c); return inboxOut(await getInbox(c.teamId, decodeURIComponent(p.id), sc(c))); });
@@ -189,7 +324,12 @@ export function registerInbox(route: Route, d: Deps) {
     if (b?.name !== undefined) { const n = String(b.name || "").trim().slice(0, 60); if (!n) throw bad("name can't be empty"); patch.name = n; }
     if (b?.description !== undefined) patch.description = b.description ? String(b.description).slice(0, 300) : null;
     if (b?.agent !== undefined) patch.agent = agentConfig(b.agent, i.agent);
-    if (!Object.keys(patch).length) throw bad("Nothing to change. Pass name, description or agent.");
+    Object.assign(patch, settingsFrom(b, i));
+    if (b?.pod !== undefined || b?.pod_id !== undefined) {
+      if (c.podId) throw new HttpError(403, "restricted_api_key", "This API key can't move inboxes between pods");
+      const ref = b.pod_id ?? b.pod; patch.pod_id = ref ? (await getPod(c, String(ref))).id : null;
+    }
+    if (!Object.keys(patch).length) throw bad("Nothing to change. Pass name, display_name, description, signature, metadata, send_rules, receive_rules, status, deactivate_at, pod or agent.");
     const { data: out } = await db.from("inboxes").update(patch).eq("id", i.id).select().single();
     await emit(c.teamId, "inbox.updated", { inbox_id: i.id, changes: Object.keys(patch) });
     return inboxOut(out);
@@ -198,6 +338,7 @@ export function registerInbox(route: Route, d: Deps) {
     d.needFull(c);
     scopedOut(c);
     const i = await getInbox(c.teamId, decodeURIComponent(p.id), sc(c));
+    await db.from("api_keys").delete().eq("inbox_id", i.id);
     await db.from("inboxes").delete().eq("id", i.id);
     await emit(c.teamId, "inbox.deleted", { inbox_id: i.id, address: i.address });
     return { object: "inbox", id: i.id, deleted: true, note: "Its conversations stay in the Inbox under Other mail." };
@@ -217,13 +358,13 @@ export function registerInbox(route: Route, d: Deps) {
     const limit = clampLimit(url);
     const post = Q.has.size > 0 || sp.get("needs_reply") === "true" || Q.is.has("needs-reply");
     let q = db.from("inbox_threads").select("*").eq("team_id", c.teamId).order("last_at", { ascending: false }).limit(post ? Math.min(limit * 5, 500) : limit);
-    if (sc(c)) q = q.eq("inbox_id", sc(c));
+    if (sc(c)) q = q.in("inbox_id", sc(c)!);
     // folder: status param, then in:/is: in the query, else open mail
     const status = sp.get("status") || (Q.in ? IN_STATUS[Q.in] : null) || ["archived", "spam", "trash"].find((s) => Q.is.has(s)) || "open";
     if (status !== "all") { if (!STATUSES.includes(status)) throw bad("status must be open, archived, spam, trash or all"); q = q.eq("status", status); }
     const inboxRef = sp.get("inbox");
     if (inboxRef === "none") q = q.is("inbox_id", null);
-    else if (inboxRef) q = q.eq("inbox_id", (await getInbox(c.teamId, inboxRef, sc(c)), sc(c)).id);
+    else if (inboxRef) q = q.eq("inbox_id", (await getInbox(c.teamId, inboxRef, sc(c))).id);
     const mailbox = sp.get("mailbox"); if (mailbox) q = q.eq("mailbox", lower(mailbox));
     if (sp.get("unread") === "true" || Q.is.has("unread")) q = q.eq("unread", true);
     if (Q.is.has("read")) q = q.eq("unread", false);
@@ -360,10 +501,10 @@ export function registerInbox(route: Route, d: Deps) {
   });
 
   // ------------------------------------------------------------ drafts (shared by the team; the agent writes them too)
-  const getDraft = async (teamId: string, id: string, scope: string | null = null) => {
+  const getDraft = async (teamId: string, id: string, scope: string[] | null = null) => {
     if (!isUuid(id)) throw notFound("Draft");
     const { data } = await db.from("inbox_drafts").select("*").eq("team_id", teamId).eq("id", id).maybeSingle();
-    if (!data || (scope && data.inbox_id !== scope)) throw notFound("Draft");
+    if (!data || (scope && !scope.includes(data.inbox_id))) throw notFound("Draft");
     return data;
   };
   const addrList = (v: unknown, field: string) => {
@@ -375,9 +516,9 @@ export function registerInbox(route: Route, d: Deps) {
   route("GET", "/inbox/drafts", async (_r, c, _p, url) => {
     d.needFull(c);
     let q = db.from("inbox_drafts").select("*").eq("team_id", c.teamId).eq("status", url.searchParams.get("status") || "draft").order("updated_at", { ascending: false }).limit(clampLimit(url));
-    if (sc(c)) q = q.eq("inbox_id", sc(c));
+    if (sc(c)) q = q.in("inbox_id", sc(c)!);
     const th = url.searchParams.get("thread_id"); if (th) q = q.eq("thread_id", th);
-    const ib = url.searchParams.get("inbox"); if (ib) q = q.eq("inbox_id", (await getInbox(c.teamId, ib, sc(c)), sc(c)).id);
+    const ib = url.searchParams.get("inbox"); if (ib) q = q.eq("inbox_id", (await getInbox(c.teamId, ib, sc(c))).id);
     const src = url.searchParams.get("source"); if (src) q = q.eq("source", src);
     const { data } = await q;
     return { object: "list", data: (data || []).map(draftOut) };
@@ -386,13 +527,16 @@ export function registerInbox(route: Route, d: Deps) {
     d.needFull(c);
     const row: Any = { team_id: c.teamId, created_by: c.userId, source: "user" };
     if (b?.thread_id) {
-      const t = await getThread(c.teamId, String(b.thread_id, sc(c)));
+      const t = await getThread(c.teamId, String(b.thread_id), sc(c));
       Object.assign(row, { thread_id: t.id, inbox_id: t.inbox_id, from: t.mailbox, to: [t.contact], subject: reSubject(t.subject) });
     } else if (b?.inbox) {
       const i = await getInbox(c.teamId, String(b.inbox), sc(c));
       Object.assign(row, { inbox_id: i.id, from: i.address });
     } else if (!b?.from) throw bad("Pass thread_id to reply in a conversation, or inbox (or from) to start a new email");
-    if (sc(c) && !row.inbox_id) { const i = await getInbox(c.teamId, sc(c) as string); Object.assign(row, { inbox_id: i.id, from: i.address }); }
+    if (sc(c) && !row.inbox_id) {
+      if (sc(c)!.length !== 1) throw bad("Pass `inbox` (or `thread_id`): this key can use more than one inbox");
+      const i = await getInbox(c.teamId, sc(c)![0]); Object.assign(row, { inbox_id: i.id, from: i.address });
+    }
     if (b?.from && !sc(c)) row.from = String(b.from);
     if (b?.to !== undefined) row.to = addrList(b.to, "to");
     if (b?.cc !== undefined) row.cc = addrList(b.cc, "cc");

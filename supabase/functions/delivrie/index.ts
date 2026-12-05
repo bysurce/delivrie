@@ -1,9 +1,12 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY } from "./util.ts";
+import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
+import { checkInboxSend, inboxForAddress, withDisplayName, withSignature } from "./inbox-rules.ts";
+import { liveList, liveRoute } from "./live.ts";
+import { registerImap } from "./imap-api.ts";
 import { blocksToText, renderBlocks, renderVars, usedVars } from "./blocks.js";
 import { DOCS, searchDocs } from "./docs.js";
 import { oauthAuthorize, oauthGrantFromToken, oauthPublic, scopeAllows } from "./oauth.ts";
@@ -25,7 +28,7 @@ import { publicStatus, runStatusChecks } from "./status.ts";
 import { runChangelog } from "./changelog.ts";
 import { applyKeyRules, checkBroadcastApproval, hasGuardrails, KEY_COLUMNS, keyRulesFrom, needPerson, releaseHeld, setSendingHeld } from "./guardrails.ts";
 
-interface Ctx { teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string }
+interface Ctx { teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string; inboxScope?: string[] | null; podId?: string | null }
 
 // ---------------------------------------------------------------- caller's address
 // Supabase replaces X-Forwarded-For with the address that connected to it, so it can't be faked, but for requests
@@ -122,6 +125,20 @@ async function rateCheck(bucket: string, perSecond: number) {
   if (error) { if (/rate_hit|function|schema cache/i.test(error.message)) rateOff = true; console.error("rate limit", error.message); return; }
   if (data === false) throw new HttpError(429, "rate_limit_exceeded", `Too many requests: the limit is ${perSecond} per second. Wait a moment and retry.`);
 }
+/** A key limited to one inbox, or to a pod (the inboxes in it, now). Null scope = every inbox in the team. */
+async function keyScope(key: Any): Promise<{ inboxScope: string[] | null; podId: string | null }> {
+  if (key.inbox_id) return { inboxScope: [key.inbox_id], podId: null };
+  if (key.pod_id) {
+    const { data } = await db.from("inboxes").select("id").eq("team_id", key.team_id).eq("pod_id", key.pod_id);
+    return { inboxScope: (data || []).map((r: Any) => r.id), podId: key.pod_id };
+  }
+  return { inboxScope: null, podId: null };
+}
+async function scopeAddresses(c: Ctx): Promise<string[]> {
+  if (!c.inboxScope?.length) return [];
+  const { data } = await db.from("inboxes").select("address").in("id", c.inboxScope);
+  return (data || []).map((r: Any) => String(r.address).toLowerCase());
+}
 async function authenticate(req: Request): Promise<Ctx> {
   const h = req.headers.get("authorization") || "";
   const token = h.replace(/^Bearer\s+/i, "").trim();
@@ -135,7 +152,7 @@ async function authenticate(req: Request): Promise<Ctx> {
     if (key.expires_at && new Date(key.expires_at).getTime() <= Date.now()) throw new HttpError(401, "api_key_expired", `This API key expired on ${new Date(key.expires_at).toUTCString()}. Create a new one in API keys.`);
     await rateCheck(`key:${key.id}`, RATE.key);
     waitUntil(db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", key.id));
-    return { teamId: key.team_id, userId: null, apiKey: key, permission: key.permission, via: "api", userAgent: ua, ip };
+    return { teamId: key.team_id, userId: null, apiKey: key, permission: key.permission, via: "api", userAgent: ua, ip, ...(await keyScope(key)) };
   }
   // Connected apps (OAuth access tokens for MCP clients)
   if (token.startsWith("dlvo_")) {
@@ -206,6 +223,12 @@ async function resolveTemplate(teamId: string, ref: Any) {
 async function checkFrom(c: Ctx, from: string, recipients: string[]) {
   const fromDomain = domainOf(from);
   if (!fromDomain || !EMAIL_RE.test(emailOnly(from))) throw bad("Invalid `from` field. Use \"Name <you@yourdomain.com>\" or you@yourdomain.com");
+  // An inbox or pod key sends only from its inboxes' addresses.
+  if (c.inboxScope && !(await scopeAddresses(c)).includes(emailOnly(from).toLowerCase()))
+    throw new HttpError(403, "restricted_api_key", c.podId ? "This API key can only send from the addresses of inboxes in its pod" : "This API key can only send from its inbox's address");
+  // Sending from an inbox's address: it must be active and the recipients must pass its send list.
+  const fromInbox = await inboxForAddress(c.teamId, from);
+  if (fromInbox) checkInboxSend(fromInbox, recipients);
   if (fromDomain === AGENT_DOMAIN) return await checkAgentFrom(c, from, recipients);
   const { data: doms } = await db.from("domains").select("*").eq("team_id", c.teamId);
   const owned = (doms || []).find((x: Any) => x.name === fromDomain) || (doms || []).find((x: Any) => fromDomain.endsWith("." + x.name));
@@ -238,7 +261,7 @@ async function checkAgentFrom(c: Ctx, from: string, recipients: string[]) {
   const address = emailOnly(from).toLowerCase();
   const { data: ib } = await db.from("inboxes").select("id").eq("team_id", c.teamId).eq("address", address).maybeSingle();
   if (!ib) throw bad(`${address} isn't one of your inboxes. Create it with POST /inboxes first.`);
-  if (c.apiKey?.inbox_id && c.apiKey.inbox_id !== ib.id) throw forbidden("This API key can only send from its own inbox");
+  if (c.inboxScope && !c.inboxScope.includes(ib.id)) throw forbidden("This API key can only send from its own inboxes");
   const { data: d } = await db.from("domains").select("*").eq("name", AGENT_DOMAIN).limit(1).maybeSingle();
   if (!d || d.status !== "verified" || d.sending_enabled === false) throw new HttpError(503, "agent_domain_unavailable", `Sending from ${AGENT_DOMAIN} isn't available right now`);
   if (ENFORCE_LIMITS && await teamSandboxed(c.teamId)) {
@@ -250,10 +273,14 @@ async function checkAgentFrom(c: Ctx, from: string, recipients: string[]) {
       if (outside.some((r) => !emails.has(emailOnly(r).toLowerCase()))) throw new HttpError(402, "plan_required", SANDBOX_MSG);
     }
   }
-  const since = new Date(Date.now() - 86400_000).toISOString();
-  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).eq("direction", "outbound").eq("domain_id", d.id).ilike("from", `%${address}%`).gte("created_at", since);
-  if ((count || 0) + Math.max(1, recipients.length) > AGENT_SEND_DAILY)
-    throw new HttpError(429, "agent_address_limit_reached", `${address} can send ${AGENT_SEND_DAILY} emails a day. Use an address on your own domain for more.`);
+  const { data: t } = await db.from("teams").select("plan_transactional").eq("id", c.teamId).maybeSingle();
+  const daily = agentSendDaily(t?.plan_transactional || "free");
+  if (daily) {
+    const since = new Date(Date.now() - 86400_000).toISOString();
+    const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).eq("direction", "outbound").eq("domain_id", d.id).ilike("from", `%${address}%`).gte("created_at", since);
+    if ((count || 0) + Math.max(1, recipients.length) > daily)
+      throw new HttpError(429, "agent_address_limit_reached", `${address} can send ${daily.toLocaleString("en-US")} emails a day on your plan. Upgrade for more, or send from an address on your own domain.`);
+  }
   return d;
 }
 
@@ -429,6 +456,12 @@ async function prepareEmail(c: Ctx, b: Any, idempotencyKey?: string | null) {
   if (!html && !text) throw bad("Provide `html` or `text`");
   validateRecipients(to, "to"); validateRecipients(cc, "cc"); validateRecipients(bcc, "bcc"); validateRecipients(replyTo, "reply_to");
   const d = await checkFrom(c, from, [...to, ...cc, ...bcc]);
+  // From an inbox's address: its display name (when the sender gave none) and its signature (unless signature: false).
+  const ib = await inboxForAddress(c.teamId, from);
+  if (ib) {
+    from = withDisplayName(ib, String(from));
+    if (b.signature !== false) ({ html, text } = withSignature(ib, html || null, text || null));
+  }
   let scheduledAt: string | null = null;
   if (b.scheduled_at) {
     const t = parseWhen(b.scheduled_at);
@@ -515,12 +548,11 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
 async function getEmail(c: Ctx, id: string) {
   const { data: e } = await db.from("emails").select("*").eq("team_id", c.teamId).eq("id", id).maybeSingle();
   if (!e) throw notFound("Email");
-  if (c.apiKey?.inbox_id) {
-    // An inbox key sees only email sent from or to its own address.
-    const { data: ib } = await db.from("inboxes").select("address").eq("id", c.apiKey.inbox_id).maybeSingle();
-    const a = String(ib?.address || "").toLowerCase();
+  if (c.inboxScope) {
+    // An inbox or pod key sees only email sent from or to its inboxes' addresses.
+    const mine = await scopeAddresses(c);
     const all = [e.from, ...(Array.isArray(e.to) ? e.to : [e.to]), ...(e.cc || [])].map((x: Any) => emailOnly(String(x || "")).toLowerCase());
-    if (!a || !all.includes(a)) throw notFound("Email");
+    if (!all.some((a) => mine.includes(a))) throw notFound("Email");
   }
   const { data: events } = await db.from("email_events").select("type,data,created_at").eq("email_id", id).order("created_at");
   return { object: "email", id: e.id, from: e.from, to: e.to, cc: e.cc, bcc: e.bcc, reply_to: e.reply_to, subject: e.subject, html: e.html, text: e.text, last_event: e.status, created_at: e.created_at, scheduled_at: e.scheduled_at, tags: e.tags, error: e.error, events };
@@ -674,6 +706,10 @@ async function runCron() {
   // 2b. the daily changelog email to every user (see changelog.ts)
   const changelogBroadcast = await runChangelog().catch((e) => { console.error("changelog", e); return null; });
   if (changelogBroadcast) await startBroadcast(changelogBroadcast);
+  // 2c. inboxes whose deactivate_at has passed are marked deactivated (they already act deactivated), and the
+  // WebSocket event log keeps 3 days.
+  await db.from("inboxes").update({ deactivated_at: now }).is("deactivated_at", null).lte("deactivate_at", now).then(() => {}, (e: Any) => console.error("inbox deactivation", e));
+  await db.from("live_events").delete().lt("created_at", new Date(Date.now() - 3 * 86400e3).toISOString()).then(() => {}, (e: Any) => console.error("live events cleanup", e));
   // 3. queue (retries + broadcast batches)
   await drainQueue(25_000);
   // 4. finish broadcasts with nothing left to send
@@ -932,6 +968,8 @@ registerMore(route, { needFull, upsertContacts, recipientsFor });
 registerWriter(route, { needFull });
 registerVercel(route);
 registerInbox(route, { needFull, sendEmails });
+registerImap(route, { needFull });
+route("GET", "/events/live", async (_r, c, _p, url) => await liveList(c, url));
 registerDedicated(route, { needFull });
 registerExtra(route, { needFull, sendEmails });
 initAgent({ sendEmails });
@@ -1158,7 +1196,15 @@ route("POST", "/api-keys", async (_r, c, _p, _u, b) => {
   if (rules.recipient_rule === "domains" && !rules.recipient_domains?.length) throw bad("Add at least one domain to `recipient_domains`, or choose another `recipient_rule`");
   // An inbox key (inbox: id or address) only sees and acts on that inbox: its threads, drafts and replies, and sending
   // from its address. Only a person or an unscoped key can make one.
-  let inboxId: string | null = null;
+  let inboxId: string | null = null, podId: string | null = null;
+  if (b?.pod || b?.pod_id) {
+    if (b?.inbox || b?.inbox_id) throw bad("A key can be limited to an inbox or to a pod, not both");
+    if (c.inboxScope) needPerson(c);
+    const ref = String(b.pod_id || b.pod).trim();
+    const { data: pd } = await db.from("pods").select("id").eq("team_id", c.teamId).eq(/^[0-9a-f-]{36}$/i.test(ref) ? "id" : "client_id", ref).maybeSingle();
+    if (!pd) throw notFound("Pod");
+    podId = pd.id;
+  }
   if (b?.inbox || b?.inbox_id) {
     if (c.apiKey?.inbox_id) needPerson(c);
     const ref = String(b.inbox_id || b.inbox).trim().toLowerCase();
@@ -1166,7 +1212,7 @@ route("POST", "/api-keys", async (_r, c, _p, _u, b) => {
     if (!ib) throw notFound("Inbox");
     inboxId = ib.id;
   }
-  const { data, error } = await db.from("api_keys").insert({ team_id: c.teamId, name, prefix: token.slice(0, 8), key_hash: await sha256(token), permission: inboxId ? "full" : permission, domain_id: b?.domain_id || null, inbox_id: inboxId, created_by: c.userId, ...rules }).select("id").single();
+  const { data, error } = await db.from("api_keys").insert({ team_id: c.teamId, name, prefix: token.slice(0, 8), key_hash: await sha256(token), permission: inboxId || podId ? "full" : permission, domain_id: b?.domain_id || null, inbox_id: inboxId, pod_id: podId, created_by: c.userId, ...rules }).select("id").single();
   if (error) throw bad(error.message);
   waitUntil((async () => {
     const [to, { data: team }, { data: dom }, { data: prof }] = await Promise.all([teamAdminEmails(c.teamId), db.from("teams").select("name").eq("id", c.teamId).single(), b?.domain_id ? db.from("domains").select("name").eq("id", b.domain_id).maybeSingle() : Promise.resolve({ data: null }), c.userId ? db.from("profiles").select("full_name,email").eq("id", c.userId).maybeSingle() : Promise.resolve({ data: null })]);
@@ -1876,6 +1922,7 @@ Deno.serve(async (req) => {
       return await handleMcp(req, async (method, p, body) => { const u = new URL("https://x" + p); return dispatch(req, c!, method, u.pathname, body, u); });
     }
 
+    if (path === "/events/live" && req.method === "GET" && (req.headers.get("upgrade") || "").toLowerCase() === "websocket") return liveRoute(req, url, authenticate);
     const c = await authenticate(req);
     const raw = ["POST", "PATCH", "PUT", "DELETE"].includes(req.method) ? (await req.text()).trim() : "";
     // An empty body on POST/PATCH/PUT/DELETE means "no options" (e.g. POST /domains/:id/verify), as in other email APIs.
@@ -1887,10 +1934,11 @@ Deno.serve(async (req) => {
   }
 });
 
-// What an inbox-scoped API key may call. The inbox routes filter everything to its inbox; sending checks the address.
+// What an inbox or pod API key may call. The inbox routes filter everything to its inboxes; sending checks the
+// address; /pods shows only its own pod; /events/live streams only its inboxes' events.
 const INBOX_KEY_ROUTES: [string, RegExp][] = [
   ["*", /^\/inboxes(\/[^/]+(\/agent-runs)?)?$/], ["*", /^\/inbox\//], ["POST", /^\/emails(\/batch)?$/],
-  ["GET", /^\/emails\/(?!received$|batch$)[^/]+$/],
+  ["GET", /^\/emails\/(?!received$|batch$)[^/]+$/], ["GET", /^\/pods(\/[^/]+)?$/], ["*", /^\/imap\//], ["GET", /^\/events\/live$/],
 ];
 async function dispatch(req: Request, c: Ctx, method: string, path: string, body: Any, url: URL) {
   for (const [m, re, keys, h] of routes) {
@@ -1898,8 +1946,8 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
     const match = path.match(re);
     if (!match) continue;
     const params = Object.fromEntries(keys.map((k, i) => [k, match[i + 1]]));
-    if (c.apiKey?.inbox_id && !INBOX_KEY_ROUTES.some(([mm, r]) => (mm === "*" || mm === method) && r.test(path))) {
-      throw new HttpError(403, "restricted_api_key", "This API key is limited to one inbox. It can use /inboxes, /inbox/*, and send or read emails from its address.");
+    if (c.inboxScope && !INBOX_KEY_ROUTES.some(([mm, r]) => (mm === "*" || mm === method) && r.test(path))) {
+      throw new HttpError(403, "restricted_api_key", c.podId ? "This API key is limited to one pod. It can use /inboxes, /inbox/*, its pod, and send or read emails from its inboxes' addresses." : "This API key is limited to one inbox. It can use /inboxes, /inbox/*, and send or read emails from its address.");
     }
     if (c.scopes && !scopeAllows(c.scopes, method, path)) { waitUntil(agentBlocked(c, method, path, "Not in the app’s approved scopes")); throw new HttpError(403, "insufficient_scope", `This connected app wasn't given access to ${method} ${path}. Reconnect it and approve the ${method === "GET" ? "read" : path.startsWith("/emails") ? "send" : "manage"} scope.`); }
     const logged = c.via === "api" || /^\/(domains|emails|api-keys|broadcasts\/[^/]+\/send)/.test(path) && method !== "GET";

@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node smtp/test.mjs
+        run: node smtp/test.mjs && node smtp/imap-test.mjs
       - name: Check for Fly token
         run: |
           if [ -z "$FLY_API_TOKEN" ]; then
@@ -48,6 +48,26 @@ jobs:
       - name: Certificate (first run only)
         working-directory: smtp
         run: flyctl certs show "$HOSTNAME" --app "$APP" >/dev/null 2>&1 || flyctl certs add "$HOSTNAME" --app "$APP"
+      - name: IMAP hostname (imap.delivrie.io on the same IPs, plus its certificate)
+        working-directory: smtp
+        env:
+          CF_DNS_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}
+        run: |
+          IMAP_HOST=imap.delivrie.io
+          if [ -n "$CF_DNS_API_TOKEN" ]; then
+            ZONE=$(curl -s -H "Authorization: Bearer $CF_DNS_API_TOKEN" "https://api.cloudflare.com/client/v4/zones?name=delivrie.io" | jq -r '.result[0].id')
+            for T in A AAAA; do
+              IP=$(flyctl ips list --app "$APP" --json | jq -r --arg t "$([ $T = A ] && echo v4 || echo v6)" '.[] | select(.Type==$t) | .Address' | head -1)
+              [ -n "$IP" ] || continue
+              ID=$(curl -s -H "Authorization: Bearer $CF_DNS_API_TOKEN" "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?type=$T&name=$IMAP_HOST" | jq -r '.result[0].id // empty')
+              BODY=$(jq -nc --arg t "$T" --arg n "$IMAP_HOST" --arg c "$IP" '{type:$t,name:$n,content:$c,ttl:1,proxied:false}')
+              if [ -n "$ID" ]; then curl -s -X PUT -H "Authorization: Bearer $CF_DNS_API_TOKEN" -H "Content-Type: application/json" "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records/$ID" --data "$BODY" | jq -c '{success, errors}'
+              else curl -s -X POST -H "Authorization: Bearer $CF_DNS_API_TOKEN" -H "Content-Type: application/json" "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records" --data "$BODY" | jq -c '{success, errors}'; fi
+            done
+          else
+            echo "::warning::No CLOUDFLARE_DNS_API_TOKEN: add A/AAAA records for $IMAP_HOST pointing at the app's IPs. Until then use smtp.delivrie.io:993 for IMAP."
+          fi
+          flyctl certs show "$IMAP_HOST" --app "$APP" >/dev/null 2>&1 || flyctl certs add "$IMAP_HOST" --app "$APP" || true
       - name: Certificate status
         working-directory: smtp
         run: |

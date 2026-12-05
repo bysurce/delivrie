@@ -10,6 +10,7 @@ primary_region = "lhr" # London: close to Lagos and to the Delivrie API in eu-we
 [env]
   PORT = "2525"
   SMTP_HOSTNAME = "smtp.delivrie.io"
+  IMAP_PORT = "2993"
   DELIVRIE_API = "https://hnjejflinvaoxbduxeiu.supabase.co/functions/v1/delivrie"
 
 [[services]]
@@ -63,6 +64,30 @@ primary_region = "lhr" # London: close to Lagos and to the Delivrie API in eu-we
     type = "connections"
     soft_limit = 200
     hard_limit = 500
+
+# IMAP on 993 (implicit TLS, terminated by Fly like 465): read inboxes from mail apps and IMAP libraries.
+# Served for imap.delivrie.io and smtp.delivrie.io (same IPs, both certificates on the app).
+[[services]]
+  internal_port = 2993
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 993
+    handlers = ["tls", "proxy_proto"]
+    proxy_proto_options = { version = "v1" }
+
+  [services.concurrency]
+    type = "connections"
+    soft_limit = 400
+    hard_limit = 1000
+
+  [[services.tcp_checks]]
+    interval = "15s"
+    timeout = "2s"
+    grace_period = "10s"
 
 [[vm]]
   size = "shared-cpu-1x"

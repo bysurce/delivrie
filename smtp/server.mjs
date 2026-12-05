@@ -93,7 +93,7 @@ function session(sock, ip, starttls = false) {
     if (blocked(ip)) { reply("421 4.7.0 Too many failed logins, try again later"); return io.end(); }
     let ok = false;
     try { ok = await checkKey(pass); } catch (e) { log({ ev: "auth_error", ip, err: String(e) }); return reply("454 4.7.0 Temporary authentication failure, try again"); }
-    if (!ok) { failed(ip); log({ ev: "auth_fail", ip, user }); return reply("535 5.7.8 Authentication failed. Use username \"delivrie\" and a Delivrie API key as the password."); }
+    if (!ok) { failed(ip); log({ ev: "auth_fail", ip, user }); return reply("535 5.7.8 Authentication failed. Use any username (\"delivrie\" or the inbox address) and a Delivrie API key as the password."); }
     state.key = pass; log({ ev: "auth_ok", ip, key: pass.slice(0, 8) });
     reply("235 2.7.0 Authentication successful");
   }

@@ -11,6 +11,42 @@ An inbox is an address on a receiving domain, like `support@in.acme.com` or `sal
 
 If the domain only accepts specific addresses, creating an inbox adds its address to that list. If the domain receives on a subdomain (like `in.acme.com`), the inbox has to use an address there.
 
+## Instant addresses for agents
+
+An agent can have its own email address in one call, with no domain and no DNS. Create an inbox without an `address` and it gets one on `agents.delivrie.io`:
+
+```bash
+curl -X POST https://delivrie.io/api/inboxes \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "username": "acme-research", "name": "Research agent" }'
+# → { "address": "acme-research@agents.delivrie.io", ... }
+```
+
+- Leave out `username` for a random address like `agent-otter-k3x9p2@agents.delivrie.io`. A username is 3 to 40 lowercase letters, numbers, `.`, `_` or `-`; common role names (`admin`, `support`, `billing` and the like) are reserved, and each address belongs to one team (`409 address_taken`).
+- Mail to the address lands in the inbox straight away, threaded like any other conversation.
+- It can send from its own address, up to 100 emails a day (`429 agent_address_limit_reached`). Broadcasts need your own domain. On the free sandbox it sends only to your team and the test addresses, like the shared sender.
+- For higher volume or your own brand, use an address on your own [receiving domain](/docs/receiving).
+
+### One key per inbox
+
+Give each agent a key that can only touch its own inbox: create it with `inbox` (the inbox's id or address).
+
+```bash
+curl -X POST https://delivrie.io/api/api-keys \
+  -H "Authorization: Bearer $DELIVRIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "name": "Research agent", "inbox": "acme-research@agents.delivrie.io" }'
+```
+
+That key sees only its inbox's threads, drafts and notes, sends only from its address (`POST /emails` and replies), and reads only emails to or from that address. Everything else, including creating or deleting inboxes, returns `403 restricted_api_key`.
+
+### How many inboxes
+
+| | Free sandbox | Basic | Starter | Pro | Scale | Enterprise |
+| --- | --- | --- | --- | --- | --- | --- |
+| Inboxes | 3 | 10 | 50 | 500 | 5,000 | Unlimited |
+
+Past the limit, `POST /inboxes` returns `403 plan_limit_reached`. Inboxes on your own domains and on `agents.delivrie.io` count together.
+
 ## The inbox agent
 
 Each inbox can have an agent that reads every new email and acts on it within the limits you set. Turn it on in the inbox's settings. Write instructions in plain language: what the inbox is for, your policies, links to share, and who handles what. Then pick a tone and choose what the agent may do:
@@ -61,7 +97,7 @@ The search box and the API's `q` parameter take Gmail-style syntax. Combine as m
 | Request | What it does |
 | --- | --- |
 | `GET /inboxes` | List inboxes with open, unread and needs-reply counts and their agent settings |
-| `POST /inboxes` | Create an inbox: `{ "address": "support@in.acme.com", "name": "Support" }` |
+| `POST /inboxes` | Create an inbox: `{ "address": "support@in.acme.com", "name": "Support" }`, or `{ "username": "acme-research" }` (or `{}`) for an instant `agents.delivrie.io` address |
 | `PATCH /inboxes/:id` | Change `name`, `description` or `agent` (see below). `:id` can be the inbox's id or address |
 | `DELETE /inboxes/:id` | Remove an inbox. Its conversations move to Other mail |
 | `GET /inboxes/:id/agent-runs` | The agent's recent runs, with what it did |

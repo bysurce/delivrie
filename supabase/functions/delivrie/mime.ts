@@ -72,11 +72,15 @@ export interface BuildInput {
   from: string; to: string[]; cc?: string[]; bcc?: string[]; replyTo?: string[];
   subject: string; html?: string | null; text?: string | null;
   headers?: Record<string, string>; attachments?: Attachment[]; messageIdDomain?: string;
+  /** Rebuilding a stored email (IMAP): its own date, and boundaries fixed by its id so the bytes never change. */
+  date?: string; stableId?: string;
 }
 
-function boundary() { return "dlv_" + crypto.randomUUID().replace(/-/g, ""); }
+function randomBoundary() { return "dlv_" + crypto.randomUUID().replace(/-/g, ""); }
 
 export function buildMime(m: BuildInput): string {
+  let n = 0;
+  const boundary = () => m.stableId ? `dlv_${m.stableId.replace(/[^a-z0-9]/gi, "").slice(0, 32)}_${++n}` : randomBoundary();
   const lines: string[] = [];
   const h = (k: string, v: string) => lines.push(`${k}: ${v}`);
   h("From", formatAddress(m.from));
@@ -84,7 +88,7 @@ export function buildMime(m: BuildInput): string {
   if (m.cc?.length) h("Cc", m.cc.map(formatAddress).join(", "));
   if (m.replyTo?.length) h("Reply-To", m.replyTo.map(formatAddress).join(", "));
   h("Subject", encodeWord(m.subject || ""));
-  h("Date", new Date().toUTCString().replace("GMT", "+0000"));
+  h("Date", (m.date ? new Date(m.date) : new Date()).toUTCString().replace("GMT", "+0000"));
   h("MIME-Version", "1.0");
   for (const [k, v] of Object.entries(m.headers ?? {})) {
     if (/^(from|to|cc|bcc|subject|date|mime-version|content-type|content-transfer-encoding)$/i.test(k)) continue;

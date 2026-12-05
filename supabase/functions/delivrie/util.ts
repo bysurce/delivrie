@@ -92,7 +92,10 @@ export const LIMITS: Record<string, { month: number; day: number; domains: numbe
  * routed by the inbox's address, and only that team can send from it, within AGENT_SEND_DAILY a day per address.
  */
 export const AGENT_DOMAIN = (env("AGENT_INBOX_DOMAIN") || "agents.delivrie.io").toLowerCase();
-export const AGENT_SEND_DAILY = 100;
+/** Emails a day each agents.delivrie.io address may send, by plan (0 = no daily limit). Your own domains have none. */
+const AGENT_SEND_DAILY_BY_PLAN: Record<string, number> = { free: 100, basic: 500, starter: 1000, pro: 2500, scale: 10000, enterprise: 0 };
+export const agentSendDaily = (plan: string) => AGENT_SEND_DAILY_BY_PLAN[plan] ?? AGENT_SEND_DAILY_BY_PLAN.free;
+export const AGENT_SEND_DAILY = AGENT_SEND_DAILY_BY_PLAN.free;
 export const RESERVED_LOCAL_PARTS = new Set(["admin", "administrator", "root", "postmaster", "hostmaster", "webmaster", "abuse", "security",
   "support", "help", "info", "billing", "sales", "legal", "privacy", "noreply", "no-reply", "mailer-daemon", "team", "hello", "contact",
   "agent", "agents", "bot", "test", "www", "mail", "api", "status", "updates", "notifications", "onboarding"]);
