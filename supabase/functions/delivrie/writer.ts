@@ -13,7 +13,7 @@ import { sanitizeInline } from "./blocks.js";
 type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
 
 /** AI writing requests a month (drafts, rewrites, subject lines), by plan. 0 = unlimited. */
-export const AI_WRITES: Record<string, number> = { free: 30, starter: 300, pro: 1000, scale: 3000, enterprise: 0 };
+export const AI_WRITES: Record<string, number> = { free: 30, basic: 100, starter: 300, pro: 1000, scale: 3000, enterprise: 0 };
 // Provider: Anthropic when ANTHROPIC_API_KEY is set; otherwise any OpenAI-compatible API (xAI's Grok with
 // XAI_API_KEY, or AI_API_KEY + AI_BASE_URL for OpenAI, OpenRouter, Vercel AI Gateway...). AI_WRITER_MODEL overrides the model.
 type Provider = { kind: "anthropic" | "openai"; key: string; base: string; model: string };

@@ -14,17 +14,17 @@ CHECKED = "2026-12-05"
 PLANS = [
     {"id": "basic", "name": "Basic", "monthly_usd": 4, "yearly_usd": 40, "emails_per_month": 8000, "daily_limit": None,
      "overage_usd_per_1000": 0.45, "custom_domains": 1, "team_members": 1, "webhook_endpoints": 1, "contacts_included": 2500,
-     "retention_days": 30, "brand_kit": False, "dedicated_ip": False, "support": "email",
+     "retention_days": 30, "brand_kit": False, "dedicated_ip": False, "ai_writing_requests": 100, "support": "email",
      "free_test_mode": True},
     {"id": "starter", "name": "Starter", "monthly_usd": 10, "yearly_usd": 100, "emails_per_month": 20000, "daily_limit": None,
      "overage_usd_per_1000": 0.45, "custom_domains": 12, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 5000,
-     "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "support": "email", "free_test_mode": False},
+     "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "ai_writing_requests": 300, "support": "email", "free_test_mode": False},
     {"id": "pro", "name": "Pro", "monthly_usd": 20, "yearly_usd": 200, "emails_per_month": 60000, "daily_limit": None,
      "overage_usd_per_1000": 0.45, "custom_domains": 250, "team_members": 5, "webhook_endpoints": 10, "contacts_included": 10000,
-     "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "support": "email", "free_test_mode": False},
+     "retention_days": 30, "brand_kit": True, "dedicated_ip": False, "ai_writing_requests": 1000, "support": "email", "free_test_mode": False},
     {"id": "scale", "name": "Scale", "monthly_usd": 80, "yearly_usd": 800, "emails_per_month": 100000, "daily_limit": None,
      "overage_usd_per_1000": 0.40, "custom_domains": 1000, "team_members": None, "webhook_endpoints": None, "contacts_included": 25000,
-     "retention_days": 30, "brand_kit": True, "dedicated_ip": "on request", "support": "priority", "free_test_mode": False},
+     "retention_days": 30, "brand_kit": True, "dedicated_ip": "on request", "ai_writing_requests": 3000, "support": "priority", "free_test_mode": False},
 ]
 
 ENTERPRISE = {"id": "enterprise", "name": "Enterprise", "price": "custom", "for": "Over 1M emails a month, SSO, dedicated IPs, custom terms and a named contact.",
@@ -44,7 +44,7 @@ CREDITS = [{"usd": 5, "emails": 8300}, {"usd": 25, "emails": 41600}, {"usd": 100
 
 EVERY_PLAN = ["REST API, SMTP relay and SDKs", "Batch and scheduled sends", "Spending cap", "Claude Code plugin and skills", "MCP server",
               "Per-key limits, expiry and recipient rules", "Approvals for big sends", "AI activity with Undo", "Inbox with agent-drafted replies",
-              "Templates and visual editor", "HTML import with checks", "Header blocks and designed templates", "Automations", "Unlimited broadcasts",
+              "Templates and visual editor", "AI writing in your brand voice", "HTML import with checks", "Header blocks and designed templates", "Automations", "Unlimited broadcasts",
               "Audit log (30 days)", "Two-factor sign-in"]
 
 
@@ -74,6 +74,7 @@ def markdown():
             ("Team members", [n(p["team_members"]) for p in PLANS]),
             ("Webhook endpoints", [n(p["webhook_endpoints"]) for p in PLANS]),
             ("Contacts included", [n(p["contacts_included"]) for p in PLANS]),
+            ("AI writing requests a month", [n(p["ai_writing_requests"]) for p in PLANS]),
             ("Brand kit", ["Yes" if p["brand_kit"] else "No" for p in PLANS]),
             ("Dedicated IP", ["On request" if p["dedicated_ip"] else "No" for p in PLANS]),
             ("Support", [p["support"].capitalize() for p in PLANS])]

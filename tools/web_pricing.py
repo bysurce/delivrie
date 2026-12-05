@@ -29,10 +29,10 @@ def daily(p):
 
 # Card details (1054:385 to 1054:505), in the design's order.
 FEATURES = {
-    "basic": [daily(P["basic"]), "Extra emails $0.45 / 1,000", "1 custom domain", "1 team member", "1 webhook endpoint", "Email support"],
-    "starter": [daily(P["starter"]), "Extra emails $0.45 / 1,000", "12 custom domains", "5 team members", "10 webhook endpoints", "Brand kit", "Email support"],
-    "pro": [daily(P["pro"]), "Extra emails $0.45 / 1,000", "250 custom domains", "5 team members", "10 webhook endpoints", "Brand kit", "Email support"],
-    "scale": [daily(P["scale"]), "Extra emails $0.40 / 1,000", "Dedicated IP on request", "1,000 custom domains", "Unlimited team and webhooks", "Brand kit", "Priority support"],
+    "basic": [daily(P["basic"]), "Extra emails $0.45 / 1,000", "1 custom domain", "1 team member", "1 webhook endpoint", "100 AI writing requests / mo", "Email support"],
+    "starter": [daily(P["starter"]), "Extra emails $0.45 / 1,000", "12 custom domains", "5 team members", "10 webhook endpoints", "300 AI writing requests / mo", "Brand kit", "Email support"],
+    "pro": [daily(P["pro"]), "Extra emails $0.45 / 1,000", "250 custom domains", "5 team members", "10 webhook endpoints", "1,000 AI writing requests / mo", "Brand kit", "Email support"],
+    "scale": [daily(P["scale"]), "Extra emails $0.40 / 1,000", "Dedicated IP on request", "1,000 custom domains", "Unlimited team and webhooks", "3,000 AI writing requests / mo", "Brand kit", "Priority support"],
 }
 BUTTONS = {"basic": ("Try Basic free", "/signup", "/signup"), "starter": ("Get started", "/signup?plan=starter", "/signup?plan=starter&interval=yearly"),
            "pro": ("Choose Pro", "/signup?plan=pro", "/signup?plan=pro&interval=yearly"), "scale": ("Get started", "/signup?plan=scale", "/signup?plan=scale&interval=yearly")}
@@ -82,6 +82,7 @@ COMPARE = [
     ]),
     ("Design and content", [
         ("Templates and visual editor", [Y] * 4),
+        ("AI writing requests a month", [n(P[k]["ai_writing_requests"]) for k in P]),
         ("HTML import with checks", [Y] * 4),
         ("Header blocks and designed templates", [Y] * 4),
         ("Brand kit", [DASH, Y, Y, Y]),

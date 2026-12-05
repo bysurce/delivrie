@@ -61,4 +61,4 @@ Each op is one of:
 
 ## Limits
 
-AI writing requests (drafts, rewrites, subject lines and brand voice suggestions) a month: Free 30, Starter 300, Pro 1,000, Scale 3,000, Enterprise unlimited. Edits through `edit_email_content` and the content API don't count.
+AI writing requests (drafts, rewrites, subject lines and brand voice suggestions) a month: Free sandbox 30, Basic 100, Starter 300, Pro 1,000, Scale 3,000, Enterprise unlimited. Edits through `edit_email_content` and the content API don't count.

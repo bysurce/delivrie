@@ -30,6 +30,7 @@ export const PRICING: any = {
    "retention_days": 30,
    "brand_kit": false,
    "dedicated_ip": false,
+   "ai_writing_requests": 100,
    "support": "email",
    "free_test_mode": true
   },
@@ -48,6 +49,7 @@ export const PRICING: any = {
    "retention_days": 30,
    "brand_kit": true,
    "dedicated_ip": false,
+   "ai_writing_requests": 300,
    "support": "email",
    "free_test_mode": false
   },
@@ -66,6 +68,7 @@ export const PRICING: any = {
    "retention_days": 30,
    "brand_kit": true,
    "dedicated_ip": false,
+   "ai_writing_requests": 1000,
    "support": "email",
    "free_test_mode": false
   },
@@ -84,6 +87,7 @@ export const PRICING: any = {
    "retention_days": 30,
    "brand_kit": true,
    "dedicated_ip": "on request",
+   "ai_writing_requests": 3000,
    "support": "priority",
    "free_test_mode": false
   }
@@ -106,6 +110,7 @@ export const PRICING: any = {
   "AI activity with Undo",
   "Inbox with agent-drafted replies",
   "Templates and visual editor",
+  "AI writing in your brand voice",
   "HTML import with checks",
   "Header blocks and designed templates",
   "Automations",
