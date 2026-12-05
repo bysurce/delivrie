@@ -59,6 +59,10 @@ export function searchSections(query: string, page = "", n = MAX_SOURCES) {
     if (c.k === "skill") s *= 0.85;
     scores.push([s, i]);
   });
+  // Price questions always get the plans table (it's mostly numbers, so words alone rank it low).
+  if (/\b(price|prices|pricing|cost|costs|how much|cheap|expensive|plan|plans|\$\d)/i.test(query)) {
+    (CHUNKS as Doc[]).forEach((c, i) => { if (c.u === "/pricing" && /› Plans$/.test(c.t)) scores.push([1e6, i]); });
+  }
   scores.sort((a, b) => b[0] - a[0]);
   const out: Doc[] = [], seen = new Set<string>();
   let budget = MAX_CONTEXT;
@@ -126,18 +130,20 @@ export async function docsAsk(req: Request, ip: string | null): Promise<Response
       push("sources", sources);
       if (!key) { push("error", { message: "The docs AI isn't available right now. Try the search, or email support@delivrie.io." }); push("done", {}); ctrl.close(); return; }
       if (!found.length) { push("delta", { t: "I couldn't find anything about that in the Delivrie docs. Try different words, browse the [API reference](/docs/api), or email support@delivrie.io." }); push("done", {}); ctrl.close(); return; }
-      try {
+      // One stream from the model. Returns how much text it sent; throws if the stream fails or stops early.
+      let sent = 0;
+      const run = async () => {
         const r = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
           body: JSON.stringify({
-            model: MODEL, max_tokens: 1200, stream: true, system: SYSTEM + pageNote,
+            model: MODEL, max_tokens: 1500, stream: true, system: SYSTEM + pageNote,
             messages: [...history, { role: "user", content: `Documentation excerpts:\n\n${context}\n\n---\n\nQuestion: ${question}` }],
           }),
         });
         if (!r.ok || !r.body) throw new Error(`model ${r.status} ${(await r.text()).slice(0, 200)}`);
         const reader = r.body.getReader(), dec = new TextDecoder();
-        let buf = "";
+        let buf = "", stopped = false;
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
@@ -147,16 +153,27 @@ export async function docsAsk(req: Request, ip: string | null): Promise<Response
             const block = buf.slice(0, i); buf = buf.slice(i + 2);
             const data = block.split("\n").find((l) => l.startsWith("data: "));
             if (!data) continue;
-            try {
-              const ev = JSON.parse(data.slice(6));
-              if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") push("delta", { t: ev.delta.text });
-              if (ev.type === "error") throw new Error(ev.error?.message || "model error");
-            } catch (e) { if (String(e).includes("model error")) throw e; }
+            let ev: Any;
+            try { ev = JSON.parse(data.slice(6)); } catch { continue; }
+            if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") { push("delta", { t: ev.delta.text }); sent += ev.delta.text.length; }
+            else if (ev.type === "message_stop") stopped = true;
+            else if (ev.type === "error") throw new Error(`stream error: ${ev.error?.type || ""} ${ev.error?.message || ""}`);
           }
+        }
+        if (!stopped) throw new Error("stream ended early");
+      };
+      try {
+        try { await run(); }
+        catch (e) {
+          // Nothing shown yet (busy or overloaded): try once more after a moment.
+          if (sent) throw e;
+          console.error("docs ai retry", e);
+          await new Promise((r) => setTimeout(r, 1200));
+          await run();
         }
       } catch (e) {
         console.error("docs ai", e);
-        push("error", { message: "The answer got cut off. Try again in a moment." });
+        push("error", { message: sent ? "The answer got cut off. Ask again to get the whole answer." : "The docs AI is busy right now. Try again in a moment." });
       }
       push("done", {});
       ctrl.close();
