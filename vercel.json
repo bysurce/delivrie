@@ -89,7 +89,7 @@
       "destination": "/$1.html"
     },
     {
-      "source": "/(inbox|automations|events|reset|confirm|verify|mfa|new-team|workspaces|welcome|ai-activity|mcp|connected-apps|wrapped|unsubscribe|view|docs|onboarding|emails|broadcasts|templates|contacts|segments|metrics|logs|domains|api-keys|webhooks|suppressions|billing|settings|profile|help|admin)",
+      "source": "/(inbox|automations|events|reset|confirm|verify|mfa|mfa-reset|new-team|workspaces|welcome|ai-activity|mcp|connected-apps|wrapped|unsubscribe|view|docs|onboarding|emails|broadcasts|templates|contacts|segments|metrics|logs|domains|api-keys|webhooks|suppressions|billing|settings|profile|help|admin)",
       "destination": "/app.html"
     },
     {

@@ -1,4 +1,4 @@
-import { sb, state, loadTeams, setTeam, api } from "../lib/sb.js";
+import { sb, state, loadTeams, setTeam, api, API_BASE } from "../lib/sb.js";
 import { esc, icon, toast, errToast } from "../lib/ui.js";
 import { MARK, brandIcon } from "../lib/icons.js";
 import { nextAfterAuth, takeNext, peekNext } from "../lib/intent.js";
@@ -274,7 +274,7 @@ export async function mfa(ctx) {
   const card = layout(ctx.root, `${mark}<h1>Enter your 2FA code</h1><p class="sub">Open your authenticator app.</p>
     ${otpBoxes()}<p class="err-line" data-err hidden></p>
     <button class="btn btn-primary btn-lg btn-block" data-go>Verify</button>
-    <p class="sub left center">Lost your device? <a href="#" data-rec>Use a recovery code</a></p>`);
+    <p class="sub left center">Lost your phone? <a href="#" data-rec>Use a recovery code</a></p>`);
   const btn = card.querySelector("[data-go]");
   const otp = bindOtp(card, () => go());
   async function go() {
@@ -282,15 +282,85 @@ export async function mfa(ctx) {
     if (code.length !== 6) return otp.fail("Enter all six digits.");
     setBusy(btn, true);
     const { data: f } = await sb.auth.mfa.listFactors();
-    const factor = f?.totp?.find((x) => x.status === "verified");
-    if (!factor) { setBusy(btn, false, "Verify"); return afterLogin(ctx); }
-    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    const factors = (f?.totp || []).filter((x) => x.status === "verified");
+    if (!factors.length) { setBusy(btn, false, "Verify"); return afterLogin(ctx); }
+    // With more than one authenticator, the code can come from any of them.
+    let ok = false;
+    for (const factor of factors) if (!(await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code })).error) { ok = true; break; }
     setBusy(btn, false, "Verify");
-    if (error) return otp.fail("That code didn’t work. Codes change every 30 seconds.");
+    if (!ok) return otp.fail("That code didn’t work. Codes change every 30 seconds.");
     afterLogin(ctx);
   }
   btn.addEventListener("click", go);
-  card.querySelector("[data-rec]").addEventListener("click", (e) => { e.preventDefault(); toast("Lost your authenticator? Email support@delivrie.io from your account email and we’ll verify it’s you.", "info", 6000); });
+  card.querySelector("[data-rec]").addEventListener("click", (e) => { e.preventDefault(); recoveryCode(ctx); });
+}
+
+// Lost the authenticator: sign in with a recovery code (the password was already checked), or, with no codes either,
+// ask for a reset (confirmed from the account's email, then 72 hours' wait). See supabase/functions/delivrie/mfa.ts.
+function recoveryCode(ctx) {
+  document.title = "Use a recovery code · Delivrie";
+  const card = layout(ctx.root, `${mark}<h1>Use a recovery code</h1><p class="sub">Enter one of the recovery codes you saved when you turned on two-factor. Each code works once.</p>
+    <div class="field"><input class="input" data-code autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="k7m2q-x9pfd" style="font-family:var(--mono);text-align:center;font-size:calc(16px + var(--fs-up, 0px))"></div>
+    <p class="err-line" data-err hidden></p>
+    <button class="btn btn-primary btn-lg btn-block" data-go>Sign in</button>
+    <p class="sub left center"><a href="#" data-back>Use my authenticator</a> · <a href="#" data-noc>I don’t have my codes</a></p>`);
+  const input = (card.querySelector("[data-code]") as HTMLInputElement), err = (card.querySelector("[data-err]") as HTMLElement), btn = (card.querySelector("[data-go]") as HTMLButtonElement);
+  const fail = (m: string) => { err.textContent = m; err.hidden = false; };
+  input.focus();
+  const go = async () => {
+    err.hidden = true;
+    if (input.value.replace(/[^a-z0-9]/gi, "").length !== 10) return fail("Recovery codes have ten letters and numbers, like k7m2q-x9pfd.");
+    setBusy(btn, true);
+    try {
+      await api("POST", "/account/mfa/recover", { code: input.value });
+      await sb.auth.refreshSession();
+      toast("Signed in. Your old authenticator was removed: set up a new one now.", "info", 6000);
+      ctx.navigate("/profile?mfa=required#security", { replace: true });
+    } catch (e) { setBusy(btn, false, "Sign in"); fail((e as Error).message); }
+  };
+  btn.addEventListener("click", go);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  card.querySelector("[data-back]").addEventListener("click", (e) => { e.preventDefault(); ctx.navigate("/mfa", { replace: true }); });
+  card.querySelector("[data-noc]").addEventListener("click", (e) => { e.preventDefault(); resetRequest(ctx); });
+}
+
+function resetRequest(ctx) {
+  document.title = "Reset two-factor · Delivrie";
+  const card = layout(ctx.root, `${mark}<h1>Reset two-factor</h1><p class="sub">Lost your authenticator and your recovery codes? We can remove two-factor from your account.</p>
+    <ol class="sub left" style="padding-left:18px;margin:4px 0 14px;display:grid;gap:6px"><li>We email you a link. Open it to confirm.</li><li>For your security, two-factor is removed 72 hours later. We tell you and your team admins, and anyone with access to your email can cancel.</li><li>Then sign in with your password and set up a new authenticator.</li></ol>
+    <p class="err-line" data-err hidden></p>
+    <button class="btn btn-primary btn-lg btn-block" data-go>Email me the link</button>
+    <p class="sub left center"><a href="#" data-back>Back</a></p>`);
+  const btn = (card.querySelector("[data-go]") as HTMLButtonElement), err = (card.querySelector("[data-err]") as HTMLElement);
+  btn.addEventListener("click", async () => {
+    setBusy(btn, true);
+    try {
+      const r = await api("POST", "/account/mfa/reset");
+      layout(ctx.root, `${mark}<h1>Check your email</h1><p class="sub">We sent a link to ${esc(r.to || "your email")}. Open it within 24 hours to start the 72-hour wait.</p><a class="btn btn-secondary btn-lg btn-block" href="/login" data-out>Back to sign in</a>`);
+      ctx.root.querySelector("[data-out]")?.addEventListener("click", async (e) => { e.preventDefault(); await sb.auth.signOut(); location.href = "/login"; });
+    } catch (e) { setBusy(btn, false, "Email me the link"); err.textContent = (e as Error).message; err.hidden = false; }
+  });
+  card.querySelector("[data-back]").addEventListener("click", (e) => { e.preventDefault(); recoveryCode(ctx); });
+}
+
+// The links in the reset emails: /mfa-reset?t=… confirms (starts the 72 hours), &cancel=1 cancels. No sign-in needed.
+export async function mfaReset(ctx) {
+  const cancel = ctx.query.cancel === "1";
+  document.title = `${cancel ? "Cancel" : "Confirm"} two-factor reset · Delivrie`;
+  const card = layout(ctx.root, `${mark}<h1>${cancel ? "Cancel the two-factor reset?" : "Confirm the two-factor reset"}</h1>
+    <p class="sub">${cancel ? "Two-factor stays on, and nothing changes on the account." : "Two-factor will be removed from your account 72 hours from now. You and your team admins get an email, with a link to cancel."}</p>
+    <p class="err-line" data-err hidden></p>
+    <button class="btn ${cancel ? "btn-danger" : "btn-primary"} btn-lg btn-block" data-go>${cancel ? "Cancel the reset" : "Confirm the reset"}</button>`);
+  const btn = (card.querySelector("[data-go]") as HTMLButtonElement), err = (card.querySelector("[data-err]") as HTMLElement);
+  btn.addEventListener("click", async () => {
+    setBusy(btn, true);
+    try {
+      const res = await fetch(`${API_BASE}/public/mfa-reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: ctx.query.t || "", action: cancel ? "cancel" : "confirm" }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.message || "That didn’t work. Open the link from the email again.");
+      layout(ctx.root, `${mark}<h1>${cancel ? "Reset cancelled" : "Reset confirmed"}</h1><p class="sub">${cancel ? "Two-factor stays on. If you didn’t ask for the reset, change your password: someone else knows it." : `Two-factor will be removed on ${esc(new Date(j.effective_at || Date.now() + 72 * 3600e3).toLocaleString())}. We’ll email you when it’s done.`}</p><a class="btn btn-secondary btn-lg btn-block" href="/login">Go to sign in</a>`);
+    } catch (e) { setBusy(btn, false, cancel ? "Cancel the reset" : "Confirm the reset"); err.textContent = (e as Error).message; err.hidden = false; }
+  });
 }
 
 // Figma 2.4 · Pick workspace: shown after sign-in when the account belongs to more than one.

@@ -4,7 +4,7 @@ import { shrinkImage } from "../lib/images.js";
 import { auditLog } from "./audit.js";
 import { dedicatedIps } from "./dedicated.js";
 import { subAccounts } from "./subaccounts.js";
-import { esc, icon, ago, fmtDate, num, plural, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, selectHtml, bindSelects, codeBlock, initials, EMAIL_RE, on, debounce, csv, download } from "../lib/ui.js";
+import { esc, icon, ago, fmtDate, fmtDateTime, copyText, num, plural, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, selectHtml, bindSelects, codeBlock, initials, EMAIL_RE, on, debounce, csv, download } from "../lib/ui.js";
 import { brandIcon } from "../lib/icons.js";
 import { renderBlocks, renderVars, FONTS } from "../lib/blocks.js";
 import { LIBRARY, DEFAULT_BRAND, applyBrand, canBrand, samples } from "../lib/template-library.js";
@@ -346,7 +346,7 @@ export async function profile(ctx) {
   ctx.crumb("users", "Profile");
   const root = ctx.root;
   const u = state.user;
-  const [{ data: prof }, { data: factors }, ids] = await Promise.all([sb.from("profiles").select("*").eq("id", u.id).single(), sb.auth.mfa.listFactors(), sb.auth.getUserIdentities().catch(() => ({ data: null }))]);
+  const [{ data: prof }, { data: factors }, ids, mfaInfo] = await Promise.all([sb.from("profiles").select("*").eq("id", u.id).single(), sb.auth.mfa.listFactors(), sb.auth.getUserIdentities().catch(() => ({ data: null })), api("GET", "/account/mfa").catch(() => null)]);
   const totp = (factors?.totp || []).filter((f) => f.status === "verified");
   const identities = ids?.data?.identities || u.identities || [];
   const has = (p) => identities.some((i) => i.provider === p);
@@ -355,7 +355,10 @@ export async function profile(ctx) {
       <div class="field"><label>Full name</label><div class="row-flex"><input class="input" data-fname value="${esc(prof?.full_name || "")}" placeholder="Ada Lovelace"><button class="btn btn-secondary" data-savename>Save</button></div></div>
       <div class="field" style="margin-top:12px"><label>Email</label><div class="row-flex"><input class="input" data-email value="${esc(u.email)}"><button class="btn btn-secondary" data-saveemail>Change</button></div>${u.new_email ? `<span class="hint">Waiting for you to confirm ${esc(u.new_email)}.</span>` : `<span class="hint">We’ll send a confirmation link to the new address.</span>`}</div></div>
     <h3 class="section-title">Password</h3><div class="card card-pad"><div class="row-flex"><div class="grow muted">${has("email") ? "Change the password you use to log in." : "Set a password so you can also log in with email."}</div><button class="btn btn-secondary" data-pw>${has("email") ? "Change password" : "Set password"}</button></div></div>
-    <h3 class="section-title">Two-factor authentication</h3><div class="card card-pad">${totp.length ? `<div class="row-flex">${icon("shield", 15)}<div class="grow"><div style="font-weight:500">Authenticator app</div><div class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px))">Added ${fmtDate(totp[0].created_at)}</div></div>${badge("Enabled", "green")}<button class="btn btn-ghost btn-sm" data-mfaoff="${totp[0].id}" style="color:var(--red)">Remove</button></div>` : `<div class="row-flex"><div class="grow muted">Protect your account with a code from an authenticator app like 1Password, Authy or Google Authenticator.</div><button class="btn btn-secondary" data-mfa>Enable</button></div>`}</div>
+    <h3 class="section-title">Two-factor authentication</h3><div class="card">${totp.length ? `${totp.map((f, i) => `<div class="row-flex" style="padding:14px 16px;${i ? "border-top:1px solid var(--border)" : ""}">${icon("shield", 15)}<div class="grow"><div style="font-weight:500">Authenticator app${totp.length > 1 ? ` ${i + 1}` : ""}</div><div class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px))">Added ${fmtDate(f.created_at)}</div></div>${badge("On", "green")}<button class="btn btn-ghost btn-sm" data-mfaoff="${f.id}" style="color:var(--red)">Remove</button></div>`).join("")}
+      <div class="row-flex" style="padding:14px 16px;border-top:1px solid var(--border)">${icon("key", 15)}<div class="grow"><div style="font-weight:500">Recovery codes</div><div class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px))">${mfaInfo ? `${mfaInfo.recovery_codes_left} of 10 left. Each one signs you in once if you lose your phone.` : "Sign in with a code if you lose your phone."}</div></div><button class="btn btn-secondary btn-sm" data-newcodes>${mfaInfo?.recovery_codes_left ? "Make new codes" : "Make codes"}</button></div>
+      ${mfaInfo?.reset ? `<div class="row-flex" style="padding:14px 16px;border-top:1px solid var(--border);background:rgba(229,72,77,.06)">${icon("alert", 15)}<div class="grow"><div style="font-weight:500">Two-factor reset ${mfaInfo.reset.status === "pending" ? `on ${fmtDateTime(mfaInfo.reset.effective_at)}` : "waiting for email confirmation"}</div><div class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px))">Someone asked to remove two-factor because the authenticator was lost. If that wasn’t you, cancel it and change your password.</div></div><button class="btn btn-secondary btn-sm" data-cancelreset>Cancel reset</button></div>` : ""}
+      <div class="row-flex" style="padding:14px 16px;border-top:1px solid var(--border)"><div class="grow muted">Add a second authenticator (another phone or your password manager), so losing one device doesn’t lock you out.</div><button class="btn btn-ghost btn-sm" data-mfa>Add authenticator</button></div>` : `<div class="row-flex card-pad"><div class="grow muted">Protect your account with a code from an authenticator app like 1Password, Authy or Google Authenticator.</div><button class="btn btn-secondary" data-mfa>Enable</button></div>`}</div>
     <h3 class="section-title">Connected accounts</h3><div class="card">${[["google", "Google"], ["github", "GitHub"]].map(([p, l], i) => `<div class="row-flex" style="padding:14px 16px;${i ? "border-top:1px solid var(--border)" : ""}">${brandIcon(p, 18)}<span class="grow">${l}</span>${has(p) ? `${badge("Connected", "green")}${identities.length > 1 ? `<button class="btn btn-ghost btn-sm" data-unlink="${p}">Disconnect</button>` : ""}` : `<button class="btn btn-secondary btn-sm" data-link="${p}">Connect</button>`}</div>`).join("")}</div>
     <h3 class="section-title">Teams</h3><div class="card">${state.teams.map((t, i) => `<div class="row-flex" style="padding:12px 16px;${i ? "border-top:1px solid var(--border)" : ""}"><span class="avatar sq yellow" style="width:24px;height:24px;font-size:calc(11px + var(--fs-up, 0px))">${esc(initials(t.name))}</span><span class="grow">${esc(t.name)}</span><span class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(t.role)}</span>${t.id === state.team.id ? badge("Current", "gray") : `<button class="btn btn-ghost btn-sm" data-switch="${t.id}">Switch</button>`}</div>`).join("")}</div>
     <h3 class="section-title" style="color:var(--red)">Delete account</h3><div class="card card-pad row-flex" style="border-color:rgba(229,72,77,.35)"><div class="grow muted">Permanently delete your account. Teams where you’re the only member must be deleted first.</div><button class="btn btn-danger" data-delacct>Delete account</button></div></div>`;
@@ -383,9 +386,37 @@ export async function profile(ctx) {
       foot: `<button class="btn btn-ghost" data-x2>Cancel</button><button class="btn btn-primary" data-ok>Verify</button>`,
       onMount(m, close) {
         m.querySelector("[data-x2]").onclick = async () => { await sb.auth.mfa.unenroll({ factorId: data.id }); close(); };
-        const ok = async () => { const code = m.querySelector("[data-code]").value.trim(); if (!/^\d{6}$/.test(code)) return toast("Enter the 6-digit code", "err"); const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code }); if (e) return toast("That code didn’t work — try the next one", "err"); toast("Two-factor enabled"); close(); if (location.search.includes("mfa=required")) { location.href = "/emails"; return; } reload(); };
+        const ok = async () => { const code = m.querySelector("[data-code]").value.trim(); if (!/^\d{6}$/.test(code)) return toast("Enter the 6-digit code", "err"); const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code }); if (e) return toast("That code didn’t work — try the next one", "err"); close(); const first = !totp.length; toast(first ? "Two-factor is on" : "Authenticator added"); if (first) await makeCodes(true); if (location.search.includes("mfa=required")) { location.href = "/emails"; return; } reload(); };
         m.querySelector("[data-ok]").onclick = ok; m.querySelector("[data-code]").addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); });
       } });
+  });
+  // Recovery codes: shown once, right after two-factor goes on (and when someone makes a new set).
+  async function makeCodes(first = false) {
+    let codes: string[];
+    try { ({ codes } = await api("POST", "/account/mfa/recovery-codes")); }
+    catch (e) { if ((e as Error)?.name === "reauthentication_needed") return toast("Sign out and back in with your authenticator code, then make new codes.", "err", 6000); return errToast(e); }
+    const text = `Delivrie recovery codes for ${u.email}\nEach code works once. Keep them somewhere safe, like your password manager.\n\n${codes.join("\n")}\n`;
+    await new Promise<void>((done) => modal({ title: first ? "Save your recovery codes" : "Your new recovery codes", dismissable: false,
+      body: `<p class="desc">If you lose your phone, sign in with your password and one of these codes. Each works once. ${first ? "" : "Your old codes no longer work. "}You won’t see them again, so save them now, for example in your password manager.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;font-family:var(--mono);font-size:calc(14px + var(--fs-up, 0px));margin:12px 0">${codes.map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+        <div class="row-flex" style="gap:8px"><button class="btn btn-secondary btn-sm" data-copycodes>${icon("copy", 13)} Copy</button><button class="btn btn-secondary btn-sm" data-dl>${icon("download", 13)} Download</button></div>
+        <label class="row-flex" style="margin-top:14px;gap:8px"><input type="checkbox" data-saved> I saved my recovery codes</label>`,
+      foot: `<button class="btn btn-primary" data-done disabled>Done</button>`,
+      onMount(m, close) {
+        m.querySelector("[data-copycodes]").onclick = () => copyText(codes.join("\n"), "Codes copied");
+        m.querySelector("[data-dl]").onclick = () => download("delivrie-recovery-codes.txt", text, "text/plain");
+        const doneBtn = m.querySelector("[data-done]"), box = m.querySelector("[data-saved]");
+        box.onchange = () => { doneBtn.disabled = !box.checked; };
+        doneBtn.onclick = () => { close(); done(); };
+      } }));
+  }
+  on(root, "click", "[data-newcodes]", async () => {
+    if (mfaInfo?.recovery_codes_left && !(await confirmModal({ title: "Make new recovery codes", desc: "Your current codes will stop working.", confirm: "Make new codes" }))) return;
+    await makeCodes(); reload();
+  });
+  on(root, "click", "[data-cancelreset]", async () => {
+    try { await api("POST", "/account/mfa/reset/cancel"); toast("Reset cancelled. Two-factor stays on."); reload(); }
+    catch (e) { if ((e as Error)?.name === "reauthentication_needed") return toast("Sign out and back in with your authenticator code, then cancel the reset.", "err", 6000); errToast(e); }
   });
   on(root, "click", "[data-mfaoff]", async (_e, b) => { if (!(await confirmModal({ title: "Remove two-factor", desc: "You’ll only need your password to log in.", confirm: "Remove" }))) return; const { error } = await sb.auth.mfa.unenroll({ factorId: b.dataset.mfaoff }); if (error) return errToast(error.message.includes("AAL2") ? new Error("Log out and back in with your code first, then try again.") : error); toast("Two-factor removed"); reload(); });
   on(root, "click", "[data-link]", async (_e, b) => { const { error } = await sb.auth.linkIdentity({ provider: b.dataset.link, options: { redirectTo: `${location.origin}/profile` } }); const name = b.dataset.link === "google" ? "Google" : "GitHub"; if (error) errToast(/manual linking/i.test(error.message) ? new Error(`Connecting ${name} to an existing login isn’t turned on yet.`) : error.message.includes("disabled") || error.message.includes("not enabled") ? new Error(`${name} sign-in isn’t enabled on this workspace yet.`) : error); });

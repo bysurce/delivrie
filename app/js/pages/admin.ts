@@ -202,6 +202,8 @@ async function users(body) {
   const load = async () => {
     const rows = await rpc("admin_users", { p_search: q, p_limit: size, p_offset: page * size });
     const banned = new Set(rows.length ? await rpc("admin_banned_users", { p_ids: rows.map((u) => u.id) }).catch(() => []) : []);
+    // Two-factor resets waiting out their 72 hours (mfa.ts), by user id → when they happen.
+    mfaPending = can("admin") && rows.length ? (await api("GET", `/admin/mfa-resets?users=${rows.map((u) => u.id).join(",")}`).catch(() => ({ data: {} }))).data : {};
     byId = new Map(rows.map((u) => [u.id, u]));
     const total = rows[0]?.total || 0;
     body.querySelector("[data-total]").textContent = `${num(total)} users`;
@@ -210,10 +212,20 @@ async function users(body) {
         <td>${badge(u.provider === "email" ? "Email" : u.provider.replace(/^\w/, (c) => c.toUpperCase()), "gray")} ${u.confirmed ? "" : badge("Unconfirmed", "orange")}</td>
         <td>${(u.teams || []).map((t) => `<span class="row-flex" style="gap:6px;font-size:calc(12.5px + var(--fs-up, 0px))">${esc(t.name)} ${planBadge(t.plan)}</span>`).join("") || `<span class="dim">—</span>`}</td>
         <td class="muted" title="${esc(fmtDateTime(u.created_at))}">${fmtDate(u.created_at)}</td>
-        <td class="muted">${banned.has(u.id) ? badge("Banned", "red") : u.last_sign_in_at ? ago(u.last_sign_in_at) : "Never"}</td>
-        ${can("admin") ? `<td style="text-align:right">${banned.has(u.id) ? `<button class="btn btn-secondary btn-sm" data-unban="${esc(u.id)}">Unban</button>` : `<button class="btn btn-ghost btn-sm" data-ban="${esc(u.id)}" style="color:var(--red)">Ban</button>`}</td>` : ""}</tr>`).join("")}</tbody></table></div>${pagerHtml(page, total, size)}` : `<div class="card">${emptyState({ icon: "users", title: "No users found" })}</div>`;
+        <td class="muted">${banned.has(u.id) ? badge("Banned", "red") : u.last_sign_in_at ? ago(u.last_sign_in_at) : "Never"}${mfaPending[u.id] ? ` ${badge(`2FA reset ${fmtDate(mfaPending[u.id])}`, "orange")}` : ""}</td>
+        ${can("admin") ? `<td style="text-align:right;white-space:nowrap">${mfaPending[u.id] ? `<button class="btn btn-ghost btn-sm" data-mfacancel="${esc(u.id)}">Cancel 2FA reset</button>` : `<button class="btn btn-ghost btn-sm" data-mfareset="${esc(u.id)}">Reset 2FA</button>`}${banned.has(u.id) ? `<button class="btn btn-secondary btn-sm" data-unban="${esc(u.id)}">Unban</button>` : `<button class="btn btn-ghost btn-sm" data-ban="${esc(u.id)}" style="color:var(--red)">Ban</button>`}</td>` : ""}</tr>`).join("")}</tbody></table></div>${pagerHtml(page, total, size)}` : `<div class="card">${emptyState({ icon: "users", title: "No users found" })}</div>`;
   };
-  let byId = new Map();
+  let byId = new Map(), mfaPending: Record<string, string> = {};
+  // For someone who lost their authenticator and their recovery codes, after support has checked who they are. The
+  // reset happens 72 hours later; the person and their team admins are emailed and can cancel.
+  on(body, "click", "[data-mfareset]", async (_e, b) => {
+    const u = byId.get(b.dataset.mfareset); if (!u) return;
+    if (!(await confirmModal({ title: "Reset two-factor", desc: `Only do this after checking it’s really <b>${esc(u.email)}</b> asking (for example, a reply from their account email and a detail only they’d know). Two-factor is removed in 72 hours; they and their team admins are emailed and can cancel until then.`, confirm: "Start 72-hour reset" }))) return;
+    try { const r = await api("POST", `/admin/mfa-reset/${u.id}`, { action: "start" }); toast(`Two-factor will be removed on ${fmtDateTime(r.effective_at)}`, "ok"); await load(); } catch (e) { errToast(e); }
+  });
+  on(body, "click", "[data-mfacancel]", async (_e, b) => {
+    try { await api("POST", `/admin/mfa-reset/${b.dataset.mfacancel}`, { action: "cancel" }); toast("Reset cancelled", "ok"); await load(); } catch (e) { errToast(e); }
+  });
   on(body, "click", "[data-ban]", (_e, b) => {
     const u = byId.get(b.dataset.ban); if (!u) return;
     formModal({

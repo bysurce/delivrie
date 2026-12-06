@@ -9,7 +9,7 @@ applyTheme();
 // [pattern, module, export, kind]  kind: public | auth (signed in, no team needed) | app (shell) | full (signed in, team, no shell)
 const ROUTES = [
   ["/login", "auth", "login", "public"], ["/signup", "auth", "signup", "public"], ["/reset", "auth", "reset", "public"], ["/reset/new", "auth", "resetNew", "public"],
-  ["/confirm", "auth", "confirm", "public"], ["/verify", "auth", "verify", "public"], ["/mfa", "auth", "mfa", "public"],
+  ["/confirm", "auth", "confirm", "public"], ["/verify", "auth", "verify", "public"], ["/mfa", "auth", "mfa", "public"], ["/mfa-reset", "auth", "mfaReset", "public"],
   ["/new-team", "auth", "newTeam", "auth"], ["/workspaces", "auth", "pickTeam", "auth"], ["/welcome", "auth", "welcome", "app"], ["/invite/:token", "auth", "invite", "public"],
   ["/unsubscribe", "public", "unsubscribe", "public"], ["/share/:token", "public", "share", "public"], ["/view", "public", "viewEmail", "public"], ["/wrapped", "wrapped", "landing", "public"], ["/wrapped/:login", "wrapped", "story", "public"], ["/docs", "docs", "default", "public"], ["/docs/:a", "docs", "default", "public"], ["/docs/:a/:b", "docs", "default", "public"],
   ["/onboarding", "onboarding", "default", "app"],

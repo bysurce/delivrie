@@ -1,5 +1,6 @@
 import { safeFetch, UnsafeUrl, webhookEndpoint } from "./safefetch.ts";
 import { snsProblem } from "./sns.ts";
+import { mfaAccountRoute, mfaPendingResets, mfaResetCron, mfaResetPublic, mfaStaffReset } from "./mfa.ts";
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { rateCount, rateHit, rateHitStatus, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
@@ -796,6 +797,7 @@ async function runCron() {
     await platformBounceAlert().catch((e) => console.error("bounce alert failed", e));
   }
   // 9. support replies left unread for 5 minutes go out by email
+  await mfaResetCron().catch((e) => console.error("mfa reset cron", e)); // two-factor resets whose 72 hours are up
   await supportCron().catch((e) => console.error("support email copies failed", e));
   // 10. welcome email, once a new account has confirmed its address
   await welcomeEmails().catch((e) => console.error("welcome emails failed", e));
@@ -1704,6 +1706,13 @@ route("DELETE", "/dashboard/team", dash(async (_r, c, _p, _u, b) => {
   return { deleted: true };
 }));
 route("POST", "/dashboard/oauth/authorize", dash(async (_r, c, _p, _u, b) => oauthAuthorize(c.teamId, c.userId!, b || {})));
+// Two-factor resets started by Delivrie staff after checking who someone is (mfa.ts). Owners and admins only.
+const staffOnly = async (c: Ctx) => {
+  const { data } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).in("role", ["owner", "admin"]).maybeSingle() : { data: null };
+  if (!data) throw forbidden("Only Delivrie owners and admins can do this");
+};
+route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
+route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
 route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));
 
 /** The claims of a JWT that has already been checked (db.auth.getUser), for amr and aal. */
@@ -1717,6 +1726,8 @@ async function accountRoutes(req: Request, path: string): Promise<Response | nul
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await db.auth.getUser(token);
   if (!u?.user) throw new HttpError(401, "unauthorized", "Log in again");
+  const mfa = await mfaAccountRoute(req, path, u.user, jwtClaims(token).aal || "aal1");
+  if (mfa) return mfa;
   if (req.method === "DELETE" && path === "/account") {
     // Deleting an account needs a fresh sign-in (in the last 15 minutes) and, when the account has two-factor on, a
     // session that passed it. A stolen or forgotten session alone can't delete anyone.
@@ -1935,6 +1946,8 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     const { data: by } = inv.invited_by ? await db.from("profiles").select("full_name,email").eq("id", inv.invited_by).maybeSingle() : { data: null };
     return json({ email: inv.email, role: inv.role, team: (inv as Any).teams?.name, invited_by: by?.full_name || by?.email?.split("@")[0] || null });
   }
+  // Links in the two-factor reset emails (mfa.ts).
+  if (path === "/public/mfa-reset" && req.method === "POST") { const ip = clientIp(req); await assertNotBlocked(ip); return await mfaResetPublic(req, ip); }
   if (path === "/public/regions") return json({ data: (await sendingRegions()).map((id) => ({ id, label: regionLabel(id) })) });
   return null;
 }
