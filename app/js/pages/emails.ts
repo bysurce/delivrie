@@ -129,6 +129,15 @@ export async function list(ctx) {
 async function compose(ctx, done) {
   const { data: doms } = await sb.from("domains").select("name").eq("team_id", state.team.id).eq("status", "verified").order("created_at");
   const names = (doms || []).map((d) => d.name);
+  // Senders and recipients used before, from the team's recent sent mail: pick them instead of typing again.
+  const { data: past } = await sb.from("emails").select('"from",to').eq("team_id", state.team.id).eq("direction", "outbound").order("created_at", { ascending: false }).limit(300);
+  const parse = (f) => { const m = String(f || "").match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/); const addr = (m ? m[2] : String(f || "")).trim().toLowerCase(); return { name: m ? m[1].trim() : "", addr }; };
+  const senders = [], seenS = new Set();
+  for (const e of past || []) { const p = parse(e.from); const dom = p.addr.split("@")[1]; if (!dom || !names.includes(dom) || seenS.has(p.name + "|" + p.addr)) continue; seenS.add(p.name + "|" + p.addr); senders.push(p); if (senders.length >= 12) break; }
+  const recips: string[] = [...new Set<string>((past || []).flatMap((e) => (e.to || []).map((x) => parse(x).addr)).filter(Boolean))].slice(0, 50);
+  const lastKey = `dlv_from_${state.team.id}`;
+  let last = null; try { last = JSON.parse(localStorage.getItem(lastKey) || "null"); } catch { /* ignore */ }
+  const start = (last && names.includes(String(last.addr).split("@")[1]) ? last : null) || senders[0] || null;
   const valid = (v) => v.split(/[,\s]+/).filter(Boolean).every((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
   // From: a sender name, and any address at one of the team's verified domains (hello@ by default).
   const myName = (state.user?.user_metadata?.full_name || "").trim();
@@ -136,10 +145,10 @@ async function compose(ctx, done) {
     title: "Send email",
     body: names.length ? `<div class="compose">
       <div class="field"><span class="label">From</span><div class="c-from">
-        <input class="input" data-c="name" value="${esc(myName || state.team.name || "")}" placeholder="Name" aria-label="Sender name" autocomplete="off">
-        <div class="c-addr"><input class="input" data-c="local" value="hello" aria-label="Address" autocomplete="off"><span class="at">@</span>${names.length > 1 ? selectHtml("domain", names.map((n) => ({ value: n, label: n })), names[0]) : `<span class="c-dom mono">${esc(names[0])}</span><input type="hidden" name="domain" value="${esc(names[0])}">`}</div>
+        <input class="input" data-c="name" value="${esc(start ? start.name : myName || state.team.name || "")}" placeholder="Name" aria-label="Sender name" autocomplete="off">
+        <div class="c-addr"><input class="input" data-c="local" value="${esc(start ? start.addr.split("@")[0] : "hello")}" aria-label="Address" autocomplete="off"><span class="at">@</span>${names.length > 1 ? selectHtml("domain", names.map((n) => ({ value: n, label: n })), start ? start.addr.split("@")[1] : names[0]) : `<span class="c-dom mono">${esc(names[0])}</span><input type="hidden" name="domain" value="${esc(names[0])}">`}${senders.length ? `<button type="button" class="ibtn boxed" data-senders title="Senders you’ve used">${icon("users", 13)}</button>` : ""}</div>
       </div></div>
-      <label class="field"><span class="label">To</span><input class="input" data-c="to" placeholder="ada@example.com" autocomplete="off"><span class="err" data-err hidden>Enter a valid email address</span></label>
+      <div class="field c-to"><label class="label" for="c-to">To</label><input class="input" id="c-to" data-c="to" placeholder="ada@example.com" autocomplete="off"><div class="c-sugg" data-sugg hidden></div><span class="err" data-err hidden>Enter a valid email address</span></div>
       <label class="field"><span class="label">Subject</span><input class="input" data-c="subject" placeholder="Subject"></label>
       <label class="field"><span class="label">Message</span><textarea class="input" data-c="text" rows="7" placeholder="Write your message"></textarea></label></div>`
       : `<p class="desc">Verify a domain first, then you can send from it here.</p>`,
@@ -148,10 +157,36 @@ async function compose(ctx, done) {
       m.querySelector("[data-cancel]")?.addEventListener("click", () => close(null));
       const ok = m.querySelector("[data-ok]"); if (!ok) return;
       bindSelects(m);
-      setTimeout(() => m.querySelector('[data-c="to"]')?.focus(), 40);
+      const setFrom = (p) => {
+        m.querySelector('[data-c="name"]').value = p.name; m.querySelector('[data-c="local"]').value = p.addr.split("@")[0];
+        const dom = p.addr.split("@")[1], hid = m.querySelector('input[name="domain"]'); hid.value = dom;
+        const sb2 = m.querySelector('[data-select="domain"]'); if (sb2) { sb2.dataset.value = dom; sb2.querySelector(".v").textContent = dom; }
+      };
+      m.querySelector("[data-senders]")?.addEventListener("click", (e) => menu(e.currentTarget, senders.map((p) => ({ label: p.name ? `${p.name} <${p.addr}>` : p.addr, icon: "mail", onClick: () => setFrom(p) })), { align: "right" }));
+      // Recipients: recent ones show while typing (or on focus); pick with a click or the arrow keys and Enter.
+      const toIn = m.querySelector('[data-c="to"]'), sugg = m.querySelector("[data-sugg]");
+      let hi = -1, shown = [];
+      const cur = () => toIn.value.split(/[,\s]+/).pop() || "";
+      const show = () => {
+        const q = cur().toLowerCase(), have = new Set(toIn.value.toLowerCase().split(/[,\s]+/).filter(Boolean));
+        shown = recips.filter((r) => !have.has(r) && (!q || r.includes(q))).slice(0, 6); hi = -1;
+        sugg.hidden = !shown.length;
+        sugg.innerHTML = shown.length ? `<div class="c-sugg-h">Sent before</div>` + shown.map((r, i) => `<button type="button" data-pick="${i}">${icon("mail", 12)}<span class="mono">${esc(r)}</span></button>`).join("") : "";
+      };
+      const pick = (i) => { const parts = toIn.value.split(/([,\s]+)/); parts[parts.length - 1] = shown[i]; toIn.value = parts.join("") + ", "; sugg.hidden = true; toIn.focus(); };
+      toIn.addEventListener("focus", show); toIn.addEventListener("input", show);
+      toIn.addEventListener("blur", () => setTimeout(() => { sugg.hidden = true; }, 150));
+      toIn.addEventListener("keydown", (e) => {
+        if (sugg.hidden || !shown.length) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length; sugg.querySelectorAll("[data-pick]").forEach((b, i) => b.classList.toggle("on", i === hi)); }
+        else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); pick(hi); }
+        else if (e.key === "Escape") { e.stopPropagation(); sugg.hidden = true; }
+      });
+      sugg.addEventListener("mousedown", (e) => { const b = (e.target as HTMLElement).closest("[data-pick]") as HTMLElement; if (b) { e.preventDefault(); pick(+b.dataset.pick); } });
+      setTimeout(() => toIn.focus(), 40);
       const v = (k) => m.querySelector(`[data-c="${k}"]`).value.trim();
       ok.onclick = async () => {
-        const to = v("to"), err = m.querySelector("[data-err]");
+        const to = v("to").replace(/[,\s]+$/, ""), err = m.querySelector("[data-err]");
         const local = v("local").replace(/@.*$/, ""), domain = m.querySelector('input[name="domain"]').value;
         if (!/^[a-z0-9._%+-]+$/i.test(local)) { m.querySelector('[data-c="local"]').classList.add("bad"); m.querySelector('[data-c="local"]').focus(); return; }
         err.hidden = valid(to) && !!to; if (!err.hidden) { m.querySelector('[data-c="to"]').classList.add("bad"); return; }
@@ -160,6 +195,7 @@ async function compose(ctx, done) {
         ok.disabled = true;
         try {
           const r = await api("POST", "/emails", { from: name ? `${name} <${local}@${domain}>` : `${local}@${domain}`, to: to.split(/[,\s]+/).filter(Boolean), subject: v("subject"), text: v("text") });
+          try { localStorage.setItem(lastKey, JSON.stringify({ name, addr: `${local}@${domain}`.toLowerCase() })); } catch { /* ignore */ }
           close(); toast("Email sent"); done?.(); if (r?.id) ctx.navigate(`/emails/${r.id}`);
         } catch (e2) { ok.disabled = false; errToast(e2); }
       };

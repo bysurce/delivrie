@@ -775,11 +775,11 @@ body.wr-body { background: #0b0b0d; }
 .ib-event.off b { text-decoration: line-through; color: var(--fg-3); }
 
 /* Compose: sender name, then local part @ domain */
-.c-from { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.c-from { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 8px; }
 .c-addr { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.c-addr .input { flex: 1 1 40%; min-width: 0; }
+.c-addr .input { flex: 1 1 48%; min-width: 0; }
 .c-addr .at { color: var(--dim); }
-.c-addr .select-btn { flex: 1 1 60%; min-width: 0; }
+.c-addr .select-btn { flex: 1 1 52%; min-width: 0; }
 .c-addr .c-dom { flex: 1 1 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 13px; }
 @media (max-width: 560px) { .c-from { grid-template-columns: 1fr; } }
 
@@ -788,3 +788,11 @@ body.wr-body { background: #0b0b0d; }
 .recv-clash .grow { line-height: 1.5; }
 
 .compose textarea.input { min-height: 140px; }
+
+.c-addr .ibtn.boxed { flex: none; }
+.c-to { position: relative; }
+.c-sugg { position: absolute; left: 0; right: 0; top: 62px; z-index: 5; background: var(--bg-2, #16171c); border: 1px solid var(--border); border-radius: 10px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+.c-sugg-h { font-size: 11px; color: var(--dim-2); padding: 6px 8px 4px; }
+.c-sugg button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 7px; color: var(--fg); font-size: 13px; text-align: left; }
+.c-sugg button:hover, .c-sugg button.on { background: var(--hover, #24252c); }
+.c-sugg button svg { color: var(--dim); flex: none; }

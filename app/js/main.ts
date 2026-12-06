@@ -291,8 +291,11 @@ export async function render(forceShell = false) {
     markNav();
     setupCard();
     teamPolicy(path);
-    const content = $("#content");
-    content.innerHTML = "";
+    // A fresh element for every page: pages bind delegated click handlers to their root, and reusing the old element
+    // kept the previous pages' handlers alive (a click could run the last page's action too, on the wrong item).
+    const old = $("#content");
+    const content = old.cloneNode(false) as HTMLElement;
+    old.replaceWith(content);
     content.scrollTop = 0;
     ctx.root = content;
     await safeRun(fn, ctx, content);

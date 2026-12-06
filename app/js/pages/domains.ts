@@ -124,11 +124,15 @@ export async function detail(ctx) {
   const id = ctx.params.id;
   let d;
   try { d = await api("GET", `/domains/${id}`); } catch (e) { toast(e.message, "err"); return ctx.navigate("/domains", { replace: true }); }
-  const { data: raw } = await sb.from("domains").select("verified_at,dns_found_at,last_checked_at,created_at").eq("id", id).single();
+  let { data: raw } = await sb.from("domains").select("verified_at,dns_found_at,last_checked_at,created_at").eq("id", id).single();
   ctx.crumb("globe", d.name, ["Domains", "/domains"]);
   const root = ctx.root;
   let tab = ctx.query.tab === "configuration" ? "configuration" : "records";
-  const tl = [["Domain added", raw.created_at, true], ["DNS records found", raw.dns_found_at, !!raw.dns_found_at], ["Domain verified", raw.verified_at, d.status === "verified"]];
+  let tl = [];
+  const steps = () => { tl = [["Domain added", raw.created_at, true], ["DNS records found", raw.dns_found_at, !!raw.dns_found_at], ["Domain verified", raw.verified_at, d.status === "verified"]]; };
+  steps();
+  // After a check, the timeline's dates come from the row again (they're set by the check itself).
+  const refreshSteps = async () => { const { data } = await sb.from("domains").select("verified_at,dns_found_at,last_checked_at,created_at").eq("id", id).single(); if (data) raw = data; steps(); };
   // Is this domain's DNS hosted on Cloudflare? Looked up once in the background; it only decides how prominent the
   // "Set up with Cloudflare" button is.
   let onCloudflare = false;
@@ -158,8 +162,8 @@ export async function detail(ctx) {
   on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; history.replaceState({}, "", `/domains/${id}${tab === "configuration" ? "?tab=configuration" : ""}`); draw(); });
   on(root, "change", "[data-cfg]", (_e, cb) => patch({ [cb.dataset.cfg]: cb.checked }));
   on(root, "click", "[data-saverp]", () => patch({ return_path: root.querySelector("[data-rp]").value.trim().toLowerCase() }));
-  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, (u) => { d = { ...d, ...u }; ctx.query.new = null; draw(); }));
-  on(root, "click", "[data-verify]", async (_e, b) => { b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`; const u = await verify(id); if (u) d = u; ctx.query.new = null; draw(); });
+  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, async (u) => { d = { ...d, ...u }; await refreshSteps(); ctx.query.new = null; draw(); }));
+  on(root, "click", "[data-verify]", async (_e, b) => { if (b.disabled) return; b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`; const u = await verify(id); if (u) d = u; await refreshSteps(); ctx.query.new = null; draw(); });
   on(root, "click", "[data-more]", (_e, b) => menu(b, [
     { label: "Copy records as text", icon: "copy", onClick: () => navigator.clipboard.writeText((d.records || []).map((r) => `${r.type}\t${r.name}.${d.name}\t${r.priority ? r.priority + " " : ""}${r.value}`).join("\n")).then(() => toast("Records copied")) },
     { label: "Send with this domain", icon: "code", onClick: () => drawer({ title: "Send from " + esc(d.name), wide: true, body: codeBlock(`curl -X POST ${location.origin}/api/emails \\\n  -H "Authorization: Bearer dlv_xxxxxxxxx" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "from": "${state.team.name} <hello@${d.name}>",\n    "to": ["you@example.com"],\n    "subject": "Hello",\n    "html": "<p>It works!</p>"\n  }'`, { lang: "sh" }) }) },

@@ -40,7 +40,7 @@ export async function signup(ctx) {
   document.title = "Sign up to Delivrie";
   const card = layout(ctx.root, `${mark}<h1>Sign up to Delivrie</h1><p class="sub">Build and test free, no card. Send for real from $4 a month.</p>${sso()}
     <button type="button" class="btn btn-secondary btn-lg btn-block" data-email-open>${icon("mail", 14)} Continue with email</button>
-    <form novalidate hidden><div class="field"><label for="email">Work email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
+    <form novalidate hidden><div class="field"><label for="email">Work email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required value="${esc(ctx.query.email || "")}"></div>
     ${pwField("password_new", "Password", "••••••••", '<div class="hint">At least 10 characters.</div>')}
     <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button></form>
     <p class="alt">Have an account? <a href="/login${location.search}">Sign in</a></p>
@@ -61,6 +61,15 @@ export async function signup(ctx) {
     const btn = e.target.querySelector("button[type=submit]"); setBusy(btn, true);
     const { data, error } = await sb.auth.signUp({ email, password });
     setBusy(btn, false, "Create account");
+    // An email that already has an account comes back with no identities (or "already registered"): say so plainly
+    // and offer sign-in with the email filled in, instead of pretending a code was sent.
+    if ((error && /already (registered|exists)/i.test(error.message)) || (!error && data.user && !data.user.identities?.length)) {
+      card.querySelector("[data-exists]")?.remove();
+      const box = document.createElement("div"); box.className = "banner warn"; box.dataset.exists = ""; box.style.marginTop = "12px";
+      box.innerHTML = `${icon("alert", 14)} <span>There’s already a Delivrie account for <b>${esc(email)}</b>. <a href="/login?email=${encodeURIComponent(email)}${location.search ? "&" + location.search.slice(1) : ""}">Sign in instead</a> or <a href="/reset?email=${encodeURIComponent(email)}">reset your password</a>.</span>`;
+      card.querySelector("form").appendChild(box);
+      return;
+    }
     if (error) return errToast(error);
     localStorage.setItem("dlv_last_method", "email");
     if (data.session) return afterLogin(ctx); // email confirmation disabled
@@ -209,7 +218,7 @@ export async function login(ctx) {
   const lu = (p) => last === p ? '<span class="last-used">Last used</span>' : "";
   const social = `<div class="sso"><button class="btn btn-white" style="position:relative" data-oauth="google">${brandIcon("google", 14)} Continue with Google${lu("google")}</button>${last === "github" ? `<button class="btn btn-secondary" style="position:relative" data-oauth="github">${brandIcon("github", 14)} Continue with GitHub${lu("github")}</button>` : ""}<button class="btn btn-secondary" style="position:relative" data-sso>${icon("lock", 13)} Continue with SSO</button></div>`;
   const card = layout(ctx.root, `${mark}<h1>Sign in to Delivrie</h1>${social}
-    <form novalidate style="position:relative">${last === "email" ? '<span class="last-used" style="top:-8px">Last used</span>' : ""}<div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required></div>
+    <form novalidate style="position:relative">${last === "email" ? '<span class="last-used" style="top:-8px">Last used</span>' : ""}<div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required value="${esc(ctx.query.email || "")}"></div>
     <div class="field"><label for="password" class="label">Password</label><div class="input-wrap"><input class="input" id="password" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="ibtn trail" data-eye>${icon("eye", 14)}</button></div><a href="/reset" class="forgot">Forgot password?</a></div>
     <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button></form>
     <p class="sub left">New here? <a href="/signup${location.search}">Create an account</a> · <a href="#" data-code>Email me a code</a></p>
