@@ -71,7 +71,17 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 
 ## Retrying
 
-Retry `5xx` errors and network failures with the same `Idempotency-Key`. Don't retry `4xx` errors, including quota `429`s; they won't succeed until something changes. See [Idempotency and retries](/docs/idempotency).
+Retry `5xx` errors and network failures with the same `Idempotency-Key`. Don't retry other `4xx` errors; they won't succeed until something changes. See [Idempotency and retries](/docs/idempotency).
+
+Every `429` (and `503`) has a `Retry-After` header: the number of seconds until retrying can work. It's `1` for `rate_limit_exceeded`, the seconds until midnight UTC for daily limits, and the seconds until the 1st of next month for monthly ones. Wait at least that long before you retry. `spending_cap_reached` has no `Retry-After`, because it only clears when someone raises the cap in Billing.
+
+```js
+const res = await fetch("https://delivrie.io/api/emails", { method: "POST", headers, body });
+if (res.status === 429) {
+  const wait = Number(res.headers.get("retry-after") || 1);
+  if (wait < 60) await new Promise((r) => setTimeout(r, wait * 1000)); // short waits: retry; long ones: alert someone
+}
+```
 
 ## Errors in the SDK
 
