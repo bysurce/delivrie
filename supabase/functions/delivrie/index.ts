@@ -2071,7 +2071,6 @@ async function agentMailSelfTest(req: Request) {
     // The support assistant's view of an account: every part of the dashboard, for this team only.
     const snap = await accountSnapshot(teamId).catch((e) => [`error: ${e}`]);
     check("assistant sees the whole account", snap.some((l) => l.startsWith("Account ")) && snap.some((l) => l.startsWith("Domain ")) && snap.some((l) => l.startsWith("API keys")) && !snap.some((l) => l.startsWith("error")), snap.slice(0, 3));
-    console.log("assistant snapshot", JSON.stringify(snap));
     // Template folders: create, put a template in it, list it, delete it (the template stays).
     const fname = `selftest-${Date.now()}`;
     const fol = await call(full, "POST", "/template-folders", { name: fname });
