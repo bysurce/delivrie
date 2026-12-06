@@ -81,13 +81,13 @@
 .page > .page-head h1 { font-size: 17px; font-weight: 500; letter-spacing: 0; }
 .page > .page-head .head-ico { width: 28px; height: 28px; border-radius: 8px; }
 .page > .page-head .eyebrow { font-size: 12px; }
-.page > :not(.page-head):not(.sec-tabs) { margin-left: 20px; margin-right: 20px; }
+.page > :not(.page-head):not(.sec-tabs) { margin-left: 20px !important; margin-right: 20px !important; }
 .page > .page-head + :not(.sec-tabs) { margin-top: 20px; }
 .sec-tabs { display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
 .sec-tabs a { padding: 11px 0 10px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; color: var(--fg-2); }
 .sec-tabs a:hover { color: var(--fg); }
 .sec-tabs a.on { color: var(--fg); border-bottom-color: var(--fg); }
-@media (max-width: 760px) { .side { width: 260px; } .page > :not(.page-head):not(.sec-tabs) { margin-left: 14px; margin-right: 14px; } .sec-tabs { overflow-x: auto; padding: 0 14px; } }
+@media (max-width: 760px) { .side { width: 260px; } .page > :not(.page-head):not(.sec-tabs) { margin-left: 14px !important; margin-right: 14px !important; } .sec-tabs { overflow-x: auto; padding: 0 14px; } }
 
 /* Emails (Figma 731:644) */
 .page-head h1 .cnt { color: var(--fg-2); font-weight: 500; }

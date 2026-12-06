@@ -242,7 +242,7 @@ function palette() {
 // keyboard shortcuts: ⌘K palette, G then key, ⇧Q logout
 let gPending = 0;
 document.addEventListener("keydown", (e) => {
-  if (!state.team || (e.target as Element).closest<HTMLElement>("input,textarea,[contenteditable]")) return;
+  if (!state.team || (e.target as Element)?.closest?.("input,textarea,[contenteditable]")) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
   if (e.shiftKey && e.key.toLowerCase() === "q" && (e.metaKey || e.ctrlKey || !e.altKey)) { e.preventDefault(); logout(); return; }
   if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key) && state.teams[+e.key - 1]) { e.preventDefault(); switchTeam(state.teams[+e.key - 1].id); return; }
