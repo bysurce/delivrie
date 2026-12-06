@@ -160,20 +160,20 @@ async function authenticate(req: Request): Promise<Ctx> {
   const ip = clientIp(req);
   await assertNotBlocked(ip);
   if (!token) throw new HttpError(401, "missing_api_key", "Missing API key in the Authorization header. Use Authorization: Bearer dlv_xxx");
-  // Failed keys are counted per network address, in the database (so every server and the SMTP and IMAP relays share
-  // the count): after BAD_KEYS failures in 15 minutes that address gets 429s until the window ends. The relays pass
-  // the real client's address, signed with a shared secret; without it, their requests aren't counted here (they
-  // keep their own per-machine count) so one attacker can't lock every SMTP user out.
+  // Failed keys are counted per network address, in the database (shared by every server and both mail relays).
+  // Mail clients (their real address, passed by the SMTP and IMAP relays and signed with a shared secret) are shut out
+  // completely after 20 failures in 15 minutes. Direct API callers often share a cloud provider's address with other
+  // customers, so there only the failures turn into 429s past 100, and valid keys from that address keep working.
+  // Without the relay secret, relay requests aren't counted here: they keep their own per-machine count.
   const relayed = await relayClientIp(req);
   const failIp = relayed || (/^Delivrie-(SMTP|IMAP)\//.test(ua) ? null : ip);
   const maxBad = relayed ? 20 : BAD_KEYS; // mail clients: 20 failed logins in 15 minutes, as one person typing
+  const tooMany = () => new HttpError(429, "too_many_failures", "Too many requests with invalid API keys from your network. Wait 15 minutes, then check the key you're using.");
   const badKey = async (name: string, message: string) => {
-    if (failIp) await rateHit(`badkey:${failIp}`, 900, maxBad);
+    if (failIp && !(await rateHit(`badkey:${failIp}`, 900, maxBad))) return tooMany();
     return new HttpError(401, name, message);
   };
-  if (failIp && (token.startsWith("dlv_") || token.startsWith("dlvo_")) && (await rateCount(`badkey:${failIp}`, 900)) >= maxBad) {
-    throw new HttpError(429, "too_many_failures", "Too many requests with invalid API keys from your network. Wait 15 minutes, then check the key you're using.");
-  }
+  if (relayed && (await rateCount(`badkey:${relayed}`, 900)) >= maxBad) throw tooMany();
   if (token.startsWith("dlv_")) {
     const { data: key } = await db.from("api_keys").select("*").eq("key_hash", await sha256(token)).maybeSingle();
     if (!key) throw await badKey("invalid_api_key", "API key is invalid");
