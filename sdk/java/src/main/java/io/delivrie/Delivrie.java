@@ -35,7 +35,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * sends only with an idempotency key, so a retry never sends an email twice. The client is thread-safe.
  */
 public final class Delivrie {
-  public static final String VERSION = "0.1.1";
+  public static final String VERSION = "0.1.2";
   public static final String DEFAULT_BASE_URL = "https://delivrie.io/api";
 
   /** Replaces the HTTP call, for tests. Returns the status, lower-cased response headers and body. */
@@ -221,9 +221,10 @@ public final class Delivrie {
         if (json != null) wrap.put("data", json);
         return wrap;
       }
-      if ((res.status() == 429 || res.status() >= 500) && retryable && attempt < maxRetries) {
-        long after = 0;
-        try { after = Long.parseLong(res.headers().getOrDefault("retry-after", "0").trim()); } catch (NumberFormatException ignored) { /* a date */ }
+      long after = 0;
+      try { after = Long.parseLong(res.headers().getOrDefault("retry-after", "0").trim()); } catch (NumberFormatException ignored) { /* a date */ }
+      // a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+      if ((res.status() == 429 || res.status() >= 500) && retryable && attempt < maxRetries && after <= 30) {
         sleep(after > 0 ? Math.min(after, 30) * 1000 : backoff(attempt));
         continue;
       }

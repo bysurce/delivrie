@@ -355,7 +355,13 @@ impl Client {
                     other => serde_json::json!({ "data": other }),
                 });
             }
-            if (status == 429 || status >= 500) && retryable && attempt < self.max_retries {
+            // a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+            let long_wait = matches!(retry_after, Some(s) if s > 30);
+            if (status == 429 || status >= 500)
+                && retryable
+                && attempt < self.max_retries
+                && !long_wait
+            {
                 let wait = match retry_after {
                     Some(s) if s > 0 => Duration::from_secs(s.min(30)),
                     _ => backoff(attempt),

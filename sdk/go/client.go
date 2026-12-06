@@ -30,7 +30,7 @@ import (
 )
 
 // Version is the SDK version, sent in the User-Agent header.
-const Version = "0.3.1"
+const Version = "0.3.2"
 
 // DefaultBaseURL is the Delivrie API address.
 const DefaultBaseURL = "https://delivrie.io/api"
@@ -228,13 +228,12 @@ func (c *Client) Do(ctx context.Context, method, path string, body, out any, opt
 			return nil
 		}
 		apiErr := toError(res.StatusCode, data)
-		if (res.StatusCode == 429 || res.StatusCode >= 500) && retryable && attempt < c.maxRetries {
+		// a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+		after, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+		if (res.StatusCode == 429 || res.StatusCode >= 500) && retryable && attempt < c.maxRetries && after <= 30 {
 			d := backoff(attempt)
-			if s, err := strconv.Atoi(res.Header.Get("Retry-After")); err == nil && s > 0 {
-				if s > 30 {
-					s = 30
-				}
-				d = time.Duration(s) * time.Second
+			if after > 0 {
+				d = time.Duration(after) * time.Second
 			}
 			if werr := wait(ctx, d); werr != nil {
 				return werr

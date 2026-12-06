@@ -49,8 +49,9 @@ export function createClient({ key, baseUrl, timeout = 30000, maxRetries = 2, fe
       try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
       if (res.ok) return json;
       const name = (json && json.name) || (res.status === 401 ? "invalid_api_key" : res.status === 404 ? "not_found" : res.status === 429 ? "rate_limit_exceeded" : "application_error");
-      if ((res.status === 429 || res.status >= 500) && retryable && attempt < maxRetries) {
-        const after = Number(res.headers.get("retry-after"));
+      const after = Number(res.headers.get("retry-after"));
+      // a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+      if ((res.status === 429 || res.status >= 500) && retryable && attempt < maxRetries && !(after > 30)) {
         await sleep(Number.isFinite(after) && after > 0 ? Math.min(after, 30) * 1000 : 500 * 2 ** attempt);
         continue;
       }

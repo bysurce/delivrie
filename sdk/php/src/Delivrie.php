@@ -24,7 +24,7 @@ use Delivrie\Exception\DelivrieException;
  */
 final class Delivrie
 {
-    public const VERSION = '0.2.1';
+    public const VERSION = '0.2.2';
     public const DEFAULT_BASE_URL = 'https://delivrie.io/api';
 
     public readonly Resources\Emails $emails;
@@ -145,8 +145,9 @@ final class Delivrie
                 return is_array($json) ? $json : [];
             }
             $error = DelivrieException::fromResponse($status, $json, $res['body']);
-            if (($status === 429 || $status >= 500) && $retryable && $attempt < $this->maxRetries) {
-                $after = (int) ($res['headers']['retry-after'] ?? 0);
+            $after = (int) ($res['headers']['retry-after'] ?? 0);
+            // a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+            if (($status === 429 || $status >= 500) && $retryable && $attempt < $this->maxRetries && $after <= 30) {
                 usleep($after > 0 ? min($after, 30) * 1_000_000 : $this->backoff($attempt));
                 continue;
             }

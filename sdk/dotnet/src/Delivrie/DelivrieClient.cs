@@ -46,7 +46,7 @@ public sealed class DelivrieClientOptions
 public sealed partial class DelivrieClient
 {
     /// <summary>The SDK version.</summary>
-    public const string Version = "0.1.1";
+    public const string Version = "0.1.2";
 
     /// <summary>The default API address.</summary>
     public const string DefaultBaseUrl = "https://delivrie.io/api";
@@ -155,9 +155,10 @@ public sealed partial class DelivrieClient
                     if (json != null) wrap["data"] = json;
                     return wrap;
                 }
-                if ((status == 429 || status >= 500) && retryable && attempt < _options.MaxRetries)
+                var after = res.Headers.RetryAfter?.Delta;
+                // a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+                if ((status == 429 || status >= 500) && retryable && attempt < _options.MaxRetries && !(after is { } longWait && longWait > TimeSpan.FromSeconds(30)))
                 {
-                    var after = res.Headers.RetryAfter?.Delta;
                     await Task.Delay(after is { } d && d > TimeSpan.Zero ? (d > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : d) : Backoff(attempt), cancellationToken).ConfigureAwait(false);
                     continue;
                 }

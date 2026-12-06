@@ -63,8 +63,9 @@ module Delivrie
         json = raw.nil? || raw.empty? ? nil : (JSON.parse(raw) rescue nil)
         return json.is_a?(Hash) ? json : { "data" => json } if status.between?(200, 299)
 
-        if (status == 429 || status >= 500) && retryable && attempt < @max_retries
-          after = res_headers["retry-after"].to_i
+        after = res_headers["retry-after"].to_i
+        # a Retry-After over 30 seconds means a daily or monthly limit: retrying now can't work, so the error comes straight back.
+        if (status == 429 || status >= 500) && retryable && attempt < @max_retries && after <= 30
           sleep(after.positive? ? [after, 30].min : backoff(attempt))
           attempt += 1
           next
