@@ -1,0 +1,38 @@
+# Tells Bing (and the other IndexNow engines: Yandex, Seznam, Naver) which pages changed after each deploy, so
+# search results and the AI assistants that read them (ChatGPT search, Copilot, Perplexity) pick up new facts within
+# hours instead of weeks. The key is public by design: it's served at https://delivrie.io/<key>.txt.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "pricing.html", "pricing.md", "llms.txt", "llms-full.txt", "pages/**", "docs-static/**", "docs-md/**", "changelog.html"]
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Wait for the Vercel deploy
+        run: sleep 150
+      - name: Submit changed pages
+        run: |
+          KEY=e22fc98c2dd8ea20d9483bb0176fdb4d
+          files=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
+          urls=$(printf '%s\n' $files | sed -nE \
+            -e 's#^index\.html$#https://delivrie.io/#p' \
+            -e 's#^pricing\.html$#https://delivrie.io/pricing#p' \
+            -e 's#^(pricing\.md|llms\.txt|llms-full\.txt)$#https://delivrie.io/\1#p' \
+            -e 's#^changelog\.html$#https://delivrie.io/changelog#p' \
+            -e 's#^pages/(.+)\.html$#https://delivrie.io/\1#p' \
+            -e 's#^docs-static/(.+)\.html$#https://delivrie.io/docs/\1#p' | sort -u | head -9000)
+          # Always include the pages assistants read first.
+          urls=$(printf '%s\nhttps://delivrie.io/llms.txt\nhttps://delivrie.io/pricing.md\n' "$urls" | sed '/^$/d' | sort -u)
+          echo "$urls"
+          body=$(printf '%s\n' "$urls" | jq -R . | jq -s --arg k "$KEY" '{host: "delivrie.io", key: $k, keyLocation: ("https://delivrie.io/" + $k + ".txt"), urlList: .}')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow -H 'content-type: application/json; charset=utf-8' -d "$body")
+          echo "IndexNow answered $code"
+          [ "$code" = "200" ] || [ "$code" = "202" ]
