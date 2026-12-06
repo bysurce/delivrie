@@ -15,6 +15,43 @@ Delivrie can receive email for your domain: replies to your app's emails, a `sup
 
 > **Warning:** Adding Delivrie's MX record to a domain that already receives mail elsewhere (Google Workspace, Microsoft 365, Zoho) sends that mail to Delivrie instead. Use a subdomain unless you mean to move your inbox.
 
+## Already use Zoho, Google Workspace or Microsoft 365?
+
+A domain's mail can only go to one place: whichever service its `MX` records point to. If `acme.com` gets its mail through Zoho, adding Delivrie's `MX` record there would stop Zoho receiving it. You don't need to choose. There are two ways to keep your current mail and use Delivrie too, and you can use both.
+
+When you turn on receiving for a domain that already gets mail elsewhere, Delivrie notices, names the provider, and sets up receiving on the `in` subdomain (like `in.acme.com`) for you. If receiving was already set up on the domain itself, the Receiving page shows a button, **Use in.acme.com** with your domain name, that switches it in one click.
+
+### 1. Receive on a subdomain
+
+Put Delivrie's `MX` record on a subdomain such as `in.acme.com`. `MX` records only affect the name they're on, so mail to `you@acme.com` keeps going to Zoho, and mail to `support@in.acme.com` comes to Delivrie. Use these addresses for things people or apps write to directly: support, replies to your app's emails, [inboxes](/docs/inbox) for AI agents.
+
+| Type | Name | Value | Priority |
+|---|---|---|---|
+| `MX` | `in` | `inbound-smtp.eu-west-1.amazonaws.com` | `10` |
+
+The value depends on your domain's region. Copy the one shown on the domain's Receiving page.
+
+### 2. Forward from your current provider
+
+To get mail sent to your **existing** addresses (like `philemon@acme.com`) into Delivrie as well, keep them in Zoho and have Zoho forward a copy to a Delivrie address on your subdomain, such as `philemon@in.acme.com`. The original stays in Zoho.
+
+1. Set up receiving on the subdomain (above) and wait until its `MX` record shows **Verified**. Mail forwarded to a subdomain that isn't verified yet is lost.
+2. Optional: [create an inbox](/docs/inbox) for the address you'll forward to, so the mail gets its own tab and agent. Without one it still arrives, under **Other mail**.
+3. Turn on forwarding in your current provider:
+   - **Zoho Mail:** **Settings** → **Mail Accounts** → choose the address → under **Forwards**, add the Delivrie address. Leave **Delete original email copy after forwarding** unchecked so Zoho keeps its copy.
+   - **Google Workspace (Gmail):** **Settings** → **See all settings** → **Forwarding and POP/IMAP** → **Add a forwarding address**, then choose **keep Gmail's copy in the Inbox**. Your Google admin may need to allow automatic forwarding.
+   - **Microsoft 365 (Outlook):** **Settings** → **Mail** → **Forwarding** → turn on forwarding, enter the Delivrie address and tick **Keep a copy of forwarded messages**. Your Microsoft 365 admin may need to allow automatic forwarding to outside addresses.
+4. Confirm the forwarding address. Zoho and Gmail send a confirmation email with a code or link to the address you added. It arrives in Delivrie: open it in the [Inbox](https://delivrie.io/inbox) (or **Emails** → **Received**) and enter the code or click the link.
+5. Send a test email to your normal address. It should appear in Zoho and in Delivrie.
+
+Forwarded mail arrives from the original sender, so replying from Delivrie answers them directly. Replies are sent from the address that received the copy (`philemon@in.acme.com`).
+
+> **Note:** Mail forwarded by Zoho or Gmail can fail DMARC for some senders, because it now comes from Zoho's servers instead of the sender's own. Delivrie moves new conversations that fail DMARC to **Spam**, so check there if a forwarded email seems missing.
+
+### Or move the whole domain
+
+If you want Delivrie to receive everything for `acme.com` and no longer need Zoho for it, put Delivrie's `MX` record on the domain itself and remove the old provider's `MX` records. Keep only Delivrie's: if both stay, mail goes to whichever has the lowest priority number, and records with the same number split mail at random.
+
 You can also configure receiving with [`PATCH /domains/:id`](/docs/api/update-domain):
 
 ```json
@@ -71,7 +108,9 @@ Download attachments with `GET /emails/received/:id/attachments`. Each file come
 
 ## Forward received mail to Gmail or another inbox
 
-Delivrie doesn't offer IMAP or POP3, so a mail app can't connect to it directly. Instead, turn on **Forward a copy** on the domain's Receiving page and every email the domain receives is also sent to the inboxes you choose, up to 5.
+This is the other direction from [forwarding from your current provider](#2-forward-from-your-current-provider): Delivrie sends a copy of what it receives on to your inboxes. To read an inbox in a mail app instead, connect over [IMAP](/docs/imap).
+
+Turn on **Forward a copy** on the domain's Receiving page and every email the domain receives is also sent to the inboxes you choose, up to 5.
 
 ```json
 { "receiving_forward_to": ["you@gmail.com"] }

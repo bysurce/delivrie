@@ -10,7 +10,7 @@
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
       "sha256": "6bcb7360f1fe1236ea776deee44b4b3054c703f0ca80758231ee4f4f26fe9ffc",
-      "bundle_sha256": "d7916e35405093fd1091f8c8de0dbae2d88e0c1719332e8293ebdc5bac237f72",
+      "bundle_sha256": "b5bba4a7ce8346d62c3027d47a736b9db81dca2c927e161981035cd84c90d3d3",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
@@ -790,7 +790,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "sha256": "aff3868d172ebce5338dc59eadd1620f0b0144b86020bec5697221c71ae40124",
           "url": "https://delivrie.io/skills/delivrie/references/docs-receiving.md"
         },
         {
@@ -1230,7 +1230,7 @@
       "description": "Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human. Use when the user asks to check, triage, sort or answer their support (or any) inbox in Delivrie.",
       "version": "1.3.0",
       "sha256": "217a6465c68b02dab83ae7939317dbdd32f46feae79fb971badb573486474b13",
-      "bundle_sha256": "19f85563e571273ec9c6a1e72edca0160e27a271ffc4938343b63e8599aae145",
+      "bundle_sha256": "be1675ba856c000cf4dedb182d854da8cdccf7e998b368a9a27fbe167db84d5b",
       "url": "https://delivrie.io/skills/inbox-triage/SKILL.md",
       "files": [
         {
@@ -1460,7 +1460,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "sha256": "aff3868d172ebce5338dc59eadd1620f0b0144b86020bec5697221c71ae40124",
           "url": "https://delivrie.io/skills/inbox-triage/references/docs-receiving.md"
         },
         {
@@ -1750,7 +1750,7 @@
       "description": "Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.",
       "version": "1.3.0",
       "sha256": "45e5d55bd20e6981cc13afee959b7d1c4c93b92fb2acdfff78fc88642e2db654",
-      "bundle_sha256": "6de095283e1f45af320e37450e9a888c3251e56f429f1c1c7e499ef5fd394a3a",
+      "bundle_sha256": "5c0e76f0e78b364d1902a9df2f216813b5592aec72db474e35a351133103f1c9",
       "url": "https://delivrie.io/skills/domain-setup/SKILL.md",
       "files": [
         {
@@ -1880,7 +1880,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "sha256": "aff3868d172ebce5338dc59eadd1620f0b0144b86020bec5697221c71ae40124",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-receiving.md"
         },
         {
@@ -3410,7 +3410,7 @@
       "description": "Receive Delivrie webhooks in an app - delivered, bounced, complained, opened, clicked, received mail, contacts, domains, broadcasts and inbox events - with signature verification, deduplication, fast responses and the right action for each event. Use when the user wants their app to react to email events or keep its own records in step with Delivrie.",
       "version": "1.3.0",
       "sha256": "6d4132b07c44f949af02409f4594da134c5309ce6ee5a60ed6030033b1affd17",
-      "bundle_sha256": "73341fca55308661b497bd5abbb0c367ef07c94f84da82f0a6b490f82c3a2e2a",
+      "bundle_sha256": "62ce1d1843995f12f5b90448bfcaddb663f14cd691c036cd3466c52318fc4481",
       "url": "https://delivrie.io/skills/email-webhooks/SKILL.md",
       "files": [
         {
@@ -3570,7 +3570,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "sha256": "aff3868d172ebce5338dc59eadd1620f0b0144b86020bec5697221c71ae40124",
           "url": "https://delivrie.io/skills/email-webhooks/references/docs-receiving.md"
         },
         {
@@ -3980,7 +3980,7 @@
       "description": "Receive and process inbound email with Delivrie - a receiving address, a verified email.received webhook, fetching the message and attachments, replying in the thread, and letting incoming email safely trigger code or an AI agent (sender checks, security levels, human approval, loop protection). Use when the user wants their app or agent to act on email people send to it (support@, reply-by-email, email-to-ticket, uploads by email, an agent with its own inbox).",
       "version": "1.3.0",
       "sha256": "e9fe33f25211528234a0cd203b3993fc58d8301da85fba3c39cd292b0fd0cc36",
-      "bundle_sha256": "d21c968444a2f1bda3687fb4dda520b4e906021058641aa46cdfb31d6c957e9d",
+      "bundle_sha256": "b0b54fad6f1fcab00e0f14e77989b87c7703361b79af6394e40f7931105035fd",
       "url": "https://delivrie.io/skills/receive-email/SKILL.md",
       "files": [
         {
@@ -4240,7 +4240,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "5d713cf6f6ef88c1ce5d3fe88f21047fe81099dd3554e71048b69df926578c5c",
+          "sha256": "aff3868d172ebce5338dc59eadd1620f0b0144b86020bec5697221c71ae40124",
           "url": "https://delivrie.io/skills/receive-email/references/docs-receiving.md"
         },
         {
