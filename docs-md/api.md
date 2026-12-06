@@ -54,6 +54,7 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [Retrieve domain](https://delivrie.io/docs/api/retrieve-domain.md): `GET /domains/:id`
 - [Set up DNS on Cloudflare](https://delivrie.io/docs/api/cloudflare-domain.md): `POST /domains/:id/cloudflare`
 - [Verify domain](https://delivrie.io/docs/api/verify-domain.md): `POST /domains/:id/verify`
+- [Move all mail to Delivrie](https://delivrie.io/docs/api/move-domain-mail.md): `POST /domains/:id/receiving/move`
 - [Update domain](https://delivrie.io/docs/api/update-domain.md): `PATCH /domains/:id`
 - [List domains](https://delivrie.io/docs/api/list-domains.md): `GET /domains`
 - [Delete domain](https://delivrie.io/docs/api/delete-domain.md): `DELETE /domains/:id`

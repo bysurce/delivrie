@@ -50,9 +50,20 @@ Forwarded mail arrives from the original sender, so replying from Delivrie answe
 
 > **Note:** Mail forwarded by Zoho or Gmail can fail DMARC for some senders, because it now comes from Zoho's servers instead of the sender's own. Delivrie moves new conversations that fail DMARC to **Spam**, so check there if a forwarded email seems missing.
 
-### Or move the whole domain
+### Or move all mail to Delivrie
 
-If you want Delivrie to receive everything for `acme.com` and no longer need Zoho for it, put Delivrie's `MX` record on the domain itself and remove the old provider's `MX` records. Keep only Delivrie's: if both stay, mail goes to whichever has the lowest priority number, and records with the same number split mail at random.
+If you want Delivrie to receive everything for `acme.com` and no longer need Zoho for it, choose **Move all mail to Delivrie** on the domain's Receiving page. Delivrie can't change your DNS, so you make the change and Delivrie guides you through it:
+
+1. Confirm the move. Delivrie switches receiving from `in.acme.com` to `acme.com` and shows the records to change.
+2. At your DNS provider, delete the old provider's `MX` records and add Delivrie's `MX` record on `@`, priority `10`.
+3. Delivrie checks your DNS every few minutes and emails your admins at each stage:
+   - when Delivrie's record is in but the old provider's records are still there (while both exist, some mail still goes to the old provider);
+   - when only Delivrie's record is left and all mail arrives in Delivrie;
+   - if nothing has changed after two days.
+
+Messages already in Zoho stay there. To undo it, choose **Go back** on the Receiving page: receiving returns to `in.acme.com`, and Delivrie lists the old provider's records to put back.
+
+From the API: `POST /domains/:id/receiving/move` with `{ "action": "start" }`, `{ "action": "check" }` or `{ "action": "cancel" }`. The domain's `receiving_move` shows the status: `waiting`, `mixed`, `done` or `stalled`.
 
 You can also configure receiving with [`PATCH /domains/:id`](/docs/api/update-domain):
 

@@ -1,7 +1,7 @@
 // Receiving (Figma 12.1 set up receiving, 12.2 received email + forward).
 import { attAttr } from "../lib/attachments.js";
 import { sb, state, api, must } from "../lib/sb.js";
-import { esc, icon, ago, fmtDateTime, toast, errToast, modal, formModal, codeBlock, copyText, initials, badge, on, selectHtml, bindSelects } from "../lib/ui.js";
+import { esc, icon, ago, fmtDateTime, toast, errToast, modal, formModal, confirmModal, codeBlock, copyText, initials, badge, on, selectHtml, bindSelects } from "../lib/ui.js";
 
 const host = (d) => d.receiving_subdomain ? `${d.receiving_subdomain}.${d.name}` : d.name;
 
@@ -74,9 +74,9 @@ export async function setup(ctx) {
         <div class="actions">${ok ? `<a class="btn btn-secondary btn-sm" href="/emails?tab=receiving">${icon("mail", 13)} View received</a>` : ""}<button class="btn ${ok ? "btn-secondary" : "btn-primary"} btn-sm" data-verify>${ok ? "Check again" : "Verify record"}</button></div></div>
       ${!d.receiving_enabled ? `<div class="banner warn">${icon("alert", 14)} Receiving is turned off for ${esc(d.name)}. <button class="btn btn-secondary btn-sm" data-enable>Turn on</button></div>` : ""}
       <div class="table-wrap"><table class="t"><thead><tr><th>Type</th><th>Name</th><th>Value</th><th>Priority</th><th>TTL</th><th>Status</th></tr></thead><tbody>${recs.map((r) => `<tr><td class="mono">${esc(r.type)}</td><td><button class="mono copyable" data-copy="${esc(r.name)}">${esc(r.name)} ${icon("copy", 11, "dim")}</button></td><td><button class="mono copyable" data-copy="${esc(r.value)}">${esc(r.value)} ${icon("copy", 11, "dim")}</button></td><td class="muted">${r.priority ?? "—"}</td><td class="muted">${esc(r.ttl)}</td><td>${st(r.status)}</td></tr>`).join("")}</tbody></table></div>
-      ${d.receiving_subdomain ? `<div class="banner" style="margin-top:14px">${icon("info", 14)}<span>Your root domain ${esc(d.name)} keeps its existing MX records${mp ? `, so your ${esc(mpName)} mailboxes keep working` : ""}. Only ${esc(h)} is routed to Delivrie.${mp ? ` To get mail for your existing addresses here too, <a href="/docs/receiving#2-forward-from-your-current-provider" target="_blank">forward a copy from ${esc(mpName)}</a>.` : ""}</span></div>`
-        : mp && !ok ? `<div class="banner warn recv-clash" style="margin-top:14px">${icon("alert", 14)}<div class="grow"><b>${esc(d.name)} already gets its mail through ${esc(mpName)}</b> (<span class="mono">${esc(mp.servers.join(", "))}</span>). Don’t add this record there: it would stop ${esc(mpName)} receiving, and Delivrie would only get mail after replacing it. Receive on a subdomain instead, like <span class="mono">in.${esc(d.name)}</span>. ${esc(mpName)} keeps working, and addresses like support@in.${esc(d.name)} come to Delivrie. To get mail for your existing addresses here too, <a href="/docs/receiving#2-forward-from-your-current-provider" target="_blank">forward a copy from ${esc(mpName)}</a>.</div><button class="btn btn-primary btn-sm" data-use-sub>Use in.${esc(d.name)}</button></div>`
-        : `<div class="banner warn" style="margin-top:14px">${icon("alert", 14)}<span>This MX record is on ${esc(d.name)} itself, so it replaces any mail provider there. Use a subdomain if the domain already receives mail.</span></div>`}
+      ${moveBox(d, mp, mpName, h, ok) || (d.receiving_subdomain ? `<div class="banner" style="margin-top:14px">${icon("info", 14)}<span>Your root domain ${esc(d.name)} keeps its existing MX records${mp ? `, so your ${esc(mpName)} mailboxes keep working` : ""}. Only ${esc(h)} is routed to Delivrie.${mp ? ` To get mail for your existing addresses here too, <a href="/docs/receiving#2-forward-from-your-current-provider" target="_blank">forward a copy from ${esc(mpName)}</a>.` : ""}</span></div>`
+        : mp && !ok ? `<div class="banner warn recv-clash" style="margin-top:14px">${icon("alert", 14)}<div class="grow"><b>${esc(d.name)} already gets its mail through ${esc(mpName)}</b> (<span class="mono">${esc(mp.servers.join(", "))}</span>). Don’t add this record there: it would stop ${esc(mpName)} receiving, and Delivrie would only get mail after replacing it. Receive on a subdomain instead, like <span class="mono">in.${esc(d.name)}</span>. ${esc(mpName)} keeps working, and addresses like support@in.${esc(d.name)} come to Delivrie. To get mail for your existing addresses here too, <a href="/docs/receiving#2-forward-from-your-current-provider" target="_blank">forward a copy from ${esc(mpName)}</a>.</div><div class="row-flex" style="gap:8px;flex:none"><button class="btn btn-primary btn-sm" data-use-sub>Use in.${esc(d.name)}</button><button class="btn btn-ghost btn-sm" data-move-start>Move all mail here</button></div></div>`
+        : `<div class="banner warn" style="margin-top:14px">${icon("alert", 14)}<span>This MX record is on ${esc(d.name)} itself, so it replaces any mail provider there. Use a subdomain if the domain already receives mail.</span></div>`)}
       <div class="grid2" style="margin-top:22px">
         <div><h3 class="section-title">Addresses</h3><div class="card card-pad">${d.receiving_mode === "specific" ? `<div class="chip-row">${(d.receiving_addresses || []).map((a) => `<span class="pill mono">${esc(a)}</span>`).join("")}</div><p class="hint" style="margin:10px 0 0">Mail to any other address at ${esc(h)} is dropped.</p>` : `<div class="row-flex">${icon("check-circle", 14)}<span>Accepting every address at <span class="mono">${esc(h)}</span></span></div>`}
           <button class="btn btn-ghost btn-sm" data-change style="margin-top:10px">Change</button></div></div>
@@ -98,6 +98,27 @@ export async function setup(ctx) {
       toast(mx?.status === "verified" ? `${host(d)} is receiving email` : "We can't see the MX record yet. DNS can take a few minutes.", mx?.status === "verified" ? "ok" : "info");
       await draw();
     } catch (e) { errToast(e); b.disabled = false; b.textContent = "Verify record"; }
+  });
+  on(root, "click", "[data-move-start]", async (_e, b) => {
+    const mp = d.mail_provider, prov = mp?.name || "your current provider";
+    if (!(await confirmModal({ title: `Move all mail for ${esc(d.name)} to Delivrie?`, desc: `Mail to every address @${esc(d.name)} will come to Delivrie, and <b>${esc(prov)} stops receiving it</b> once you change your DNS. Messages already in ${esc(prov)} stay there.<br><br>Next you’ll delete ${esc(prov)}’s MX records${mp?.servers?.length ? ` (<span class="mono">${mp.servers.map(esc).join(", ")}</span>)` : ""} and add Delivrie’s. Nothing changes until you do, and you can go back.`, confirm: "Move all mail", danger: false }))) return;
+    b.disabled = true;
+    try { d = { ...(await api("POST", `/domains/${d.id}/receiving/move`, { action: "start" })), mail_provider: mp }; toast("Now change your DNS: the steps are below", "ok"); await draw(); }
+    catch (e) { errToast(e); b.disabled = false; }
+  });
+  on(root, "click", "[data-move-check]", async (_e, b) => {
+    b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`;
+    try { const mp = d.mail_provider; d = { ...(await api("POST", `/domains/${d.id}/receiving/move`, { action: "check" })), mail_provider: mp }; const st = d.receiving_move?.status; toast(st === "done" ? `All mail for ${d.name} now comes to Delivrie` : st === "mixed" ? "Delivrie’s record is in. Delete the old provider’s records to finish." : "No change in DNS yet. It can take a few minutes after you save.", st === "done" ? "ok" : "info"); await draw(); }
+    catch (e) { errToast(e); b.disabled = false; }
+  });
+  on(root, "click", "[data-move-cancel]", async () => {
+    const prov = d.receiving_move?.provider || "your previous provider";
+    if (!(await confirmModal({ title: `Go back to ${esc(prov)}?`, desc: `Delivrie goes back to receiving on in.${esc(d.name)}, and ${esc(prov)} handles ${esc(d.name)} again once you restore its MX records.`, confirm: "Go back", danger: false }))) return;
+    try {
+      const mp = d.mail_provider; const r = await api("POST", `/domains/${d.id}/receiving/move`, { action: "cancel" }); d = { ...r, mail_provider: mp }; await draw();
+      if ((r.restore || []).length) modal({ title: `Restore ${esc(prov)}’s records`, body: `<p class="desc">Add these MX records back at your DNS provider for <b>${esc(d.name)}</b> (copy the priorities from ${esc(prov)}’s setup guide), and delete Delivrie’s MX record on <span class="mono">@</span>. Then add Delivrie’s record on <span class="mono">in</span> shown on this page.</p><ul class="mono" style="margin:10px 0 0;padding-left:18px">${r.restore.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`, foot: `<button class="btn btn-primary" data-cancel>Done</button>` });
+      else toast("Receiving is back on in." + d.name);
+    } catch (e) { errToast(e); }
   });
   on(root, "click", "[data-use-sub]", async (_e, b) => {
     b.disabled = true; b.innerHTML = `<span class="spinner"></span>`;
@@ -233,4 +254,28 @@ async function forwardModal(e) {
         } catch (err) { errToast(err); btn.disabled = false; btn.textContent = "Forward"; }
       };
     } });
+}
+
+
+// ---------------------------------------------------------------- moving all mail to Delivrie (see move.ts)
+const mvStep = (done, title, body) => `<li class="mv-step${done ? " ok" : ""}"><span class="mv-dot">${done ? icon("check", 12) : ""}</span><div><b>${title}</b>${body ? `<div class="muted">${body}</div>` : ""}</div></li>`;
+function moveBox(d, mp, mpName, h, ok) {
+  const m = d.receiving_move;
+  if (m && m.status === "done") return `<div class="banner ok" style="margin-top:14px">${icon("check-circle", 14)}<span>All mail for <b>${esc(d.name)}</b> comes to Delivrie${m.provider ? `, moved from ${esc(m.provider)}` : ""}${m.done_at ? ` ${esc(ago(m.done_at))}` : ""}.</span><button class="btn btn-ghost btn-sm" data-move-cancel>Go back to ${esc(m.provider || "previous provider")}</button></div>`;
+  if (m) {
+    const prov = m.provider || "your previous provider";
+    const left = m.current_servers ?? m.servers ?? [];
+    const st = { waiting: `Waiting for your DNS change. ${esc(prov)} still receives all mail for ${esc(d.name)}.`, mixed: `Delivrie’s record is in, but ${esc(prov)}’s records are still there, so some mail still goes to ${esc(prov)}.`, stalled: `Nothing has changed in two days: ${esc(d.name)} still points only at ${esc(prov)}.` }[m.status] || "";
+    return `<div class="card card-pad mv-box" style="margin-top:14px"><div class="row-flex" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">Moving all mail to Delivrie</h3><p class="muted" style="margin:4px 0 0">${st} We check every few minutes and email your admins when it’s done.</p></div><div class="row-flex" style="gap:8px"><button class="btn btn-secondary btn-sm" data-move-check>${icon("refresh", 13)} Check now</button><button class="btn btn-ghost btn-sm" data-move-cancel>Go back to ${esc(prov)}</button></div></div>
+      <ol class="mv-steps">
+        ${mvStep(!left.length, `Delete ${esc(prov)}’s MX records`, left.length ? `Still in DNS: <span class="mono">${left.map(esc).join(", ")}</span>. Delete them at your DNS provider.` : "Gone.")}
+        ${mvStep(ok || m.status === "mixed", "Add Delivrie’s MX record", ok || m.status === "mixed" ? "Found." : "The record in the table above: name <span class=\"mono\">@</span>, priority 10.")}
+        ${mvStep(false, `Mail to every address @${esc(d.name)} arrives here`, `Create inboxes for the addresses you use, or read everything in the Inbox under Other mail.`)}
+      </ol></div>`;
+  }
+  // Another provider handles the domain: keep it (receive on in.<domain>), or move everything here.
+  if (mp && d.receiving_subdomain && !ok) return `<div class="card card-pad mv-choice" style="margin-top:14px"><b>${esc(d.name)} gets its mail through ${esc(mpName)}</b>
+      <div class="mv-opts"><div class="mv-opt on"><div class="row-flex" style="gap:8px">${icon("check-circle", 14)}<b>Keep ${esc(mpName)}</b><span class="badge gray">Current</span></div><p class="muted">Your ${esc(mpName)} mailboxes keep working. Delivrie receives mail for <span class="mono">${esc(h)}</span>, like support@${esc(h)}. To get mail for your existing addresses here too, <a href="/docs/receiving#2-forward-from-your-current-provider" target="_blank">forward a copy from ${esc(mpName)}</a>.</p></div>
+      <div class="mv-opt"><div class="row-flex" style="gap:8px">${icon("inbox", 14)}<b>Move all mail to Delivrie</b></div><p class="muted">Every address @${esc(d.name)} comes to Delivrie instead, and ${esc(mpName)} stops receiving mail. You change the records at your DNS provider; we guide you and tell you when it’s done.</p><button class="btn btn-secondary btn-sm" data-move-start>Move all mail</button></div></div></div>`;
+  return "";
 }

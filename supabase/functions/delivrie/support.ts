@@ -141,7 +141,7 @@ export async function accountSnapshot(teamId: string): Promise<string[]> {
   const c = (p: PromiseLike<{ count: number | null }>) => Promise.resolve(p).then((r) => r.count || 0).catch(() => 0);
   const [team, domains, inboxes, hooks, keys, members, failures, lastBroadcast, sentMonth, inbound7, otherMail, spam7, suppressions, subs, failedDeliveries] = await Promise.all([
     q(db.from("teams").select("name,plan_transactional,plan_marketing,sending_paused_at,sending_paused_reason,created_at").eq("id", teamId).maybeSingle()),
-    q(db.from("domains").select("id,name,region,status,records,receiving_enabled,receiving_subdomain,receiving_mode,receiving_addresses,receiving_forward_to,open_tracking,click_tracking,ses_parked_at,verified_at,last_checked_at").eq("team_id", teamId).order("created_at")),
+    q(db.from("domains").select("id,name,region,status,records,receiving_enabled,receiving_subdomain,receiving_mode,receiving_addresses,receiving_forward_to,receiving_move,open_tracking,click_tracking,ses_parked_at,verified_at,last_checked_at").eq("team_id", teamId).order("created_at")),
     q(db.from("inboxes").select("id,name,address,agent,status").eq("team_id", teamId).order("created_at").limit(30)),
     q(db.from("webhooks").select("id,endpoint,events,status").eq("team_id", teamId).limit(20)),
     q(db.from("api_keys").select("name,permission,last_used_at,expires_at,domain_id,inbox_id,daily_limit").eq("team_id", teamId).order("created_at", { ascending: false }).limit(10)),
@@ -178,6 +178,7 @@ export async function accountSnapshot(teamId: string): Promise<string[]> {
       const other = lookups.get(d.id) || [];
       let line = `Receiving on ${host}: MX ${mx?.status === "verified" ? "verified, mail arrives" : `NOT verified, so no mail arrives yet (add MX ${mx?.name || "@"} → ${mx?.value || ""}, priority 10)`}; accepts ${d.receiving_mode === "specific" ? (d.receiving_addresses || []).join(", ") : "every address"}${(d.receiving_forward_to || []).length ? `; forwards a copy to ${(d.receiving_forward_to || []).join(", ")}` : ""}.`;
       if (other.length) line += ` ${d.name} itself currently gets its mail through ${mailProviderName(other) || "another provider"} (${other.join(", ")}).${d.receiving_subdomain ? ` That's fine: only ${host} needs Delivrie's MX. To also get mail sent to their existing ${d.name} addresses, forward from that provider (docs: /docs/receiving#2-forward-from-your-current-provider).` : ` Receiving is set up on the root domain, which would replace that provider: they should click "Use in.${d.name}" on the domain's Receiving page, then add the MX on "in".`}`;
+      if (d.receiving_move) { const m = d.receiving_move; line += ` They chose to move all of ${d.name}'s mail to Delivrie from ${m.provider || "their previous provider"} ${ago(m.started_at)}: status ${m.status}${m.status === "mixed" ? ` (Delivrie's MX is in, but ${(m.current_servers || m.servers || []).join(", ")} must still be deleted)` : m.status === "waiting" || m.status === "stalled" ? " (their DNS still points only at the old provider: delete its MX records and add Delivrie's on @)" : ""}. The Receiving page has Check now and Go back.`; }
       out.push(line);
     }
   }

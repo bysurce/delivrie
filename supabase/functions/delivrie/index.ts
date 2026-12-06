@@ -24,6 +24,7 @@ import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
 import { registerWriter } from "./writer.ts";
 import { registerVercel } from "./vercel.ts";
 import { loadAttachments, purgeAttachments } from "./attachments.ts";
+import { checkMove, moveCron, moveState, startMove, cancelMove } from "./move.ts";
 import { accountSnapshot, notify, registerSupport, sendBrand, supportCron, supportPublic } from "./support.ts";
 import { computeWrapped, saveWrapped, loadWrapped, saveCard, ticketFor, checkTicket, wrappedCount, WRAPPED_YEAR } from "./wrapped.ts";
 import * as Mail from "../_shared/emails.ts";
@@ -768,6 +769,8 @@ async function runCron() {
       if (u && u.status !== d.status) await emit(d.team_id, "domain.updated", { id: u.id, name: u.name, status: u.status, region: u.region });
       if (u && u.status === "verified" && d.status !== "verified") await domainVerifiedEmail(u).catch((e) => console.error("domain verified email", e));
     }
+    // Domains whose mail is being moved to Delivrie: check DNS and tell the admins at each stage.
+    await moveCron(async (teamId, subject, text) => { const to = await teamAdminEmails(teamId); if (to.length) await notify(to, subject, "", text, "domains"); }, APP_URL).catch((e) => console.error("move cron", e));
     // A day after adding a domain that still doesn't verify, one email showing which records are missing.
     const day = new Date(Date.now() - 86400e3).toISOString();
     const { data: stuck } = await db.from("domains").select("*").neq("status", "verified").is("dns_nudged_at", null).is("ses_parked_at", null).lt("created_at", day).limit(10);
@@ -1127,7 +1130,7 @@ route("POST", "/domains/claims/:id/verify", async (_r, c, p) => {
 });
 
 // domains
-const domainOut = (d: Any) => ({ object: "domain", id: d.id, name: d.name, status: d.status, region: d.region, region_label: regionLabel(d.region), records: d.records, created_at: d.created_at, click_tracking: d.click_tracking, open_tracking: d.open_tracking, tls: d.tls, return_path: d.return_path, receiving_enabled: d.receiving_enabled, receiving_subdomain: d.receiving_subdomain, receiving_mode: d.receiving_mode, receiving_addresses: d.receiving_addresses, receiving_forward_to: d.receiving_forward_to || [], receiving_verified_at: d.receiving_verified_at });
+const domainOut = (d: Any) => ({ object: "domain", id: d.id, name: d.name, status: d.status, region: d.region, region_label: regionLabel(d.region), records: d.records, created_at: d.created_at, click_tracking: d.click_tracking, open_tracking: d.open_tracking, tls: d.tls, return_path: d.return_path, receiving_enabled: d.receiving_enabled, receiving_subdomain: d.receiving_subdomain, receiving_mode: d.receiving_mode, receiving_addresses: d.receiving_addresses, receiving_forward_to: d.receiving_forward_to || [], receiving_move: d.receiving_move || null, receiving_verified_at: d.receiving_verified_at });
 async function getDomain(c: Ctx, id: string) {
   const q = db.from("domains").select("*").eq("team_id", c.teamId);
   const { data } = id.includes(".") ? await q.eq("name", id).maybeSingle() : await q.eq("id", id).maybeSingle();
@@ -1186,6 +1189,16 @@ function notAgentDomain(d: Any) {
   return d;
 }
 route("PATCH", "/domains/:id", async (_r, c, p, _u, b) => { needFull(c); return domainOut(await updateDomainConfig(notAgentDomain(await getDomain(c, p.id)), b || {})); });
+// Moving all of a domain's mail to Delivrie from its current provider (see move.ts).
+route("POST", "/domains/:id/receiving/move", async (_r, c, p, _u, b) => {
+  needFull(c);
+  const d = notAgentDomain(await getDomain(c, p.id));
+  const action = String(b?.action || "start");
+  if (action === "start") return domainOut(await startMove(d));
+  if (action === "check") return domainOut((await checkMove(d)).domain);
+  if (action === "cancel") { const out = await cancelMove(d); return { ...domainOut(out), restore: out.restore }; }
+  throw bad("action is start, check or cancel");
+});
 route("DELETE", "/domains/:id", async (_r, c, p) => { needFull(c); const d = notAgentDomain(await getDomain(c, p.id)); await deleteDomain(d); return { object: "domain", id: d.id, deleted: true }; });
 
 // audit log, every plan: newest first, filter by action prefix or actor, cursor with ?before=<id>. Enterprise sees
@@ -2068,6 +2081,9 @@ async function agentMailSelfTest(req: Request) {
     check("metadata merges and removes", meta.ok && meta.v?.metadata?.plan === "pro" && !("customer" in (meta.v?.metadata || {})), meta);
     const badRule = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { send_rules: { allow: ["not an address"] } });
     check("invalid rule refused", !badRule.ok && badRule.status === 422, badRule);
+    // Moving mail: delivrie.io's root mail is handled elsewhere, so its state is "waiting" with that provider listed.
+    const ms = await moveState({ name: "delivrie.io" }).catch((e) => ({ error: String(e) }));
+    check("move check reads a domain's mail servers", (ms as Any).status === "waiting" && ((ms as Any).others || []).length > 0, ms);
     // The support assistant's view of an account: every part of the dashboard, for this team only.
     const snap = await accountSnapshot(teamId).catch((e) => [`error: ${e}`]);
     check("assistant sees the whole account", snap.some((l) => l.startsWith("Account ")) && snap.some((l) => l.startsWith("Domain ")) && snap.some((l) => l.startsWith("API keys")) && !snap.some((l) => l.startsWith("error")), snap.slice(0, 3));

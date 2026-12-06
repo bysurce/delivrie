@@ -816,3 +816,15 @@ body.wr-body { background: #0b0b0d; }
 /* Toasts sit above the chat button instead of underneath it */
 body:has(.sc:not([hidden])) .toasts { bottom: 84px; }
 .toasts { z-index: 960; }
+
+/* Receiving: keep the current mail provider, or move all mail to Delivrie */
+.mv-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.mv-opt { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.mv-opt.on { border-color: rgba(253, 224, 80, .45); background: rgba(253, 224, 80, .04); }
+.mv-opt p { margin: 0; font-size: 13px; line-height: 1.5; }
+.mv-steps { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.mv-step { display: flex; gap: 10px; align-items: flex-start; }
+.mv-step .mv-dot { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-2, #3a3b44); flex: none; display: grid; place-items: center; margin-top: 1px; }
+.mv-step.ok .mv-dot { background: var(--green-2, #3fa672); border-color: transparent; color: #0b0b0d; }
+.mv-step .muted { font-size: 13px; margin-top: 2px; }
+.mv-opt p a, .mv-box a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
