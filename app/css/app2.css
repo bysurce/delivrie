@@ -830,7 +830,9 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
 /* Dashboard chat: opened from the sidebar; no floating button (only its close button while open) */
 .sc.sc-dash .sc-tab:not(.open) { display: none; }
 .sc.sc-dash .sc-nudge { display: none; }
-#side-chat { width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
-#side-chat.active { background: var(--active, #24252c); color: var(--fg); }
-#side-chat .side-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fde050; color: #0b0b0d; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
+#side-chat { width: 100%; border: 0; text-align: left; font: inherit; font-weight: 500; cursor: pointer; background: #fde050; color: #0b0b0d; margin-bottom: 6px; }
+#side-chat svg, #side-chat .ico { color: #0b0b0d; }
+#side-chat:hover { background: #ffe873; }
+#side-chat.active { background: #f0cf2e; color: #0b0b0d; }
+#side-chat .side-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #0b0b0d; color: #fde050; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
 #side-chat .side-badge[hidden] { display: none; }
