@@ -46,7 +46,7 @@ export async function list(ctx) {
   const draw = () => {
     if (!rows.length) {
       body.innerHTML = `<div class="card auto-empty"><div class="ae-top">${emptyState({ icon: "zap", title: "Build your first automation", desc: "Trigger emails from events you send with the API, a schedule, or contacts joining a segment. Add waits, conditions and branches without writing code.", action: `<button class="btn btn-primary" data-new>${icon("plus", 12)} Start from scratch</button>` })}</div>
-        <div class="ae-h">Start from a template</div><div class="grid-4">${STARTERS.map((s) => `<button class="pick-card" data-starter="${s.key}"><b>${esc(s.name)}</b><span class="muted">${esc(s.desc)}</span><span class="row-flex" style="gap:6px;margin-top:auto"><span class="mono dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${esc(s.trig)}</span><span class="grow"></span><span class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${Object.keys(s.build().steps).length} steps</span></span></button>`).join("")}</div></div>`;
+        <div class="ae-h">Start from a template</div><div class="grid-4">${STARTERS.map((s) => `<button class="pick-card" data-starter="${s.key}"><b>${esc(s.name)}</b><span class="muted">${esc(s.desc)}</span><span class="row-flex" style="gap:6px;margin-top:auto"><span class="mono dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${esc(s.trig)}</span><span class="grow"></span><span class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px))">${Object.keys(s.build().steps).length} step${Object.keys(s.build().steps).length === 1 ? "" : "s"}</span></span></button>`).join("")}</div></div>`;
       return;
     }
     const r = rows.filter((a) => (st === "all" || a.status === st) && (!q || a.name.toLowerCase().includes(q)));

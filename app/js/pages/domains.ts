@@ -129,7 +129,7 @@ export async function detail(ctx) {
   const root = ctx.root;
   let tab = ctx.query.tab === "configuration" ? "configuration" : "records";
   let tl = [];
-  const steps = () => { tl = [["Domain added", raw.created_at, true], ["DNS records found", raw.dns_found_at, !!raw.dns_found_at], ["Domain verified", raw.verified_at, d.status === "verified"]]; };
+  const steps = () => { tl = [["Domain added", raw.created_at, true], ["DNS records found", raw.dns_found_at || raw.verified_at, !!raw.dns_found_at || d.status === "verified"], ["Domain verified", raw.verified_at, d.status === "verified"]]; };
   steps();
   // After a check, the timeline's dates come from the row again (they're set by the check itself).
   const refreshSteps = async () => { const { data } = await sb.from("domains").select("verified_at,dns_found_at,last_checked_at,created_at").eq("id", id).single(); if (data) raw = data; steps(); };

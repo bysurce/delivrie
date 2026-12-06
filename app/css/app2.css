@@ -800,3 +800,19 @@ body.wr-body { background: #0b0b0d; }
 .acct-exists { align-items: flex-start; }
 .acct-exists a { color: var(--fg, #fff); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .acct-exists a:hover { color: var(--yellow-2, #fde050); }
+
+/* Help: link cards wrap on narrow screens; the email form folds away behind the chat */
+.help-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 18px; }
+.help-email > summary { cursor: pointer; color: var(--fg-2); font-size: 13px; padding: 4px 0 12px; list-style: none; }
+.help-email > summary::-webkit-details-marker { display: none; }
+.help-email > summary::before { content: "›"; display: inline-block; margin-right: 8px; transition: transform .15s; }
+.help-email[open] > summary::before { transform: rotate(90deg); }
+.help-email > summary:hover { color: var(--fg); }
+/* Room under every page for the chat button, so it never covers the last button or field */
+.content > .page { padding-bottom: 96px; }
+/* Domain timeline fits a phone */
+@media (max-width: 560px) { .tl-item { min-width: 0; } .tl-item .n { font-size: 12px; } }
+
+/* Toasts sit above the chat button instead of underneath it */
+body:has(.sc:not([hidden])) .toasts { bottom: 84px; }
+.toasts { z-index: 960; }

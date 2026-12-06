@@ -19,20 +19,21 @@ export async function help(ctx) {
   ctx.crumb("help", "Help");
   const root = ctx.root;
   root.innerHTML = `<div class="page narrow"><div class="page-head"><h1>Help</h1><div class="actions"><span class="pill" data-status><span class="dot" style="background:var(--fg-3)"></span>Checking status…</span></div></div>
-    <div class="card"><div style="padding:16px 18px;border-bottom:1px solid var(--border)" class="row-flex"><span class="avatar sq yellow" style="width:26px;height:26px">${icon("sparkle", 14)}</span><div><div style="font-weight:500">Ask Delivrie</div><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))" data-mode>Answers from the docs</div></div></div>
+    <div class="card"><div style="padding:16px 18px;border-bottom:1px solid var(--border)" class="row-flex"><span class="avatar sq yellow" style="width:26px;height:26px">${icon("sparkle", 14)}</span><div><div style="font-weight:500">Ask Delivrie</div><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))" data-mode>Answers from the docs and your account</div></div></div>
       <div class="chat" data-chat style="padding:18px;max-height:420px;overflow-y:auto"><div class="msg-bot"><span class="bot">${icon("sparkle", 12)}</span><div>Hi! Ask me anything about sending email, domains, webhooks or the API.<div class="chip-row" style="margin-top:10px">${["Why isn’t my domain verifying?", "How do I verify webhook signatures?", "How do I send with a template?", "What does a bounce mean?"].map((q) => `<button class="pill" data-suggest>${esc(q)}</button>`).join("")}</div></div></div></div>
       <form data-ask class="row-flex" style="padding:12px 14px;border-top:1px solid var(--border)"><input class="input" data-q placeholder="Ask a question…" autocomplete="off"><button class="btn btn-primary" type="submit">${icon("send", 13)}</button></form></div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px">
+    <div class="help-cards">
       <a class="card card-pad" href="/docs"><div class="row-flex">${icon("book", 15)}<b style="font-weight:500">Documentation</b></div><p class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px));margin-top:6px">Guides and the API reference.</p></a>
       <a class="card card-pad" href="/docs/deliverability"><div class="row-flex">${icon("shield", 15)}<b style="font-weight:500">Deliverability</b></div><p class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px));margin-top:6px">Stay out of spam folders.</p></a>
       <a class="card card-pad" href="/logs"><div class="row-flex">${icon("list", 15)}<b style="font-weight:500">Logs</b></div><p class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px));margin-top:6px">Debug API requests.</p></a></div>
     <h3 class="section-title" id="contact">Contact support</h3>
     <div class="card card-pad row-flex" style="gap:12px;margin-bottom:12px"><div style="flex:1"><b style="font-weight:500">Chat with the Delivrie team</b><div class="muted" style="font-size:calc(12.5px + var(--fs-up, 0px));margin-top:2px">The fastest way to reach us. We reply in the chat and by email.</div></div><button class="btn btn-primary" data-open-chat>${icon("send", 13)} Start a chat</button></div>
+    <details class="help-email"${ctx.query.subject ? " open" : ""}><summary>Prefer email? Send the team a message</summary>
     <form class="card card-pad" data-support style="display:flex;flex-direction:column;gap:12px">
       <div class="field"><label>Subject</label><input class="input" name="subject" value="${esc(ctx.query.subject || "")}" placeholder="Emails to Outlook are delayed"></div>
       <div class="field"><label>Impact</label>${selectHtml("impact", [{ value: "low", label: "Low — a question or minor issue" }, { value: "medium", label: "Normal — something isn’t working" }, { value: "high", label: "High — production sending is affected" }, { value: "critical", label: "Urgent — all sending is down" }], "medium")}</div>
       <div class="field"><label>Message</label><textarea class="textarea" name="message" rows="6" placeholder="What happened, what you expected, and any email or request IDs."></textarea></div>
-      <div class="row-flex"><span class="hint grow">We reply to ${esc(state.user.email)} within one business day.</span><button class="btn btn-primary" type="submit">Send</button></div></form></div>`;
+      <div class="row-flex"><span class="hint grow">We reply to ${esc(state.user.email)} within one business day.</span><button class="btn btn-primary" type="submit">Send</button></div></form></details></div>`;
   bindSelects(root);
   fetch(`${API_BASE}/public/status`).then((r) => r.json()).then((s) => { root.querySelector("[data-status]").innerHTML = `<span class="dot" style="background:${s.sending ? "var(--green-2)" : "var(--orange)"}"></span>${s.sending ? "All systems operational" : "Sending not configured"}`; }).catch(() => { root.querySelector("[data-status]").innerHTML = `<span class="dot" style="background:var(--orange)"></span>Status unavailable`; });
   const chat = root.querySelector("[data-chat]");
@@ -43,7 +44,7 @@ export async function help(ctx) {
     const pend = chat.querySelector("[data-pending]");
     try {
       const r = await api("POST", "/dashboard/ask", { question: q });
-      root.querySelector("[data-mode]").textContent = r.mode === "ai" ? "AI answers grounded in the docs" : "Answers from the docs";
+      root.querySelector("[data-mode]").textContent = r.mode === "ai" ? "Answers from the docs and your account" : "Answers from the docs";
       pend.removeAttribute("data-pending");
       pend.lastElementChild.innerHTML = `${docHtml(r.answer)}${r.sources?.length ? `<div class="sources">${icon("book", 11)} ${r.sources.map((s) => `<a class="pill" href="/docs#${esc(s.id)}">${esc(s.title)}</a>`).join("")}</div>` : ""}`;
     } catch (e) { pend.removeAttribute("data-pending"); pend.lastElementChild.innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }

@@ -144,13 +144,13 @@ export default async function inbox(ctx) {
     const n = (list) => list.length ? `<i>${num(list.length)}</i>` : "";
     const cur = (k) => (k.startsWith("i:") ? sel === k.slice(2) : !sel && folder === k.slice(2)) && !labelF;
     const tab = (k, l, c = "") => `<button type="button" data-tab="${k}"${cur(k) ? ' class="on"' : ""}>${esc(l)}${c}</button>`;
-    $("[data-tabs]").innerHTML = tab("f:mine", "My inbox") + tab("f:all", "All messages", n(all)) + tab("f:needs", "Needs reply", n(all.filter(needsReply)))
+    $("[data-tabs]").innerHTML = tab("f:mine", "Assigned to me") + tab("f:all", "All messages", n(all)) + tab("f:needs", "Needs reply", n(all.filter(needsReply)))
       + tab("f:unassigned", "Unassigned", n(all.filter((t) => !t.assignee_id)))
       + inboxes.map((i) => tab(`i:${i.id}`, i.name, n(all.filter((t) => t.inbox_id === i.id)))).join("")
       + (threads.some((t) => !t.inbox_id) ? tab("i:other", "Other mail") : "")
       + tab("f:drafts", "Agent drafts", n(threads.filter(hasDraft)))
       + `<button type="button" data-more-tabs>More ${icon("chevron-down", 11)}</button>`;
-    const titles = { mine: "My inbox", all: "All messages", needs: "Needs reply", unassigned: "Unassigned", drafts: "Agent drafts", unread: "Unread", sent: "Sent", archived: "Closed", spam: "Spam", trash: "Trash" };
+    const titles = { mine: "Assigned to me", all: "All messages", needs: "Needs reply", unassigned: "Unassigned", drafts: "Agent drafts", unread: "Unread", sent: "Sent", archived: "Closed", spam: "Spam", trash: "Trash" };
     $("[data-ltitle]").textContent = labelF ? (labels.find((l) => l.id === labelF)?.name || "Label") : curInbox() ? curInbox().name : sel === "other" ? "Other mail" : titles[folder] || "All";
     $("[data-status]").textContent = closedView ? "Closed" : "Open";
     $("[data-sort]").textContent = oldest ? "Oldest" : "Recent";
@@ -164,7 +164,7 @@ export default async function inbox(ctx) {
     const list = visible();
     $("[data-threads]").innerHTML = list.length ? list.map((t) => `<button class="ibx-conv${t.id === openId ? " on" : ""}${t.unread ? " unread" : ""}" data-thread="${t.id}">${avatar(t.contact_name || t.contact)}
         <span class="tx"><span class="nm ellipsis">${esc(t.contact_name || t.contact)}</span><span class="sj ellipsis">${hasDraft(t) ? `<b class="dr">Draft</b> ` : ""}${esc(t.subject)}</span></span><span class="tm">${short(t.last_at)}</span></button>`).join("")
-      : `<div class="ib-none">${emptyState({ icon: folder === "spam" ? "alert" : folder === "trash" ? "trash" : "inbox", title: q ? "No matching mail" : folder === "needs" ? "All caught up" : folder === "drafts" ? "No drafts" : "Nothing here", desc: q ? "Try another search." : folder === "needs" ? "Every thread has a reply." : folder === "drafts" ? "Replies the agent writes wait here until someone sends them." : "New mail shows up here as it arrives." })}</div>`;
+      : `<div class="ib-none">${emptyState({ icon: folder === "spam" ? "alert" : folder === "trash" ? "trash" : "inbox", title: q ? "No matching mail" : folder === "mine" ? "Nothing assigned to you" : folder === "needs" ? "All caught up" : folder === "drafts" ? "No drafts" : "Nothing here", desc: q ? "Try another search." : folder === "mine" ? "Conversations someone assigns to you show up here. Assign one from the panel beside it." : folder === "needs" ? "Every thread has a reply." : folder === "drafts" ? "Replies the agent writes wait here until someone sends them." : "New mail shows up here as it arrives." })}</div>`;
   }
 
   // Details panel (Figma 735:872): Details or Copilot, the thread's facts, then sections that open on click.
@@ -208,7 +208,7 @@ export default async function inbox(ctx) {
     if (push) history.replaceState({}, "", `/inbox${id ? `/${id}` : ""}${location.search}`);
     drawList();
     const t = threads.find((x) => x.id === id);
-    if (!t) { $("[data-view]").innerHTML = `<div class="ib-none">${emptyState({ icon: "mail", title: "Select a conversation", desc: "Pick a thread on the left to read and reply." })}</div>`; return; }
+    if (!t) { $("[data-view]").innerHTML = `<div class="ib-none">${emptyState({ icon: "mail", title: "Select a conversation", desc: "Pick a thread on the left to read and reply." })}</div>`; drawDetails(null); return; }
     $("[data-view]").innerHTML = `<div class="ib-load"><span class="spinner"></span></div>`;
     const [{ data, error }, { data: nt }, { data: rn }, { data: dr }, { data: ev }] = await Promise.all([
       sb.from("emails").select("id,direction,from,to,cc,subject,html,text,headers,attachments,created_at,status,screening").eq("thread_id", id).order("created_at"),
@@ -612,7 +612,11 @@ export default async function inbox(ctx) {
   }
 
   on(root, "click", "[data-folder]", (_e, b) => { folder = b.dataset.folder; labelF = null; drawSide(); drawList(); });
-  on(root, "click", "[data-tab]", (_e, b) => { const k = b.dataset.tab; labelF = null; if (k.startsWith("i:")) { sel = k.slice(2); folder = "all"; } else { sel = null; folder = k.slice(2); } pref.inbox = sel; save(); drawSide(); drawList(); });
+  on(root, "click", "[data-tab]", (_e, b) => {
+    const k = b.dataset.tab; labelF = null; if (k.startsWith("i:")) { sel = k.slice(2); folder = "all"; } else { sel = null; folder = k.slice(2); } pref.inbox = sel; save(); drawSide();
+    // Open the first conversation of the new view (or none), so the conversation shown always belongs to the list.
+    const list = visible(); if (!list.some((t) => t.id === openId)) openThread(list[0]?.id || null); else drawList();
+  });
   on(root, "click", "[data-more-tabs]", (_e, b) => menu(b, [
     ...[["unread", "Unread", "mail"], ["sent", "Sent", "send"], ["archived", "Closed", "archive"], ["spam", "Spam", "alert"], ["trash", "Trash", "trash"]].map(([k, l, i]) => ({ label: l, icon: i, checked: !labelF && folder === k, onClick: () => { sel = null; folder = k; labelF = null; drawSide(); drawList(); } })),
     { sep: true }, { header: "Labels" },
