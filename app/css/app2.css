@@ -808,13 +808,11 @@ body.wr-body { background: #0b0b0d; }
 .help-email > summary::before { content: "›"; display: inline-block; margin-right: 8px; transition: transform .15s; }
 .help-email[open] > summary::before { transform: rotate(90deg); }
 .help-email > summary:hover { color: var(--fg); }
-/* Room under every page for the chat button, so it never covers the last button or field */
-.content > .page { padding-bottom: 96px; }
 /* Domain timeline fits a phone */
 @media (max-width: 560px) { .tl-item { min-width: 0; } .tl-item .n { font-size: 12px; } }
 
 /* Toasts sit above the chat button instead of underneath it */
-body:has(.sc:not([hidden])) .toasts { bottom: 84px; }
+body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
 .toasts { z-index: 960; }
 
 /* Receiving: keep the current mail provider, or move all mail to Delivrie */
@@ -828,3 +826,11 @@ body:has(.sc:not([hidden])) .toasts { bottom: 84px; }
 .mv-step.ok .mv-dot { background: var(--green-2, #3fa672); border-color: transparent; color: #0b0b0d; }
 .mv-step .muted { font-size: 13px; margin-top: 2px; }
 .mv-opt p a, .mv-box a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Dashboard chat: opened from the sidebar; no floating button (only its close button while open) */
+.sc.sc-dash .sc-tab:not(.open) { display: none; }
+.sc.sc-dash .sc-nudge { display: none; }
+#side-chat { width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
+#side-chat.active { background: var(--active, #24252c); color: var(--fg); }
+#side-chat .side-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fde050; color: #0b0b0d; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
+#side-chat .side-badge[hidden] { display: none; }

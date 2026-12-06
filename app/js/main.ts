@@ -110,6 +110,7 @@ function shellHtml() {
       </div>
       ${NAV.map((n) => n.section ? `<div class="nav-sec">${n.section}</div><div class="nav-group">${n.items.map(navLink).join("")}</div>` : navLink(n)).join("")}
       <div class="side-spacer"></div>
+      <button type="button" class="nav-item" id="side-chat" aria-expanded="false" data-ic="chat">${icon("inbox", 15)}<span>Chat with us</span><span class="side-badge" hidden></span></button>
       <a class="nav-item" href="/profile#notifications" data-nav="/profile" data-ic="bell">${icon("bell", 15)}<span>Notifications</span></a>
       <a class="nav-item" href="/help" data-nav="/help" data-ic="help">${icon("help", 15)}<span>Help</span></a>
       <div class="side-foot"><button class="who" id="who-btn"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>${esc(state.user?.email || "")}</small></span></button></div>
@@ -126,6 +127,7 @@ function bindShell(root) {
   root.querySelector("#nav-search").addEventListener("click", () => palette());
   root.querySelector("#who-btn")?.addEventListener("click", (e) => accountMenu(e.currentTarget));
   root.querySelector("#feedback-btn").addEventListener("click", (e) => feedback(e.currentTarget));
+  root.querySelector("#side-chat")?.addEventListener("click", () => { setSide(false); import("./lib/chat.js").then((m) => m.toggleChat()); });
   // Phones: the sidebar slides in over the page; tap outside, pick a page or press Escape to close it.
   const side = root.querySelector("#side");
   let scrim = root.querySelector(".side-scrim");

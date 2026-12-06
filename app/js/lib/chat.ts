@@ -79,7 +79,8 @@ export function mountChat(opts: ChatOptions = {}): void {
   // button and its panel); only who it talks as differs (the signed-in account here, a visitor on the website).
   SITE = true;
   root = opts.root || document.createElement("div");
-  root.className = "sc site";
+  // In the dashboard the chat opens from the sidebar ("Chat with us"), so no floating button covers the page.
+  root.className = opts.site ? "sc site" : "sc site sc-dash";
   root.innerHTML = `<div class="sc-nudge" hidden role="status"></div><div class="sc-preview" hidden role="status"></div>
     <section class="sc-panel" role="dialog" aria-label="Delivrie support" hidden></section>
     <button class="sc-tab" aria-label="Contact support" aria-expanded="false"></button>`;
@@ -147,7 +148,19 @@ async function setOpen(v) {
   }
   schedule();
 }
+/** Opens or closes the chat (the dashboard sidebar's "Chat with us"). */
+export function toggleChat(): void {
+  if (!mounted) mountChat();
+  if (mounted) setOpen(!S.open);
+}
 function drawTab() {
+  // The sidebar button mirrors the chat: unread count, and pressed while open.
+  const side = document.getElementById("side-chat");
+  if (side) {
+    side.classList.toggle("active", !!S.open); side.setAttribute("aria-expanded", String(!!S.open));
+    const b = side.querySelector(".side-badge") as HTMLElement | null;
+    if (b) { b.hidden = !S.unread; b.textContent = S.unread > 9 ? "9+" : String(S.unread || ""); }
+  }
   if (SITE) {
     tab.className = `sc-tab w-chat-tab${S.open ? " open" : ""}`;
     tab.setAttribute("aria-label", S.open ? "Close chat" : S.unread ? `Chat with us, ${S.unread} unread` : "Chat with us");

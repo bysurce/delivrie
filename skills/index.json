@@ -10,7 +10,7 @@
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
       "sha256": "6bcb7360f1fe1236ea776deee44b4b3054c703f0ca80758231ee4f4f26fe9ffc",
-      "bundle_sha256": "bc7e99a21a8b304645d563d2eec4e80eafdadf152f87231d5074ea1ca02451a3",
+      "bundle_sha256": "34d9c578a177f4914c3da419896166cb28f1a413a33b0792b6f2a7d9249a9f8a",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
@@ -394,6 +394,11 @@
           "url": "https://delivrie.io/skills/delivrie/references/api-metrics.md"
         },
         {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/delivrie/references/api-move-domain-mail.md"
+        },
+        {
           "path": "references/api-pause-sending.md",
           "sha256": "f1af6fcfd4218529522284ce6a0c894256fd9683dcdebfdc375cb96c791c4866",
           "url": "https://delivrie.io/skills/delivrie/references/api-pause-sending.md"
@@ -615,7 +620,7 @@
         },
         {
           "path": "references/docs-api.md",
-          "sha256": "d48904c80a7dd5d6091aa3c065c2307fdd987bf21a2d4cd83ef1920b1c762339",
+          "sha256": "2f66a5688b03a5c874d775182eb73f9f5e320bd9889cc136ec7b784b5ccb4e2d",
           "url": "https://delivrie.io/skills/delivrie/references/docs-api.md"
         },
         {
@@ -790,7 +795,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "10ee2a66cf7803d23d3241c07c0b7ce37fd0adab404955d4646706d87b190595",
+          "sha256": "ca3247f546d08859222b9934d308c967359a3a926a2c0b9b8309fb9f493b5d93",
           "url": "https://delivrie.io/skills/delivrie/references/docs-receiving.md"
         },
         {
@@ -880,7 +885,7 @@
       "description": "Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests. Use when the user wants their code to send email, or a send is failing.",
       "version": "1.3.0",
       "sha256": "8de736931432e3f798bdccd132084214974447160a9d644b193bf13f5186f6fe",
-      "bundle_sha256": "cf60a6af5a680c1268cece20774d63b1bbde33a92abf86a67bb52e38a28d9f99",
+      "bundle_sha256": "17882a6dcfe8a138615fa3aa75ab64d5a581233df7c3e61d623ed868e4d7eb37",
       "url": "https://delivrie.io/skills/send-email/SKILL.md",
       "files": [
         {
@@ -1032,6 +1037,11 @@
           "path": "references/api-list-templates.md",
           "sha256": "160aac9a81ce6fb44a051df4e8c6303c306688fe9b52117bb829b559893a847c",
           "url": "https://delivrie.io/skills/send-email/references/api-list-templates.md"
+        },
+        {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/send-email/references/api-move-domain-mail.md"
         },
         {
           "path": "references/api-pause-sending.md",
@@ -1230,7 +1240,7 @@
       "description": "Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human. Use when the user asks to check, triage, sort or answer their support (or any) inbox in Delivrie.",
       "version": "1.3.0",
       "sha256": "217a6465c68b02dab83ae7939317dbdd32f46feae79fb971badb573486474b13",
-      "bundle_sha256": "b605aedf213c2833e82567e05755b87adaa59e8f24d35182052876c92b275878",
+      "bundle_sha256": "98a7516577f2c5497891a7fe229761cdf4388078927adf658d09991948132540",
       "url": "https://delivrie.io/skills/inbox-triage/SKILL.md",
       "files": [
         {
@@ -1460,7 +1470,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "10ee2a66cf7803d23d3241c07c0b7ce37fd0adab404955d4646706d87b190595",
+          "sha256": "ca3247f546d08859222b9934d308c967359a3a926a2c0b9b8309fb9f493b5d93",
           "url": "https://delivrie.io/skills/inbox-triage/references/docs-receiving.md"
         },
         {
@@ -1480,7 +1490,7 @@
       "description": "Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review. Use when the user wants to email a list of contacts at once, not a one-to-one transactional email.",
       "version": "1.3.0",
       "sha256": "ad15a129e6e7145881fbbc8d84586e1b7669a4b3285a5f7efb4f9ca6ff0538ca",
-      "bundle_sha256": "48a3096daf4f41b7fd40f2c055eae089ca55825c554649466392601e5fc1477a",
+      "bundle_sha256": "7663aed794451fd993fe4605d690fcbe710a2fe29b1d4ee4f0c326e2551fe490",
       "url": "https://delivrie.io/skills/broadcasts/SKILL.md",
       "files": [
         {
@@ -1654,6 +1664,11 @@
           "url": "https://delivrie.io/skills/broadcasts/references/api-list-topics.md"
         },
         {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/broadcasts/references/api-move-domain-mail.md"
+        },
+        {
           "path": "references/api-publish-template.md",
           "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
           "url": "https://delivrie.io/skills/broadcasts/references/api-publish-template.md"
@@ -1750,7 +1765,7 @@
       "description": "Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.",
       "version": "1.3.0",
       "sha256": "45e5d55bd20e6981cc13afee959b7d1c4c93b92fb2acdfff78fc88642e2db654",
-      "bundle_sha256": "7c856c13ae7882831dda5f210d5d9628a15ba3ed65f3c3d466236f2f17d627cb",
+      "bundle_sha256": "a15d08820749dfc2aa5ec09cfb1cd8e62c1629c21874ef4321a9ad6d48ada726",
       "url": "https://delivrie.io/skills/domain-setup/SKILL.md",
       "files": [
         {
@@ -1807,6 +1822,11 @@
           "path": "references/api-list-held-emails.md",
           "sha256": "90216872287c69a306458b6118562be12f74d4eaf9601355029e09e52c2a9297",
           "url": "https://delivrie.io/skills/domain-setup/references/api-list-held-emails.md"
+        },
+        {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/domain-setup/references/api-move-domain-mail.md"
         },
         {
           "path": "references/api-pause-sending.md",
@@ -1880,7 +1900,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "10ee2a66cf7803d23d3241c07c0b7ce37fd0adab404955d4646706d87b190595",
+          "sha256": "ca3247f546d08859222b9934d308c967359a3a926a2c0b9b8309fb9f493b5d93",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-receiving.md"
         },
         {
@@ -1900,7 +1920,7 @@
       "description": "Investigate why Delivrie emails bounce, get blocked, are delayed or land in spam - sending status, metrics, failing emails grouped by provider and reason, suppressions, DNS authentication and content - then explain the cause in plain words and fix what can safely be fixed. Use when the user says emails aren't arriving, are bouncing, go to spam, are delayed, or sending was paused.",
       "version": "1.3.0",
       "sha256": "8e8a828fc28fa7c3882ddf7798241399ff259107d1b050bc75a72cd096042737",
-      "bundle_sha256": "0ca67513c51a0419373cde837ca6654db945b4fe5bc1a289a9370af66744ad7b",
+      "bundle_sha256": "817e383be28525c50602c2fbc41664c6c86044c806545a6a3d9d385c5db102eb",
       "url": "https://delivrie.io/skills/deliverability-check/SKILL.md",
       "files": [
         {
@@ -2022,6 +2042,11 @@
           "path": "references/api-metrics.md",
           "sha256": "e58e9bdaabda9511d79cb90d1797ea6dd5569f30477a5c2d561d39ac0b5e4136",
           "url": "https://delivrie.io/skills/deliverability-check/references/api-metrics.md"
+        },
+        {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/deliverability-check/references/api-move-domain-mail.md"
         },
         {
           "path": "references/api-pause-sending.md",
@@ -2520,7 +2545,7 @@
       "description": "Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current. Use when the user wants to do something with Delivrie from the shell or automate it in a pipeline.",
       "version": "1.3.0",
       "sha256": "d343a062cdf7ffd7c9844d8c7fc153a9adfed540a286a615e248230a961dafa7",
-      "bundle_sha256": "90f68e431150192eec96c505967ddcf715baa7147389b0714471def793a86c8d",
+      "bundle_sha256": "71c0feceaf21d0367fd5471a073071b2d184bdb17de1bbb898f3f4fe4b52df94",
       "url": "https://delivrie.io/skills/delivrie-cli/SKILL.md",
       "files": [
         {
@@ -2719,6 +2744,11 @@
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-list-webhooks.md"
         },
         {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/delivrie-cli/references/api-move-domain-mail.md"
+        },
+        {
           "path": "references/api-publish-template.md",
           "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
           "url": "https://delivrie.io/skills/delivrie-cli/references/api-publish-template.md"
@@ -2850,7 +2880,7 @@
       "description": "Make an app's email legal, deliverable and pleasant to receive - consent and compliance (CAN-SPAM, GDPR, CASL, PECR), transactional vs marketing, unsubscribe, authentication, sending patterns, accessibility and localisation. Use when designing or reviewing how an app emails people, or when the user asks \"is this allowed\" or \"best practice\" questions about email.",
       "version": "1.3.0",
       "sha256": "cdad79cb9ad0b71e85fc8725ca998e72bfce4356cfeff939ae6f8633f41210bb",
-      "bundle_sha256": "29892664260201286a916d65c23038ab5d67648c00995c353f139c1c442f672e",
+      "bundle_sha256": "de37c854ea9fffbd4e8500fb46d4819ffa863c8fcf9889d7558822604794a83c",
       "url": "https://delivrie.io/skills/email-best-practices/SKILL.md",
       "files": [
         {
@@ -2992,6 +3022,11 @@
           "path": "references/api-list-topics.md",
           "sha256": "39dce6cb15df56cb88847305401cccaa517335d21171b0389852d2094da457f7",
           "url": "https://delivrie.io/skills/email-best-practices/references/api-list-topics.md"
+        },
+        {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/email-best-practices/references/api-move-domain-mail.md"
         },
         {
           "path": "references/api-pause-sending.md",
@@ -3410,7 +3445,7 @@
       "description": "Receive Delivrie webhooks in an app - delivered, bounced, complained, opened, clicked, received mail, contacts, domains, broadcasts and inbox events - with signature verification, deduplication, fast responses and the right action for each event. Use when the user wants their app to react to email events or keep its own records in step with Delivrie.",
       "version": "1.3.0",
       "sha256": "6d4132b07c44f949af02409f4594da134c5309ce6ee5a60ed6030033b1affd17",
-      "bundle_sha256": "2c7b518bd07d5ecf007b9d1fc93d493dab80303b260fca36220926aa3e42a4d3",
+      "bundle_sha256": "7d9effdbfbd065cdeab85f7213a9bc07b268ccad4ede3fb8463823dadc84e3b1",
       "url": "https://delivrie.io/skills/email-webhooks/SKILL.md",
       "files": [
         {
@@ -3487,6 +3522,11 @@
           "path": "references/api-list-webhooks.md",
           "sha256": "9fa31f80b27720dd09ecfd651dfffd2c985927194c3d5d19ab01e4ed539df986",
           "url": "https://delivrie.io/skills/email-webhooks/references/api-list-webhooks.md"
+        },
+        {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/email-webhooks/references/api-move-domain-mail.md"
         },
         {
           "path": "references/api-replay-delivery.md",
@@ -3570,7 +3610,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "10ee2a66cf7803d23d3241c07c0b7ce37fd0adab404955d4646706d87b190595",
+          "sha256": "ca3247f546d08859222b9934d308c967359a3a926a2c0b9b8309fb9f493b5d93",
           "url": "https://delivrie.io/skills/email-webhooks/references/docs-receiving.md"
         },
         {
@@ -3585,7 +3625,7 @@
       "description": "Move a codebase and account from Resend to Delivrie with the smallest safe change - domain (alongside Resend, without breaking it), API keys, SDK or base URL, webhooks and their headers, contacts/audiences, templates, suppressions, and a zero-downtime cut-over. Use when the user wants to switch email providers from Resend.",
       "version": "1.3.0",
       "sha256": "0274971af954bca7ba091fb73bf9d5531b5687e80ae2766b84072697bb816fd4",
-      "bundle_sha256": "2ba2562f5f3c648e3e88b0ff64fbdb08fec31715776b4afdc205929da2b2bf19",
+      "bundle_sha256": "f1a8e36e632c6ac4ad846f2ba87270f36f947d0f4527df418baf094a976d7ad0",
       "url": "https://delivrie.io/skills/migrate-from-resend/SKILL.md",
       "files": [
         {
@@ -3829,6 +3869,11 @@
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-list-webhooks.md"
         },
         {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/migrate-from-resend/references/api-move-domain-mail.md"
+        },
+        {
           "path": "references/api-publish-template.md",
           "sha256": "8b3caab5300cb308e8bc32aec9431b62c72fc2870cfd73c4f7cd2e81231753c6",
           "url": "https://delivrie.io/skills/migrate-from-resend/references/api-publish-template.md"
@@ -3980,7 +4025,7 @@
       "description": "Receive and process inbound email with Delivrie - a receiving address, a verified email.received webhook, fetching the message and attachments, replying in the thread, and letting incoming email safely trigger code or an AI agent (sender checks, security levels, human approval, loop protection). Use when the user wants their app or agent to act on email people send to it (support@, reply-by-email, email-to-ticket, uploads by email, an agent with its own inbox).",
       "version": "1.3.0",
       "sha256": "e9fe33f25211528234a0cd203b3993fc58d8301da85fba3c39cd292b0fd0cc36",
-      "bundle_sha256": "271257cbfdc6de8987cc3f3f7247027c1a14b559a26c16bee7180833c9f702ee",
+      "bundle_sha256": "92598cd0ce9ccdd6654c6b8e5e3706eace22ccf6b99878e6fe1fd709a6bd8f7b",
       "url": "https://delivrie.io/skills/receive-email/SKILL.md",
       "files": [
         {
@@ -4119,6 +4164,11 @@
           "url": "https://delivrie.io/skills/receive-email/references/api-live-events.md"
         },
         {
+          "path": "references/api-move-domain-mail.md",
+          "sha256": "0933b767fd08d6d1f9d9c0d8e4bdc6e59b5e20604cda4305383825abb33c11c0",
+          "url": "https://delivrie.io/skills/receive-email/references/api-move-domain-mail.md"
+        },
+        {
           "path": "references/api-replay-delivery.md",
           "sha256": "dfa9e29fd7fe5766cfb85afb9576165c03a78e149d7ea0598727c5052288fc1d",
           "url": "https://delivrie.io/skills/receive-email/references/api-replay-delivery.md"
@@ -4240,7 +4290,7 @@
         },
         {
           "path": "references/docs-receiving.md",
-          "sha256": "10ee2a66cf7803d23d3241c07c0b7ce37fd0adab404955d4646706d87b190595",
+          "sha256": "ca3247f546d08859222b9934d308c967359a3a926a2c0b9b8309fb9f493b5d93",
           "url": "https://delivrie.io/skills/receive-email/references/docs-receiving.md"
         },
         {
