@@ -2059,6 +2059,16 @@ async function agentMailSelfTest(req: Request) {
     check("metadata merges and removes", meta.ok && meta.v?.metadata?.plan === "pro" && !("customer" in (meta.v?.metadata || {})), meta);
     const badRule = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { send_rules: { allow: ["not an address"] } });
     check("invalid rule refused", !badRule.ok && badRule.status === 422, badRule);
+    // Template folders: create, put a template in it, list it, delete it (the template stays).
+    const fname = `selftest-${Date.now()}`;
+    const fol = await call(full, "POST", "/template-folders", { name: fname });
+    const tpl = await call(full, "POST", "/templates", { name: "Selftest folder template", folder: fname, html: "<p>Hi</p>" });
+    const inF = await call(full, "GET", `/templates?folder=${encodeURIComponent(fname)}`, null);
+    check("template folder holds its template", fol.ok && tpl.ok && inF.ok && (inF.v?.data || []).some((t: Any) => t.id === tpl.v?.id), { fol, tpl, inF });
+    const delF = await call(full, "DELETE", `/template-folders/${fol.v?.id}`, null);
+    const kept = await call(full, "GET", `/templates/${tpl.v?.id}`, null);
+    check("deleting a folder keeps its templates", delF.ok && kept.ok && kept.v?.folder_id === null, { delF, kept });
+    if (tpl.v?.id) await db.from("templates").delete().eq("id", tpl.v.id);
     const autoOn = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { agent: { reply_mode: "send" } });
     check("API key can't turn on automatic replies", !autoOn.ok && autoOn.status === 403, autoOn);
     const draftMode = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { agent: { reply_mode: "draft" } });
