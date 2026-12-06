@@ -51,7 +51,9 @@ function sameSecret(a: string, b: string) {
 export function clientIp(req: Request): string | undefined {
   const viaSite = req.headers.get("x-dlv-client-ip");
   if (viaSite && PROXY_SECRET && sameSecret((req.headers.get("x-dlv-proxy") || "").trim(), PROXY_SECRET)) return viaSite.trim().slice(0, 64);
-  return (req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0] || "").trim().slice(0, 64) || undefined;
+  // Cloudflare (in front of Supabase) always sets cf-connecting-ip to the real address and refuses requests that set it
+  // themselves. X-Forwarded-For isn't used: its first value is whatever the caller wrote.
+  return (req.headers.get("cf-connecting-ip") || "").trim().slice(0, 64) || undefined;
 }
 
 // ---------------------------------------------------------------- blocked addresses
