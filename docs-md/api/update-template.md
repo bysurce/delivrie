@@ -26,6 +26,7 @@ Access: Needs a full access key.. MCP tool: `update_template`.
 | `subject` | string | No | Subject, with {{variables}}. |
 | `html` | string | No | Replaces the content with this HTML. |
 | `variables` | object[] | No | { name, type, fallback } definitions. |
+| `folder` | string \| null | No | Move it to this folder (name or id), or null to take it out of its folder. |
 
 ## Example request
 

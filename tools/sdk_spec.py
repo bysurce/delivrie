@@ -94,6 +94,12 @@ RESOURCES = [
         ("get_content", "GET", "/templates/{id}/content", "id", "Its subject and blocks with ids."),
         ("edit_content", "POST", "/templates/{id}/content", "id,body", "Edit it block by block: { ops } or { blocks }. Shows up live in the editor."),
     ]),
+    ("template_folders", "TemplateFolders", "Folders that group templates.", [
+        ("list", "GET", "/template-folders", "", "Folders, with how many templates each holds."),
+        ("create", "POST", "/template-folders", "body", "Make a folder: { name }."),
+        ("update", "PATCH", "/template-folders/{id}", "id,body", "Rename a folder."),
+        ("delete", "DELETE", "/template-folders/{id}", "id", "Delete a folder. Its templates move out of it."),
+    ]),
     ("suppressions", "Suppressions", "Addresses Delivrie won't send to.", [
         ("list", "GET", "/suppressions", "", "Suppressed addresses."),
         ("add", "POST", "/suppressions", "body", "Suppress addresses: { emails }."),

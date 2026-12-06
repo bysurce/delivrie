@@ -119,12 +119,18 @@ public final class Delivrie {
   private final Resources.Templates templates = new Resources.Templates(this);
   /** Email templates. */
   public Resources.Templates templates() { return templates; }
+  private final Resources.TemplateFolders templateFolders = new Resources.TemplateFolders(this);
+  /** Folders that group templates. */
+  public Resources.TemplateFolders templateFolders() { return templateFolders; }
   private final Resources.Suppressions suppressions = new Resources.Suppressions(this);
   /** Addresses Delivrie won't send to. */
   public Resources.Suppressions suppressions() { return suppressions; }
   private final Resources.Events events = new Resources.Events(this);
   /** Events that start automations. */
   public Resources.Events events() { return events; }
+  private final Resources.SubAccounts subAccounts = new Resources.SubAccounts(this);
+  /** Sub-accounts: separate accounts for your customers, on your plan. */
+  public Resources.SubAccounts subAccounts() { return subAccounts; }
   private final Resources.Pods pods = new Resources.Pods(this);
   /** Pods: groups of inboxes kept apart, e.g. one per customer. */
   public Resources.Pods pods() { return pods; }

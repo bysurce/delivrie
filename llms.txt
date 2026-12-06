@@ -33,7 +33,7 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 ## Integrations
 
 - [Claude Code, Cursor and Codex](https://delivrie.io/docs/agent-plugins.md): Install the Delivrie plugin in Claude Code, Cursor or Codex to add email to your app with the right SDK, and to send test emails, check domains and logs, and edit templates from your coding agent.
-- [Agent skills](https://delivrie.io/docs/skills.md): 15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 789 reference files. What each one does and how to install them.
+- [Agent skills](https://delivrie.io/docs/skills.md): 15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 821 reference files. What each one does and how to install them.
 - [Zapier](https://delivrie.io/docs/zapier.md): Connect Delivrie to 7,000+ apps with Zapier: send emails and templates, sync contacts and segments, start automations, and trigger Zaps from deliveries, bounces, received mail, the Inbox and broadcasts.
 - [n8n](https://delivrie.io/docs/n8n.md): Use Delivrie in n8n workflows with the n8n-nodes-delivrie community package: send emails and templates, manage contacts and segments, start automations, reply in the Inbox, and trigger workflows on Delivrie events.
 - [Auth0](https://delivrie.io/docs/auth0.md): Send Auth0's verification, password reset, welcome, MFA and invitation emails through Delivrie, with a custom email provider Action or over SMTP.
@@ -177,10 +177,14 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [Create template](https://delivrie.io/docs/api/create-template.md): `POST /templates`. Create a template. Publish it before sending it from the API.
 - [Publish template](https://delivrie.io/docs/api/publish-template.md): `POST /templates/:id/publish`. Make the current draft the live version. Every publish is kept in version history.
 - [Retrieve template](https://delivrie.io/docs/api/retrieve-template.md): `GET /templates/:id`. One template by id or alias, with its current draft and published version.
-- [List templates](https://delivrie.io/docs/api/list-templates.md): `GET /templates`. List templates.
+- [List templates](https://delivrie.io/docs/api/list-templates.md): `GET /templates`. List templates. Each has its folder_id (null when it isn't in a folder).
 - [Update template](https://delivrie.io/docs/api/update-template.md): `PATCH /templates/:id`. Change a template's name, alias, from, reply_to, subject, variables, html or content. Changes are saved as a draft: emails keep using the published version until you publish again. :id can be the alias.
 - [Duplicate template](https://delivrie.io/docs/api/duplicate-template.md): `POST /templates/:id/duplicate`. Copy a template as a new draft.
 - [Delete template](https://delivrie.io/docs/api/delete-template.md): `DELETE /templates/:id`. Delete a template and its versions. Automations that send it will fail at that step.
+- [List template folders](https://delivrie.io/docs/api/list-template-folders.md): `GET /template-folders`. Your template folders, by name, with how many templates each holds.
+- [Create template folder](https://delivrie.io/docs/api/create-template-folder.md): `POST /template-folders`. Make a folder. Names are unique in your account.
+- [Rename template folder](https://delivrie.io/docs/api/update-template-folder.md): `PATCH /template-folders/:id`. Rename a folder. :id can be its current name.
+- [Delete template folder](https://delivrie.io/docs/api/delete-template-folder.md): `DELETE /template-folders/:id`. Delete a folder. Its templates aren't deleted: they move out of it.
 - [Draft email with AI](https://delivrie.io/docs/api/ai-draft.md): `POST /ai/draft`. Write an email in the team's brand voice from a web page, a brief, or both. Returns subject, preview text and editor blocks. With target, writes it straight into a template or draft broadcast, and anyone with it open sees it arrive.
 - [Rewrite blocks](https://delivrie.io/docs/api/ai-rewrite.md): `POST /ai/rewrite`. Rewrite blocks with an instruction, in the brand voice. Ids, variables, links and styles are kept unless the instruction changes them. POST /ai/subjects with { text } suggests subject lines.
 - [Get email content](https://delivrie.io/docs/api/get-email-content.md): `GET /templates/:id/content`. A template's (or, at /broadcasts/:id/content, a draft broadcast's) subject and blocks with their ids, and the block types you can write.

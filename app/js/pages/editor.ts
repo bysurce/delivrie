@@ -1,5 +1,6 @@
 // Shared document-style email editor used by Broadcasts and Templates.
 import { esc, icon, menu, popover, modal, toast, errToast, selectHtml, bindSelects, el } from "../lib/ui.js";
+import { shrinkImage, shrinkNote } from "../lib/images.js";
 import { renderBlocks, sanitizeInline, blocksToText, DEFAULT_STYLE, FONTS, renderHeader, HEADER_LAYOUTS } from "../lib/blocks.js";
 import { sb, state } from "../lib/sb.js";
 import { applyBrand, canBrand } from "../lib/template-library.js";
@@ -375,17 +376,22 @@ export function mountEditor(container, opts) {
   async function uploadImage(b, field = "src") {
     const f = el('<input type="file" accept="image/png,image/jpeg,image/gif,image/webp">');
     f.onchange = async () => {
-      const file = f.files[0]; if (!file) return;
-      if (file.size > 5 * 1024 * 1024) return toast("Images must be under 5 MB", "err");
+      const picked = f.files[0]; if (!picked) return;
+      if (picked.size > 25 * 1024 * 1024) return toast("Images must be under 25 MB", "err");
       try {
+        // Resized and compressed for email first (logos need less width than photos).
+        const shrunk = await shrinkImage(picked, { maxWidth: b.type === "header" || b.type === "logo" ? 600 : 1200 });
+        const file = shrunk.file, saved = shrinkNote(shrunk);
+        if (file.size > 5 * 1024 * 1024) return toast("This image is still over 5 MB after compressing. Try a smaller one.", "err");
         const path = `${state.team.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
         const { error } = await sb.storage.from("email-assets").upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw error;
         const url = `${location.origin}/media/${path}`;
-        if (b.type === "header") { applyHeader(field, url); renderInspector(); toast(field === "logo_dark_url" ? "Light logo added. It shows when the reader uses dark mode." : "Logo uploaded"); return; }
+        const tail = saved ? ` · compressed ${saved}` : "";
+        if (b.type === "header") { applyHeader(field, url); renderInspector(); toast((field === "logo_dark_url" ? "Light logo added. It shows when the reader uses dark mode." : "Logo uploaded") + tail); return; }
         b.src = url;
-        if (b.type !== "logo") b.alt ||= file.name.replace(/\.\w+$/, "");
-        apply("src", b.src); renderInspector(); toast("Image uploaded");
+        if (b.type !== "logo") b.alt ||= picked.name.replace(/\.\w+$/, "");
+        apply("src", b.src); renderInspector(); toast("Image uploaded" + tail);
       } catch (e) { errToast(e); }
     };
     f.click();

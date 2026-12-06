@@ -1,5 +1,6 @@
 import { sb, state, api } from "../lib/sb.js";
 import { esc, icon, ago, toast, errToast, menu, modal, formModal, confirmModal, emptyState, debounce, on, selectHtml, bindSelects } from "../lib/ui.js";
+import { shrinkImage } from "../lib/images.js";
 import { renderBlocks, renderVars, blocksToText, renderHeader, HEADER_LAYOUTS } from "../lib/blocks.js";
 import { mountEditor, newBlock, headerDefaults } from "./editor.js";
 import { QUICK, offerUndo, watchAgentEdits } from "../lib/ai-writer.js";
@@ -22,12 +23,13 @@ const thumb = (subject) => `<div class="tc-thumb"><div class="tc-mini"><span cla
 export async function gallery(ctx) {
   ctx.crumb("template", "Templates");
   const root = ctx.root;
-  let rows = [], tab = CATEGORIES.includes(ctx.query.tab) ? ctx.query.tab : "all", sort = localStorage.getItem("dlv_tpl_sort") || "recent", q = "";
+  let rows = [], folders = [], tab = CATEGORIES.includes(ctx.query.tab) || /^f:/.test(ctx.query.tab || "") ? ctx.query.tab : "all", sort = localStorage.getItem("dlv_tpl_sort") || "recent", q = "";
   root.innerHTML = `<div class="page wide e-list tpl-list">
     <div class="page-head"><h1><span data-title>Templates</span> <span class="cnt" data-count></span></h1><div class="actions">
       <a class="btn btn-ghost btn-sm" href="/templates/headers">${icon("template", 13)} Header blocks</a>
       <button class="ibtn boxed" data-search-btn title="Search">${icon("search", 14)}</button>
       <div class="range-sel">${selectHtml("sort", [{ value: "recent", label: "Recent" }, { value: "name", label: "Name" }, { value: "status", label: "Published first" }], sort)}</div>
+      <button class="ibtn boxed" data-folder-menu title="Folder actions" hidden>${icon("more", 14)}</button>
       <button class="btn btn-primary btn-sm" data-new>${icon("plus", 12)} Create template</button></div></div>
     <div class="etabs" role="tablist" data-tabs></div>
     <div class="esearch" data-search hidden><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search templates"></div></div>
@@ -35,31 +37,64 @@ export async function gallery(ctx) {
   const body = root.querySelector("[data-body]");
   bindSelects(root, (name, v) => { if (name === "sort") { sort = v; try { localStorage.setItem("dlv_tpl_sort", v); } catch {} draw(); } });
   // Each tab holds the team's templates in that category, then the designed templates not used yet.
+  const folderOf = (k) => folders.find((f) => `f:${f.id}` === k);
   const items = (cat) => {
+    // A folder holds only the team's own templates.
+    if (/^f:/.test(cat)) return rows.filter((t) => `f:${t.folder_id}` === cat).map((t) => ({ kind: "mine", t }));
     const mine = rows.filter((t) => cat === "all" || catOf(t) === cat).map((t) => ({ kind: "mine", t }));
     const used = new Set(rows.map((t) => libOf(t)?.id).filter(Boolean));
     const lib = LIBRARY.filter((l) => !used.has(l.id) && (cat === "all" || l.category === cat)).map((l) => ({ kind: "lib", t: l }));
     return [...mine, ...lib];
   };
   function draw() {
-    const label = tab === "all" ? "Templates" : tab;
-    root.querySelector("[data-tabs]").innerHTML = [["all", "All templates"], ...CATEGORIES.map((c) => [c, c])].map(([k, l]) => `<button type="button" role="tab" class="${k === tab ? "on" : ""}" aria-selected="${k === tab}" data-tab="${k}">${l}<i>${items(k).length}</i></button>`).join("");
+    if (/^f:/.test(tab) && !folderOf(tab)) tab = "all";
+    const label = tab === "all" ? "Templates" : folderOf(tab)?.name || tab;
+    root.querySelector("[data-tabs]").innerHTML = [["all", "All templates"], ...CATEGORIES.map((c) => [c, c]), ...folders.map((f) => [`f:${f.id}`, f.name, true])].map(([k, l, isF]) => `<button type="button" role="tab" class="${k === tab ? "on" : ""}" aria-selected="${k === tab}" data-tab="${esc(k)}">${isF ? icon("folder", 12) : ""}${esc(l)}<i>${items(k).length}</i></button>`).join("")
+      + `<button type="button" class="tpl-newfolder" data-new-folder>${icon("plus", 12)}New folder</button>`;
+    (root.querySelector("[data-folder-menu]") as HTMLElement).hidden = !/^f:/.test(tab);
     let list = items(tab).filter(({ t }) => !q || `${t.name} ${t.alias || t.id}`.toLowerCase().includes(q));
     const st = (x) => x.kind === "lib" ? 2 : x.t.status === "published" ? 0 : 1;
     if (sort === "name") list.sort((a, b) => a.t.name.localeCompare(b.t.name));
     else if (sort === "status") list.sort((a, b) => st(a) - st(b));
     root.querySelector("[data-title]").textContent = label;
     root.querySelector("[data-count]").textContent = `(${list.length})`;
-    if (!list.length) { body.innerHTML = emptyState({ icon: "search", title: "No templates match", desc: "Try a different search." }); return; }
+    if (!list.length) { body.innerHTML = /^f:/.test(tab) && !q ? emptyState({ icon: "folder", title: "This folder is empty", desc: "Open a template’s menu (⋯) and choose Move to folder." }) : emptyState({ icon: "search", title: "No templates match", desc: "Try a different search." }); return; }
     body.innerHTML = `<div class="tc-grid">${list.map(({ kind, t }) => kind === "mine"
       ? `<a class="tc" href="/templates/${t.id}" data-id="${t.id}">${thumb(fillSample(t.subject, t.variables || []))}<div class="tc-meta"><div class="tc-row"><span class="tc-name ellipsis">${esc(t.name)}</span><button class="ibtn" data-row="${t.id}" aria-label="More">${icon("more", 14)}</button></div><div class="tc-row"><span class="mono tc-alias ellipsis">${esc(t.alias || "no-alias")}</span>${t.status === "published" ? `<span class="badge green">Published</span>` : `<span class="badge outline">Draft</span>`}</div></div></a>`
       : `<button class="tc" data-lib="${t.id}">${thumb(fillSample(t.subject, t.variables))}<div class="tc-meta"><div class="tc-row"><span class="tc-name ellipsis">${esc(t.name)}</span></div><div class="tc-row"><span class="mono tc-alias ellipsis">${esc(t.id)}</span><span class="badge outline dim-b">Template</span></div></div></button>`).join("")}</div>`;
   }
   async function load() {
-    const { data, error } = await sb.from("templates").select("id,name,alias,status,published_version,subject,content,variables,updated_at,created_at").eq("team_id", state.team.id).order("updated_at", { ascending: false });
-    if (error) throw error; rows = data || []; draw();
+    const [{ data, error }, { data: fs }] = await Promise.all([
+      sb.from("templates").select("id,name,alias,status,published_version,folder_id,subject,content,variables,updated_at,created_at").eq("team_id", state.team.id).order("updated_at", { ascending: false }),
+      sb.from("template_folders").select("id,name").eq("team_id", state.team.id).order("name"),
+    ]);
+    if (error) throw error; rows = data || []; folders = fs || []; draw();
   }
-  on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; history.replaceState({}, "", tab === "all" ? "/templates" : `/templates?tab=${tab}`); draw(); });
+  const setTab = (k) => { tab = k; history.replaceState({}, "", tab === "all" ? "/templates" : `/templates?tab=${encodeURIComponent(tab)}`); draw(); };
+  /** Asks for a folder name and creates it. Returns the folder, or null. */
+  async function newFolder(name = "") {
+    let made = null;
+    await formModal({ title: "New folder", fields: [{ name: "name", label: "Name", value: name, placeholder: "Onboarding" }], submit: "Create folder", validate: (v) => v.name.trim(),
+      async onSubmit(v) { const { data, error } = await sb.from("template_folders").insert({ team_id: state.team.id, name: v.name.trim().slice(0, 60) }).select("id,name").single(); if (error) throw /duplicate|unique/.test(error.message) ? new Error("There’s already a folder with that name") : error; made = data; } });
+    if (made) { folders = [...folders, made].sort((a, b) => a.name.localeCompare(b.name)); }
+    return made;
+  }
+  async function moveTo(t, folderId) {
+    const { error } = await sb.from("templates").update({ folder_id: folderId }).eq("id", t.id);
+    if (error) return errToast(error);
+    t.folder_id = folderId; draw();
+    toast(folderId ? `Moved to ${folders.find((f) => f.id === folderId)?.name}` : "Taken out of its folder");
+  }
+  on(root, "click", "[data-tab]", (_e, b) => setTab(b.dataset.tab));
+  on(root, "click", "[data-new-folder]", async () => { const f = await newFolder(); if (f) { toast(`Folder “${f.name}” created`); setTab(`f:${f.id}`); } });
+  on(root, "click", "[data-folder-menu]", (_e, btn) => {
+    const f = folderOf(tab); if (!f) return;
+    menu(btn, [
+      { label: "Rename folder", icon: "edit", onClick: () => formModal({ title: "Rename folder", fields: [{ name: "name", label: "Name", value: f.name }], submit: "Rename", validate: (v) => v.name.trim(), async onSubmit(v) { const { error } = await sb.from("template_folders").update({ name: v.name.trim().slice(0, 60) }).eq("id", f.id); if (error) throw /duplicate|unique/.test(error.message) ? new Error("There’s already a folder with that name") : error; f.name = v.name.trim().slice(0, 60); draw(); toast("Folder renamed"); } }) },
+      { sep: true },
+      { label: "Delete folder", icon: "trash", danger: true, onClick: async () => { const n = items(tab).length; if (!(await confirmModal({ title: `Delete ${esc(f.name)}`, desc: n ? `The ${n} template${n === 1 ? "" : "s"} in it ${n === 1 ? "isn’t" : "aren’t"} deleted: ${n === 1 ? "it moves" : "they move"} out of the folder.` : "The folder is empty.", confirm: "Delete folder" }))) return; const { error } = await sb.from("template_folders").delete().eq("id", f.id); if (error) return errToast(error); rows.forEach((t) => { if (t.folder_id === f.id) t.folder_id = null; }); folders = folders.filter((x) => x.id !== f.id); toast("Folder deleted"); setTab("all"); } },
+    ], { align: "right" });
+  });
   on(root, "click", "[data-search-btn]", () => { const s = root.querySelector("[data-search]"); s.hidden = !s.hidden; if (!s.hidden) s.querySelector("input").focus(); else { q = ""; s.querySelector("input").value = ""; draw(); } });
   root.querySelector("[data-q]").addEventListener("input", (e) => { q = e.target.value.trim().toLowerCase(); draw(); });
   on(root, "click", "[data-new]", () => pickModal(ctx.navigate, tab));
@@ -69,8 +104,14 @@ export async function gallery(ctx) {
     menu(btn, [
       { label: "Edit", icon: "edit", onClick: () => ctx.navigate(`/templates/${t.id}`) },
       { label: "Rename", icon: "edit", onClick: () => formModal({ title: "Rename template", fields: [{ name: "name", label: "Name", value: t.name }], validate: (v) => v.name, async onSubmit(v) { const { error } = await sb.from("templates").update({ name: v.name }).eq("id", t.id); if (error) throw error; toast("Renamed"); load(); } }) },
-      { label: "Duplicate", icon: "copy", onClick: async () => { const { data: full } = await sb.from("templates").select("*").eq("id", t.id).single(); const { error } = await sb.from("templates").insert({ team_id: full.team_id, name: full.name + " (copy)", from: full.from, reply_to: full.reply_to, subject: full.subject, content: full.content, variables: full.variables, status: "draft", created_by: state.user.id }); if (error) return errToast(error); toast("Template duplicated"); load(); } },
-      { label: "Move to", icon: "folder", sub: true, onClick: () => formModal({ title: "Move template", fields: [{ name: "cat", label: "Category", type: "select", value: catOf(t) || "", options: [{ value: "", label: "No category" }, ...CATEGORIES.map((c) => ({ value: c, label: c }))] }], submit: "Move", async onSubmit(v) { const content = { ...(t.content || {}), category: v.cat || null }; const { error } = await sb.from("templates").update({ content }).eq("id", t.id); if (error) throw error; t.content = content; draw(); toast(v.cat ? `Moved to ${v.cat}` : "Category removed"); } }) },
+      { label: "Duplicate", icon: "copy", onClick: async () => { const { data: full } = await sb.from("templates").select("*").eq("id", t.id).single(); const { error } = await sb.from("templates").insert({ team_id: full.team_id, name: full.name + " (copy)", from: full.from, reply_to: full.reply_to, subject: full.subject, content: full.content, variables: full.variables, folder_id: full.folder_id ?? null, status: "draft", created_by: state.user.id }); if (error) return errToast(error); toast("Template duplicated"); load(); } },
+      { label: "Move to folder", icon: "folder", onClick: () => menu(btn, [
+        ...folders.map((f) => ({ label: f.name, icon: "folder", checked: t.folder_id === f.id, onClick: () => moveTo(t, f.id) })),
+        ...(t.folder_id ? [{ label: "No folder", icon: "x", onClick: () => moveTo(t, null) }] : []),
+        ...(folders.length ? [{ sep: true }] : []),
+        { label: "New folder…", icon: "plus", onClick: async () => { const f = await newFolder(); if (f) moveTo(t, f.id); } },
+      ], { align: "right" }) },
+      { label: "Change category", icon: "template", onClick: () => formModal({ title: "Change category", fields: [{ name: "cat", label: "Category", type: "select", value: catOf(t) || "", options: [{ value: "", label: "No category" }, ...CATEGORIES.map((c) => ({ value: c, label: c }))] }], submit: "Move", async onSubmit(v) { const content = { ...(t.content || {}), category: v.cat || null }; const { error } = await sb.from("templates").update({ content }).eq("id", t.id); if (error) throw error; t.content = content; draw(); toast(v.cat ? `Moved to ${v.cat}` : "Category removed"); } }) },
       { label: "Copy ID", icon: "copy", onClick: () => navigator.clipboard.writeText(t.id).then(() => toast("ID copied")) },
       { sep: true },
       { label: "Delete", icon: "trash", danger: true, onClick: async () => { if (!(await confirmModal({ title: "Delete template", desc: `Emails sent with “${esc(t.name)}” stay in your logs, but API calls that reference it will fail.`, confirm: "Delete", typed: t.name }))) return; const { error } = await sb.from("templates").delete().eq("id", t.id); if (error) return errToast(error); toast("Template deleted"); load(); } },
@@ -481,7 +522,8 @@ export async function editor(ctx) {
     const h = firstHeader(); if (!h) return;
     const f = document.createElement("input"); f.type = "file"; f.accept = "image/png,image/svg+xml,image/jpeg,image/webp";
     f.onchange = async () => {
-      const file = f.files[0]; if (!file) return;
+      if (!f.files[0]) return;
+      const file = (await shrinkImage(f.files[0], { maxWidth: 600 })).file;
       const path = `${state.team.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
       const { error: e } = await sb.storage.from("email-assets").upload(path, file, { contentType: file.type });
       if (e) return errToast(e);

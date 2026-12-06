@@ -1,5 +1,6 @@
 import { sb, state, api, API_BASE, loadTeams, setTeam } from "../lib/sb.js";
 import { sso, connectedApps } from "./security.js";
+import { shrinkImage } from "../lib/images.js";
 import { auditLog } from "./audit.js";
 import { dedicatedIps } from "./dedicated.js";
 import { subAccounts } from "./subaccounts.js";
@@ -132,7 +133,7 @@ async function team(body, ctx) {
   const sc = body.querySelector("[data-sendingcard]"); if (sc) sendingCard(sc);
   on(body, "click", "[data-savename]", async () => { const name = body.querySelector("[data-tname]").value.trim(); if (!name) return; const { error } = await sb.from("teams").update({ name }).eq("id", T()); if (error) return errToast(error); state.team.name = name; toast("Team renamed"); const { render } = await import("../main.js"); render(true); });
   on(body, "change", "[data-avatar]", async (_e, inp) => {
-    const f = inp.files[0]; if (!f) return; if (f.size > 2 * 1024 * 1024) return toast("Logos must be under 2 MB", "err");
+    if (!inp.files[0]) return; const f = (await shrinkImage(inp.files[0], { maxWidth: 256 })).file; if (f.size > 2 * 1024 * 1024) return toast("Logos must be under 2 MB", "err");
     const path = `${T()}/team-avatar-${Date.now()}.${(f.name.split(".").pop() || "png").toLowerCase()}`;
     const { error } = await sb.storage.from("email-assets").upload(path, f, { contentType: f.type }); if (error) return errToast(error);
     const url = `${location.origin}/media/${path}`;
@@ -231,8 +232,9 @@ async function brand(body) {
   on(body, "input", "[data-s]", (_e, inp) => { b.social[inp.dataset.s] = inp.value.trim(); drawSoon(); });
   const logoBox = () => { body.querySelector("[data-logo-box]").innerHTML = b.logo_url ? `<img src="${esc(b.logo_url)}" alt="">` : `<span class="dim">No logo</span>`; };
   on(body, "change", "[data-logo]", async (_e, inp) => {
-    const f = inp.files[0]; if (!f) return; if (f.size > 2 * 1024 * 1024) return toast("Logos must be under 2 MB", "err");
-    if (f.type === "image/svg+xml") return toast("Use a PNG or JPG: most email apps can’t show SVG", "err");
+    if (!inp.files[0]) return;
+    if (inp.files[0].type === "image/svg+xml") return toast("Use a PNG or JPG: most email apps can’t show SVG", "err");
+    const f = (await shrinkImage(inp.files[0], { maxWidth: 600 })).file; if (f.size > 2 * 1024 * 1024) return toast("Logos must be under 2 MB", "err");
     const path = `${T()}/brand-logo-${Date.now()}.${(f.name.split(".").pop() || "png").toLowerCase()}`;
     const { error: e } = await sb.storage.from("email-assets").upload(path, f, { contentType: f.type }); if (e) return errToast(e);
     b.logo_url = `${location.origin}/media/${path}`; logoBox(); draw(); toast("Logo uploaded. Save to keep it.");

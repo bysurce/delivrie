@@ -103,6 +103,10 @@ Base URL `https://delivrie.io/api`. Authenticate with `Authorization: Bearer dlv
 - [Update template](https://delivrie.io/docs/api/update-template.md): `PATCH /templates/:id`
 - [Duplicate template](https://delivrie.io/docs/api/duplicate-template.md): `POST /templates/:id/duplicate`
 - [Delete template](https://delivrie.io/docs/api/delete-template.md): `DELETE /templates/:id`
+- [List template folders](https://delivrie.io/docs/api/list-template-folders.md): `GET /template-folders`
+- [Create template folder](https://delivrie.io/docs/api/create-template-folder.md): `POST /template-folders`
+- [Rename template folder](https://delivrie.io/docs/api/update-template-folder.md): `PATCH /template-folders/:id`
+- [Delete template folder](https://delivrie.io/docs/api/delete-template-folder.md): `DELETE /template-folders/:id`
 - [Draft email with AI](https://delivrie.io/docs/api/ai-draft.md): `POST /ai/draft`
 - [Rewrite blocks](https://delivrie.io/docs/api/ai-rewrite.md): `POST /ai/rewrite`
 - [Get email content](https://delivrie.io/docs/api/get-email-content.md): `GET /templates/:id/content`

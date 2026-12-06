@@ -22,6 +22,7 @@ Access: Needs a full access key.. MCP tool: `create_template`.
 | `subject` | string | No | Subject with {{{variables}}}. |
 | `html` | string | No | HTML body. |
 | `from` | string | No | Default sender. |
+| `folder` | string | No | Folder name or id to put it in. |
 
 ## Example request
 

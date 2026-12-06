@@ -3,7 +3,7 @@
 
 `GET https://delivrie.io/api/templates`
 
-List templates.
+List templates. Each has its folder_id (null when it isn't in a folder).
 
 Access: Needs a full access key.. MCP tool: `list_templates`.
 
@@ -12,6 +12,12 @@ Access: Needs a full access key.. MCP tool: `list_templates`.
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `Authorization` | string | Yes | Bearer dlv_your_key |
+
+## Query parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `folder` | string | No | Only this folder: its name or id, or none for templates outside folders. |
 
 ## Example request
 
@@ -30,7 +36,8 @@ curl -X GET 'https://delivrie.io/api/templates' \
       "id": "t_2…",
       "name": "Order confirmation",
       "alias": "order-confirmation",
-      "status": "published"
+      "status": "published",
+      "folder_id": "f_1…"
     }
   ]
 }

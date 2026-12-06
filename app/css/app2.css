@@ -98,6 +98,9 @@
 .etabs button:hover { color: var(--fg); }
 .etabs button.on { color: var(--fg); border-bottom-color: var(--fg); }
 .etabs i { font-style: normal; font-size: 12px; color: var(--dim-2); }
+.etabs button svg { align-self: center; color: var(--dim-2); }
+.etabs .tpl-newfolder { color: var(--dim); gap: 4px; margin-left: auto; }
+.etabs .tpl-newfolder:hover { color: var(--fg); }
 .page > .esearch { margin: 12px 20px 0 !important; }
 .e-list > [data-body] { margin: 0 !important; }
 .erows { display: flex; flex-direction: column; }

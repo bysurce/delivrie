@@ -20,7 +20,7 @@ import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable }
 import { screenEmail } from "./armor.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
-import { broadcastPayload, registerMore } from "./more.ts";
+import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
 import { registerWriter } from "./writer.ts";
 import { registerVercel } from "./vercel.ts";
 import { loadAttachments, purgeAttachments } from "./attachments.ts";
@@ -1304,14 +1304,21 @@ route("DELETE", "/broadcasts/:id", async (_r, c, p) => { needFull(c); const { da
 // GET /broadcasts/:id/recipients is in more.ts
 
 // templates
-route("GET", "/templates", async (_r, c) => { needFull(c); const { data } = await db.from("templates").select("id,name,alias,status,published_version,created_at,updated_at").eq("team_id", c.teamId).order("created_at"); return list(data || []); });
+route("GET", "/templates", async (_r, c, _p, url) => {
+  needFull(c);
+  let q = db.from("templates").select("id,name,alias,status,published_version,folder_id,created_at,updated_at").eq("team_id", c.teamId).order("created_at");
+  const f = url.searchParams.get("folder");
+  if (f === "none") q = q.is("folder_id", null); else if (f) q = q.eq("folder_id", (await templateFolder(c.teamId, f)).id);
+  const { data } = await q; return list(data || []);
+});
 route("GET", "/templates/:id", async (_r, c, p) => { needFull(c); const q = db.from("templates").select("*").eq("team_id", c.teamId); const { data } = /^[0-9a-f-]{36}$/i.test(p.id) ? await q.eq("id", p.id).maybeSingle() : await q.eq("alias", p.id).maybeSingle(); if (!data) throw notFound("Template"); return { object: "template", ...data }; });
 route("POST", "/templates", async (_r, c, _p, _u, b) => {
   needFull(c);
   if (!b?.name) throw bad("Missing `name`");
   // HTML sent by the API or the CLI is kept as written, like an import in the dashboard.
   const content = b.content || (typeof b.html === "string" ? { raw: b.html, blocks: [] } : { blocks: [] });
-  const { data, error } = await db.from("templates").insert({ team_id: c.teamId, name: b.name, alias: b.alias || null, from: b.from, subject: b.subject, content, html: null, variables: b.variables || (typeof b.html === "string" ? usedVars(b.html).map((name: string) => ({ name, type: "string" })) : []), created_by: c.userId }).select().single();
+  const folder_id = b.folder ? (await templateFolder(c.teamId, String(b.folder))).id : null;
+  const { data, error } = await db.from("templates").insert({ team_id: c.teamId, name: b.name, alias: b.alias || null, folder_id, from: b.from, subject: b.subject, content, html: null, variables: b.variables || (typeof b.html === "string" ? usedVars(b.html).map((name: string) => ({ name, type: "string" })) : []), created_by: c.userId }).select().single();
   if (error) throw bad(error.message.includes("duplicate") ? "A template with this alias already exists" : error.message);
   return { object: "template", id: data.id };
 });

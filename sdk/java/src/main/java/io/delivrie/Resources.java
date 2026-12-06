@@ -43,6 +43,9 @@ public final class Resources {
     /** Cancel a scheduled email. */
     public Map<String, Object> cancel(String id) { return c.request("POST", "/emails/" + Delivrie.enc(id) + "/cancel", Map.of(), null, null); }
 
+    /** Structured data from an email: { fields } (name → description) or { schema } (JSON Schema). */
+    public Map<String, Object> extract(String id, Object body) { return c.request("POST", "/emails/" + Delivrie.enc(id) + "/extract", body, null, null); }
+
     /** Forward an email: { to, from, note }. Stored attachments are included. */
     public Map<String, Object> forward(String id, Object body) { return c.request("POST", "/emails/" + Delivrie.enc(id) + "/forward", body, null, null); }
 
@@ -276,6 +279,24 @@ public final class Resources {
     public Map<String, Object> editContent(String id, Object body) { return c.request("POST", "/templates/" + Delivrie.enc(id) + "/content", body, null, null); }
   }
 
+  /** Folders that group templates. */
+  public static final class TemplateFolders {
+    private final Delivrie c;
+    TemplateFolders(Delivrie c) { this.c = c; }
+
+    /** Folders, with how many templates each holds. */
+    public Map<String, Object> list() { return c.request("GET", "/template-folders", null, null, null); }
+
+    /** Make a folder: { name }. */
+    public Map<String, Object> create(Object body) { return c.request("POST", "/template-folders", body, null, null); }
+
+    /** Rename a folder. */
+    public Map<String, Object> update(String id, Object body) { return c.request("PATCH", "/template-folders/" + Delivrie.enc(id) + "", body, null, null); }
+
+    /** Delete a folder. Its templates move out of it. */
+    public Map<String, Object> delete(String id) { return c.request("DELETE", "/template-folders/" + Delivrie.enc(id) + "", null, null, null); }
+  }
+
   /** Addresses Delivrie won't send to. */
   public static final class Suppressions {
     private final Delivrie c;
@@ -310,6 +331,34 @@ public final class Resources {
     public Map<String, Object> live() { return c.request("GET", "/events/live", null, null, null); }
     /** Live events after { since } (polling). For a stream, open a WebSocket to /events/live. */
     public Map<String, Object> live(Map<String, ?> query) { return c.request("GET", "/events/live", null, query, null); }
+  }
+
+  /** Sub-accounts: separate accounts for your customers, on your plan. */
+  public static final class SubAccounts {
+    private final Delivrie c;
+    SubAccounts(Delivrie c) { this.c = c; }
+
+    /** Your sub-accounts. Filters: client_id, status. */
+    public Map<String, Object> list() { return c.request("GET", "/sub-accounts", null, null, null); }
+    /** Your sub-accounts. Filters: client_id, status. */
+    public Map<String, Object> list(Map<String, ?> query) { return c.request("GET", "/sub-accounts", null, query, null); }
+
+    /** Create one: { name, client_id, metadata }. Returns its key once. */
+    public Map<String, Object> create(Object body) { return c.request("POST", "/sub-accounts", body, null, null); }
+
+    /** One sub-account with this month's usage. */
+    public Map<String, Object> get(String id) { return c.request("GET", "/sub-accounts/" + Delivrie.enc(id) + "", null, null, null); }
+
+    /** Change name or metadata, or status (closed or active). */
+    public Map<String, Object> update(String id, Object body) { return c.request("PATCH", "/sub-accounts/" + Delivrie.enc(id) + "", body, null, null); }
+
+    /** Delete it (remove its domains first). */
+    public Map<String, Object> delete(String id) { return c.request("DELETE", "/sub-accounts/" + Delivrie.enc(id) + "", null, null, null); }
+
+    /** A new full access key for it. */
+    public Map<String, Object> createApiKey(String id) { return c.request("POST", "/sub-accounts/" + Delivrie.enc(id) + "/api-keys", Map.of(), null, null); }
+    /** A new full access key for it. */
+    public Map<String, Object> createApiKey(String id, Object body) { return c.request("POST", "/sub-accounts/" + Delivrie.enc(id) + "/api-keys", body == null ? Map.of() : body, null, null); }
   }
 
   /** Pods: groups of inboxes kept apart, e.g. one per customer. */
@@ -415,6 +464,19 @@ public final class Resources {
     public Map<String, Object> threads() { return c.request("GET", "/inbox/threads", null, null, null); }
     /** Threads, newest first. Filters: inbox, status, unread, needs_reply, assignee, label, q. */
     public Map<String, Object> threads(Map<String, ?> query) { return c.request("GET", "/inbox/threads", null, query, null); }
+
+    /** Meeting invites received in the Inbox: { inbox, thread, status, from, to, limit }. */
+    public Map<String, Object> events() { return c.request("GET", "/inbox/events", null, null, null); }
+    /** Meeting invites received in the Inbox: { inbox, thread, status, from, to, limit }. */
+    public Map<String, Object> events(Map<String, ?> query) { return c.request("GET", "/inbox/events", null, query, null); }
+
+    /** Accept, decline or tentatively accept an invite: { response, comment }. */
+    public Map<String, Object> respondToInvite(String id, Object body) { return c.request("POST", "/inbox/events/" + Delivrie.enc(id) + "/respond", body, null, null); }
+
+    /** Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score. */
+    public Map<String, Object> search() { return c.request("GET", "/inbox/search", null, null, null); }
+    /** Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score. */
+    public Map<String, Object> search(Map<String, ?> query) { return c.request("GET", "/inbox/search", null, query, null); }
 
     /** A thread with its messages, notes and drafts. */
     public Map<String, Object> thread(String id) { return c.request("GET", "/inbox/threads/" + Delivrie.enc(id) + "", null, null, null); }

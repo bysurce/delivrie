@@ -46,6 +46,16 @@ Delivrie includes 22 designed templates you can start from, each with its variab
 
 They use a card layout: your logo above a white card, the content inside it, and the footer below. They're built with email-safe table layouts and adapt to phone screens. Everything is editable after you create one. Transactional templates have no unsubscribe link; marketing ones do.
 
+## Folders
+
+Group templates into folders: choose **New folder** at the end of the tabs on the Templates page, then open a template's menu (⋯) and choose **Move to folder**. Each folder gets its own tab. Deleting a folder keeps its templates; they move out of it.
+
+From the API, pass `folder` (a folder's name or id) when you create or update a template, list one folder with `GET /templates?folder=Onboarding`, and manage folders with [`/template-folders`](/docs/api/list-template-folders).
+
+## Images
+
+Images you upload in the editor are resized and compressed for email before they're stored: anything wider than 1,200 pixels (twice the usual 600-pixel email width, so it stays sharp) is scaled down, photos are saved as JPEG, and images with transparency stay PNG. WebP images are converted, since Outlook and some older apps can't show them. GIFs are kept as they are so animations still play. You can upload images up to 25 MB; after compressing, each must be under 5 MB.
+
 ## Brand kit
 
 On the Starter plan and above, set your brand once in [Settings → Brand](https://delivrie.io/settings/brand): logo, button and text colours, background, font, button corners, postal address, support email and social links. New templates are created with your brand already applied. To restyle a template or broadcast you already have, open it, click **Styles**, then **Apply brand kit**.

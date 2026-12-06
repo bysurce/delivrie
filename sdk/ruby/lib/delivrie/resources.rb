@@ -78,6 +78,11 @@ module Delivrie
       @client.request(:post, "/emails/#{enc(id)}/cancel", {})
     end
 
+    # Structured data from an email: { fields } (name → description) or { schema } (JSON Schema).
+    def extract(id, params = nil, **fields)
+      @client.request(:post, "/emails/#{enc(id)}/extract", merge(params, fields))
+    end
+
     # Forward an email: { to, from, note }. Stored attachments are included.
     def forward(id, params = nil, **fields)
       @client.request(:post, "/emails/#{enc(id)}/forward", merge(params, fields))
@@ -390,6 +395,29 @@ module Delivrie
     end
   end
 
+  # Folders that group templates.
+  class TemplateFolders < Resource
+    # Folders, with how many templates each holds.
+    def list
+      @client.request(:get, "/template-folders")
+    end
+
+    # Make a folder: { name }.
+    def create(params = nil, **fields)
+      @client.request(:post, "/template-folders", merge(params, fields))
+    end
+
+    # Rename a folder.
+    def update(id, params = nil, **fields)
+      @client.request(:patch, "/template-folders/#{enc(id)}", merge(params, fields))
+    end
+
+    # Delete a folder. Its templates move out of it.
+    def delete(id)
+      @client.request(:delete, "/template-folders/#{enc(id)}")
+    end
+  end
+
   # Addresses Delivrie won't send to.
   class Suppressions < Resource
     # Suppressed addresses.
@@ -423,6 +451,39 @@ module Delivrie
     # Live events after { since } (polling). For a stream, open a WebSocket to /events/live.
     def live(params = nil, **fields)
       @client.request(:get, "/events/live", query: merge(params, fields))
+    end
+  end
+
+  # Sub-accounts: separate accounts for your customers, on your plan.
+  class SubAccounts < Resource
+    # Your sub-accounts. Filters: client_id, status.
+    def list(params = nil, **fields)
+      @client.request(:get, "/sub-accounts", query: merge(params, fields))
+    end
+
+    # Create one: { name, client_id, metadata }. Returns its key once.
+    def create(params = nil, **fields)
+      @client.request(:post, "/sub-accounts", merge(params, fields))
+    end
+
+    # One sub-account with this month's usage.
+    def get(id)
+      @client.request(:get, "/sub-accounts/#{enc(id)}")
+    end
+
+    # Change name or metadata, or status (closed or active).
+    def update(id, params = nil, **fields)
+      @client.request(:patch, "/sub-accounts/#{enc(id)}", merge(params, fields))
+    end
+
+    # Delete it (remove its domains first).
+    def delete(id)
+      @client.request(:delete, "/sub-accounts/#{enc(id)}")
+    end
+
+    # A new full access key for it.
+    def create_api_key(id, params = nil, **fields)
+      @client.request(:post, "/sub-accounts/#{enc(id)}/api-keys", merge(params, fields))
     end
   end
 
@@ -552,6 +613,21 @@ module Delivrie
       @client.request(:get, "/inbox/threads", query: merge(params, fields))
     end
 
+    # Meeting invites received in the Inbox: { inbox, thread, status, from, to, limit }.
+    def events(params = nil, **fields)
+      @client.request(:get, "/inbox/events", query: merge(params, fields))
+    end
+
+    # Accept, decline or tentatively accept an invite: { response, comment }.
+    def respond_to_invite(id, params = nil, **fields)
+      @client.request(:post, "/inbox/events/#{enc(id)}/respond", merge(params, fields))
+    end
+
+    # Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score.
+    def search(params = nil, **fields)
+      @client.request(:get, "/inbox/search", query: merge(params, fields))
+    end
+
     # A thread with its messages, notes and drafts.
     def thread(id)
       @client.request(:get, "/inbox/threads/#{enc(id)}")
@@ -658,8 +734,10 @@ module Delivrie
     def segments = @segments ||= Segments.new(self)
     def broadcasts = @broadcasts ||= Broadcasts.new(self)
     def templates = @templates ||= Templates.new(self)
+    def template_folders = @template_folders ||= TemplateFolders.new(self)
     def suppressions = @suppressions ||= Suppressions.new(self)
     def events = @events ||= Events.new(self)
+    def sub_accounts = @sub_accounts ||= SubAccounts.new(self)
     def pods = @pods ||= Pods.new(self)
     def automations = @automations ||= Automations.new(self)
     def inboxes = @inboxes ||= Inboxes.new(self)

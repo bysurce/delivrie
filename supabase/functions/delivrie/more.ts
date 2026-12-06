@@ -152,6 +152,7 @@ export function registerMore(route: Route, d: Deps) {
     if (bc.status !== "draft") throw bad(`Only draft broadcasts can be edited. This one is ${bc.status}.`);
     const patch: Any = {};
     for (const k of ["name", "from", "reply_to", "subject", "preview_text", "segment_id", "topic_id"]) if (k in (b || {})) patch[k] = b[k] === "" ? null : b[k];
+    if ("folder" in (b || {}) || "folder_id" in (b || {})) { const f = b.folder ?? b.folder_id; patch.folder_id = f ? (await templateFolder(c.teamId, String(f))).id : null; }
     if (b?.content) patch.content = b.content;
     else if (typeof b?.html === "string") patch.content = { raw: b.html, blocks: [] };
     else if (typeof b?.text === "string") patch.content = { blocks: [{ id: "t1", type: "text", html: String(b.text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>") }] };
@@ -238,6 +239,38 @@ export function registerMore(route: Route, d: Deps) {
     const { data } = await db.from("automations").delete().eq("team_id", c.teamId).eq("id", p.id).select("id");
     if (!data?.length) throw notFound("Automation");
     return { object: "automation", id: p.id, deleted: true };
+  });
+
+  // ------------------------------------------------------------ template folders
+  const folderOut = (f: Any, count?: number) => ({ object: "template_folder", id: f.id, name: f.name, created_at: f.created_at, ...(count !== undefined ? { templates: count } : {}) });
+  const folderName = (v: unknown) => { const n = String(v ?? "").trim().slice(0, 60); if (!n) throw bad("Give the folder a name"); return n; };
+  route("GET", "/template-folders", async (_r, c) => {
+    d.needFull(c);
+    const [{ data: fs }, { data: ts }] = await Promise.all([
+      db.from("template_folders").select("*").eq("team_id", c.teamId).order("name"),
+      db.from("templates").select("folder_id").eq("team_id", c.teamId).not("folder_id", "is", null),
+    ]);
+    return { object: "list", data: (fs || []).map((f: Any) => folderOut(f, (ts || []).filter((t: Any) => t.folder_id === f.id).length)) };
+  });
+  route("POST", "/template-folders", async (_r, c, _p, _u, b) => {
+    d.needFull(c);
+    const { data, error } = await db.from("template_folders").insert({ team_id: c.teamId, name: folderName(b?.name) }).select("*").single();
+    if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "folder_exists", "There's already a folder with that name") : bad(error.message);
+    return folderOut(data, 0);
+  });
+  route("PATCH", "/template-folders/:id", async (_r, c, p, _u, b) => {
+    d.needFull(c);
+    const f = await templateFolder(c.teamId, p.id);
+    const { data, error } = await db.from("template_folders").update({ name: folderName(b?.name) }).eq("id", f.id).select("*").single();
+    if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "folder_exists", "There's already a folder with that name") : bad(error.message);
+    return folderOut(data);
+  });
+  // Deleting a folder keeps its templates: they move out of it.
+  route("DELETE", "/template-folders/:id", async (_r, c, p) => {
+    d.needFull(c);
+    const f = await templateFolder(c.teamId, p.id);
+    await db.from("template_folders").delete().eq("id", f.id);
+    return { object: "template_folder", id: f.id, deleted: true };
   });
 
   // ------------------------------------------------------------ templates
@@ -432,3 +465,12 @@ export function registerMore(route: Route, d: Deps) {
 }
 
 export { HttpError };
+
+/** A team's template folder by id or exact name. */
+export async function templateFolder(teamId: string, ref: string) {
+  const r = String(ref || "").trim();
+  const q = db.from("template_folders").select("*").eq("team_id", teamId);
+  const { data } = await (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r) ? q.eq("id", r) : q.ilike("name", r.replace(/[%_\\]/g, "\\$&"))).maybeSingle();
+  if (!data) throw notFound("Template folder");
+  return data;
+}

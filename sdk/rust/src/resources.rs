@@ -56,6 +56,11 @@ impl Emails<'_> {
         self.c.request("POST", &format!("/emails/{}/cancel", enc(id)), Some(&json!({})), &[], None).await
     }
 
+    /// Structured data from an email: { fields } (name → description) or { schema } (JSON Schema).
+    pub async fn extract(&self, id: &str, body: &impl Serialize) -> Result<Value> {
+        self.c.request("POST", &format!("/emails/{}/extract", enc(id)), Some(body), &[], None).await
+    }
+
     /// Forward an email: { to, from, note }. Stored attachments are included.
     pub async fn forward(&self, id: &str, body: &impl Serialize) -> Result<Value> {
         self.c.request("POST", &format!("/emails/{}/forward", enc(id)), Some(body), &[], None).await
@@ -396,6 +401,33 @@ impl Templates<'_> {
     }
 }
 
+/// Folders that group templates.
+pub struct TemplateFolders<'a> {
+    pub(crate) c: &'a Client,
+}
+
+impl TemplateFolders<'_> {
+    /// Folders, with how many templates each holds.
+    pub async fn list(&self) -> Result<Value> {
+        self.c.request("GET", "/template-folders", None::<&Value>, &[], None).await
+    }
+
+    /// Make a folder: { name }.
+    pub async fn create(&self, body: &impl Serialize) -> Result<Value> {
+        self.c.request("POST", "/template-folders", Some(body), &[], None).await
+    }
+
+    /// Rename a folder.
+    pub async fn update(&self, id: &str, body: &impl Serialize) -> Result<Value> {
+        self.c.request("PATCH", &format!("/template-folders/{}", enc(id)), Some(body), &[], None).await
+    }
+
+    /// Delete a folder. Its templates move out of it.
+    pub async fn delete(&self, id: &str) -> Result<Value> {
+        self.c.request("DELETE", &format!("/template-folders/{}", enc(id)), None::<&Value>, &[], None).await
+    }
+}
+
 /// Addresses Delivrie won't send to.
 pub struct Suppressions<'a> {
     pub(crate) c: &'a Client,
@@ -442,6 +474,43 @@ impl Events<'_> {
     /// Live events after { since } (polling). For a stream, open a WebSocket to /events/live.
     pub async fn live(&self, query: &[(&str, &str)]) -> Result<Value> {
         self.c.request("GET", "/events/live", None::<&Value>, query, None).await
+    }
+}
+
+/// Sub-accounts: separate accounts for your customers, on your plan.
+pub struct SubAccounts<'a> {
+    pub(crate) c: &'a Client,
+}
+
+impl SubAccounts<'_> {
+    /// Your sub-accounts. Filters: client_id, status.
+    pub async fn list(&self, query: &[(&str, &str)]) -> Result<Value> {
+        self.c.request("GET", "/sub-accounts", None::<&Value>, query, None).await
+    }
+
+    /// Create one: { name, client_id, metadata }. Returns its key once.
+    pub async fn create(&self, body: &impl Serialize) -> Result<Value> {
+        self.c.request("POST", "/sub-accounts", Some(body), &[], None).await
+    }
+
+    /// One sub-account with this month's usage.
+    pub async fn get(&self, id: &str) -> Result<Value> {
+        self.c.request("GET", &format!("/sub-accounts/{}", enc(id)), None::<&Value>, &[], None).await
+    }
+
+    /// Change name or metadata, or status (closed or active).
+    pub async fn update(&self, id: &str, body: &impl Serialize) -> Result<Value> {
+        self.c.request("PATCH", &format!("/sub-accounts/{}", enc(id)), Some(body), &[], None).await
+    }
+
+    /// Delete it (remove its domains first).
+    pub async fn delete(&self, id: &str) -> Result<Value> {
+        self.c.request("DELETE", &format!("/sub-accounts/{}", enc(id)), None::<&Value>, &[], None).await
+    }
+
+    /// A new full access key for it.
+    pub async fn create_api_key(&self, id: &str, body: Option<&Value>) -> Result<Value> {
+        self.c.request("POST", &format!("/sub-accounts/{}/api-keys", enc(id)), Some(body.unwrap_or(&json!({}))), &[], None).await
     }
 }
 
@@ -587,6 +656,21 @@ impl Inbox<'_> {
         self.c.request("GET", "/inbox/threads", None::<&Value>, query, None).await
     }
 
+    /// Meeting invites received in the Inbox: { inbox, thread, status, from, to, limit }.
+    pub async fn events(&self, query: &[(&str, &str)]) -> Result<Value> {
+        self.c.request("GET", "/inbox/events", None::<&Value>, query, None).await
+    }
+
+    /// Accept, decline or tentatively accept an invite: { response, comment }.
+    pub async fn respond_to_invite(&self, id: &str, body: &impl Serialize) -> Result<Value> {
+        self.c.request("POST", &format!("/inbox/events/{}/respond", enc(id)), Some(body), &[], None).await
+    }
+
+    /// Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score.
+    pub async fn search(&self, query: &[(&str, &str)]) -> Result<Value> {
+        self.c.request("GET", "/inbox/search", None::<&Value>, query, None).await
+    }
+
     /// A thread with its messages, notes and drafts.
     pub async fn thread(&self, id: &str) -> Result<Value> {
         self.c.request("GET", &format!("/inbox/threads/{}", enc(id)), None::<&Value>, &[], None).await
@@ -725,6 +809,10 @@ impl Client {
     pub fn templates(&self) -> Templates<'_> {
         Templates { c: self }
     }
+    /// Folders that group templates.
+    pub fn template_folders(&self) -> TemplateFolders<'_> {
+        TemplateFolders { c: self }
+    }
     /// Addresses Delivrie won't send to.
     pub fn suppressions(&self) -> Suppressions<'_> {
         Suppressions { c: self }
@@ -732,6 +820,10 @@ impl Client {
     /// Events that start automations.
     pub fn events(&self) -> Events<'_> {
         Events { c: self }
+    }
+    /// Sub-accounts: separate accounts for your customers, on your plan.
+    pub fn sub_accounts(&self) -> SubAccounts<'_> {
+        SubAccounts { c: self }
     }
     /// Pods: groups of inboxes kept apart, e.g. one per customer.
     pub fn pods(&self) -> Pods<'_> {

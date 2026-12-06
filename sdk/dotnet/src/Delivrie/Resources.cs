@@ -34,6 +34,9 @@ public sealed class EmailsResource
     /// <summary>Cancel a scheduled email.</summary>
     public Task<JsonObject> CancelAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", $"/emails/{DelivrieClient.Enc(id)}/cancel", new { }, null, null, cancellationToken);
 
+    /// <summary>Structured data from an email: { fields } (name → description) or { schema } (JSON Schema).</summary>
+    public Task<JsonObject> ExtractAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", $"/emails/{DelivrieClient.Enc(id)}/extract", body, null, null, cancellationToken);
+
     /// <summary>Forward an email: { to, from, note }. Stored attachments are included.</summary>
     public Task<JsonObject> ForwardAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", $"/emails/{DelivrieClient.Enc(id)}/forward", body, null, null, cancellationToken);
 
@@ -258,6 +261,25 @@ public sealed class TemplatesResource
     public Task<JsonObject> EditContentAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", $"/templates/{DelivrieClient.Enc(id)}/content", body, null, null, cancellationToken);
 }
 
+/// <summary>Folders that group templates.</summary>
+public sealed class TemplateFoldersResource
+{
+    private readonly DelivrieClient _c;
+    internal TemplateFoldersResource(DelivrieClient c) => _c = c;
+
+    /// <summary>Folders, with how many templates each holds.</summary>
+    public Task<JsonObject> ListAsync(CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/template-folders", null, null, null, cancellationToken);
+
+    /// <summary>Make a folder: { name }.</summary>
+    public Task<JsonObject> CreateAsync(object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", "/template-folders", body, null, null, cancellationToken);
+
+    /// <summary>Rename a folder.</summary>
+    public Task<JsonObject> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("PATCH", $"/template-folders/{DelivrieClient.Enc(id)}", body, null, null, cancellationToken);
+
+    /// <summary>Delete a folder. Its templates move out of it.</summary>
+    public Task<JsonObject> DeleteAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("DELETE", $"/template-folders/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
+}
+
 /// <summary>Addresses Delivrie won't send to.</summary>
 public sealed class SuppressionsResource
 {
@@ -288,6 +310,31 @@ public sealed class EventsResource
 
     /// <summary>Live events after { since } (polling). For a stream, open a WebSocket to /events/live.</summary>
     public Task<JsonObject> LiveAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/events/live", null, query, null, cancellationToken);
+}
+
+/// <summary>Sub-accounts: separate accounts for your customers, on your plan.</summary>
+public sealed class SubAccountsResource
+{
+    private readonly DelivrieClient _c;
+    internal SubAccountsResource(DelivrieClient c) => _c = c;
+
+    /// <summary>Your sub-accounts. Filters: client_id, status.</summary>
+    public Task<JsonObject> ListAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/sub-accounts", null, query, null, cancellationToken);
+
+    /// <summary>Create one: { name, client_id, metadata }. Returns its key once.</summary>
+    public Task<JsonObject> CreateAsync(object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", "/sub-accounts", body, null, null, cancellationToken);
+
+    /// <summary>One sub-account with this month's usage.</summary>
+    public Task<JsonObject> GetAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", $"/sub-accounts/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
+
+    /// <summary>Change name or metadata, or status (closed or active).</summary>
+    public Task<JsonObject> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("PATCH", $"/sub-accounts/{DelivrieClient.Enc(id)}", body, null, null, cancellationToken);
+
+    /// <summary>Delete it (remove its domains first).</summary>
+    public Task<JsonObject> DeleteAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("DELETE", $"/sub-accounts/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
+
+    /// <summary>A new full access key for it.</summary>
+    public Task<JsonObject> CreateApiKeyAsync(string id, object? body = null, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", $"/sub-accounts/{DelivrieClient.Enc(id)}/api-keys", body ?? new { }, null, null, cancellationToken);
 }
 
 /// <summary>Pods: groups of inboxes kept apart, e.g. one per customer.</summary>
@@ -386,6 +433,15 @@ public sealed class InboxResource
     /// <summary>Threads, newest first. Filters: inbox, status, unread, needs_reply, assignee, label, q.</summary>
     public Task<JsonObject> ThreadsAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/inbox/threads", null, query, null, cancellationToken);
 
+    /// <summary>Meeting invites received in the Inbox: { inbox, thread, status, from, to, limit }.</summary>
+    public Task<JsonObject> EventsAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/inbox/events", null, query, null, cancellationToken);
+
+    /// <summary>Accept, decline or tentatively accept an invite: { response, comment }.</summary>
+    public Task<JsonObject> RespondToInviteAsync(string id, object body, CancellationToken cancellationToken = default) => _c.RequestAsync("POST", $"/inbox/events/{DelivrieClient.Enc(id)}/respond", body, null, null, cancellationToken);
+
+    /// <summary>Conversations by meaning: { q, inbox, limit }. Best match first, with the matching email and a score.</summary>
+    public Task<JsonObject> SearchAsync(IDictionary<string, object?>? query = null, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", "/inbox/search", null, query, null, cancellationToken);
+
     /// <summary>A thread with its messages, notes and drafts.</summary>
     public Task<JsonObject> ThreadAsync(string id, CancellationToken cancellationToken = default) => _c.RequestAsync("GET", $"/inbox/threads/{DelivrieClient.Enc(id)}", null, null, null, cancellationToken);
 
@@ -481,12 +537,18 @@ public sealed partial class DelivrieClient
     private TemplatesResource? _templates;
     /// <summary>Email templates.</summary>
     public TemplatesResource Templates => _templates ??= new TemplatesResource(this);
+    private TemplateFoldersResource? _templateFolders;
+    /// <summary>Folders that group templates.</summary>
+    public TemplateFoldersResource TemplateFolders => _templateFolders ??= new TemplateFoldersResource(this);
     private SuppressionsResource? _suppressions;
     /// <summary>Addresses Delivrie won't send to.</summary>
     public SuppressionsResource Suppressions => _suppressions ??= new SuppressionsResource(this);
     private EventsResource? _events;
     /// <summary>Events that start automations.</summary>
     public EventsResource Events => _events ??= new EventsResource(this);
+    private SubAccountsResource? _subAccounts;
+    /// <summary>Sub-accounts: separate accounts for your customers, on your plan.</summary>
+    public SubAccountsResource SubAccounts => _subAccounts ??= new SubAccountsResource(this);
     private PodsResource? _pods;
     /// <summary>Pods: groups of inboxes kept apart, e.g. one per customer.</summary>
     public PodsResource Pods => _pods ??= new PodsResource(this);
