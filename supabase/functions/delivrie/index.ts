@@ -1,7 +1,7 @@
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY, agentSendDaily } from "./util.ts";
-import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
+import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { checkInboxSend, inboxForAddress, withDisplayName, withSignature } from "./inbox-rules.ts";
@@ -1146,7 +1146,16 @@ route("POST", "/domains", async (_r, c, _p, _u, b) => {
   await emit(c.teamId, "domain.created", { id: d.id, name: d.name, status: d.status, region: d.region });
   return domainOut(d);
 });
-route("GET", "/domains/:id", async (_r, c, p) => { needFull(c); return domainOut(await getDomain(c, p.id)); });
+route("GET", "/domains/:id", async (_r, c, p, url) => {
+  needFull(c);
+  const d = await getDomain(c, p.id);
+  // ?include=mail_provider: who receives the root domain's mail today (shown when setting up receiving).
+  if (url.searchParams.get("include") === "mail_provider") {
+    const servers = await otherMailServers(d.name);
+    return { ...domainOut(d), mail_provider: servers.length ? { name: mailProviderName(servers), servers } : null };
+  }
+  return domainOut(d);
+});
 route("POST", "/domains/:id/verify", async (_r, c, p) => {
   needFull(c);
   const d = await getDomain(c, p.id);

@@ -1,11 +1,11 @@
 <!-- Generated from https://delivrie.io/docs/skills by tools/skills_publish.py. Edit the docs, not this file. -->
 # Agent skills
 
-15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 789 reference files. What each one does and how to install them.
+15 skills that teach Claude Code, Cursor, Codex and other agents to do email work the way an email engineer would, with 821 reference files. What each one does and how to install them.
 
 Skills are playbooks your coding agent follows: when you ask it to add password-reset emails, set up a domain or answer the support inbox, it loads the matching skill and does the job the way an email engineer would, with the right SDK, safe retries, consent rules and checks at the end. Each skill carries the docs pages and API references it needs, so the agent doesn't guess fields or invent endpoints.
 
-There are **15 skills** with **789 files** in all (version 1.3.0). They work best with the [MCP server](/docs/mcp) connected, so the agent can also act on your account: send a test, check a domain, read logs.
+There are **15 skills** with **821 files** in all (version 1.3.0). They work best with the [MCP server](/docs/mcp) connected, so the agent can also act on your account: send a test, check a domain, read logs.
 
 ## Install
 
@@ -26,21 +26,21 @@ npx delivrie-cli skills update   # refreshes them, leaving ones you've edited al
 
 | Skill | What it does | Files |
 | --- | --- | --- |
-| [`delivrie`](#delivrie) | The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference | 168 |
-| [`send-email`](#send-email) | Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests | 64 |
+| [`delivrie`](#delivrie) | The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference | 172 |
+| [`send-email`](#send-email) | Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests | 68 |
 | [`inbox-triage`](#inbox-triage) | Work through a Delivrie Inbox - read new conversations, draft replies for a person to review, label, assign, archive or mark spam, and flag what needs a human | 48 |
 | [`receive-email`](#receive-email) | Receive and process inbound email with Delivrie - a receiving address, a verified email.received webhook, fetching the message and attachments, replying in the thread, and letting incoming email safely trigger code or an AI agent (sender checks, security levels, human approval, loop protection) | 55 |
-| [`broadcasts`](#broadcasts) | Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review | 48 |
+| [`broadcasts`](#broadcasts) | Write, segment and schedule a Delivrie broadcast (newsletter, product update, announcement) and leave it ready for a person to review | 52 |
 | [`domain-setup`](#domain-setup) | Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it | 28 |
 | [`deliverability-check`](#deliverability-check) | Investigate why Delivrie emails bounce, get blocked, are delayed or land in spam - sending status, metrics, failing emails grouped by provider and reason, suppressions, DNS authentication and content - then explain the cause in plain words and fix what can safely be fixed | 45 |
-| [`automations`](#automations) | Build an event-driven Delivrie email journey (welcome series, onboarding, trial ending, abandoned cart, win-back) from a plain-language description - wire the event into the app's code, create the templates and the automation, and test it | 40 |
+| [`automations`](#automations) | Build an event-driven Delivrie email journey (welcome series, onboarding, trial ending, abandoned cart, win-back) from a plain-language description - wire the event into the app's code, create the templates and the automation, and test it | 44 |
 | [`contacts-sync`](#contacts-sync) | Keep Delivrie contacts in step with an app's users - create and update contacts on sign-up and profile changes, store properties for personalisation and segments, honour unsubscribes in both directions, delete on account deletion, and import an existing list | 29 |
-| [`delivrie-cli`](#delivrie-cli) | Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current | 60 |
+| [`delivrie-cli`](#delivrie-cli) | Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current | 64 |
 | [`email-best-practices`](#email-best-practices) | Make an app's email legal, deliverable and pleasant to receive - consent and compliance (CAN-SPAM, GDPR, CASL, PECR), transactional vs marketing, unsubscribe, authentication, sending patterns, accessibility and localisation | 46 |
-| [`email-content`](#email-content) | Write or edit the content of Delivrie email templates and broadcasts (subject, preview text, copy, buttons, images, layout) through the Delivrie MCP server, live in the user's editor, in the team's brand voice | 25 |
-| [`email-templates`](#email-templates) | Build email templates in the codebase - hand-written HTML or React Email components - that render well in Gmail, Outlook and Apple Mail, then publish them to Delivrie with the CLI or API and send them by alias | 27 |
+| [`email-content`](#email-content) | Write or edit the content of Delivrie email templates and broadcasts (subject, preview text, copy, buttons, images, layout) through the Delivrie MCP server, live in the user's editor, in the team's brand voice | 29 |
+| [`email-templates`](#email-templates) | Build email templates in the codebase - hand-written HTML or React Email components - that render well in Gmail, Outlook and Apple Mail, then publish them to Delivrie with the CLI or API and send them by alias | 31 |
 | [`email-webhooks`](#email-webhooks) | Receive Delivrie webhooks in an app - delivered, bounced, complained, opened, clicked, received mail, contacts, domains, broadcasts and inbox events - with signature verification, deduplication, fast responses and the right action for each event | 33 |
-| [`migrate-from-resend`](#migrate-from-resend) | Move a codebase and account from Resend to Delivrie with the smallest safe change - domain (alongside Resend, without breaking it), API keys, SDK or base URL, webhooks and their headers, contacts/audiences, templates, suppressions, and a zero-downtime cut-over | 73 |
+| [`migrate-from-resend`](#migrate-from-resend) | Move a codebase and account from Resend to Delivrie with the smallest safe change - domain (alongside Resend, without breaking it), API keys, SDK or base URL, webhooks and their headers, contacts/audiences, templates, suppressions, and a zero-downtime cut-over | 77 |
 
 Not sure which one? The `delivrie` skill knows the whole platform and points the agent at the right specialist.
 
@@ -54,7 +54,7 @@ The whole Delivrie email platform in one place - sending, batch and scheduled em
 
 **What it walks through:** Start with the right skill, Basics, Reference map, Safety rules for agents, Errors at a glance.
 
-**Inside:** `SKILL.md`, plus 55 docs pages, 112 API endpoint references.
+**Inside:** `SKILL.md`, plus 55 docs pages, 116 API endpoint references.
 
 **Try asking:**
 
@@ -71,7 +71,7 @@ Add transactional email (sign-up, receipts, password resets, notifications) to a
 
 **What it walks through:** References (read the one you need), 1. Pick the client, 2. The pattern, 3. Rules, 4. Check it, Errors.
 
-**Inside:** `SKILL.md`, plus 21 docs pages, 42 API endpoint references.
+**Inside:** `SKILL.md`, plus 21 docs pages, 46 API endpoint references.
 
 **Try asking:**
 
@@ -122,7 +122,7 @@ Write, segment and schedule a Delivrie broadcast (newsletter, product update, an
 
 **What it walks through:** Steps, If it's refused, After it's sent.
 
-**Inside:** `SKILL.md`, plus 3 docs pages, 44 API endpoint references.
+**Inside:** `SKILL.md`, plus 3 docs pages, 48 API endpoint references.
 
 **Try asking:**
 
@@ -173,7 +173,7 @@ Build an event-driven Delivrie email journey (welcome series, onboarding, trial 
 
 **What it walks through:** 1. Turn the request into a plan, 2. The event in the app, 3. Templates, 4. Create it, 5. Test, then publish, Report.
 
-**Inside:** `SKILL.md`, plus 1 hand-written guide (`journeys`), 3 docs pages, 35 API endpoint references.
+**Inside:** `SKILL.md`, plus 1 hand-written guide (`journeys`), 3 docs pages, 39 API endpoint references.
 
 **Try asking:**
 
@@ -207,7 +207,7 @@ Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test 
 
 **What it walks through:** Sign in, Everyday commands, Scripting, CI: publish templates on deploy, Rules.
 
-**Inside:** `SKILL.md`, plus 1 hand-written guide (`ci-recipes`), 2 docs pages, 56 API endpoint references.
+**Inside:** `SKILL.md`, plus 1 hand-written guide (`ci-recipes`), 2 docs pages, 60 API endpoint references.
 
 **Try asking:**
 
@@ -241,7 +241,7 @@ Write or edit the content of Delivrie email templates and broadcasts (subject, p
 
 **What it walks through:** 1. Find it, 2. Read it, 3. Change it in small steps, 4. Writing rules, 5. Finish.
 
-**Inside:** `SKILL.md`, plus 3 docs pages, 21 API endpoint references.
+**Inside:** `SKILL.md`, plus 3 docs pages, 25 API endpoint references.
 
 **Try asking:**
 
@@ -258,7 +258,7 @@ Build email templates in the codebase - hand-written HTML or React Email compone
 
 **What it walks through:** A. HTML templates published to Delivrie, B. React Email, Rules for HTML that works everywhere, Converting from another provider.
 
-**Inside:** `SKILL.md`, plus 1 hand-written guide (`html-email`), 5 docs pages, 20 API endpoint references.
+**Inside:** `SKILL.md`, plus 1 hand-written guide (`html-email`), 5 docs pages, 24 API endpoint references.
 
 **Try asking:**
 
@@ -292,7 +292,7 @@ Move a codebase and account from Resend to Delivrie with the smallest safe chang
 
 **What it walks through:** 0. Inventory first (don't change anything yet), 1. Domain, alongside Resend, 2. Key, 3. Point the code at Delivrie (pick one), 4. Webhooks, 5. Data, 6. Cut-over checklist.
 
-**Inside:** `SKILL.md`, plus 3 docs pages, 69 API endpoint references.
+**Inside:** `SKILL.md`, plus 3 docs pages, 73 API endpoint references.
 
 **Try asking:**
 

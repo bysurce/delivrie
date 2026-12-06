@@ -48,7 +48,7 @@ export default async function inbox(ctx) {
   let pref: { inbox?: string | null; [k: string]: any } = {}; try { pref = JSON.parse(localStorage.getItem("dlv_inbox") || "{}"); } catch {}
   const save = () => { try { localStorage.setItem("dlv_inbox", JSON.stringify(pref)); } catch {} };
 
-  const { data: doms } = await sb.from("domains").select("id,name,status,receiving_enabled,receiving_subdomain").eq("team_id", T);
+  const { data: doms } = await sb.from("domains").select("id,name,status,receiving_enabled,receiving_subdomain,records").eq("team_id", T);
   const receiving = (doms || []).filter((d) => d.receiving_enabled);
   if (!receiving.length) {
     root.innerHTML = `<div class="page"><div class="page-head"><h1>Inbox</h1></div><div class="card inbox-empty">${emptyState({ icon: "inbox", title: "Receive email to use the Inbox", desc: "Turn on receiving for a domain and add one MX record. Every email sent to an inbox address lands here as a thread you and your agent can label, draft replies to and answer, and your app gets an email.received webhook.", action: `<a class="btn btn-primary" href="/emails?tab=receiving&setup=1">${icon("globe", 13)} Set up receiving</a> <a class="btn btn-secondary" href="/docs/inbox">Read the guide</a>` })}
@@ -69,6 +69,12 @@ export default async function inbox(ctx) {
       </div></div>
     <aside class="ibx-details" data-details></aside></div>`;
   const $ = (s): El => root.querySelector(s);
+  // Receiving is on but its MX record isn't in DNS yet: say why nothing arrives, and where to fix it.
+  const waiting = receiving.filter((d) => (d.records || []).some((r) => r.group === "receiving" && r.type === "MX" && r.status !== "verified"));
+  if (waiting.length && waiting.length === receiving.length) {
+    const w = waiting[0];
+    root.querySelector(".ibx-main").insertAdjacentHTML("afterbegin", `<div class="banner warn ibx-mxwait">${icon("alert", 14)}<span class="grow">Mail to <b>${esc(hostFor(w))}</b> isn’t arriving yet: its MX record isn’t in DNS.${w.receiving_subdomain ? "" : ` If ${esc(w.name)} already gets mail through another provider, like Zoho or Google, receive on a subdomain instead.`}</span><a class="btn btn-secondary btn-sm" href="/domains/${w.id}/receiving">Finish setup</a></div>`);
+  }
 
   const load = async () => {
     const [{ data: th, error }, { data: lb }, { data: ib }, { data: dr }] = await Promise.all([

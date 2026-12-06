@@ -54,7 +54,7 @@ export async function setupModal(ctx) {
 // ---------------------------------------------------------------- /domains/:id/receiving (MX record + webhook)
 export async function setup(ctx) {
   let d;
-  try { d = await api("GET", `/domains/${ctx.params.id}`); } catch (e) { toast(e.message, "err"); return ctx.navigate("/domains", { replace: true }); }
+  try { d = await api("GET", `/domains/${ctx.params.id}?include=mail_provider`); } catch (e) { toast(e.message, "err"); return ctx.navigate("/domains", { replace: true }); }
   ctx.crumb("globe", "Receiving", [d.name, `/domains/${d.id}`]);
   const root = ctx.root;
   const draw = async () => {
@@ -64,6 +64,7 @@ export async function setup(ctx) {
     const mx = recs.find((r) => r.type === "MX");
     const ok = mx?.status === "verified";
     const h = host(d);
+    const mp = d.mail_provider, mpName = mp?.name || "your current mail provider";
     const fwd = d.receiving_forward_to || [];
     let boxes = [];
     try { boxes = ((await api("GET", "/inboxes")).data || []).filter((i) => i.domain_id === d.id); } catch {}
@@ -73,7 +74,9 @@ export async function setup(ctx) {
         <div class="actions">${ok ? `<a class="btn btn-secondary btn-sm" href="/emails?tab=receiving">${icon("mail", 13)} View received</a>` : ""}<button class="btn ${ok ? "btn-secondary" : "btn-primary"} btn-sm" data-verify>${ok ? "Check again" : "Verify record"}</button></div></div>
       ${!d.receiving_enabled ? `<div class="banner warn">${icon("alert", 14)} Receiving is turned off for ${esc(d.name)}. <button class="btn btn-secondary btn-sm" data-enable>Turn on</button></div>` : ""}
       <div class="table-wrap"><table class="t"><thead><tr><th>Type</th><th>Name</th><th>Value</th><th>Priority</th><th>TTL</th><th>Status</th></tr></thead><tbody>${recs.map((r) => `<tr><td class="mono">${esc(r.type)}</td><td><button class="mono copyable" data-copy="${esc(r.name)}">${esc(r.name)} ${icon("copy", 11, "dim")}</button></td><td><button class="mono copyable" data-copy="${esc(r.value)}">${esc(r.value)} ${icon("copy", 11, "dim")}</button></td><td class="muted">${r.priority ?? "—"}</td><td class="muted">${esc(r.ttl)}</td><td>${st(r.status)}</td></tr>`).join("")}</tbody></table></div>
-      ${d.receiving_subdomain ? `<div class="banner" style="margin-top:14px">${icon("info", 14)} Your root domain ${esc(d.name)} keeps its existing MX records. Only ${esc(h)} is routed to Delivrie.</div>` : `<div class="banner warn" style="margin-top:14px">${icon("alert", 14)} This MX record is on ${esc(d.name)} itself, so it replaces any mail provider there. Use a subdomain if the domain already receives mail.</div>`}
+      ${d.receiving_subdomain ? `<div class="banner" style="margin-top:14px">${icon("info", 14)} Your root domain ${esc(d.name)} keeps its existing MX records${mp ? `, so your ${esc(mpName)} mailboxes keep working` : ""}. Only ${esc(h)} is routed to Delivrie.</div>`
+        : mp && !ok ? `<div class="banner warn recv-clash" style="margin-top:14px">${icon("alert", 14)}<div class="grow"><b>${esc(d.name)} already gets its mail through ${esc(mpName)}</b> (<span class="mono">${esc(mp.servers.join(", "))}</span>). Don’t add this record there: it would stop ${esc(mpName)} receiving, and Delivrie would only get mail after replacing it. Receive on a subdomain instead, like <span class="mono">in.${esc(d.name)}</span>. ${esc(mpName)} keeps working, and addresses like support@in.${esc(d.name)} come to Delivrie.</div><button class="btn btn-primary btn-sm" data-use-sub>Use in.${esc(d.name)}</button></div>`
+        : `<div class="banner warn" style="margin-top:14px">${icon("alert", 14)} This MX record is on ${esc(d.name)} itself, so it replaces any mail provider there. Use a subdomain if the domain already receives mail.</div>`}
       <div class="grid2" style="margin-top:22px">
         <div><h3 class="section-title">Addresses</h3><div class="card card-pad">${d.receiving_mode === "specific" ? `<div class="chip-row">${(d.receiving_addresses || []).map((a) => `<span class="pill mono">${esc(a)}</span>`).join("")}</div><p class="hint" style="margin:10px 0 0">Mail to any other address at ${esc(h)} is dropped.</p>` : `<div class="row-flex">${icon("check-circle", 14)}<span>Accepting every address at <span class="mono">${esc(h)}</span></span></div>`}
           <button class="btn btn-ghost btn-sm" data-change style="margin-top:10px">Change</button></div></div>
@@ -90,13 +93,18 @@ export async function setup(ctx) {
   on(root, "click", "[data-verify]", async (_e, b) => {
     b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`;
     try {
-      d = await api("POST", `/domains/${d.id}/verify`);
+      d = { ...(await api("POST", `/domains/${d.id}/verify`)), mail_provider: d.mail_provider };
       const mx = (d.records || []).find((r) => r.group === "receiving" && r.type === "MX");
       toast(mx?.status === "verified" ? `${host(d)} is receiving email` : "We can't see the MX record yet. DNS can take a few minutes.", mx?.status === "verified" ? "ok" : "info");
       await draw();
     } catch (e) { errToast(e); b.disabled = false; b.textContent = "Verify record"; }
   });
-  on(root, "click", "[data-enable]", async () => { try { d = await api("PATCH", `/domains/${d.id}`, { receiving_enabled: true }); await draw(); } catch (e) { errToast(e); } });
+  on(root, "click", "[data-use-sub]", async (_e, b) => {
+    b.disabled = true; b.innerHTML = `<span class="spinner"></span>`;
+    try { const mp = d.mail_provider; d = { ...(await api("PATCH", `/domains/${d.id}`, { receiving_subdomain: "in" })), mail_provider: mp }; toast(`Mail for in.${d.name} now comes to Delivrie. Add the MX record below.`, "ok"); await draw(); }
+    catch (e) { errToast(e); b.disabled = false; b.textContent = `Use in.${d.name}`; }
+  });
+    on(root, "click", "[data-enable]", async () => { try { d = await api("PATCH", `/domains/${d.id}`, { receiving_enabled: true }); await draw(); } catch (e) { errToast(e); } });
   on(root, "click", "[data-change]", () => setupModal(ctx));
   on(root, "click", "[data-new-inbox]", () => newInboxModal(d, draw));
   on(root, "click", "[data-fwd]", () => forwardingModal(d, async (next) => { d = next; await draw(); }));

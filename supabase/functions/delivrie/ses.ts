@@ -108,9 +108,13 @@ export async function createDomain(teamId: string, name: string, region: string,
   const { data: existing } = await db.from("domains").select("id").eq("name", name).limit(1);
   if (existing?.length) throw new HttpError(409, "domain_exists", `${name} is already registered on Delivrie`);
   const { priv, pub } = await generateDkimKey();
+  // Receiving on a domain that already gets mail elsewhere (Zoho, Google…) would take over its mail: use in.<domain>.
+  const recvSub = opts.receiving_subdomain !== undefined ? (String(opts.receiving_subdomain || "").trim().toLowerCase() || null)
+    : opts.receiving_enabled && (await otherMailServers(name)).length ? "in" : null;
   const { data: d, error } = await db.from("domains").insert({
     team_id: teamId, name, region, status: "not_started", return_path: opts.return_path || "send",
-    receiving_enabled: !!opts.receiving_enabled, click_tracking: opts.click_tracking !== false, open_tracking: opts.open_tracking !== false, // on unless turned off: opens show in metrics from the first email tls: opts.tls || "opportunistic",
+    receiving_enabled: !!opts.receiving_enabled, receiving_subdomain: recvSub, click_tracking: opts.click_tracking !== false, open_tracking: opts.open_tracking !== false, // tracking is on unless turned off: opens show in metrics from the first email
+    tls: opts.tls === "enforced" ? "enforced" : "opportunistic",
   }).select().single();
   if (error) throw new HttpError(422, "validation_error", error.message);
   try {
@@ -243,6 +247,18 @@ export async function deleteDomain(d: Any) {
   await db.from("domains").delete().eq("id", d.id);
 }
 
+/** The mail servers a domain already uses that aren't Delivrie's (e.g. ["mx.zoho.com"]). Empty when there are none. */
+export async function otherMailServers(name: string): Promise<string[]> {
+  const mx = await doh(name, "MX");
+  return [...new Set(mx.map((v) => v.split(/\s+/).pop()!.replace(/\.$/, "").toLowerCase()).filter((h) => h && !/inbound-smtp\.[a-z0-9-]+\.amazonaws\.com$/.test(h)))];
+}
+/** A friendly name for a mail provider from its MX host. */
+export function mailProviderName(hosts: string[]) {
+  const h = hosts.join(" ");
+  const known: [RegExp, string][] = [[/zoho/, "Zoho Mail"], [/google|gmail/, "Google Workspace"], [/outlook|protection\.outlook|office365/, "Microsoft 365"], [/protonmail|proton\.ch/, "Proton Mail"], [/fastmail|messagingengine/, "Fastmail"], [/mimecast/, "Mimecast"], [/pphosted|proofpoint/, "Proofpoint"], [/secureserver/, "GoDaddy email"], [/titan\.email/, "Titan Mail"], [/hostinger/, "Hostinger email"], [/namecheap|privateemail/, "Namecheap Private Email"], [/yandex/, "Yandex Mail"], [/icloud/, "iCloud Mail"]];
+  return known.find(([re]) => re.test(h))?.[1] || null;
+}
+
 export async function doh(name: string, type: string): Promise<string[]> {
   try {
     const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, { headers: { accept: "application/dns-json" } });
@@ -348,6 +364,9 @@ export async function updateDomainConfig(d: Any, patch: Any) {
       else { await sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, {}); mfPark = new Date().toISOString(); }
     }
   }
+  // Turning receiving on for a domain whose mail is handled elsewhere: receive on in.<domain> unless a subdomain was
+  // chosen, so the existing mailboxes keep working.
+  if (patch.receiving_enabled && !d.receiving_enabled && !("receiving_subdomain" in patch) && !d.receiving_subdomain && (await otherMailServers(d.name)).length) patch.receiving_subdomain = "in";
   if ("receiving_subdomain" in patch) {
     const sub = String(patch.receiving_subdomain || "").trim().toLowerCase().replace(new RegExp(`\\.?${d.name.replace(/\./g, "\\.")}$`), "");
     if (sub && !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/.test(sub)) throw new HttpError(422, "validation_error", "Receiving subdomain must look like in or inbound");

@@ -773,3 +773,18 @@ body.wr-body { background: #0b0b0d; }
 .ib-event b { display: block; font-weight: 600; margin-bottom: 2px; }
 .ib-event .dim { line-height: 1.5; overflow-wrap: anywhere; }
 .ib-event.off b { text-decoration: line-through; color: var(--fg-3); }
+
+/* Compose: sender name, then local part @ domain */
+.c-from { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.c-addr { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.c-addr .input { flex: 1 1 40%; min-width: 0; }
+.c-addr .at { color: var(--dim); }
+.c-addr .select-btn { flex: 1 1 60%; min-width: 0; }
+.c-addr .c-dom { flex: 1 1 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 13px; }
+@media (max-width: 560px) { .c-from { grid-template-columns: 1fr; } }
+
+.ibx-mxwait { margin: 10px 12px 0; display: flex; align-items: center; gap: 10px; }
+.recv-clash { display: flex; align-items: flex-start; gap: 10px; }
+.recv-clash .grow { line-height: 1.5; }
+
+.compose textarea.input { min-height: 140px; }

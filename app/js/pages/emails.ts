@@ -128,27 +128,38 @@ export async function list(ctx) {
 /** Figma 2.1–2.4 · Compose: send one email from the dashboard, through the API. */
 async function compose(ctx, done) {
   const { data: doms } = await sb.from("domains").select("name").eq("team_id", state.team.id).eq("status", "verified").order("created_at");
-  const addr = (doms || []).map((d) => `hello@${d.name}`);
+  const names = (doms || []).map((d) => d.name);
   const valid = (v) => v.split(/[,\s]+/).filter(Boolean).every((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  // From: a sender name, and any address at one of the team's verified domains (hello@ by default).
+  const myName = (state.user?.user_metadata?.full_name || "").trim();
   await modal({
     title: "Send email",
-    body: addr.length ? `<div class="compose">
-      <label class="field"><span class="label">From</span><input class="input" data-c="from" value="${esc(state.team.name || "")} <${esc(addr[0])}>" list="c-from"><datalist id="c-from">${addr.map((a) => `<option value="${esc(a)}">`).join("")}</datalist></label>
+    body: names.length ? `<div class="compose">
+      <div class="field"><span class="label">From</span><div class="c-from">
+        <input class="input" data-c="name" value="${esc(myName || state.team.name || "")}" placeholder="Name" aria-label="Sender name" autocomplete="off">
+        <div class="c-addr"><input class="input" data-c="local" value="hello" aria-label="Address" autocomplete="off"><span class="at">@</span>${names.length > 1 ? selectHtml("domain", names.map((n) => ({ value: n, label: n })), names[0]) : `<span class="c-dom mono">${esc(names[0])}</span><input type="hidden" name="domain" value="${esc(names[0])}">`}</div>
+      </div></div>
       <label class="field"><span class="label">To</span><input class="input" data-c="to" placeholder="ada@example.com" autocomplete="off"><span class="err" data-err hidden>Enter a valid email address</span></label>
       <label class="field"><span class="label">Subject</span><input class="input" data-c="subject" placeholder="Subject"></label>
       <label class="field"><span class="label">Message</span><textarea class="input" data-c="text" rows="7" placeholder="Write your message"></textarea></label></div>`
       : `<p class="desc">Verify a domain first, then you can send from it here.</p>`,
-    foot: addr.length ? `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-ok>${icon("send", 13)} Send</button>` : `<button class="btn btn-ghost" data-cancel>Close</button><a class="btn btn-primary" href="/domains/new">Add a domain</a>`,
+    foot: names.length ? `<button type="button" class="btn btn-ghost" data-cancel>Cancel</button><button type="button" class="btn btn-primary" data-ok>${icon("send", 13)} Send</button>` : `<button type="button" class="btn btn-ghost" data-cancel>Close</button><a class="btn btn-primary" href="/domains/new">Add a domain</a>`,
     onMount(m: any, close) {
+      m.querySelector("[data-cancel]")?.addEventListener("click", () => close(null));
       const ok = m.querySelector("[data-ok]"); if (!ok) return;
+      bindSelects(m);
+      setTimeout(() => m.querySelector('[data-c="to"]')?.focus(), 40);
       const v = (k) => m.querySelector(`[data-c="${k}"]`).value.trim();
       ok.onclick = async () => {
         const to = v("to"), err = m.querySelector("[data-err]");
+        const local = v("local").replace(/@.*$/, ""), domain = m.querySelector('input[name="domain"]').value;
+        if (!/^[a-z0-9._%+-]+$/i.test(local)) { m.querySelector('[data-c="local"]').classList.add("bad"); m.querySelector('[data-c="local"]').focus(); return; }
         err.hidden = valid(to) && !!to; if (!err.hidden) { m.querySelector('[data-c="to"]').classList.add("bad"); return; }
         if (!v("subject")) { m.querySelector('[data-c="subject"]').focus(); return; }
+        const name = v("name").replace(/[<>"]/g, "");
         ok.disabled = true;
         try {
-          const r = await api("POST", "/emails", { from: v("from"), to: to.split(/[,\s]+/).filter(Boolean), subject: v("subject"), text: v("text") });
+          const r = await api("POST", "/emails", { from: name ? `${name} <${local}@${domain}>` : `${local}@${domain}`, to: to.split(/[,\s]+/).filter(Boolean), subject: v("subject"), text: v("text") });
           close(); toast("Email sent"); done?.(); if (r?.id) ctx.navigate(`/emails/${r.id}`);
         } catch (e2) { ok.disabled = false; errToast(e2); }
       };
