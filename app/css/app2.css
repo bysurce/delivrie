@@ -798,5 +798,5 @@ body.wr-body { background: #0b0b0d; }
 .c-sugg button svg { color: var(--dim); flex: none; }
 
 .acct-exists { align-items: flex-start; }
-.acct-exists-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.acct-exists-btns .btn { margin-left: 0 !important; }
+.acct-exists a { color: var(--fg, #fff); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.acct-exists a:hover { color: var(--yellow-2, #fde050); }

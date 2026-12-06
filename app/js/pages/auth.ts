@@ -67,8 +67,7 @@ export async function signup(ctx) {
       card.querySelector("[data-exists]")?.remove();
       const box = document.createElement("div"); box.className = "banner warn"; box.dataset.exists = ""; box.style.marginTop = "12px";
       box.className = "banner warn acct-exists";
-      box.innerHTML = `${icon("alert", 14)}<div><span>There’s already a Delivrie account for <b>${esc(email)}</b>.</span>
-        <div class="acct-exists-btns"><a class="btn btn-primary btn-sm" href="/login?email=${encodeURIComponent(email)}${location.search ? "&" + location.search.slice(1) : ""}">Sign in</a><a class="btn btn-secondary btn-sm" href="/reset?email=${encodeURIComponent(email)}">Reset password</a></div></div>`;
+      box.innerHTML = `${icon("alert", 14)}<span>There’s already a Delivrie account for <b>${esc(email)}</b>. <a href="/login?email=${encodeURIComponent(email)}${location.search ? "&" + location.search.slice(1) : ""}">Sign in instead</a> or <a href="/reset?email=${encodeURIComponent(email)}">reset your password</a>.</span>`;
       card.querySelector("form").appendChild(box);
       return;
     }
