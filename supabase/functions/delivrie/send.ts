@@ -15,6 +15,13 @@ export const TEST_ADDRESSES: Record<string, string> = {
   "complained@test.delivrie.io": "complaint@simulator.amazonses.com",
   "suppressed@test.delivrie.io": "suppressionlist@simulator.amazonses.com",
 };
+/** The SES simulator address for a test address, including labelled ones (delivered+signup@test.delivrie.io →
+ *  success+signup@simulator.amazonses.com), or null for a real address. */
+export function testAddress(a: unknown): string | null {
+  const m = String(a || "").toLowerCase().trim().match(/^([a-z]+)(\+[^@\s]*)?@test\.delivrie\.io$/);
+  const base = m ? TEST_ADDRESSES[`${m[1]}@test.delivrie.io`] : null;
+  return base ? base.replace("@", `${m![2] || ""}@`) : null;
+}
 const isSimulator = (a: unknown) => String(a).toLowerCase().endsWith("@simulator.amazonses.com");
 
 // ---------------- status precedence ----------------
@@ -161,12 +168,12 @@ export async function deliver(emailId: string) {
   const suppressed = new Set((sup || []).map((s: Any) => s.email.toLowerCase()));
   // Then addresses that can't receive mail (bounced for any team, fake or mail-less domains): see hygiene.ts.
   // Our test addresses go to the SES simulator below, so they're never screened.
-  const blocked = await screenRecipients(all.filter((a) => !suppressed.has(a) && !TEST_ADDRESSES[a]));
+  const blocked = await screenRecipients(all.filter((a) => !suppressed.has(a) && !testAddress(a)));
   const keep = (list: string[] | null) => (list || []).filter((a) => !suppressed.has(emailOnly(a)) && !blocked.has(emailOnly(a)));
   if (blocked.size) await db.from("email_events").insert({ email_id: e.id, team_id: e.team_id, type: "suppressed", data: { recipients: [...blocked.keys()], reasons: Object.fromEntries(blocked) } });
   // Test addresses (delivered@ / bounced@ / complained@ test.delivrie.io) go to the SES mailbox simulator,
   // so they exercise the full event pipeline without touching sending reputation.
-  const sim = (list: string[]) => list.map((a) => TEST_ADDRESSES[emailOnly(a)] || a);
+  const sim = (list: string[]) => list.map((a) => testAddress(emailOnly(a)) || a);
   const to = sim(keep(e.to)), cc = sim(keep(e.cc)), bcc = sim(keep(e.bcc));
   if (!to.length && !cc.length && !bcc.length) {
     const why = blocked.size ? [...blocked].slice(0, 3).map(([a, r]) => `${a}: ${r}`).join("; ") : "";

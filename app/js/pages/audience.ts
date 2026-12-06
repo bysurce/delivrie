@@ -299,7 +299,13 @@ export async function segment(ctx) {
   ctx.crumb("layers", s.name, ["Segments", "/segments"]);
   const root = ctx.root;
   let page = 1, q = "";
-  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>${esc(s.name)}</h1><div class="actions"><button class="btn btn-secondary" data-addc>${icon("plus", 13)} Add contacts</button><a class="btn btn-secondary" href="/contacts/import">${icon("upload", 13)} Import CSV</a><button class="btn btn-primary" data-send>${icon("send", 13)} Send broadcast</button></div></div>
+  on(root, "click", "[data-seg-more]", (_e, b) => menu(b, [
+    { label: "Rename", icon: "edit", onClick: () => formModal({ title: "Rename segment", fields: [{ name: "name", label: "Name", value: s.name }], validate: (v) => v.name, async onSubmit(v) { const { error } = await sb.from("segments").update({ name: v.name }).eq("id", s.id); if (error) throw error; toast("Renamed"); ctx.navigate(`/segments/${s.id}`, { replace: true }); } }) },
+    { label: "Copy ID", icon: "copy", onClick: () => navigator.clipboard.writeText(s.id).then(() => toast("ID copied")) },
+    { sep: true },
+    { label: "Delete segment", icon: "trash", danger: true, onClick: async () => { if (!(await confirmModal({ title: "Delete segment", desc: "Contacts stay in your audience; only the list is removed.", confirm: "Delete", typed: s.name }))) return; const { error } = await sb.from("segments").delete().eq("id", s.id); if (error) return errToast(error); toast("Segment deleted"); ctx.navigate("/segments"); } },
+  ], { align: "right" }));
+  root.innerHTML = `<div class="page wide"><div class="page-head"><h1>${esc(s.name)}</h1><div class="actions"><button class="btn btn-secondary" data-addc>${icon("plus", 13)} Add contacts</button><a class="btn btn-secondary" href="/contacts/import">${icon("upload", 13)} Import CSV</a><button class="btn btn-primary" data-send>${icon("send", 13)} Send broadcast</button><button class="ibtn boxed" data-seg-more aria-label="Segment actions">${icon("more")}</button></div></div>
     <div class="facts" style="grid-template-columns:repeat(3,1fr)" data-facts></div>
     <div class="filters" style="margin-top:18px"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search in segment"></div></div><div data-body></div></div>`;
   const body = root.querySelector("[data-body]");

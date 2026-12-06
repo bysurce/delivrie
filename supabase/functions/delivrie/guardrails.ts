@@ -11,7 +11,7 @@
 // sends with 403 sending_held, and anything already queued (automations, scheduled emails, broadcasts) is held, not
 // sent, until it's turned off.
 import { type Any, asArray, bad, db, domainOf, emailOnly, HttpError } from "./util.ts";
-import { TEST_ADDRESSES } from "./send.ts";
+import { testAddress } from "./send.ts";
 
 export type KeyRules = {
   id: string; name?: string; daily_limit?: number | null; monthly_limit?: number | null; expires_at?: string | null;
@@ -40,7 +40,7 @@ export async function applyKeyRules(key: KeyRules | null, teamId: string, rows: 
 
   // Recipient rule. The test addresses always pass, so an agent can be tried out safely.
   const rule = key.recipient_rule || "any";
-  const everyone = [...new Set(rows.flatMap(recipientsOf))].filter((a) => !TEST_ADDRESSES[a]);
+  const everyone = [...new Set(rows.flatMap(recipientsOf))].filter((a) => !testAddress(a));
   if (rule === "domains") {
     const allowed = (key.recipient_domains || []).map((d) => d.toLowerCase().replace(/^@/, ""));
     const out = everyone.filter((a) => { const d = domainOf(a); return !allowed.some((x) => d === x || d.endsWith("." + x)); });

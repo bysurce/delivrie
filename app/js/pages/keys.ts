@@ -132,7 +132,8 @@ export const EVENTS: [group: string, events: string[]][] = [
   ["Contact", ["contact.created", "contact.updated", "contact.deleted", "contact.import.completed"]],
   ["Domain", ["domain.created", "domain.updated"]],
   ["Broadcast", ["broadcast.created", "broadcast.updated", "broadcast.scheduled", "broadcast.canceled", "broadcast.sending", "broadcast.sent", "broadcast.deleted"]],
-  ["Inbox", ["inbox.email.received", "inbox.email.sent", "inbox.thread.updated", "inbox.draft.created", "inbox.draft.sent", "inbox.draft.discarded", "inbox.note.created", "inbox.agent.completed", "inbox.agent.failed", "inbox.created", "inbox.updated", "inbox.deleted"]],
+  ["Inbox", ["inbox.email.received", "inbox.email.sent", "inbox.email.flagged", "inbox.thread.updated", "inbox.thread.labeled", "inbox.draft.created", "inbox.draft.sent", "inbox.draft.discarded", "inbox.note.created", "inbox.agent.completed", "inbox.agent.failed", "inbox.calendar.invite", "inbox.calendar.cancelled", "inbox.calendar.responded", "inbox.created", "inbox.updated", "inbox.deleted"]],
+  ["Pod", ["pod.created", "pod.deleted"]],
 ];
 const ALL = EVENTS.flatMap(([, e]) => e);
 
@@ -157,7 +158,7 @@ function webhookModal(w, done) {
   const sel = new Set(w?.events || ["email.delivered", "email.bounced", "email.complained"]);
   const editing = !!w?.id;
   modal({ title: editing ? "Edit webhook" : "Add webhook", size: "lg", body: `<div class="field"><label>Endpoint URL</label><input class="input mono" name="endpoint" placeholder="https://example.com/webhooks/delivrie" value="${esc(w?.endpoint || "")}"><span class="hint">Must be HTTPS and respond with a 2xx within 15 seconds.</span></div>
-    <div class="field"><div class="row-flex"><label class="label">Events</label><span class="grow"></span><button class="btn btn-ghost btn-sm" data-allev>Select all</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;border:1px solid var(--border);border-radius:8px;padding:12px">${EVENTS.map(([g, list]) => `<div><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px));margin-bottom:6px">${g}</div>${list.map((e) => `<label class="row-flex" style="padding:3px 0;font-size:calc(12.5px + var(--fs-up, 0px))"><input type="checkbox" class="checkbox" value="${e}" ${sel.has(e) ? "checked" : ""}><span class="mono">${e.split(".")[1]}</span></label>`).join("")}</div>`).join("")}</div></div>`,
+    <div class="field"><div class="row-flex"><label class="label">Events</label><span class="grow"></span><button class="btn btn-ghost btn-sm" data-allev>Select all</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;border:1px solid var(--border);border-radius:8px;padding:12px">${EVENTS.map(([g, list]) => `<div><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px));margin-bottom:6px">${g}</div>${list.map((e) => `<label class="row-flex" style="padding:3px 0;font-size:calc(12.5px + var(--fs-up, 0px))"><input type="checkbox" class="checkbox" value="${e}" ${sel.has(e) ? "checked" : ""}><span class="mono">${e.split(".").slice(1).join(".")}</span></label>`).join("")}</div>`).join("")}</div></div>`,
     foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-ok>${editing ? "Save" : "Add webhook"}</button>`,
     onMount(m, close) {
       m.querySelector("[data-allev]").onclick = () => { const boxes = [...m.querySelectorAll(".checkbox")]; const all = boxes.every((b) => b.checked); boxes.forEach((b) => b.checked = !all); };

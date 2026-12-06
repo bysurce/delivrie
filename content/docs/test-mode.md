@@ -13,7 +13,7 @@ Send to these addresses to test your integration end to end. They go through the
 | `complained@test.delivrie.io` | Delivered, then marked as spam | `email.sent`, `email.delivered`, `email.complained` |
 | `suppressed@test.delivrie.io` | Rejected as if on the provider's suppression list | `email.sent`, `email.bounced` |
 
-Use the addresses exactly as written. Variations like `delivered+signup@test.delivrie.io` aren't test addresses and would be sent for real.
+You can add a label after a `+` to tell tests apart, like `delivered+signup@test.delivrie.io` or `bounced+import-42@test.delivrie.io`. It behaves the same as the address without the label, and the label shows in your logs. Contacts with these addresses work in broadcasts too, so you can test a whole broadcast without emailing real people.
 
 ## Who can send to them
 
