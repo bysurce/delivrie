@@ -188,8 +188,9 @@
     });
     $$<HTMLElement>("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     $<HTMLElement>("[data-billing]")?.toggleAttribute("hidden", v === "vs"); // billing period only matters for plans
-    // Keep the address clean (no #vs); old #vs links still open this view.
-    if (/^#(vs|versus|competitors)$/.test(location.hash)) try { history.replaceState(null, "", location.pathname + location.search); } catch { /* ignore */ }
+    // The address reads /compare while the comparison is showing (reloading it opens the full compare page), and
+    // /pricing for the plans. Old #vs links still open this view.
+    try { history.replaceState(null, "", (v === "vs" ? "/compare" : "/pricing") + location.search); } catch { /* ignore */ }
   };
   on("click", (e: MouseEvent) => { const b = closest(e, "[data-views] [data-view]"); if (b) setView(b.dataset.view || "plans"); });
   on("keydown", (e: KeyboardEvent) => {
