@@ -188,7 +188,8 @@
     });
     $$<HTMLElement>("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     $<HTMLElement>("[data-billing]")?.toggleAttribute("hidden", v === "vs"); // billing period only matters for plans
-    try { history.replaceState(null, "", v === "vs" ? "#vs" : location.pathname + location.search); } catch { /* ignore */ }
+    // Keep the address clean (no #vs); old #vs links still open this view.
+    if (/^#(vs|versus|competitors)$/.test(location.hash)) try { history.replaceState(null, "", location.pathname + location.search); } catch { /* ignore */ }
   };
   on("click", (e: MouseEvent) => { const b = closest(e, "[data-views] [data-view]"); if (b) setView(b.dataset.view || "plans"); });
   on("keydown", (e: KeyboardEvent) => {

@@ -192,7 +192,7 @@ def at_a_glance():
         "- Receiving: on a subdomain such as in.example.com so an existing provider (Google Workspace, Microsoft 365, Zoho) keeps working, or move all mail to Delivrie. Mail that fails DMARC goes to Spam.",
         "- Retention: email bodies and attachments are kept 30 days; delivery events and metadata are kept longer.",
         "- Not offered: SMS, WhatsApp, a CRM.",
-        f"- Compared with Resend, Brevo and AgentMail: {SITE}/compare and {SITE}/pricing#vs",
+        f"- Compared with Resend, Brevo and AgentMail: {SITE}/compare",
         "- Out of date elsewhere: older summaries may say the Scale plan is $45, that the MCP server has 64 tools, that there's a free 4,000-email production plan, or that billing is in Naira. Those are out of date; use the figures above.",
         ""]
 
