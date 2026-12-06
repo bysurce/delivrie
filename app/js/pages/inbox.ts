@@ -137,6 +137,8 @@ export default async function inbox(ctx) {
   };
   const labelChip = (id) => { const l = labels.find((x) => x.id === id); return l ? `<span class="ib-label" style="--c:${l.color}"><i></i>${esc(l.name)}</span>` : ""; };
   const curInbox = () => inboxes.find((i) => i.id === sel) || null;
+  // Two inboxes with the same name are told apart by their address.
+  const ibName = (i) => inboxes.filter((x) => x.name === i.name).length > 1 ? `${i.name} · ${i.address}` : i.name;
 
   function drawSide() {
     const box = inSel();
@@ -146,7 +148,7 @@ export default async function inbox(ctx) {
     const tab = (k, l, c = "") => `<button type="button" data-tab="${k}"${cur(k) ? ' class="on"' : ""}>${esc(l)}${c}</button>`;
     $("[data-tabs]").innerHTML = tab("f:mine", "Assigned to me") + tab("f:all", "All messages", n(all)) + tab("f:needs", "Needs reply", n(all.filter(needsReply)))
       + tab("f:unassigned", "Unassigned", n(all.filter((t) => !t.assignee_id)))
-      + inboxes.map((i) => tab(`i:${i.id}`, i.name, n(all.filter((t) => t.inbox_id === i.id)))).join("")
+      + inboxes.map((i) => tab(`i:${i.id}`, ibName(i), n(all.filter((t) => t.inbox_id === i.id)))).join("")
       + (threads.some((t) => !t.inbox_id) ? tab("i:other", "Other mail") : "")
       + tab("f:drafts", "Agent drafts", n(threads.filter(hasDraft)))
       + `<button type="button" data-more-tabs>More ${icon("chevron-down", 11)}</button>`;
@@ -248,7 +250,7 @@ export default async function inbox(ctx) {
           <span class="grow"></span><span class="dim" data-hint>Drafts save as you type.</span><button class="btn btn-ghost btn-sm" data-discard hidden>Discard</button><button class="btn btn-sm ibx-send" data-send disabled>Send</button></div></div></div>`;
     drawDetails(t);
     const ta = $("[data-reply]"), send = $("[data-send]"), discard = $("[data-discard]");
-    let mode = "reply", draftId = draft?.id || null, saving = null;
+    let mode = "reply", draftId = draft?.id || null, saving = null, sent = false;
     const showDraft = (d) => {
       $("[data-draftinfo]").innerHTML = d ? `<div class="ib-draftnote">${icon(d.source === "agent" ? "sparkle" : "edit", 12)}<span class="grow">${d.source === "agent" ? `<b>Drafted by the agent.</b> ${esc(d.note || "Review it, edit if needed, then send.")}` : `Draft saved ${ago(d.updated_at)}`}</span></div>` : "";
       discard.hidden = !d;
@@ -257,7 +259,8 @@ export default async function inbox(ctx) {
     send.disabled = !ta.value.trim();
     if (ctx.query.reply) { ta.focus(); ctx.query.reply = ""; }
     const persist = debounce(async () => {
-      if (mode !== "reply") return;
+      // A save still waiting when the reply goes out would bring the sent text back as a new draft.
+      if (mode !== "reply" || sent) return;
       const text = ta.value;
       saving = (async () => {
         if (draftId) { await sb.from("inbox_drafts").update({ text, html: null }).eq("id", draftId); return; }
@@ -297,8 +300,9 @@ export default async function inbox(ctx) {
           if (error) throw error;
           toast("Note added");
         } else {
+          sent = true;
           await saving;
-          await api("POST", `/inbox/threads/${t.id}/reply`, { text, ...(draftId ? { draft_id: draftId } : {}) });
+          try { await api("POST", `/inbox/threads/${t.id}/reply`, { text, ...(draftId ? { draft_id: draftId } : {}) }); } catch (e) { sent = false; throw e; }
           if (draftId) { drafts = drafts.filter((d) => d.id !== draftId); }
           toast("Reply sent · threaded with Message-ID");
           await load();
@@ -396,8 +400,9 @@ export default async function inbox(ctx) {
     }
     if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`; }
     try {
+      toast("The agent is reading the conversation…", "info", 4000);
       const r = await api("POST", `/inbox/threads/${t.id}/agent`, {});
-      toast(r.status === "done" ? "Agent finished" : r.status === "failed" ? `Agent couldn't finish: ${r.error || "unknown error"}` : `Agent didn't run: ${r.error || "nothing to do"}`, r.status === "done" ? "ok" : "info", 5000);
+      toast(r.status === "done" ? (r.summary ? `Agent: ${r.summary}` : "Agent finished") : r.status === "failed" ? `Agent couldn't finish: ${r.error || "unknown error"}` : `Agent didn't run: ${r.error || "nothing to do"}`, r.status === "done" ? "ok" : "info", 5000);
       await load(); await openThread(t.id, false);
     } catch (e) { errToast(e); if (btn) { btn.disabled = false; btn.textContent = "Run again"; } }
   };
@@ -605,7 +610,7 @@ export default async function inbox(ctx) {
           } catch (err) { errToast(err); b.disabled = false; }
         });
         d.querySelector("[data-del-inbox]")?.addEventListener("click", async () => {
-          if (!(await confirmModal({ title: `Delete ${esc(i.name)}`, desc: `Mail to ${esc(i.address)} keeps arriving and its conversations stay in the Inbox under Other mail. The agent settings are removed.`, confirm: "Delete inbox" }))) return;
+          if (!(await confirmModal({ title: `Delete ${esc(i.name)}`, desc: i.address.endsWith("@" + AGENT_DOMAIN) ? `${esc(i.address)} stops receiving mail and the address is released. Its conversations stay in the Inbox under Other mail.` : `Mail to ${esc(i.address)} keeps arriving and its conversations stay in the Inbox under Other mail. The agent settings are removed.`, confirm: "Delete inbox" }))) return;
           try { await api("DELETE", `/inboxes/${i.id}`); close(); sel = null; pref.inbox = null; save(); await load(); toast("Inbox deleted"); } catch (err) { errToast(err); }
         });
       } });
@@ -623,7 +628,7 @@ export default async function inbox(ctx) {
     ...labels.map((l) => ({ html: `<span class="row-flex"><i class="ib-dot" style="background:${l.color}"></i>${esc(l.name)}</span>`, checked: labelF === l.id, onClick: () => { labelF = l.id; folder = "all"; drawSide(); drawList(); } })),
     { label: "New label", icon: "plus", onClick: () => newLabel(null) },
     { sep: true },
-    ...(curInbox() ? [{ label: `${curInbox().name} settings`, icon: "sparkle", onClick: () => inboxSettings(sel) }] : inboxes.map((i) => ({ label: `${i.name} settings`, icon: "sparkle", onClick: () => inboxSettings(i.id) }))),
+    ...(curInbox() ? [{ label: `${curInbox().name} settings`, icon: "sparkle", onClick: () => inboxSettings(sel) }] : inboxes.map((i) => ({ label: `${ibName(i)} settings`, icon: "sparkle", onClick: () => inboxSettings(i.id) }))),
     ...(admin ? [{ label: "New inbox", icon: "plus", onClick: newInbox }] : []),
     { label: "Pods", icon: "layers", onClick: managePods },
     { label: "Receiving settings", icon: "gear", onClick: () => ctx.navigate("/domains") },
@@ -679,7 +684,7 @@ export default async function inbox(ctx) {
     if (a === "label") labelMenu(b, t);
     if (a === "assign") assignMenu(b, t);
     if (a === "unread") updateThread(t, { unread: true }, "Marked as unread");
-    if (a === "archive") updateThread(t, { status: t.status === "archived" ? "open" : "archived" }, t.status === "archived" ? "Moved to inbox" : "Archived");
+    if (a === "archive") updateThread(t, { status: t.status === "archived" ? "open" : "archived" }, t.status === "archived" ? "Conversation reopened" : "Conversation closed");
     if (a === "notspam" || a === "restore") updateThread(t, { status: "open" }, a === "notspam" ? "Moved to inbox" : "Restored");
     if (a === "agent") runAgentNow(t, b);
     if (a === "more") menu(b, [

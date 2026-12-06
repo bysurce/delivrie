@@ -62,8 +62,8 @@ export default async function broadcastEdit(ctx) {
   mountAi(root, ai);
   watchAgentEdits(root, { ...ai, table: "broadcasts", initial: b.agent_edit, hasPending: () => Object.keys(patch).length > 0, onApplied: (row) => { b.content = row.content; b.subject = row.subject; b.preview_text = row.preview_text; } });
 
-  root.querySelector("[data-name]").addEventListener("input", (e) => { e.target.size = Math.max(8, e.target.value.length); set("name", e.target.value || "Untitled"); });
-  root.querySelectorAll("[data-f]").forEach((inp) => inp.addEventListener("input", () => set(inp.dataset.f, inp.value.trim() || null)));
+  root.querySelector("[data-name]").addEventListener("input", (e) => { e.target.size = Math.max(8, e.target.value.length); set("name", e.target.value || "Untitled"); document.title = `${e.target.value || "Untitled"} · Delivrie`; });
+  root.querySelectorAll("input[data-f], textarea[data-f]").forEach((inp) => inp.addEventListener("input", () => set(inp.dataset.f, inp.value.trim() || null)));
   bindSelects(root, async (name, value) => {
     if (value === "__new") {
       const { formModal } = await import("../lib/ui.js");
@@ -122,7 +122,7 @@ function reviewModal(b, segs, topics, ctx) {
       const ok = m.querySelector("[data-ok]"), at = m.querySelector("[data-at]");
       m.querySelectorAll("input[name=when]").forEach((r) => r.onchange = () => { const later = r.value === "later" && r.checked; at.classList.toggle("hidden", !later); m.querySelector("[data-tz]").classList.toggle("hidden", !later); ok.textContent = later ? "Schedule" : "Send now"; });
       if (b.segment_id) {
-        try { const r = await api("GET", `/broadcasts/${b.id}/recipients`); m.querySelector("[data-count]").innerHTML = `${num(r.recipients)} contacts <span class="dim">${r.total - r.recipients ? `· ${num(r.total - r.recipients)} skipped (unsubscribed${r.topic_opt_out ? ", opted out of topic" : ""} or suppressed)` : ""}</span>`; if (!r.recipients) { ok.disabled = true; m.querySelector("[data-count]").innerHTML += `<div style="color:var(--orange);font-size:calc(12px + var(--fs-up, 0px))">This segment has no one to send to yet.</div>`; } }
+        try { const r = await api("GET", `/broadcasts/${b.id}/recipients`); m.querySelector("[data-count]").innerHTML = `${num(r.recipients)} contact${r.recipients === 1 ? "" : "s"} <span class="dim">${r.total - r.recipients ? `· ${num(r.total - r.recipients)} skipped (unsubscribed${r.topic_opt_out ? ", opted out of topic" : ""} or suppressed)` : ""}</span>`; if (!r.recipients) { ok.disabled = true; m.querySelector("[data-count]").innerHTML += `<div style="color:var(--orange);font-size:calc(12px + var(--fs-up, 0px))">This segment has no one to send to yet.</div>`; } }
         catch (e) { m.querySelector("[data-count]").textContent = e.message; }
       } else m.querySelector("[data-count]").textContent = "—";
       ok.onclick = async () => {

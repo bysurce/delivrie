@@ -162,6 +162,7 @@ export async function scheduled(ctx) {
   const id = ctx.params.id;
   const { data: b } = await sb.from("broadcasts").select("*").eq("id", id).single();
   if (!b) return ctx.navigate("/broadcasts", { replace: true });
+  ctx.crumb("send", b.name || "Untitled", ["Broadcasts", "/broadcasts"]);
   const at = b.scheduled_at ? new Date(b.scheduled_at) : new Date();
   const now = at.getTime() <= Date.now() + 60000;
   ctx.root.innerHTML = `<div class="stamp-page"><div style="max-width:420px;justify-self:end">
