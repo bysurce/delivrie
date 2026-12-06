@@ -10,7 +10,7 @@
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
       "sha256": "6bcb7360f1fe1236ea776deee44b4b3054c703f0ca80758231ee4f4f26fe9ffc",
-      "bundle_sha256": "34d9c578a177f4914c3da419896166cb28f1a413a33b0792b6f2a7d9249a9f8a",
+      "bundle_sha256": "19fbad2f70c6c0511a71a033704cc083a9504e968e8f603cf7fc8732f4b62f87",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
@@ -820,7 +820,7 @@
         },
         {
           "path": "references/docs-skills.md",
-          "sha256": "bdf8a03a48b256d5f7d90166f203f4d6c4977cdeadf241540c30c602f37e0e4d",
+          "sha256": "8764ca04456fa18cb5141f2f8ad0450f0d56dc403071c9e3075c8d1ca9351aed",
           "url": "https://delivrie.io/skills/delivrie/references/docs-skills.md"
         },
         {
@@ -855,7 +855,7 @@
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "sha256": "daf4e4c9c265c17a152775007bdc50d6877da91612e2031fb459b0539f69255d",
           "url": "https://delivrie.io/skills/delivrie/references/docs-test-mode.md"
         },
         {
@@ -885,7 +885,7 @@
       "description": "Add transactional email (sign-up, receipts, password resets, notifications) to an app with Delivrie, in any language - the right SDK or SMTP, a verified sender, idempotency keys, safe retries, templates and tests. Use when the user wants their code to send email, or a send is failing.",
       "version": "1.3.0",
       "sha256": "8de736931432e3f798bdccd132084214974447160a9d644b193bf13f5186f6fe",
-      "bundle_sha256": "17882a6dcfe8a138615fa3aa75ab64d5a581233df7c3e61d623ed868e4d7eb37",
+      "bundle_sha256": "ee746227ce21345b8a346a66658c8d0d0d2dad958e2adebbe5d40a19a6462152",
       "url": "https://delivrie.io/skills/send-email/SKILL.md",
       "files": [
         {
@@ -1225,7 +1225,7 @@
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "sha256": "daf4e4c9c265c17a152775007bdc50d6877da91612e2031fb459b0539f69255d",
           "url": "https://delivrie.io/skills/send-email/references/docs-test-mode.md"
         },
         {
@@ -1765,7 +1765,7 @@
       "description": "Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.",
       "version": "1.3.0",
       "sha256": "45e5d55bd20e6981cc13afee959b7d1c4c93b92fb2acdfff78fc88642e2db654",
-      "bundle_sha256": "a15d08820749dfc2aa5ec09cfb1cd8e62c1629c21874ef4321a9ad6d48ada726",
+      "bundle_sha256": "925ebd356f28af94b1ed97d2441fa8c38af277112333ff88dbbd8a7d3fba68c8",
       "url": "https://delivrie.io/skills/domain-setup/SKILL.md",
       "files": [
         {
@@ -1905,7 +1905,7 @@
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "sha256": "daf4e4c9c265c17a152775007bdc50d6877da91612e2031fb459b0539f69255d",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-test-mode.md"
         },
         {
@@ -2545,7 +2545,7 @@
       "description": "Use the Delivrie command-line tool in a terminal, scripts and CI/CD - send test emails, check deliveries, verify domains, sync templates from the repo on deploy, manage keys and webhooks, and keep agent skills current. Use when the user wants to do something with Delivrie from the shell or automate it in a pipeline.",
       "version": "1.3.0",
       "sha256": "d343a062cdf7ffd7c9844d8c7fc153a9adfed540a286a615e248230a961dafa7",
-      "bundle_sha256": "71c0feceaf21d0367fd5471a073071b2d184bdb17de1bbb898f3f4fe4b52df94",
+      "bundle_sha256": "99fed163d723681bca05ed789a67c437817430332b501d23e0e8a503b42af0d0",
       "url": "https://delivrie.io/skills/delivrie-cli/SKILL.md",
       "files": [
         {
@@ -2870,7 +2870,7 @@
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "sha256": "daf4e4c9c265c17a152775007bdc50d6877da91612e2031fb459b0539f69255d",
           "url": "https://delivrie.io/skills/delivrie-cli/references/docs-test-mode.md"
         }
       ]
@@ -3280,7 +3280,7 @@
       "description": "Build email templates in the codebase - hand-written HTML or React Email components - that render well in Gmail, Outlook and Apple Mail, then publish them to Delivrie with the CLI or API and send them by alias. Use when the user wants email templates kept in their repo, designed in code, or converted from another provider.",
       "version": "1.3.0",
       "sha256": "80ebf85a81fc8e1ae7d8b797221cee167799c72b742f680529c07fd58e9b21de",
-      "bundle_sha256": "14c31fbaec5f1868811c19fa9b7353f4b867bd0fc9b754540d4796f54df63092",
+      "bundle_sha256": "c44708e34b77f2ab41f1c32d709548f24418c38568200faa2692e13012f54636",
       "url": "https://delivrie.io/skills/email-templates/SKILL.md",
       "files": [
         {
@@ -3430,7 +3430,7 @@
         },
         {
           "path": "references/docs-test-mode.md",
-          "sha256": "6421ac91ce680ab798a9c51adaee88d00881244726482cf7fc38e8229d63f701",
+          "sha256": "daf4e4c9c265c17a152775007bdc50d6877da91612e2031fb459b0539f69255d",
           "url": "https://delivrie.io/skills/email-templates/references/docs-test-mode.md"
         },
         {

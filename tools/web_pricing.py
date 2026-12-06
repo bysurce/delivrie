@@ -267,7 +267,7 @@ def body():
     return ('<div class="pr">' + hero()
             + f'<div id="pr-plans-view" role="tabpanel" aria-labelledby="pr-tab-plans" data-view-panel="plans">{plans_view}</div>'
             + f'<div id="pr-vs-view" role="tabpanel" aria-labelledby="pr-tab-vs" data-view-panel="vs" hidden>{versus()}</div>'
-            + faq() + "</div>")
+            + faq() + "</div>" + __import__("web").ask_llms())
 
 
 def jsonld(SITE):

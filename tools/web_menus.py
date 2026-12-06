@@ -66,10 +66,10 @@ def solutions():
         _tile_item("layers", "Enterprise", "SSO, audit logs and approvals", "/contact-sales"),
     ], "w300")
     # The design's card is a Haven case study with figures; there's no published story yet, so it invites one.
-    story = f"""<a class="w-mstory" href="/customers"><span class="h"><span class="av">D</span>Your team here</span>
-<p>We’re featuring our first customers. Tell us how you ship email with Delivrie and your agents.</p>{_flow_preview()}
-<span class="more">See how teams use Delivrie&nbsp; →</span></a>"""
-    c = f'<div class="w-mcol w330 g10"><p class="lbl">Customer story</p>{story}</div>'
+    story = f"""<a class="w-mstory" href="/changelog"><span class="h"><span class="av">D</span>What’s new</span>
+<p>Inboxes for agents, prompt-injection screening, meeting invites and sub-accounts. See everything we shipped.</p>{_flow_preview()}
+<span class="more">Read the changelog&nbsp; →</span></a>"""
+    c = f'<div class="w-mcol w330 g10"><p class="lbl">Latest</p>{story}</div>'
     return f'<div class="w-menu" id="w-menu-solutions" data-menu-panel="solutions" hidden><div class="w-menu-card sol">{a}{b}{c}</div></div>'
 
 
@@ -94,7 +94,6 @@ def resources():
         _text_item("Blog", "News and how-tos", "/blog"),
     ], "w360 g4")
     comm = _col("Community", [
-        _text_item("Customers", "How teams ship email", "/customers"),
         _text_item("Changelog", "What’s new every week", "/changelog"),
         _text_item("Community", "Builders using Delivrie", "https://github.com/bysurce/delivrie/discussions"),
         _text_item("Agent skills", "15 email playbooks for coding agents", "/docs/skills"),

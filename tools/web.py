@@ -71,7 +71,7 @@ def install_pill():
 # How many tools the MCP server has (counted from its source, so the site never goes stale).
 MCP_TOOLS = str(len(re.findall(r'^  T\("', open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "supabase/functions/delivrie/mcp.ts")).read(), re.M)))
 
-NAV_ITEMS = [("Product", "product"), ("Solutions", "solutions"), ("Resources", "resources"), ("Docs", "/docs"), ("Pricing", "/pricing"), ("Customers", "/customers")]
+NAV_ITEMS = [("Product", "product"), ("Solutions", "solutions"), ("Resources", "resources"), ("Docs", "/docs"), ("Pricing", "/pricing"), ("Changelog", "/changelog")]
 
 def nav(current=""):
     from web_menus import MENUS  # the three dropdowns (Figma 4.1–4.3)
@@ -110,7 +110,7 @@ def sheet():
         gid = f"w-sheet-{label.lower()}"
         groups += (f'<div class="g"><button type="button" class="h" data-sheet-group aria-expanded="{"true" if i == 0 else "false"}" aria-controls="{gid}">{label}{icon("chevron-down")}</button>'
                    f'<div class="l" id="{gid}"{"" if i == 0 else " hidden"}>{rows}</div></div>')
-    for label, u in [("Docs", "/docs"), ("Pricing", "/pricing"), ("Customers", "/customers")]:
+    for label, u in [("Docs", "/docs"), ("Pricing", "/pricing"), ("Changelog", "/changelog")]:
         groups += f'<div class="g"><a class="h" href="{u}">{label}</a></div>'
     return f"""<div class="w-sheet" id="w-sheet" hidden><nav aria-label="Mobile">{groups}</nav><span class="grow"></span>
   <div class="acts"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/login">Sign in</a><a class="w-btn ghost" href="/contact-sales" data-sales>Contact sales</a></div></div>"""
@@ -134,10 +134,10 @@ def cta_band():
 
 FOOT = [  # third item: "d" shows only on desktop, "m" only on the 390px footer (838:7847)
     ("Product", [("Emails", "/product/emails"), ("Inbox", "/product/inbox"), ("Broadcasts", "/product/broadcasts"), ("Templates", "/product/templates", "d"), ("Automations", "/product/automations"), ("MCP server", "/docs/mcp", "d"), ("Pricing", "/pricing")]),
-    ("Developers", [("Docs", "/docs"), ("API reference", "/docs/api"), ("SDKs", "/docs/sdks", "d"), ("Claude Code plugin", "/docs/agent-plugins"), ("Status", "/status"), ("Changelog", "/changelog", "d")]),
-    ("Resources", [("Guides", "/docs/quickstart"), ("Deliverability", "/docs/deliverability", "d"), ("Blog", "/blog"), ("Customers", "/customers"), ("Changelog", "/changelog", "m"), ("Community", "https://github.com/bysurce/delivrie/discussions", "d")]),
+    ("Developers", [("Docs", "/docs"), ("API reference", "/docs/api"), ("SDKs", "/docs/sdks", "d"), ("Claude Code plugin", "/docs/agent-plugins"), ("Status", "/status"), ("Changelog", "/changelog")]),
+    ("Resources", [("Guides", "/docs/quickstart"), ("Deliverability", "/docs/deliverability", "d"), ("Blog", "/blog"), ("Community", "https://github.com/bysurce/delivrie/discussions", "d")]),
     ("Legal", [("Terms", "/terms"), ("Privacy", "/privacy"), ("DPA", "/dpa", "d"), ("Acceptable use", "/acceptable-use"), ("Security", "/security")]),
-    ("Company", [("About", "/about"), ("Customers", "/customers"), ("Contact", "/contact-sales"), ("Press", "/brand")], "d"),  # Careers is switched off in Admin → Website
+    ("Company", [("About", "/about"), ("Contact", "/contact-sales"), ("Press", "/brand")], "d"),  # Careers and Customers are switched off in Admin → Website
 ]
 
 SOCIAL = [  # Delivrie's accounts (the same links the older site used)
@@ -245,3 +245,24 @@ def page(path, title, desc, body, *, jsonld=None, current=None, cta=True, noinde
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     open(dest, "w").write(doc)
     return dest
+
+
+# ---------------------------------------------------------------- "Still wondering?": ask an AI about Delivrie
+# Links open each assistant with the question filled in. Plain icons, not the assistants' logos.
+from urllib.parse import quote as _q
+ASK_PROMPT = ("I'm evaluating Delivrie (https://delivrie.io), an email API for apps and AI agents with transactional email, "
+              "broadcasts, inboxes for agents and an MCP server. What does it do well, what are its limits, and how does it "
+              "compare with Resend, Brevo and AgentMail on features and price?")
+ASK_LLMS = [
+    ("Ask ChatGPT", "https://chatgpt.com/?q=", "reply"),
+    ("Ask Gemini", "https://www.google.com/search?udm=50&q=", "zap"),
+    ("Ask Claude", "https://claude.ai/new?q=", "sparkle"),
+    ("Ask Perplexity", "https://www.perplexity.ai/search?q=", "search"),
+]
+
+def ask_llms():
+    cells = "".join(f'<a class="c" href="{u}{_q(ASK_PROMPT)}" target="_blank" rel="noopener"><span class="i">{icon(ic)}</span><span class="t">{E(t)}</span><span class="go">↗</span></a>' for t, u, ic in ASK_LLMS)
+    return f"""<section class="w-ask" aria-label="Ask an AI about Delivrie"><div class="w-wrap"><div class="w-askbox">
+  <div class="l"><h2>Still wondering?</h2><p>See what your favourite AI has to say about Delivrie, then make an informed decision.</p></div>
+  <div class="r">{cells}<a class="c human" href="/contact-sales" data-chat-human><span class="t">Talk to a human</span><span class="go">→</span></a></div>
+</div></div></section>"""

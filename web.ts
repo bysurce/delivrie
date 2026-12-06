@@ -512,3 +512,10 @@
 
 // "Print or save as PDF" on the legal pages (no inline onclick: the Content-Security-Policy forbids it).
 document.addEventListener("click", (e) => { if ((e.target as Element).closest?.("[data-print]")) print(); });
+
+// "Talk to a human" in the Still wondering section opens the chat when it's on the page (the link goes to Contact otherwise).
+document.addEventListener("click", (e) => {
+  const a = (e.target as Element)?.closest?.("[data-chat-human]");
+  const tab = document.querySelector<HTMLElement>(".w-chat-tab");
+  if (a && tab) { e.preventDefault(); tab.click(); }
+});

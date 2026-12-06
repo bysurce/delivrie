@@ -2220,3 +2220,28 @@ html.dai-open .w-chat-tab { visibility: hidden; }
   .w-becomes .slot:nth-child(n+5) { display: none; }
   .w-becomes .perks { grid-template-columns: 1fr; }
 }
+
+/* "Still wondering?": ask an AI about Delivrie, or talk to a person */
+.w-ask { padding: 72px 0; }
+.w-askbox { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border: 1px solid var(--w-border); border-radius: 14px; overflow: hidden; background: var(--w-surface); }
+.w-askbox .l { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.w-askbox h2 { margin: 0; font-size: clamp(28px, 3.4vw, 40px); font-weight: 500; letter-spacing: -.02em; color: var(--w-text); }
+.w-askbox .l p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--w-text-2); max-width: 460px; }
+.w-askbox .r { display: grid; grid-template-columns: 1fr 1fr; border-left: 1px solid var(--w-border); }
+.w-askbox .c { display: flex; align-items: center; gap: 12px; padding: 26px 26px; border-bottom: 1px solid var(--w-border); color: var(--w-text); text-decoration: none; font-family: var(--w-mono); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; transition: background .15s; }
+.w-askbox .c:nth-child(odd):not(.human) { border-right: 1px solid var(--w-border); }
+.w-askbox .c:hover { background: rgba(255, 255, 255, .04); }
+.w-askbox .c .i { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--w-yellow); }
+.w-askbox .c .i svg { width: 18px; height: 18px; }
+.w-askbox .c .t { flex: 1; }
+.w-askbox .c .go { color: var(--w-dim); font-family: var(--w-sans); }
+.w-askbox .c.human { grid-column: 1 / -1; border-bottom: 0; background: rgba(255, 255, 255, .03); }
+.w-askbox .c.human:hover { background: rgba(253, 224, 80, .08); }
+@media (max-width: 860px) {
+  .w-ask { padding: 48px 0; }
+  .w-askbox { grid-template-columns: 1fr; }
+  .w-askbox .l { padding: 28px 22px; }
+  .w-askbox .r { border-left: 0; border-top: 1px solid var(--w-border); }
+  .w-askbox .c { padding: 18px 16px; font-size: 12.5px; gap: 8px; }
+}
+.w-askbox .c .t { color: var(--w-text); }

@@ -6,6 +6,7 @@ legal pages that build_site.py writes in the older design, and adds /product/age
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from web import page, ld, SITE
+import web as W
 import web_landing as L
 import web_pricing as PR
 import web_product as PD
@@ -14,7 +15,7 @@ import web_more as M
 import web_product2 as P2
 
 def landing():
-    body = L.hero() + L.works() + L.stack() + L.skills() + L.guardrails() + L.teams()
+    body = L.hero() + L.works() + L.stack() + L.skills() + L.guardrails() + L.teams() + W.ask_llms()
     org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": "Delivrie", "legalName": "Surce Inc", "url": SITE, "logo": f"{SITE}/assets/delivrie-icon.png"}
     site = {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}
     page("/", "Delivrie | Email API and skills for your agents", "Send transactional email, broadcasts and automations from your app or your coding agent, with an MCP server, SMTP relay and guardrails, all with one API.",

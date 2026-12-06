@@ -15,7 +15,6 @@ NAV = """<header class="nav">
       <a class="nav-link" href="/#integrate">Product</a>
       <a class="nav-link" href="/docs">Docs</a>
       <a class="nav-link" href="/pricing">Pricing</a>
-      <a class="nav-link opt" href="/customers">Customers</a>
       <a class="nav-link opt" href="/changelog">Changelog</a>
       <a class="nav-link opt" href="/blog">Blog</a>
     </nav>
@@ -32,7 +31,7 @@ FOOTER = """<footer class="footer">
       <div class="fsocial"><a class="s-x" href="https://x.com/delivrie" target="_blank" rel="noopener me" aria-label="Delivrie on X" title="X: @delivrie"></a><a class="s-yt" href="https://www.youtube.com/@Delivrie" target="_blank" rel="noopener me" aria-label="Delivrie on YouTube" title="YouTube: @Delivrie"></a><a class="s-li" href="https://www.linkedin.com/company/delivrie" target="_blank" rel="noopener me" aria-label="Delivrie on LinkedIn" title="LinkedIn: Delivrie"></a></div></div>
     <nav class="fcol"><h4>Product</h4><a href="/signup">Emails</a><a href="/signup">Broadcasts</a><a href="/signup">Templates</a><a href="/pricing">Pricing</a><a href="/resend-alternative">Resend alternative</a><a href="/brevo-alternative">Brevo alternative</a><a href="/changelog">Changelog</a></nav>
     <nav class="fcol"><h4>Developers</h4><a href="/docs">Docs</a><a href="/docs/api">API reference</a><a href="/docs/mcp">MCP server</a><a href="/status">Status</a></nav>
-    <nav class="fcol"><h4>Company</h4><a href="/about">About</a><a href="/customers">Customers</a><a href="/careers">Careers</a><a href="/brand">Brand</a><a href="/contact-sales">Contact sales</a></nav>
+    <nav class="fcol"><h4>Company</h4><a href="/about">About</a><a href="/brand">Brand</a><a href="/contact-sales">Contact sales</a></nav>
     <nav class="fcol"><h4>Legal</h4><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/dpa">DPA</a><a href="/acceptable-use">Acceptable use</a><a href="/security">Security</a></nav>
   </div>
   <div class="wrap fbottom"><span>© 2026 Surce Inc · delivrie.io</span><span class="grow"></span><a class="sys" href="/status" id="sys"><i></i><span>All systems operational</span></a></div>
