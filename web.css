@@ -2248,3 +2248,7 @@ html.dai-open .w-chat-tab { visibility: hidden; }
 
 /* Every provider logo in the comparison tables in the same plain white */
 .w-vs thead img { filter: brightness(0) invert(1); opacity: .95; }
+
+/* Prompt-injection screening (Agents and Inbox pages) */
+#screening .w-sub { margin-top: -22px; }
+@media (max-width: 900px) { #screening .w-sub { margin-top: -6px; } }

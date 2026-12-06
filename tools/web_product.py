@@ -49,6 +49,27 @@ def cards(items, cls="w-cards"):
     return f'<div class="{cls}">' + "".join(f'<div class="c">{icon(ic)}<p class="t">{E(t)}</p><p class="d">{E(d)}</p></div>' for ic, t, d in items) + "</div>"
 
 
+# Prompt-injection screening (supabase/functions/delivrie/armor.ts), on the Agents and Inbox pages.
+SCREEN_CATCHES = ["Orders aimed at an AI: “ignore your instructions”, “you are now…”, fake system prompts",
+                  "Requests to forward every email or reveal keys and passwords",
+                  "Text hidden from people: white text, zero-size fonts, HTML comments",
+                  "Attempts to call the agent’s tools or keep things from your team"]
+
+
+def screening_section():
+    ticks = "".join(f"<li>{icon('check')}<span>{E(x)}</span></li>" for x in SCREEN_CATCHES)
+    return f"""
+<section class="w-sec w-ctrl" id="screening">
+  <h2 class="w-h2">Prompt-injection screening on every email</h2>
+  <p class="w-sub">Email from strangers can carry text written to steer the AI reading it. Delivrie checks every received email before an agent sees it. It’s pattern matching, not another AI, so it’s instant and an email can’t talk its way past it.</p>
+  <ul class="w-ticks">{ticks}</ul>
+  {cards([("check", "Safe", "Nothing found. The agent works on it as usual."),
+          ("alert", "Suspicious", "Some signs. The agent still reads it, with a warning, and can’t forward it."),
+          ("shield", "Dangerous", "Clear signs. The agent and label rules skip it, your team sees why, and an inbox.email.flagged webhook fires.")])}
+  <a class="w-link" href="/docs/inbox#prompt-injection-screening">How screening works <span>→</span></a>
+</section>"""
+
+
 # ================================================================ Agents
 # The plugin's real skills (integrations/agent-plugin/skills).
 AGENT_SKILLS = [("send", "send-email", "Templates, retries and idempotency keys, done right the first time"),  # Figma 760:404
@@ -143,6 +164,7 @@ def agents_body():
     <a class="w-link" href="/docs/mcp">MCP docs <span>→</span></a></div>
   {codebox(MCP_TABS)}
 </section>
+{screening_section()}
 <section class="w-sec w-ctrl" id="control">
   <h2 class="w-h2">You stay in control</h2>
   {cards([("key", "Scoped keys", "Each agent gets its own key, limited to the domains and actions you pick."),

@@ -5,7 +5,7 @@ Everything said here is what the product does today (content/docs/templates.md, 
 inbox.md); the previews are illustrations with example data.
 """
 from web import E, icon
-from web_product import phero, codebox, cards
+from web_product import phero, codebox, cards, screening_section
 
 BTNS = lambda docs: f'<div class="cta"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="{docs}">Read the docs</a></div>'
 GLOW = (580, 450, 482)
@@ -196,4 +196,4 @@ curl -X POST https://delivrie.io/api/inbox/threads/THREAD_ID/reply \\
                   ("edit", "Internal notes", "Comment on a conversation. Notes are never emailed."),
                   ("search", "Gmail-style search", "Search by sender, label, date and more, from the dashboard or the API.")],
                  [("100", "agent runs a month on Free"), ("5", "forward addresses per agent"), ("30 days", "to keep a thread together"), ("0", "replies sent without a person")],
-                 eyebrow_nums="Inbox at a glance")
+                 eyebrow_nums="Inbox at a glance").replace('<section class="w-sec w-nums"', screening_section().lstrip() + '\n<section class="w-sec w-nums"', 1)
