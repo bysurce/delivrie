@@ -283,7 +283,7 @@ export function skeletonRows(cols: number, n = 5): string {
 }
 export function pager(page: number, total: number, size: number, label: string): string {
   const pages = Math.max(1, Math.ceil(total / size));
-  return `<div class="pager"><span>Page ${page} of ${pages} · ${plural(total, label)}</span><div class="btns"><button class="ibtn boxed" data-page="${page - 1}" ${page <= 1 ? "disabled style='opacity:.4'" : ""}>${icon("chevron-left")}</button><button class="ibtn boxed" data-page="${page + 1}" ${page >= pages ? "disabled style='opacity:.4'" : ""}>${icon("chevron-right")}</button></div></div>`;
+  return `<div class="pager"><span>Page ${page} of ${pages} · ${plural(total, label)}</span><div class="btns"><button class="ibtn boxed" aria-label="Previous page" data-page="${page - 1}" ${page <= 1 ? "disabled style='opacity:.4'" : ""}>${icon("chevron-left")}</button><button class="ibtn boxed" aria-label="Next page" data-page="${page + 1}" ${page >= pages ? "disabled style='opacity:.4'" : ""}>${icon("chevron-right")}</button></div></div>`;
 }
 export function debounce<A extends any[]>(fn: (...args: A) => void, ms = 250): (...args: A) => void { let t: ReturnType<typeof setTimeout>; return (...a: A) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 export function download(name: string, content: BlobPart, type = "text/csv"): void {

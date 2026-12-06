@@ -49,7 +49,7 @@
 </section>
 <section class="w-sec w-send" id="how">
   <h2 class="w-h2">One event starts the journey</h2>
-  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl9201-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl9201-1">Node.js</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl9201-0" role="tabpanel"><code><span class="c"># Your app sends an event…</span>
+  <div class="row"><div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-curl236-0">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-curl236-1">Node.js</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-curl236-0" role="tabpanel"><code><span class="c"># Your app sends an event…</span>
 curl -X POST https://delivrie.io/api/events \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
   -d <span class="s">&#x27;{&quot;event&quot;: &quot;user.signed_up&quot;, &quot;email&quot;: &quot;ada@northwind.io&quot;,
@@ -63,7 +63,7 @@ curl -X POST https://delivrie.io/api/automations \
        &quot;steps&quot;: [{&quot;type&quot;: &quot;send&quot;, &quot;template_id&quot;: &quot;welcome&quot;},
                  {&quot;type&quot;: &quot;wait&quot;, &quot;amount&quot;: 2, &quot;unit&quot;: &quot;days&quot;},
                  {&quot;type&quot;: &quot;send&quot;, &quot;template_id&quot;: &quot;getting-started-tips&quot;}],
-       &quot;publish&quot;: true}&#x27;</span></code></pre><pre id="cb-curl9201-1" role="tabpanel" hidden><code><span class="k">await</span> delivrie.events.send({
+       &quot;publish&quot;: true}&#x27;</span></code></pre><pre id="cb-curl236-1" role="tabpanel" hidden><code><span class="k">await</span> delivrie.events.send({
   event: <span class="s">&#x27;user.signed_up&#x27;</span>,
   email: <span class="s">&#x27;ada@northwind.io&#x27;</span>,
   data: { plan: <span class="s">&#x27;free&#x27;</span>, first_name: <span class="s">&#x27;Ada&#x27;</span> },

@@ -836,3 +836,7 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
 #side-chat.active { background: #f0cf2e; color: #0b0b0d; }
 #side-chat .side-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #0b0b0d; color: #fde050; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
 #side-chat .side-badge[hidden] { display: none; }
+
+/* Very wide screens (ultrawide monitors): pages stop growing at a readable width and sit in the middle, so a row's
+   status isn't 2,500px away from its name. The Inbox keeps the full width for its three panes. */
+@media (min-width: 1920px) { .content > .page { max-width: 1760px; margin-left: auto; margin-right: auto; } }
