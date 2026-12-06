@@ -50,7 +50,6 @@ export async function list(ctx) {
       return;
     }
     const r = rows.filter((a) => (st === "all" || a.status === st) && (!q || a.name.toLowerCase().includes(q)));
-    const live = rows.filter((a) => a.status === "live").length;
     body.innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Name</th><th>Trigger</th><th>Status</th><th>Steps</th><th class="r">Runs (30d)</th><th class="r">Updated</th><th></th></tr></thead><tbody>${r.map((a) => `<tr class="clickable" data-open="${a.id}"><td>${esc(a.name)}</td><td><span class="mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(trigLabel(a.trigger, segs || []))}</span></td><td>${badge(...STATUS[a.status])}</td><td class="muted">${plural(Object.keys(a.steps || {}).length, "step")}</td><td class="r">${a.status === "draft" ? "—" : num(count[a.id] || 0)}</td><td class="r muted">${ago(a.updated_at)}</td><td class="act"><button class="ibtn" aria-label="More actions" data-row="${a.id}">${icon("more")}</button></td></tr>`).join("")}</tbody></table></div>`;
 
   };

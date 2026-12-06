@@ -2,7 +2,7 @@ import { safeFetch, UnsafeUrl, webhookEndpoint } from "./safefetch.ts";
 import { snsProblem } from "./sns.ts";
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { rateCount, rateHit, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY, agentSendDaily } from "./util.ts";
+import { rateCount, rateHit, rateHitStatus, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -11,7 +11,7 @@ import { liveList, liveRoute } from "./live.ts";
 import { docsAsk, docsSearch, searchSections } from "./docs-ai.ts";
 import { registerImap } from "./imap-api.ts";
 import { blocksToText, renderBlocks, renderVars, usedVars } from "./blocks.js";
-import { DOCS, searchDocs } from "./docs.js";
+import { DOCS } from "./docs.js";
 import { oauthAuthorize, oauthGrantFromToken, oauthPublic, scopeAllows } from "./oauth.ts";
 import { handleMcp } from "./mcp.ts";
 import { registerExtra } from "./extra.ts";
@@ -129,7 +129,9 @@ async function domainVerifiedEmail(d: Any) {
 // request is refused with a 429 rather than let through (rateHit in util.ts).
 const RATE = { key: 20, app: 20, user: 50 };
 async function rateCheck(bucket: string, perSecond: number) {
-  if (!(await rateHit(bucket, 1, perSecond))) throw new HttpError(429, "rate_limit_exceeded", `Too many requests: the limit is ${perSecond} per second. Wait a moment and retry.`);
+  const r = await rateHitStatus(bucket, 1, perSecond);
+  if (r === "limited") throw new HttpError(429, "rate_limit_exceeded", `Too many requests: the limit is ${perSecond} per second. Wait a moment and retry.`);
+  if (r === "error") throw new HttpError(503, "temporarily_unavailable", "Delivrie is busy right now. Retry in a few seconds.");
 }
 /** A key limited to one inbox, or to a pod (the inboxes in it, now). Null scope = every inbox in the team. */
 async function keyScope(key: Any): Promise<{ inboxScope: string[] | null; podId: string | null }> {
@@ -1371,11 +1373,11 @@ route("POST", "/templates/:id/publish", async (_r, c, p) => {
 route("GET", "/webhooks", async (_r, c) => { needFull(c); const { data } = await db.from("webhooks").select("id,endpoint,events,status,created_at").eq("team_id", c.teamId); return list(data || []); });
 route("POST", "/webhooks", async (_r, c, _p, _u, b) => {
   needFull(c);
-  await webhookEndpoint(b?.endpoint);
+  const endpoint = await webhookEndpoint(b?.endpoint);
   if (!Array.isArray(b?.events) || !b.events.length) throw bad("Choose at least one event");
   await checkLimit(c, "webhooks", "webhooks", "webhook endpoint");
   const secret = "whsec_" + btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));
-  const { data } = await db.from("webhooks").insert({ team_id: c.teamId, endpoint: b.endpoint, events: b.events, signing_secret: secret }).select().single();
+  const { data } = await db.from("webhooks").insert({ team_id: c.teamId, endpoint, events: b.events, signing_secret: secret }).select().single();
   return { object: "webhook", id: data.id, signing_secret: secret };
 });
 route("GET", "/webhooks/:id/events", async (_r, c, p) => { needFull(c); const { data } = await db.from("webhook_deliveries").select("id,event_id,event_type,status_code,attempts,delivered,created_at,updated_at").eq("team_id", c.teamId).eq("webhook_id", p.id).order("created_at", { ascending: false }).limit(100); return list(data || []); });

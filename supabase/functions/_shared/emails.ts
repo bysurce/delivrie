@@ -1,7 +1,7 @@
 // Every email Delivrie sends its own customers, one builder per use case (Figma: "Email · Headers" → Email use cases).
 // Copy follows the designs, with the numbers and promises that are actually true of the product (US dollars,
 // the real plan allowances, the real bounce limits).
-import { bar, button, callout, checks, code, digits, esc, greet, heading, items, p, quote, rating, records, renderEmail, type Rendered, rows, small, steps } from "./brand-email.ts";
+import { button, callout, checks, code, digits, esc, greet, heading, items, p, quote, rating, records, renderEmail, type Rendered, rows, small, steps } from "./brand-email.ts";
 
 const SITE = "https://delivrie.io";
 const first = (n?: string | null) => String(n || "").trim().split(/\s+/)[0] || "";

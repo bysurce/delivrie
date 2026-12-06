@@ -1,7 +1,7 @@
 // Settings → Sub-accounts: separate Delivrie accounts for a platform's own customers, managed from the parent.
 // Each has its own domains, inboxes, contacts, templates, keys and logs; they share the parent's plan and bill.
 import { api, state } from "../lib/sb.js";
-import { esc, icon, ago, num, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, copyText, on } from "../lib/ui.js";
+import { esc, icon, ago, toast, errToast, menu, modal, formModal, confirmModal, emptyState, badge, copyText, on } from "../lib/ui.js";
 
 export async function subAccounts(body) {
   const admin = state.role === "admin";

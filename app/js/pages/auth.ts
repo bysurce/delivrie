@@ -1,9 +1,8 @@
 import { sb, state, loadTeams, setTeam, api } from "../lib/sb.js";
-import { esc, icon, toast, errToast, confirmModal } from "../lib/ui.js";
+import { esc, icon, toast, errToast } from "../lib/ui.js";
 import { MARK, brandIcon } from "../lib/icons.js";
 import { nextAfterAuth, takeNext, peekNext } from "../lib/intent.js";
 
-const LOGO = `<a href="/" data-native><img src="/assets/logo.svg" width="100" height="18" alt="Delivrie"></a>`;
 // Sign-in and sign-up screens in the website's look (Figma 1.3 · Sign up 748:101, 1.4 · Your goal 748:118): a centred
 // column on the dark page with the warm horizon underneath.
 function layout(root, inner, step = "") {

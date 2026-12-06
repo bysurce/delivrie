@@ -5,7 +5,6 @@ import { sb, state, api } from "../lib/sb.js";
 import { esc, icon, ago, fmtDateTime, num, toast, errToast, menu, formModal, modal, confirmModal, emptyState, initials, on, debounce, drawer, EMAIL_RE, type El } from "../lib/ui.js";
 
 const COLORS = ["#4c8df6", "#3fa672", "#e2b400", "#f2994a", "#a774f2", "#e5484d", "#8a8f98"];
-const FOLDERS = [["all", "All mail", "inbox"], ["unread", "Unread", "mail"], ["needs", "Needs reply", "reply"], ["mine", "Assigned to me", "users"], ["drafts", "Drafts", "edit"], ["sent", "Sent", "send"], ["archived", "Archived", "archive"], ["spam", "Spam", "alert"], ["trash", "Trash", "trash"]];
 const AGENT_ACTIONS: [string, string, string][] = [
   ["draft_reply", "Reply", "Writes replies. Whether they wait for approval or send automatically is set under Replies."],
   ["add_labels", "Add labels", "Sorts conversations with your labels, creating new ones when needed."],
@@ -234,7 +233,6 @@ export default async function inbox(ctx) {
     return `<div class="ibx-note${r.status === "failed" ? " err" : ""}">${icon("sparkle", 13)}<div class="grow"><span>Agent </span><span>${esc(what || (r.status === "running" ? "Working on it…" : r.status === "skipped" ? "Didn't run" : r.status === "failed" ? "Couldn't finish" : ""))}</span>${r.summary ? `<div class="dim">${esc(r.summary)}</div>` : ""}${err ? `<div class="ib-agent-err">${esc(err)}</div>` : ""}</div><span class="dim" title="${esc(fmtDateTime(r.created_at))}">${ago(r.created_at)}</span>${t.inbox_id ? `<button class="btn btn-ghost btn-sm" data-act="agent">Run again</button>` : ""}</div>`;
   }
   function drawThread(t, draft) {
-    const ci = inboxes.find((i) => i.id === t.inbox_id);
     const items = [...msgs.map((m) => ({ at: m.created_at, html: msgHtml(m) })), ...notes.map((n) => ({ at: n.created_at, html: noteHtml(n) }))].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
     const folderNote = t.status === "spam" ? `<div class="ib-banner">${icon("alert", 13)} This conversation is in Spam. <button class="btn btn-ghost btn-sm" data-act="notspam">Not spam</button></div>` : t.status === "trash" ? `<div class="ib-banner">${icon("trash", 13)} This conversation is in Trash. <button class="btn btn-ghost btn-sm" data-act="restore">Restore</button></div>` : "";
     const who = t.contact_name || t.contact;

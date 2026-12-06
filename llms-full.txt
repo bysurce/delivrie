@@ -3320,6 +3320,7 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 401 | `missing_api_key` | No `Authorization` header | Add `Authorization: Bearer dlv_...` |
 | 401 | `invalid_api_key` | The key doesn't exist or was deleted | Check the key; create a new one in [API keys](https://delivrie.io/api-keys) |
 | 401 | `api_key_expired` | The key passed its `expires_at` | Create a new key |
+| 401 | `reauthentication_needed` | Deleting an account needs a sign-in in the last 15 minutes (and two-factor, if it's on) | Sign in again, then delete |
 | 403 | `restricted_api_key` | A sending-only or inbox key called another endpoint, sent from a domain or address it isn't allowed to use, or emailed someone its [recipient rule](/docs/api-keys#guardrails-for-ai-agents) doesn't allow | Use a full access key, send from the key's domain, or change the key's guardrails in the dashboard |
 | 403 | `approval_required` | Only a person in the dashboard can do this (approve held emails, resume sending, loosen a key's guardrails), or a broadcast is bigger than the key's `approval_over` | Do it in the dashboard |
 | 403 | `sending_held` | Your team paused all sending | A person resumes it in Settings → Team |
@@ -3343,8 +3344,11 @@ Branch on `name` in code and show `message` to people: it's written to say exact
 | 429 | `agent_address_limit_reached` | An `agents.delivrie.io` address reached its daily limit (100 to 10,000 depending on plan) | Wait, upgrade, or send from an address on your own domain |
 | 503 | `agent_domain_unavailable` | Instant agent addresses are briefly unavailable | Retry later, or use your own receiving domain |
 | 429 | `spending_cap_reached` | This send would take overage past your spending cap | Raise or remove the cap in [Billing](https://delivrie.io/billing) |
+| 429 | `rate_limit_exceeded` | More than 20 requests a second for this key or connected app (50 for a dashboard user) | Slow down and retry after a moment |
+| 429 | `too_many_failures` | Over 100 requests with invalid keys from your network in 15 minutes (20 for SMTP and IMAP logins) | Fix the key you're using, then wait up to 15 minutes |
 | 429 | `key_limit_reached` | The API key reached its `daily_limit` or `monthly_limit` | Wait for the reset, or raise the key's limit in [API keys](https://delivrie.io/api-keys) |
 | 500 | `application_error` | Something failed on our side | Retry with the same idempotency key |
+| 503 | `temporarily_unavailable` | Delivrie couldn't check your rate limit just now | Retry after a few seconds |
 | 503 | `sending_not_configured` | Sending is temporarily unavailable | Retry later; check [status](https://delivrie.io/status) |
 
 ## Common `validation_error` messages

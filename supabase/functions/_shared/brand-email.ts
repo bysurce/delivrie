@@ -7,7 +7,6 @@ export const SENDER_NAME = "Matthew from Delivrie";
 export const SUPPORT_ADDRESS = "support@delivrie.io";
 import { ART, ART_VERSION } from "./email-art.ts";
 const SITE = "https://delivrie.io";
-const IMG = `${SITE}/assets/email`;
 
 /**
  * Each kind of email has its own sender on the system domain (the domain of SYSTEM_FROM), so people can tell at a

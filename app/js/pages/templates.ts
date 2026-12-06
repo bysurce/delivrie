@@ -659,7 +659,6 @@ export async function headers(ctx) {
   const page = applyBrand({ blocks: [] }, teamBrand(), state.team?.name).page;
   const draw = () => {
     root.querySelector("[data-grid]").innerHTML = HEADER_LAYOUTS.map((l) => {
-      const b: any = { ...headerDefaults(l.id) };
       const n = use(l.id);
       return `<button class="hb" data-layout="${l.id}"><div class="hb-prev ${look}"><iframe sandbox="allow-same-origin" tabindex="-1" data-h="${l.id}" title="${esc(l.name)}"></iframe></div><div class="hb-meta"><span>${esc(l.name)}</span><span class="dim">${n ? `Used in ${n} template${n === 1 ? "" : "s"}` : "Not used yet"}</span></div></button>`;
     }).join("");

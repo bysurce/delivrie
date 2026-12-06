@@ -1,7 +1,7 @@
 import { attAttr } from "../lib/attachments.js";
 import { sb, state, api, must, API_BASE } from "../lib/sb.js";
 import { receivingIntro, setupModal, received } from "./receiving.js";
-import { initials, esc, icon, statusIcon, statusCell, ago, fmtDateTime, num, plural, toast, errToast, menu, modal, drawer, codeBlock, emptyState, skeletonRows, pager, debounce, download, csv, copyText, selectHtml, bindSelects, TZ } from "../lib/ui.js";
+import { esc, icon, statusIcon, statusCell, ago, fmtDateTime, num, plural, toast, errToast, menu, modal, drawer, codeBlock, emptyState, skeletonRows, pager, debounce, download, csv, copyText, selectHtml, bindSelects, TZ } from "../lib/ui.js";
 import { sendingBanner } from "../lib/sending.js";
 
 const RANGES = [["1", "Today"], ["2", "Yesterday"], ["3", "Last 3 days"], ["7", "Last 7 days"], ["15", "Last 15 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]];

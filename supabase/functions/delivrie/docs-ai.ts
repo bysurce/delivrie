@@ -4,7 +4,7 @@
 //
 // POST /public/docs/ask { question, history?: [{ role, content }], page?: "/docs/inbox" }
 // → text/event-stream: event "sources" [{ n, title, url, kind }], then "delta" { t }, then "done" (or "error").
-import { type Any, db, CORS, rateHit } from "./util.ts";
+import { type Any, CORS, rateHit } from "./util.ts";
 import { CHUNKS } from "./docs-ai-index.js";
 
 const MODEL = Deno.env.get("DOCS_AI_MODEL") || Deno.env.get("ASK_MODEL") || "claude-haiku-5-5";

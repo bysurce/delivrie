@@ -60,14 +60,18 @@ export async function hmacUrl(secret: string, data: string) {
  * can't be reached it retries once and then says no: a limit that switches itself off under load isn't a limit.
  */
 export async function rateHit(bucket: string, windowS: number, max: number): Promise<boolean> {
+  return (await rateHitStatus(bucket, windowS, max)) === "ok";
+}
+/** Like rateHit, but says whether a refusal is the limit or the counter being unreachable. */
+export async function rateHitStatus(bucket: string, windowS: number, max: number): Promise<"ok" | "limited" | "error"> {
   for (let i = 0; i < 2; i++) {
     try {
       const { data, error } = await db.rpc("rate_hit", { p_bucket: bucket, p_window_s: windowS, p_max: max });
-      if (!error) return data !== false;
+      if (!error) return data === false ? "limited" : "ok";
       console.error("rate limit", bucket.split(":")[0], error.message);
     } catch (e) { console.error("rate limit", bucket.split(":")[0], e); }
   }
-  return false;
+  return "error";
 }
 
 /** How many hits a bucket has in the current window, without adding one. */
@@ -77,11 +81,14 @@ export async function rateCount(bucket: string, windowS: number): Promise<number
   return Number(data?.n || 0);
 }
 
-let _settings: Record<string, string> | null = null;
+// Settings are read once a minute at most: a changed or rotated value (a secret, a switch) reaches every running
+// server within a minute instead of only new ones.
+let _settings: Record<string, string> | null = null, _settingsAt = 0;
 export async function setting(key: string): Promise<string> {
-  if (!_settings) {
-    const { data } = await db.from("system_settings").select("key,value");
-    _settings = Object.fromEntries((data || []).map((r: Any) => [r.key, r.value]));
+  if (!_settings || Date.now() - _settingsAt > 60_000) {
+    const { data, error } = await db.from("system_settings").select("key,value");
+    if (!error || !_settings) _settings = Object.fromEntries((data || []).map((r: Any) => [r.key, r.value]));
+    _settingsAt = Date.now();
   }
   return _settings![key] ?? "";
 }

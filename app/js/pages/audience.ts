@@ -13,15 +13,11 @@ export async function contacts(ctx) {
   ctx.crumb("users", "Audience");
   const root = ctx.root;
   const f = { q: ctx.query.q || "", status: ctx.query.status || "", segment: ctx.query.segment || "", page: +ctx.query.page || 1 };
-  const [{ data: segs }, stats] = await Promise.all([
+  const [{ data: segs }, { count }] = await Promise.all([
     sb.from("segments").select("id,name").eq("team_id", T()).order("name"),
-    Promise.all([
-      sb.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", T()),
-      sb.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", T()).eq("unsubscribed", true),
-      sb.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", T()).gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()),
-    ]),
+    sb.from("contacts").select("id", { count: "exact", head: true }).eq("team_id", T()),
   ]);
-  const [total, unsub, recent] = stats.map((r) => r.count || 0);
+  const total = count || 0;
   root.innerHTML = `<div class="page wide c-list">${head(`Contacts <span class="cnt">(${num(total)})</span>`, `<button class="ibtn boxed" data-api title="API">${icon("code", 14)}</button><button class="btn btn-secondary" data-export>${icon("download", 13)} Export</button><a class="btn btn-secondary" href="/contacts/import">${icon("upload", 13)} Import</a><button class="btn btn-primary" data-add>${icon("plus", 13)} Add contact</button>`)}${tabs("/contacts")}
     <div class="filters"><div class="input-wrap search"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search by email or name" value="${esc(f.q)}"></div>
       <div style="width:160px">${selectHtml("status", [{ value: "", label: "All statuses" }, { value: "subscribed", label: "Subscribed" }, { value: "unsubscribed", label: "Unsubscribed" }], f.status)}</div>
