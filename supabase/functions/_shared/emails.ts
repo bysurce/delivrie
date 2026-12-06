@@ -186,7 +186,7 @@ export const changelog = (o: { name?: string | null; date: string; entries: { ti
       ...o.entries.flatMap((x) => [heading(x.title, (x.tags?.[0] || "").toUpperCase()), checks(x.items)]),
       button("Read the changelog", o.link),
       p("Questions, or something you’d like us to build next? Reply to this email."),
-      p("Matthew<br>Delivrie", { html: true })],
+      p("Sandra<br>Delivrie", { html: true })],
   });
 };
 

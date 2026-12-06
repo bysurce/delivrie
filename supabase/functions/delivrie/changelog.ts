@@ -1,5 +1,5 @@
 // The changelog email. Once a day (from 6pm in Lagos), any changelog entries that haven't been emailed yet go out
-// as one broadcast from "Matthew from Delivrie" to every Delivrie user. Days without a new entry send nothing.
+// as one broadcast from "Sandra from Delivrie" to every Delivrie user. Days without a new entry send nothing.
 //
 // - The changelog is tools/site_content.py CHANGELOG (copied into changelog-data.ts by tools/build_site.py), so
 //   adding an entry there and pushing is what schedules the email. Entries are remembered by id (date + title)

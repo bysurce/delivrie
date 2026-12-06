@@ -214,7 +214,7 @@ async function auth(req: Request) {
 const requireAdmin = (a: { admin: boolean }) => { if (!a.admin) throw new HttpError(403, "Only team admins can change billing."); };
 
 // ------------------------------------------------------------ Delivrie's own billing emails (Figma "Email · Headers")
-// Sent from "Matthew from Delivrie" through the team that owns the system sender's domain, so they never show in a
+// Sent from "Sandra from Delivrie" through the team that owns the system sender's domain, so they never show in a
 // customer's own email log. Queued here; the delivrie function's minute-by-minute job sends them.
 let sysTeam: string | null | undefined;
 async function systemTeamId() {

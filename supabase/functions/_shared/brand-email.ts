@@ -3,7 +3,7 @@
 // Table-based with inline styles so it holds up in Gmail, Outlook and Apple Mail. Images are PNGs on delivrie.io
 // (assets/email/, rendered by tools/email-illustrations/render.js) because Gmail and Outlook don't show SVG.
 
-export const SENDER_NAME = "Matthew from Delivrie";
+export const SENDER_NAME = "Sandra from Delivrie";
 export const SUPPORT_ADDRESS = "support@delivrie.io";
 import { ART, ART_VERSION } from "./email-art.ts";
 const SITE = "https://delivrie.io";
@@ -32,7 +32,7 @@ export function senderFor(category: string, systemFrom: string) {
   return `${name} <${local}@${m[1].toLowerCase()}>`;
 }
 
-/** "Matthew from Delivrie <address>" from SYSTEM_FROM, whatever display name it has. */
+/** "Sandra from Delivrie <address>" from SYSTEM_FROM, whatever display name it has. */
 export function senderFrom(systemFrom: string) {
   const m = String(systemFrom || "").match(/<([^>]+)>/);
   const addr = (m ? m[1] : systemFrom).trim();

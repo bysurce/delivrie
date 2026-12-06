@@ -142,7 +142,7 @@ export const CHANGELOG = [
    "API"
   ],
   "items": [
-   "When something new ships, you'll get a short email from Matthew at Delivrie with what changed. Unsubscribe from the link in any of them.",
+   "When something new ships, you'll get a short email from Sandra at Delivrie with what changed. Unsubscribe from the link in any of them.",
    "Broadcasts to segments with more than 1,000 contacts now reach every contact, and every suppressed address is skipped.",
    "Names with an ampersand or an apostrophe now show correctly in subject lines and plain-text emails, instead of as &amp; or &#39;.",
    "Sending-only API keys can no longer publish templates, test or replay webhooks, or forward received email. Use a full access key for those."

@@ -47,7 +47,7 @@ async function systemTeam(): Promise<string | null> {
   const { data } = await db.from("domains").select("team_id").eq("name", domainOf(SYSTEM_FROM)).eq("status", "verified").limit(1);
   return data?.[0]?.team_id || null;
 }
-// Delivrie's own emails come from "Matthew from Delivrie" and replies go to the support inbox, where a person reads them.
+// Delivrie's own emails come from "Sandra from Delivrie" and replies go to the support inbox, where a person reads them.
 export async function notify(to: string[], subject: string, html: string, text: string, category = "support") {
   if (!to.length || !SYSTEM_FROM || !hasAws()) return false;
   // Every email goes out in the Delivrie design (black, white and yellow in every app, see _shared/brand-email.ts):
