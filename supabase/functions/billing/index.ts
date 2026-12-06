@@ -763,7 +763,10 @@ async function overageRun() {
 // ---------------------------------------------------------------- routes
 async function cronAuth(req: Request) {
   const secret = await setting("cron_secret");
-  if (!secret || req.headers.get("x-cron-secret") !== secret) throw new HttpError(401, "Unauthorized");
+  const got = new TextEncoder().encode(req.headers.get("x-cron-secret") || ""), want = new TextEncoder().encode(secret || "");
+  let d = got.length ^ want.length; // constant-time compare
+  for (let i = 0; i < Math.max(got.length, want.length); i++) d |= (got[i] ?? 0) ^ (want[i] ?? 0);
+  if (!secret || d !== 0) throw new HttpError(401, "Unauthorized");
 }
 
 // Every object Delivrie creates in Stripe (customers, prices, checkouts, subscriptions, invoices) carries

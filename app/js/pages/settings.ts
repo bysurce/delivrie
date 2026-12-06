@@ -393,6 +393,13 @@ export async function profile(ctx) {
   on(root, "click", "[data-switch]", (_e, b) => { setTeam(b.dataset.switch); location.href = "/emails"; });
   on(root, "click", "[data-delacct]", async () => {
     if (!(await confirmModal({ title: "Delete account", desc: "This permanently deletes your login. It can’t be undone.", confirm: "Delete account", typed: "DELETE" }))) return;
-    try { await api("DELETE", "/account"); await sb.auth.signOut(); location.href = "/login?deleted=1"; } catch (e) { errToast(e); }
+    try { await api("DELETE", "/account"); await sb.auth.signOut(); location.href = "/login?deleted=1"; }
+    catch (e) {
+      // The API asks for a fresh sign-in (and two-factor, if it's on) before deleting: sign in again, come back here.
+      if ((e as Error)?.name !== "reauthentication_needed") return errToast(e);
+      if (!(await confirmModal({ title: "Sign in again", desc: "For your security, sign in again before deleting your account. You’ll come back here, and then have 15 minutes to delete it.", confirm: "Sign in again" }))) return;
+      await sb.auth.signOut();
+      location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
+    }
   });
 }

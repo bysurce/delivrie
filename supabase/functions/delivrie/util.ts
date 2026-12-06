@@ -55,6 +55,28 @@ export async function hmacUrl(secret: string, data: string) {
   return (await hmacB64(enc.encode(secret), data)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "").slice(0, 32);
 }
 
+/**
+ * Counts one request against a limit (`max` per `windowS` seconds, in the database). True = allowed. If the counter
+ * can't be reached it retries once and then says no: a limit that switches itself off under load isn't a limit.
+ */
+export async function rateHit(bucket: string, windowS: number, max: number): Promise<boolean> {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const { data, error } = await db.rpc("rate_hit", { p_bucket: bucket, p_window_s: windowS, p_max: max });
+      if (!error) return data !== false;
+      console.error("rate limit", bucket.split(":")[0], error.message);
+    } catch (e) { console.error("rate limit", bucket.split(":")[0], e); }
+  }
+  return false;
+}
+
+/** How many hits a bucket has in the current window, without adding one. */
+export async function rateCount(bucket: string, windowS: number): Promise<number> {
+  const ws = new Date(Math.floor(Date.now() / 1000 / windowS) * windowS * 1000).toISOString();
+  const { data } = await db.from("rate_hits").select("n").eq("bucket", bucket).eq("window_start", ws).maybeSingle();
+  return Number(data?.n || 0);
+}
+
 let _settings: Record<string, string> | null = null;
 export async function setting(key: string): Promise<string> {
   if (!_settings) {

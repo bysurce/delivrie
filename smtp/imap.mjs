@@ -26,8 +26,12 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of fails) if (v.un
 
 // ---- the Delivrie API
 class ApiError extends Error { constructor(status, name, message) { super(message); this.status = status; this.name = name; } }
-async function api(key, method, path, body) {
-  const r = await fetch(API + path, { method, headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "user-agent": "Delivrie-IMAP/1.0" }, body: body ? JSON.stringify(body) : undefined });
+// With MAIL_RELAY_SECRET set (see server.mjs), sign-ins pass the client's address so the API's shared failed-login
+// count applies per client.
+const RELAY_SECRET = process.env.MAIL_RELAY_SECRET || "";
+async function api(key, method, path, body, clientIp) {
+  const relay = RELAY_SECRET && clientIp ? { "x-dlv-relay": RELAY_SECRET, "x-dlv-relay-ip": String(clientIp) } : {};
+  const r = await fetch(API + path, { method, headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "user-agent": "Delivrie-IMAP/1.0", ...relay }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(r.status, j.name || "error", j.message || `HTTP ${r.status}`);
   return j;
@@ -355,9 +359,10 @@ function session(sock, ip) {
   async function login(tag, user, pass) {
     if (blocked(ip)) { write(`${tag} NO [UNAVAILABLE] Too many failed logins, try again later`); return sock.end(); }
     user = String(user || "").trim().toLowerCase();
-    try { await api(pass, "GET", `/imap/folders?inbox=${encodeURIComponent(user)}`); }
+    try { await api(pass, "GET", `/imap/folders?inbox=${encodeURIComponent(user)}`, undefined, ip); }
     catch (e) {
       if (e.status >= 500) return write(`${tag} NO [UNAVAILABLE] Temporary problem, try again`);
+      if (e.name === "too_many_failures") { log({ ev: "auth_locked", ip }); write(`${tag} NO [UNAVAILABLE] Too many failed logins, try again later`); return sock.end(); }
       failed(ip); log({ ev: "auth_fail", ip, user, reason: e.name });
       return write(`${tag} NO [AUTHENTICATIONFAILED] Use the inbox's address as the username and a Delivrie API key that can use it as the password`);
     }

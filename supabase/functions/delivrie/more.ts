@@ -1,3 +1,4 @@
+import { webhookEndpoint } from "./safefetch.ts";
 // REST routes that close the gaps with Resend's API: duplicating broadcasts, automations and templates, updating
 // broadcasts, templates and segments, broadcast recipients and clicked links, contact imports, attachment downloads,
 // email share links and renaming API keys. Registered before the other route files so these paths win over
@@ -425,7 +426,7 @@ export function registerMore(route: Route, d: Deps) {
     d.needFull(c);
     if (!isUuid(p.id)) throw notFound("Webhook");
     const patch: Any = {};
-    if (b?.endpoint !== undefined) { if (!/^https:\/\//.test(String(b.endpoint))) throw bad("endpoint must be an https:// URL"); patch.endpoint = String(b.endpoint); }
+    if (b?.endpoint !== undefined) patch.endpoint = await webhookEndpoint(b.endpoint);
     if (b?.events !== undefined) { if (!Array.isArray(b.events) || !b.events.length) throw bad("Choose at least one event"); patch.events = b.events.map(String); }
     if (b?.status !== undefined) { if (!["enabled", "disabled"].includes(b.status)) throw bad("status is enabled or disabled"); patch.status = b.status; }
     if (!Object.keys(patch).length) throw bad("Pass endpoint, events or status");

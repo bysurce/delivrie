@@ -1,3 +1,4 @@
+import { safeFetch } from "./safefetch.ts";
 import { AwsError, sesv2 } from "./aws.ts";
 import { screenEmail } from "./armor.ts";
 import { saveInvite } from "./calendar.ts";
@@ -78,10 +79,12 @@ export async function attemptDelivery(d: Any, force = false) {
   let status = 0, text = "";
   try {
     const sig = await signWebhook(hook.signing_secret, d.event_id, ts, body);
-    const res = await fetch(hook.endpoint, {
-      method: "POST", body, redirect: "manual", signal: AbortSignal.timeout(15000),
+    // Checked again at every delivery: a name that pointed somewhere public when the webhook was saved could point
+    // inside a network now. Redirects aren't followed (a 3xx is a failed delivery, as before).
+    const res = await safeFetch(hook.endpoint, {
+      method: "POST", body, signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json", "user-agent": "Delivrie-Webhooks/1.0", "webhook-id": d.event_id, "webhook-timestamp": String(ts), "webhook-signature": sig },
-    });
+    }, { what: "The webhook endpoint", maxRedirects: 0 });
     status = res.status; text = (await res.text()).slice(0, 4000);
   } catch (e) { status = 0; text = (e as Error).message.slice(0, 500); }
   const attempts = (d.attempts || 0) + 1;

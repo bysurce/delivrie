@@ -34,12 +34,19 @@ function blocked(ip) { const f = fails.get(ip); return f && f.n >= 5 && f.until 
 function failed(ip) { const f = fails.get(ip) || { n: 0, until: 0 }; if (f.until < Date.now()) f.n = 0; f.n++; f.until = Date.now() + 15 * 60 * 1000; fails.set(ip, f); }
 setInterval(() => { const now = Date.now(); for (const [k, v] of fails) if (v.until < now) fails.delete(k); for (const [k, v] of keyCache) if (v.until < now) keyCache.delete(k); }, 60_000).unref();
 
-async function checkKey(key) {
+// With MAIL_RELAY_SECRET set (the same value as mail_relay_secret in Delivrie's system settings), the API counts failed
+// logins per client address across every machine and restart, and refuses an address after too many.
+const RELAY_SECRET = process.env.MAIL_RELAY_SECRET || "";
+export const relayHeaders = (ip) => (RELAY_SECRET && ip ? { "x-dlv-relay": RELAY_SECRET, "x-dlv-relay-ip": String(ip) } : {});
+export class LockedOut extends Error {}
+
+async function checkKey(key, ip) {
   if (!/^dlv_[A-Za-z0-9_-]{8,}$/.test(key)) return false;
   const h = sha(key), c = keyCache.get(h);
   if (c && c.until > Date.now()) return c.ok;
   // Any authenticated request that isn't 401 proves the key exists. Sending-only keys get 403 here, full keys 404.
-  const r = await fetch(`${API}/emails/00000000-0000-0000-0000-000000000000`, { headers: { authorization: `Bearer ${key}`, "user-agent": "Delivrie-SMTP/1.0" } });
+  const r = await fetch(`${API}/emails/00000000-0000-0000-0000-000000000000`, { headers: { authorization: `Bearer ${key}`, "user-agent": "Delivrie-SMTP/1.0", ...relayHeaders(ip) } });
+  if (r.status === 429) { const j = await r.json().catch(() => ({})); if (j.name === "too_many_failures") throw new LockedOut(); }
   if (r.status >= 500) throw new Error(`auth check ${r.status}`);
   const ok = r.status !== 401;
   keyCache.set(h, { ok, until: Date.now() + (ok ? 5 : 1) * 60 * 1000 });
@@ -92,7 +99,10 @@ function session(sock, ip, starttls = false) {
   async function finishAuth(user, pass) {
     if (blocked(ip)) { reply("421 4.7.0 Too many failed logins, try again later"); return io.end(); }
     let ok = false;
-    try { ok = await checkKey(pass); } catch (e) { log({ ev: "auth_error", ip, err: String(e) }); return reply("454 4.7.0 Temporary authentication failure, try again"); }
+    try { ok = await checkKey(pass, ip); } catch (e) {
+      if (e instanceof LockedOut) { log({ ev: "auth_locked", ip }); reply("421 4.7.0 Too many failed logins, try again later"); return io.end(); }
+      log({ ev: "auth_error", ip, err: String(e) }); return reply("454 4.7.0 Temporary authentication failure, try again");
+    }
     if (!ok) { failed(ip); log({ ev: "auth_fail", ip, user }); return reply("535 5.7.8 Authentication failed. Use any username (\"delivrie\" or the inbox address) and a Delivrie API key as the password."); }
     state.key = pass; log({ ev: "auth_ok", ip, key: pass.slice(0, 8) });
     reply("235 2.7.0 Authentication successful");

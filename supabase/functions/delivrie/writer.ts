@@ -1,3 +1,4 @@
+import { safeFetch, UnsafeUrl } from "./safefetch.ts";
 // AI writing for the email editor (Claude, through the Anthropic API):
 //   POST /ai/draft     write an email from a URL and/or a brief, in the team's brand voice
 //   POST /ai/rewrite   rewrite some blocks with an instruction ("shorter", "friendlier", your own words)
@@ -83,11 +84,9 @@ const MAX_PAGE = 2 * 1024 * 1024;
 export async function fetchPage(raw: string) {
   let u: URL;
   try { u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); } catch { throw bad("That isn't a valid URL"); }
-  const host = u.hostname.toLowerCase();
-  if (!/^https?:$/.test(u.protocol) || /^(localhost|.*\.local|.*\.internal|.*\.localhost)$/.test(host) || /^[\d.]+$/.test(host) || host.includes(":")) throw bad("Use a public website address");
   let res: Response;
-  try { res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "Mozilla/5.0 (compatible; DelivrieWriter/1.0; +https://delivrie.io/docs/ai-writing)", accept: "text/html,application/xhtml+xml,text/plain;q=0.8" } }); }
-  catch (e) { throw bad(`Couldn't open ${u.host}: ${(e as Error).message}`); }
+  try { res = await safeFetch(u, { signal: AbortSignal.timeout(15_000), headers: { "user-agent": "Mozilla/5.0 (compatible; DelivrieWriter/1.0; +https://delivrie.io)" } }, { https: false, what: "That page" }); }
+  catch (e) { if (e instanceof UnsafeUrl) throw e; throw bad(`Couldn't open ${u.host}: ${(e as Error).message}`); }
   if (!res.ok) throw bad(`${u.host} answered ${res.status}. Check the address, or paste the text into the brief instead.`);
   const type = res.headers.get("content-type") || "";
   if (!/html|text\/plain|xml/.test(type)) throw bad("That address isn't a web page. Paste the text into the brief instead.");

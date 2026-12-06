@@ -1,6 +1,8 @@
+import { safeFetch, UnsafeUrl, webhookEndpoint } from "./safefetch.ts";
+import { snsProblem } from "./sns.ts";
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY, agentSendDaily } from "./util.ts";
+import { rateCount, rateHit, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, AGENT_SEND_DAILY, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -121,15 +123,11 @@ async function domainVerifiedEmail(d: Any) {
 }
 
 // ---------------------------------------------------------------- auth
-// Rate limits (fixed one-second windows, counted in the database by rate_hit). If the counter isn't available
-// (the migration hasn't run, or the database is busy) requests go through rather than fail.
+// Rate limits (fixed one-second windows, counted in the database by rate_hit). If the counter can't be reached the
+// request is refused with a 429 rather than let through (rateHit in util.ts).
 const RATE = { key: 20, app: 20, user: 50 };
-let rateOff = false;
 async function rateCheck(bucket: string, perSecond: number) {
-  if (rateOff) return;
-  const { data, error } = await db.rpc("rate_hit", { p_bucket: bucket, p_window_s: 1, p_max: perSecond });
-  if (error) { if (/rate_hit|function|schema cache/i.test(error.message)) rateOff = true; console.error("rate limit", error.message); return; }
-  if (data === false) throw new HttpError(429, "rate_limit_exceeded", `Too many requests: the limit is ${perSecond} per second. Wait a moment and retry.`);
+  if (!(await rateHit(bucket, 1, perSecond))) throw new HttpError(429, "rate_limit_exceeded", `Too many requests: the limit is ${perSecond} per second. Wait a moment and retry.`);
 }
 /** A key limited to one inbox, or to a pod (the inboxes in it, now). Null scope = every inbox in the team. */
 async function keyScope(key: Any): Promise<{ inboxScope: string[] | null; podId: string | null }> {
@@ -145,6 +143,14 @@ async function scopeAddresses(c: Ctx): Promise<string[]> {
   const { data } = await db.from("inboxes").select("address").in("id", c.inboxScope);
   return (data || []).map((r: Any) => String(r.address).toLowerCase());
 }
+const BAD_KEYS = 100;
+/** The SMTP or IMAP client's address, when the request comes from our mail relay (signed with mail_relay_secret). */
+async function relayClientIp(req: Request): Promise<string | null> {
+  const sig = req.headers.get("x-dlv-relay"), ip = req.headers.get("x-dlv-relay-ip");
+  if (!sig || !ip) return null;
+  const secret = await setting("mail_relay_secret");
+  return secret && sameSecret(sig, secret) ? ip.trim().slice(0, 64) : null;
+}
 async function authenticate(req: Request): Promise<Ctx> {
   const h = req.headers.get("authorization") || "";
   const token = h.replace(/^Bearer\s+/i, "").trim();
@@ -152,9 +158,23 @@ async function authenticate(req: Request): Promise<Ctx> {
   const ip = clientIp(req);
   await assertNotBlocked(ip);
   if (!token) throw new HttpError(401, "missing_api_key", "Missing API key in the Authorization header. Use Authorization: Bearer dlv_xxx");
+  // Failed keys are counted per network address, in the database (so every server and the SMTP and IMAP relays share
+  // the count): after BAD_KEYS failures in 15 minutes that address gets 429s until the window ends. The relays pass
+  // the real client's address, signed with a shared secret; without it, their requests aren't counted here (they
+  // keep their own per-machine count) so one attacker can't lock every SMTP user out.
+  const relayed = await relayClientIp(req);
+  const failIp = relayed || (/^Delivrie-(SMTP|IMAP)\//.test(ua) ? null : ip);
+  const maxBad = relayed ? 20 : BAD_KEYS; // mail clients: 20 failed logins in 15 minutes, as one person typing
+  const badKey = async (name: string, message: string) => {
+    if (failIp) await rateHit(`badkey:${failIp}`, 900, maxBad);
+    return new HttpError(401, name, message);
+  };
+  if (failIp && (token.startsWith("dlv_") || token.startsWith("dlvo_")) && (await rateCount(`badkey:${failIp}`, 900)) >= maxBad) {
+    throw new HttpError(429, "too_many_failures", "Too many requests with invalid API keys from your network. Wait 15 minutes, then check the key you're using.");
+  }
   if (token.startsWith("dlv_")) {
     const { data: key } = await db.from("api_keys").select("*").eq("key_hash", await sha256(token)).maybeSingle();
-    if (!key) throw new HttpError(401, "invalid_api_key", "API key is invalid");
+    if (!key) throw await badKey("invalid_api_key", "API key is invalid");
     if (key.expires_at && new Date(key.expires_at).getTime() <= Date.now()) throw new HttpError(401, "api_key_expired", `This API key expired on ${new Date(key.expires_at).toUTCString()}. Create a new one in API keys.`);
     await rateCheck(`key:${key.id}`, RATE.key);
     const { data: owner } = await db.from("teams").select("closed_at").eq("id", key.team_id).maybeSingle();
@@ -165,7 +185,7 @@ async function authenticate(req: Request): Promise<Ctx> {
   }
   // Connected apps (OAuth access tokens for MCP clients)
   if (token.startsWith("dlvo_")) {
-    const g = await oauthGrantFromToken(token);
+    const g = await oauthGrantFromToken(token).catch(async (e) => { throw e instanceof HttpError && e.status === 401 ? await badKey(e.name, e.message) : e; });
     await rateCheck(`app:${g.id || g.user_id}`, RATE.app);
     return { teamId: g.team_id, userId: g.user_id, apiKey: null, permission: "full", via: "api", userAgent: ua || g.client_name, scopes: g.scopes, app: g.client_name || "Connected app", ip };
   }
@@ -410,30 +430,13 @@ export function parseWhen(v: unknown): Date | null {
 }
 
 // Attachments sent as { path: "https://…" } are downloaded when the email is accepted (up to 40 MB, 20 s).
-// Only public https URLs: no IP literals, localhost or internal names.
+// Only public https URLs, checked on every redirect (safefetch.ts).
 async function fetchAttachment(path: string) {
   let u: URL;
   try { u = new URL(path); } catch { throw bad(`Attachment path isn't a URL: ${path.slice(0, 200)}`); }
-  const publicHttps = (x: URL) => {
-    const host = x.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    return x.protocol === "https:" && !/^(localhost|.*\.local|.*\.internal|.*\.localhost)$/.test(host) && !/^[\d.]+$/.test(host) && !host.includes(":");
-  };
-  if (!publicHttps(u)) throw bad("Attachment paths must be public https:// URLs");
-  // Redirects are followed by hand so every hop gets the same check (a public URL can't bounce us to an internal one).
   let res: Response | null = null;
-  const deadline = AbortSignal.timeout(20_000);
-  for (let hop = 0; hop <= 5; hop++) {
-    try { res = await fetch(u, { redirect: "manual", signal: deadline, headers: { "user-agent": "Delivrie attachment fetcher (+https://delivrie.io/docs/send-email)" } }); }
-    catch (e) { throw bad(`Couldn't download the attachment at ${u.origin}${u.pathname}: ${(e as Error).message}`); }
-    const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
-    if (!loc) break;
-    await res.body?.cancel();
-    let next: URL;
-    try { next = new URL(loc, u); } catch { throw bad(`The attachment at ${u.origin}${u.pathname} redirects to an invalid address`); }
-    if (!publicHttps(next)) throw bad("Attachment paths must be public https:// URLs (including where they redirect)");
-    if (hop === 5) throw bad(`The attachment at ${u.origin}${u.pathname} redirects too many times`);
-    u = next;
-  }
+  try { res = await safeFetch(u, { signal: AbortSignal.timeout(20_000), headers: { "user-agent": "Delivrie attachment fetcher (+https://delivrie.io/docs/send-email)" } }, { what: "The attachment path" }); }
+  catch (e) { if (e instanceof UnsafeUrl) throw bad(e.message); throw bad(`Couldn't download the attachment at ${u.origin}${u.pathname}: ${(e as Error).message}`); }
   if (!res) throw bad("Couldn't download the attachment");
   if (!res.ok) throw bad(`Couldn't download the attachment at ${u.origin}${u.pathname}: the server answered ${res.status}`);
   if (Number(res.headers.get("content-length") || 0) > 40 * 1024 * 1024) throw bad("Attachments are limited to 40 MB per email");
@@ -1366,7 +1369,7 @@ route("POST", "/templates/:id/publish", async (_r, c, p) => {
 route("GET", "/webhooks", async (_r, c) => { needFull(c); const { data } = await db.from("webhooks").select("id,endpoint,events,status,created_at").eq("team_id", c.teamId); return list(data || []); });
 route("POST", "/webhooks", async (_r, c, _p, _u, b) => {
   needFull(c);
-  if (!/^https:\/\//.test(String(b?.endpoint || ""))) throw bad("endpoint must be an https:// URL");
+  await webhookEndpoint(b?.endpoint);
   if (!Array.isArray(b?.events) || !b.events.length) throw bad("Choose at least one event");
   await checkLimit(c, "webhooks", "webhooks", "webhook endpoint");
   const secret = "whsec_" + btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));
@@ -1577,11 +1580,9 @@ route("POST", "/dashboard/ai-activity/:id/undo", dash(async (_r, c, p, _u, b) =>
 route("POST", "/dashboard/fetch-css", dash(async (_r, _c, _p, _u, b) => {
   let u: URL;
   try { u = new URL(String(b?.url || "")); } catch { throw bad("That isn't a valid stylesheet address"); }
-  const host = u.hostname.toLowerCase();
-  if (u.protocol !== "https:" || /^(localhost|.*\.local|.*\.internal|.*\.localhost)$/.test(host) || /^[\d.]+$/.test(host) || host.includes(":")) throw bad("Only public https stylesheets can be fetched");
   let res: Response;
-  try { res = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(10_000), headers: { accept: "text/css,*/*;q=0.1", "user-agent": "Delivrie/1.0 (+https://delivrie.io)" } }); }
-  catch (e) { throw bad(`couldn’t reach ${u.host} (${(e as Error).message})`); }
+  try { res = await safeFetch(u, { signal: AbortSignal.timeout(10_000), headers: { accept: "text/css,*/*;q=0.1", "user-agent": "Delivrie/1.0 (+https://delivrie.io)" } }, { what: "The stylesheet address" }); }
+  catch (e) { if (e instanceof UnsafeUrl) throw bad(e.message); throw bad(`couldn’t reach ${u.host} (${(e as Error).message})`); }
   if (!res.ok) throw bad(`${u.host} answered ${res.status}`);
   if (!/text\/css|text\/plain/i.test(res.headers.get("content-type") || "")) throw bad("that address isn’t a stylesheet");
   const css = new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()).slice(0, 300 * 1024));
@@ -1701,6 +1702,11 @@ route("DELETE", "/dashboard/team", dash(async (_r, c, _p, _u, b) => {
 route("POST", "/dashboard/oauth/authorize", dash(async (_r, c, _p, _u, b) => oauthAuthorize(c.teamId, c.userId!, b || {})));
 route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));
 
+/** The claims of a JWT that has already been checked (db.auth.getUser), for amr and aal. */
+function jwtClaims(token: string): Any {
+  try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(token.split(".")[1].length / 4) * 4, "=")), (c) => c.charCodeAt(0)))); }
+  catch { return {}; }
+}
 // account endpoints work without a team
 async function accountRoutes(req: Request, path: string): Promise<Response | null> {
   if (!path.startsWith("/account")) return null;
@@ -1708,6 +1714,14 @@ async function accountRoutes(req: Request, path: string): Promise<Response | nul
   const { data: u } = await db.auth.getUser(token);
   if (!u?.user) throw new HttpError(401, "unauthorized", "Log in again");
   if (req.method === "DELETE" && path === "/account") {
+    // Deleting an account needs a fresh sign-in (in the last 15 minutes) and, when the account has two-factor on, a
+    // session that passed it. A stolen or forgotten session alone can't delete anyone.
+    const claims = jwtClaims(token);
+    const signedInAt = Math.max(0, ...((claims.amr || []) as Any[]).map((a) => Number(a?.timestamp) || 0));
+    const hasMfa = (u.user.factors || []).some((f: Any) => f.status === "verified");
+    if (Date.now() / 1000 - signedInAt > 15 * 60 || (hasMfa && claims.aal !== "aal2")) {
+      throw new HttpError(401, "reauthentication_needed", "For your security, sign in again to delete your account");
+    }
     const { data: admin } = await db.from("team_members").select("team_id").eq("user_id", u.user.id).eq("role", "admin");
     for (const a of admin || []) {
       const { count } = await db.from("team_members").select("user_id", { count: "exact", head: true }).eq("team_id", a.team_id);
@@ -1793,7 +1807,7 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     // Contact-sales form on delivrie.io/contact-sales. Five an hour from one network address.
     const ip = clientIp(req);
     await assertNotBlocked(ip);
-    if (ip) { const { data: ok, error: rlErr } = await db.rpc("rate_hit", { p_bucket: `lead:${ip}`, p_window_s: 3600, p_max: 5 }); if (!rlErr && ok === false) return json({ error: "You’ve sent a few messages already. Email sales@delivrie.io and we’ll reply there." }, 429); }
+    if (ip && !(await rateHit(`lead:${ip}`, 3600, 5))) return json({ error: "You’ve sent a few messages already. Email sales@delivrie.io and we’ll reply there." }, 429);
     let b: Any = {};
     try { b = await req.json(); } catch { /* empty body */ }
     const s = (k: string, n: number) => String(b?.[k] ?? "").trim().slice(0, n);
@@ -1824,7 +1838,7 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
   if (path.startsWith("/public/wrapped")) {
     try {
       const ip = clientIp(req);
-      const limit = async (bucket: string, max: number) => { if (!ip) return; const { data: ok, error } = await db.rpc("rate_hit", { p_bucket: `${bucket}:${ip}`, p_window_s: 3600, p_max: max }); if (!error && ok === false) throw new HttpError(429, "rate_limited", "That’s a lot of Wrapped for one hour. Try again later."); };
+      const limit = async (bucket: string, max: number) => { if (!ip) return; if (!(await rateHit(`${bucket}:${ip}`, 3600, max))) throw new HttpError(429, "rate_limited", "That’s a lot of Wrapped for one hour. Try again later."); };
       let b: Any = {};
       if (req.method === "POST") { try { b = await req.json(); } catch { /* empty */ } }
       if (path === "/public/wrapped" && req.method === "GET") {
@@ -1922,7 +1936,23 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
 }
 
 // ---------------------------------------------------------------- server
-Deno.serve(async (req) => {
+// Dashboard-only routes answer browsers on Delivrie's own site and local development only. (Credentials are headers,
+// never cookies, so this is a second wall: another site's page can't call /dashboard/* from a visitor's browser.)
+const DASH_ORIGINS = /^https:\/\/(www\.)?delivrie\.io$|^https:\/\/delivrie[a-z0-9-]*\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+function dashboardCors(req: Request, res: Response) {
+  const path = new URL(req.url).pathname.replace(/^.*?\/delivrie(?=\/|$)/, "").replace(/^\/api(?=\/)/, "");
+  if (!path.startsWith("/dashboard/")) return res;
+  const origin = req.headers.get("origin") || "";
+  try {
+    res.headers.set("access-control-allow-origin", DASH_ORIGINS.test(origin) ? origin : "https://delivrie.io");
+    res.headers.append("vary", "Origin");
+  } catch { /* immutable headers (an upgraded socket): leave as is */ }
+  return res;
+}
+
+Deno.serve(async (req) => dashboardCors(req, await handle(req)));
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
   const path = url.pathname.replace(/^.*?\/delivrie(?=\/|$)/, "").replace(/^\/api(?=\/)/, "").replace(/\/+$/, "") || "/";
@@ -1932,6 +1962,14 @@ Deno.serve(async (req) => {
     if (path === "/events/ses" && req.method === "POST") {
       if (!sameSecret(url.searchParams.get("token") || "", (await setting("link_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       const msg = JSON.parse(await req.text());
+      // Amazon's signature (sns.ts). "sns_verify" = "enforce" rejects unsigned or forged messages; until then they're
+      // only reported, so a bug here can't drop real bounce and complaint events. The last result is kept for checks.
+      const problem = await snsProblem(msg);
+      waitUntil(db.from("system_settings").upsert({ key: "sns_verify_last", value: JSON.stringify({ ok: !problem, problem, type: msg?.Type, at: new Date().toISOString() }) }).then(() => {}, () => {}));
+      if (problem) {
+        console.error("sns signature", problem, msg?.TopicArn);
+        if ((await setting("sns_verify")) === "enforce") return json({ error: "invalid signature" }, 403);
+      }
       if (msg.Type === "SubscriptionConfirmation") {
         const sub = new URL(msg.SubscribeURL);
         if (/^sns\.[a-z0-9-]+\.amazonaws\.com$/.test(sub.hostname)) await fetch(sub.toString());
@@ -1976,6 +2014,13 @@ Deno.serve(async (req) => {
     if (path === "/cron" && req.method === "POST") {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       return json(await runCron());
+    }
+    // Which address headers reach the function, and the address clientIp() picks (scheduler secret required).
+    if (path === "/selftest/headers" && req.method === "POST") {
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", (await setting("cron_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
+      const h: Record<string, string | null> = {};
+      for (const k of ["cf-connecting-ip", "x-forwarded-for", "x-real-ip", "true-client-ip", "x-envoy-external-address", "x-client-ip", "forwarded", "cf-ray"]) h[k] = req.headers.get(k);
+      return json({ headers: h, client_ip: clientIp(req) });
     }
     // Runs the agent-mail checks against the live API in Delivrie's own team (scheduler secret required).
     if (path === "/selftest/agent-mail" && req.method === "POST") {
@@ -2034,7 +2079,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorJson(e);
   }
-});
+}
 
 /**
  * End-to-end checks for agent mail, run inside the API with real (temporary) keys whose secret nobody holds:

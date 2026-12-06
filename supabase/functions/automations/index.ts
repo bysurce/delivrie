@@ -29,7 +29,7 @@ async function auth(req: Request) {
   if (internal) {
     const { data: s } = await db.from("system_settings").select("value").eq("key", "cron_secret").maybeSingle();
     const teamId = req.headers.get("x-team-id") || "";
-    if (!s?.value || internal !== s.value || !teamId) throw new HttpError(401, "unauthorized", "Unauthorized");
+    if (!s?.value || !sameSecret(internal, String(s.value)) || !teamId) throw new HttpError(401, "unauthorized", "Unauthorized");
     return { teamId, dashboard: true, full: true };
   }
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -286,10 +286,18 @@ function nextFire(t: Any, from = new Date()) {
 }
 
 // ---------------------------------------------------------------- routes
+/** Compares two secrets in constant time, so the time taken doesn't reveal how much of a guess was right. */
+function sameSecret(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+}
+
 async function handle(req: Request, path: string) {
   if (path === "/cron" && req.method === "POST") {
     const { data: s } = await db.from("system_settings").select("value").eq("key", "cron_secret").maybeSingle();
-    if (!s?.value || req.headers.get("x-cron-secret") !== s.value) throw new HttpError(401, "unauthorized", "Unauthorized");
+    if (!s?.value || !sameSecret(req.headers.get("x-cron-secret") || "", String(s.value))) throw new HttpError(401, "unauthorized", "Unauthorized");
     const scheduled = await fireSchedules();
     const processed = await processDue();
     return json({ scheduled, processed });

@@ -4,7 +4,7 @@
 //
 // POST /public/docs/ask { question, history?: [{ role, content }], page?: "/docs/inbox" }
 // → text/event-stream: event "sources" [{ n, title, url, kind }], then "delta" { t }, then "done" (or "error").
-import { type Any, db, CORS } from "./util.ts";
+import { type Any, db, CORS, rateHit } from "./util.ts";
 import { CHUNKS } from "./docs-ai-index.js";
 
 const MODEL = Deno.env.get("DOCS_AI_MODEL") || Deno.env.get("ASK_MODEL") || "claude-haiku-5-5";
@@ -111,12 +111,8 @@ export function searchSections(query: string, page = "", n = MAX_SOURCES) {
 
 // ---------------------------------------------------------------- limits
 async function allowed(ip: string) {
-  try {
-    const m = await db.rpc("rate_hit", { p_bucket: `docsai:m:${ip}`, p_window_s: 60, p_max: PER_MINUTE });
-    if (m.data === false) return "You're asking quickly. Wait a minute and try again.";
-    const d = await db.rpc("rate_hit", { p_bucket: `docsai:d:${ip}`, p_window_s: 86400, p_max: PER_DAY });
-    if (d.data === false) return "You've reached today's limit for the docs AI. It resets tomorrow; the docs search still works.";
-  } catch (e) { console.error("docs ai rate", e); }
+  if (!(await rateHit(`docsai:m:${ip}`, 60, PER_MINUTE))) return "You're asking quickly. Wait a minute and try again.";
+  if (!(await rateHit(`docsai:d:${ip}`, 86400, PER_DAY))) return "You've reached today's limit for the docs AI. It resets tomorrow; the docs search still works.";
   return null;
 }
 
