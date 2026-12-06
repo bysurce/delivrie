@@ -2052,6 +2052,10 @@ async function agentMailSelfTest(req: Request) {
     check("metadata merges and removes", meta.ok && meta.v?.metadata?.plan === "pro" && !("customer" in (meta.v?.metadata || {})), meta);
     const badRule = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { send_rules: { allow: ["not an address"] } });
     check("invalid rule refused", !badRule.ok && badRule.status === 422, badRule);
+    const autoOn = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { agent: { reply_mode: "send" } });
+    check("API key can't turn on automatic replies", !autoOn.ok && autoOn.status === 403, autoOn);
+    const draftMode = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { agent: { reply_mode: "draft" } });
+    check("API key can keep replies as drafts", draftMode.ok && draftMode.v?.agent?.reply_mode === "draft", draftMode);
     // pod key
     const podCtx = await ctxFor(await keyRow({ pod_id: pod.v?.id }));
     const podList = await call(podCtx, "GET", "/inboxes");

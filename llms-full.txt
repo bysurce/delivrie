@@ -3733,7 +3733,7 @@ Each inbox can have an agent that reads every new email and acts on it within th
 
 | Action | What the agent does |
 | --- | --- |
-| Draft replies | Writes a reply in the conversation for someone to review and send. **It never sends replies itself.** |
+| Reply | Writes a reply to the sender. Under **Replies** you choose **Wait for my approval** (the default: it's a draft someone reviews and sends) or **Send replies automatically**. |
 | Add labels | Sorts conversations with your labels, creating new ones when needed |
 | Mark spam | Moves scams, phishing and bulk mail to Spam |
 | Archive | Files mail that needs no reply, like receipts and notifications |
@@ -3828,6 +3828,10 @@ curl -X POST https://delivrie.io/api/inbox/events/EVENT_ID/respond \
 
 The answer goes to the organizer from the inbox's address as a standard calendar reply, so their calendar shows it. Events: `inbox.calendar.invite`, `inbox.calendar.cancelled` and `inbox.calendar.responded`. MCP tools: `list_calendar_events` and `respond_to_invite`. Invites in emails the [screening](#prompt-injection-screening) marks dangerous aren't added.
 
+### Automatic replies
+
+With **Send replies automatically** on, the agent answers new mail itself, from the inbox's address, in the same conversation. It writes a draft for approval instead when the email was flagged by [screening](#prompt-injection-screening) or failed DMARC, when it looks automatic or bulk (auto-replies, newsletters, mailing lists, no-reply senders), or after it has replied 3 times in one conversation in a day, so two auto-responders can't loop. The draft's note says why it wasn't sent.
+
 ## Spam and forged senders
 
 A new conversation goes straight to **Spam** when the receiving server flags it as spam or a virus, or when it fails **DMARC**, which means the domain in its From address didn't send it (the sender is forged). The inbox agent and label rules don't run on it. If you move it back with **Not spam**, it stays in your Inbox.
@@ -3869,7 +3873,7 @@ Flagged emails show a warning in the dashboard, carry `screening: { verdict, rea
 | `DELETE /inbox/drafts/:id` | Discard a draft |
 | `GET /inbox/labels` | List labels |
 
-The `agent` object: `enabled` (boolean), `instructions` (up to 4,000 characters), `tone` (`friendly`, `professional`, `concise` or your own words), `actions` (any of `draft_reply`, `add_labels`, `archive`, `mark_spam`, `assign`, `add_note`, `forward`), `forward_to` (up to 5 addresses, required for `forward`) and `signature`. Changing inboxes and their agent needs a full access key, or the `manage` scope for connected apps.
+The `agent` object: `enabled` (boolean), `instructions` (up to 4,000 characters), `tone` (`friendly`, `professional`, `concise` or your own words), `actions` (any of `draft_reply`, `add_labels`, `archive`, `mark_spam`, `assign`, `add_note`, `forward`), `forward_to` (up to 5 addresses, required for `forward`), `signature` and `reply_mode` (`draft`, the default, or `send`). Only a person in the dashboard can switch `reply_mode` to `send`; the API can switch it back to `draft`. Changing inboxes and their agent needs a full access key, or the `manage` scope for connected apps.
 
 ```bash
 # Turn on the agent for the support inbox

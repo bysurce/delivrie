@@ -348,7 +348,7 @@ export function registerInbox(route: Route, d: Deps) {
     const name = String(b?.name || address.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (x) => x.toUpperCase())).trim().slice(0, 60);
     const { data: i, error } = await db.from("inboxes").insert({
       team_id: c.teamId, domain_id: dom.id, address, name: name || "Inbox", description: b?.description ? String(b.description).slice(0, 300) : null,
-      agent: agentConfig(b?.agent || {}), created_by: c.userId, pod_id: podId, ...settings,
+      agent: (() => { const a = agentConfig(b?.agent || {}); if (a.reply_mode === "send" && c.via !== "dashboard") throw new HttpError(403, "restricted_api_key", "Only a person in the dashboard can let the agent send replies automatically. Create the inbox, then turn it on in its settings."); return a; })(), created_by: c.userId, pod_id: podId, ...settings,
     }).select().single();
     if (error) throw /duplicate|unique/.test(error.message) ? new HttpError(409, "address_taken", shared ? `${address} is taken. Try another username.` : `There's already an inbox for ${address}`) : bad(error.message);
     if (c.inboxScope) c.inboxScope.push(i.id); // a pod key can use the inbox it just made
@@ -363,6 +363,8 @@ export function registerInbox(route: Route, d: Deps) {
     if (b?.name !== undefined) { const n = String(b.name || "").trim().slice(0, 60); if (!n) throw bad("name can't be empty"); patch.name = n; }
     if (b?.description !== undefined) patch.description = b.description ? String(b.description).slice(0, 300) : null;
     if (b?.agent !== undefined) patch.agent = agentConfig(b.agent, i.agent);
+    // Letting the agent send replies by itself loosens a guardrail, so only a person in the dashboard can turn it on.
+    if (patch.agent?.reply_mode === "send" && i.agent?.reply_mode !== "send" && c.via !== "dashboard") throw new HttpError(403, "restricted_api_key", "Only a person in the dashboard can let the agent send replies automatically (Inbox → inbox settings → Replies). The API can switch it back to draft.");
     Object.assign(patch, settingsFrom(b, i));
     if (b?.pod !== undefined || b?.pod_id !== undefined) {
       if (c.podId) throw new HttpError(403, "restricted_api_key", "This API key can't move inboxes between pods");

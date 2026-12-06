@@ -12,7 +12,7 @@
   <meta property="og:title" content="Delivrie for Claude Code: give your coding agent an email address · Delivrie"><meta property="og:description" content="Install the Delivrie plugin once and Claude Code can send, read and fix email for your app, with skills, an MCP server and approvals for anything risky."><meta property="og:image" content="https://delivrie.io/assets/og-image.jpg?v=7"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Email API and skills for your agents, beside the Delivrie emails dashboard."><meta name="twitter:image" content="https://delivrie.io/assets/og-image.jpg?v=7"><meta name="twitter:image:alt" content="Email API and skills for your agents, beside the Delivrie emails dashboard.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://delivrie.io/product/agents">
-  <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico?v=3" sizes="48x48"><link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=3">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="Delivrie changelog" href="/changelog.xml">
@@ -67,7 +67,7 @@
     <p>Create an inbox and your agent gets its own address on agents.delivrie.io straight away. No domain, no DNS. Replies land in it, threaded, and it can send from it.</p>
     <ul class="w-ticks"><li><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L9.5 17L19 7.5"/></svg><span>A key per inbox, so each agent only sees its own mail</span></li><li><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L9.5 17L19 7.5"/></svg><span>New mail as it arrives over a WebSocket, no public URL needed</span></li><li><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L9.5 17L19 7.5"/></svg><span>Read it over IMAP and send over SMTP, like any mailbox</span></li><li><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5L9.5 17L19 7.5"/></svg><span>Allow and block lists, and pods to group inboxes per customer</span></li></ul>
     <a class="w-link" href="/docs/inbox#instant-addresses-for-agents">Inbox docs <span>→</span></a></div>
-  <div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-nodejs921-0">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs921-1">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs921-2">IMAP</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-nodejs921-0" role="tabpanel"><code><span class="k">import</span> { Delivrie } <span class="k">from</span> <span class="s">&#x27;delivrie&#x27;</span>;
+  <div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-nodejs5090-0">Node.js</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs5090-1">cURL</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-nodejs5090-2">IMAP</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-nodejs5090-0" role="tabpanel"><code><span class="k">import</span> { Delivrie } <span class="k">from</span> <span class="s">&#x27;delivrie&#x27;</span>;
 
 <span class="k">const</span> delivrie = <span class="k">new</span> Delivrie(process.env.DELIVRIE_API_KEY);
 
@@ -75,12 +75,12 @@
   username: <span class="s">&#x27;acme-research&#x27;</span>,
   name: <span class="s">&#x27;Research agent&#x27;</span>,
 });
-<span class="c">// inbox.address → &#x27;acme-research@agents.delivrie.io&#x27;</span></code></pre><pre id="cb-nodejs921-1" role="tabpanel" hidden><code>curl -X POST https://delivrie.io/api/inboxes \
+<span class="c">// inbox.address → &#x27;acme-research@agents.delivrie.io&#x27;</span></code></pre><pre id="cb-nodejs5090-1" role="tabpanel" hidden><code>curl -X POST https://delivrie.io/api/inboxes \
   -H <span class="s">&quot;Authorization: Bearer $DELIVRIE_API_KEY&quot;</span> \
   -H <span class="s">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="s">&#x27;{&quot;username&quot;: &quot;acme-research&quot;, &quot;name&quot;: &quot;Research agent&quot;}&#x27;</span>
 
-<span class="c"># → {&quot;address&quot;: &quot;acme-research@agents.delivrie.io&quot;, ...}</span></code></pre><pre id="cb-nodejs921-2" role="tabpanel" hidden><code><span class="k">import</span> imaplib, os
+<span class="c"># → {&quot;address&quot;: &quot;acme-research@agents.delivrie.io&quot;, ...}</span></code></pre><pre id="cb-nodejs5090-2" role="tabpanel" hidden><code><span class="k">import</span> imaplib, os
 
 m = imaplib.IMAP4_SSL(<span class="s">&quot;imap.delivrie.io&quot;</span>)
 m.login(<span class="s">&quot;acme-research@agents.delivrie.io&quot;</span>, os.environ[<span class="s">&quot;DELIVRIE_INBOX_KEY&quot;</span>])
@@ -96,17 +96,17 @@ typ, ids = m.search(None, <span class="s">&quot;UNSEEN&quot;</span>)</code></pre
   <div class="l"><h2 class="w-h2">Using another agent? Connect over MCP</h2>
     <p>Cursor, Codex, VS Code and any MCP client get the same tools. Sign in once; scopes are yours to choose.</p>
     <a class="w-link" href="/docs/mcp">MCP docs <span>→</span></a></div>
-  <div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-cursor3282-0">Cursor</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor3282-1">Codex</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor3282-2">VS Code</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor3282-3">Other</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-cursor3282-0" role="tabpanel"><code><span class="c">// ~/.cursor/mcp.json</span>
+  <div class="w-code "><div class="tb"><div class="tl" role="tablist" aria-label="Language"><button type="button" role="tab" class="ct on" aria-selected="true" aria-controls="cb-cursor2869-0">Cursor</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor2869-1">Codex</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor2869-2">VS Code</button><button type="button" role="tab" class="ct" aria-selected="false" aria-controls="cb-cursor2869-3">Other</button></div><span class="sp"></span><button type="button" class="w-copy" data-copy-pane aria-label="Copy code"><svg class="w-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 8.5H10.5C9.39543 8.5 8.5 9.39543 8.5 10.5V18.5C8.5 19.6046 9.39543 20.5 10.5 20.5H18.5C19.6046 20.5 20.5 19.6046 20.5 18.5V10.5C20.5 9.39543 19.6046 8.5 18.5 8.5Z"/><path d="M15.5 8.5V5.5C15.5 4.4 14.6 3.5 13.5 3.5H5.5C4.4 3.5 3.5 4.4 3.5 5.5V13.5C3.5 14.6 4.4 15.5 5.5 15.5H8.5"/></svg></button></div><div class="bd"><pre id="cb-cursor2869-0" role="tabpanel"><code><span class="c">// ~/.cursor/mcp.json</span>
 {
   <span class="s">&quot;mcpServers&quot;</span>: {
     <span class="s">&quot;delivrie&quot;</span>: {
       <span class="s">&quot;url&quot;</span>: <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>
     }
   }
-}</code></pre><pre id="cb-cursor3282-1" role="tabpanel" hidden><code><span class="c"># ~/.codex/config.toml</span>
+}</code></pre><pre id="cb-cursor2869-1" role="tabpanel" hidden><code><span class="c"># ~/.codex/config.toml</span>
 [mcp_servers.delivrie]
 command = <span class="s">&quot;npx&quot;</span>
-args = [<span class="s">&quot;-y&quot;</span>, <span class="s">&quot;mcp-remote&quot;</span>, <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>]</code></pre><pre id="cb-cursor3282-2" role="tabpanel" hidden><code><span class="c">// .vscode/mcp.json</span>
+args = [<span class="s">&quot;-y&quot;</span>, <span class="s">&quot;mcp-remote&quot;</span>, <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>]</code></pre><pre id="cb-cursor2869-2" role="tabpanel" hidden><code><span class="c">// .vscode/mcp.json</span>
 {
   <span class="s">&quot;servers&quot;</span>: {
     <span class="s">&quot;delivrie&quot;</span>: {
@@ -114,7 +114,7 @@ args = [<span class="s">&quot;-y&quot;</span>, <span class="s">&quot;mcp-remote&
       <span class="s">&quot;url&quot;</span>: <span class="s">&quot;https://delivrie.io/api/mcp&quot;</span>
     }
   }
-}</code></pre><pre id="cb-cursor3282-3" role="tabpanel" hidden><code><span class="c"># Any MCP client that supports remote servers</span>
+}</code></pre><pre id="cb-cursor2869-3" role="tabpanel" hidden><code><span class="c"># Any MCP client that supports remote servers</span>
 URL     https://delivrie.io/api/mcp
 Auth    OAuth, or Authorization: Bearer dlv_your_key</code></pre></div></div>
 </section>

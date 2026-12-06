@@ -7,7 +7,7 @@ import { esc, icon, ago, fmtDateTime, num, toast, errToast, menu, formModal, mod
 const COLORS = ["#4c8df6", "#3fa672", "#e2b400", "#f2994a", "#a774f2", "#e5484d", "#8a8f98"];
 const FOLDERS = [["all", "All mail", "inbox"], ["unread", "Unread", "mail"], ["needs", "Needs reply", "reply"], ["mine", "Assigned to me", "users"], ["drafts", "Drafts", "edit"], ["sent", "Sent", "send"], ["archived", "Archived", "archive"], ["spam", "Spam", "alert"], ["trash", "Trash", "trash"]];
 const AGENT_ACTIONS: [string, string, string][] = [
-  ["draft_reply", "Draft replies", "Writes a reply for someone to review and send. It never sends on its own."],
+  ["draft_reply", "Reply", "Writes replies. Whether they wait for approval or send automatically is set under Replies."],
   ["add_labels", "Add labels", "Sorts conversations with your labels, creating new ones when needed."],
   ["mark_spam", "Mark spam", "Moves scams, phishing and bulk mail to Spam."],
   ["archive", "Archive", "Files mail that needs no reply, like receipts and notifications."],
@@ -15,7 +15,7 @@ const AGENT_ACTIONS: [string, string, string][] = [
   ["add_note", "Add notes", "Leaves internal notes for the team. Notes are never emailed."],
   ["forward", "Forward", "Forwards mail, but only to the addresses you list below."],
 ];
-const RUN_LABEL = { draft_reply: "Drafted a reply", add_labels: "Labelled", archive: "Archived", mark_spam: "Marked spam", assign: "Assigned", add_note: "Added a note", forward: "Forwarded" };
+const RUN_LABEL = { draft_reply: "Drafted a reply", send_reply: "Sent a reply", add_labels: "Labelled", archive: "Archived", mark_spam: "Marked spam", assign: "Assigned", add_note: "Added a note", forward: "Forwarded" };
 const needsReply = (t) => t.status === "open" && t.last_inbound_at && (!t.last_outbound_at || new Date(t.last_inbound_at) > new Date(t.last_outbound_at));
 const reSubject = (s) => /^re:/i.test(s) ? s : `Re: ${s}`;
 
@@ -524,7 +524,7 @@ export default async function inbox(ctx) {
   const lruleRow = (r: { label?: string; when?: string } = {}, dis = "") => `<div class="ib-lrule"><input class="input" name="lr_label" placeholder="Refunds" maxlength="40" value="${esc(r.label || "")}" ${dis}><input class="input" name="lr_when" placeholder="The customer asks for money back" maxlength="500" value="${esc(r.when || "")}" ${dis}>${dis ? "<span></span>" : `<button type="button" class="ibtn" data-del-lrule title="Remove">${icon("x", 13)}</button>`}</div>`;
   function inboxSettings(id) {
     const i = inboxes.find((x) => x.id === id); if (!i) return;
-    const a = { enabled: false, instructions: "", tone: "friendly", actions: ["draft_reply", "add_labels", "mark_spam"], forward_to: [], signature: "", ...(i.agent || {}) };
+    const a = { enabled: false, instructions: "", tone: "friendly", actions: ["draft_reply", "add_labels", "mark_spam"], forward_to: [], signature: "", reply_mode: "draft", ...(i.agent || {}) };
     const tones = ["friendly", "professional", "concise"];
     const dis = admin ? "" : "disabled";
     drawer({ title: esc(i.name), wide: true, body: `
@@ -553,12 +553,16 @@ export default async function inbox(ctx) {
       <div class="ib-lrules" data-lrules>${(i.label_rules || []).map((r) => lruleRow(r, dis)).join("")}</div>
       ${admin ? `<button type="button" class="btn btn-ghost btn-sm" data-add-lrule style="margin-bottom:16px">${icon("plus", 12)} Add a rule</button>` : ""}
       <h3 class="section-title" style="display:flex;align-items:center;gap:8px">${icon("sparkle", 14)} Agent</h3>
-      <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Run the agent on new mail</b><span class="hint" style="display:block">It reads each new email and acts within what you allow. It never sends replies itself: they wait as drafts for someone to review.</span></span><input type="checkbox" class="toggle" name="enabled" ${a.enabled ? "checked" : ""} ${dis}></label>
+      <label class="row-flex ib-agent-toggle" style="justify-content:space-between"><span><b>Run the agent on new mail</b><span class="hint" style="display:block">It reads each new email and acts within what you allow.</span></span><input type="checkbox" class="toggle" name="enabled" ${a.enabled ? "checked" : ""} ${dis}></label>
+      <div class="field"><label>Replies</label><div class="ib-actions">
+        <label class="ib-action"><input type="radio" name="reply_mode" value="draft" ${a.reply_mode !== "send" ? "checked" : ""} ${dis}><span><b>Wait for my approval</b><span class="hint">The agent writes each reply as a draft. Someone on the team reviews it and presses Send.</span></span></label>
+        <label class="ib-action"><input type="radio" name="reply_mode" value="send" ${a.reply_mode === "send" ? "checked" : ""} ${dis}><span><b>Send replies automatically</b><span class="hint">The agent answers on its own. It still drafts instead of sending for flagged or forged mail, newsletters and automatic emails, and after 3 replies in a conversation in a day.</span></span></label>
+      </div></div>
       <div class="field"><label>Instructions</label><textarea class="textarea" name="instructions" rows="6" placeholder="Who we are, what this inbox handles, how to answer common questions, when to hand over to a person, and what never to promise." ${dis}>${esc(a.instructions)}</textarea><div class="hint">Plain language works best. Include your refund policy, opening hours, links you want shared, and who handles what.</div></div>
       <div class="field"><label>Tone</label><div class="row-flex" style="gap:6px;flex-wrap:wrap">${tones.map((t) => `<label class="ib-chip"><input type="radio" name="tone" value="${t}" ${a.tone === t ? "checked" : ""} ${dis}>${t[0].toUpperCase() + t.slice(1)}</label>`).join("")}<label class="ib-chip"><input type="radio" name="tone" value="custom" ${tones.includes(a.tone) ? "" : "checked"} ${dis}>Custom</label><input class="input" name="tone_custom" placeholder="e.g. warm and plain-spoken" value="${tones.includes(a.tone) ? "" : esc(a.tone)}" style="flex:1;min-width:180px" ${dis}></div></div>
       <div class="field"><label>What the agent may do</label><div class="ib-actions">${AGENT_ACTIONS.map(([k, l, d]) => `<label class="ib-action"><input type="checkbox" name="act" value="${k}" ${a.actions.includes(k) ? "checked" : ""} ${dis}><span><b>${l}</b><span class="hint">${d}</span></span></label>`).join("")}</div></div>
       <div class="field"><label>Addresses it may forward to</label><input class="input mono" name="forward_to" value="${esc(a.forward_to.join(", "))}" placeholder="billing@yourcompany.com, oncall@yourcompany.com" ${dis}><div class="hint">Up to 5. The agent can't forward anywhere else, even if an email asks it to.</div></div>
-      <div class="field"><label>Agent's sign-off <span class="dim">Optional</span></label><textarea class="textarea" name="signature" rows="2" placeholder="The Acme team" ${dis}>${esc(a.signature)}</textarea><div class="hint">Ends the replies the agent drafts.</div></div>
+      <div class="field"><label>Agent's sign-off <span class="dim">Optional</span></label><textarea class="textarea" name="signature" rows="2" placeholder="The Acme team" ${dis}>${esc(a.signature)}</textarea><div class="hint">Ends the replies the agent writes.</div></div>
       ${admin ? `<div class="row-flex" style="justify-content:space-between;margin-top:8px"><button class="btn btn-ghost" data-del-inbox style="color:var(--red)">${icon("trash", 13)} Delete inbox</button><button class="btn btn-primary" data-save-inbox>Save</button></div>` : ""}
       <h3 class="section-title">Recent agent activity</h3><div data-runs><div class="ib-load" style="height:80px"><span class="spinner"></span></div></div>`,
       onMount(d, close) {
@@ -577,7 +581,7 @@ export default async function inbox(ctx) {
         d.querySelector("[data-save-inbox]")?.addEventListener("click", async (e) => {
           const b = e.currentTarget; b.disabled = true;
           const toneSel = d.querySelector("[name=tone]:checked")?.value || "friendly";
-          const agent = { enabled: f("enabled").checked, instructions: f("instructions").value, tone: toneSel === "custom" ? (f("tone_custom").value.trim() || "friendly") : toneSel, actions: [...d.querySelectorAll("[name=act]:checked")].map((x: El) => x.value), forward_to: f("forward_to").value, signature: f("signature").value };
+          const agent = { enabled: f("enabled").checked, instructions: f("instructions").value, tone: toneSel === "custom" ? (f("tone_custom").value.trim() || "friendly") : toneSel, actions: [...d.querySelectorAll("[name=act]:checked")].map((x: El) => x.value), forward_to: f("forward_to").value, signature: f("signature").value, reply_mode: d.querySelector("[name=reply_mode]:checked")?.value || "draft" };
           try {
             const listOf = (n) => f(n).value.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
             const when = f("deactivate_at").value;
@@ -591,7 +595,7 @@ export default async function inbox(ctx) {
               ...(when ? (new Date(when).toISOString() !== (i.deactivate_at || "") ? { deactivate_at: new Date(when).toISOString() } : {}) : i.deactivate_at ? { deactivate_at: null } : {}),
             });
             Object.assign(i, out);
-            drawSide(); toast(out.agent.enabled ? "Saved · the agent runs on new mail" : "Saved"); close();
+            drawSide(); toast(out.agent.enabled ? (out.agent.reply_mode === "send" ? "Saved · the agent replies to new mail automatically" : "Saved · the agent drafts replies for your approval") : "Saved"); close();
           } catch (err) { errToast(err); b.disabled = false; }
         });
         d.querySelector("[data-del-inbox]")?.addEventListener("click", async () => {
