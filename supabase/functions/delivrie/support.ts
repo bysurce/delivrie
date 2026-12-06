@@ -3,7 +3,7 @@
 // question with its headers, the domain's DNS checks). The team replies from Admin → Support, resolves it, and the
 // customer rates it. Replies left unread for 5 minutes go out by email (see supportCron).
 import { type Any, APP_URL, bad, db, domainOf, forbidden, HttpError, hmacUrl, json, LIMITS, notFound, setting, sha256, SYSTEM_FROM, waitUntil } from "./util.ts";
-import { hasAws } from "./ses.ts";
+import { hasAws, mailProviderName, otherMailServers } from "./ses.ts";
 import { deliver } from "./send.ts";
 import { searchSections } from "./docs-ai.ts";
 import { senderFor, SUPPORT_ADDRESS } from "../_shared/brand-email.ts";
@@ -129,6 +129,71 @@ async function accountContext(teamId: string | null) {
   return { plan: team?.plan_transactional || "free", domains: domains || [], findings, problem: problem?.[0] ? { ...problem[0], broadcast } : null, stats: { sent, bounced, complained: complained || 0 }, paused: team?.sending_paused_reason || null };
 }
 
+// ------------------------------------------------------------ the account, as the assistant sees it
+// Everything in the asking team's dashboard that helps explain "what's wrong": domains record by record (sending and
+// receiving), inboxes and their agents, mail that arrived or failed, webhooks, keys, usage and limits. Only ever the
+// team the person is signed in to; never another account. Each line is short so the whole picture fits the prompt.
+const ago = (d: string | null | undefined) => { if (!d) return "never"; const m = (Date.now() - new Date(d).getTime()) / 60000; return m < 60 ? `${Math.max(1, Math.round(m))} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+export async function accountSnapshot(teamId: string): Promise<string[]> {
+  const since7 = new Date(Date.now() - 7 * 86400e3).toISOString();
+  const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const q = <T,>(p: PromiseLike<{ data: T | null }>) => Promise.resolve(p).then((r) => r.data).catch(() => null);
+  const c = (p: PromiseLike<{ count: number | null }>) => Promise.resolve(p).then((r) => r.count || 0).catch(() => 0);
+  const [team, domains, inboxes, hooks, keys, members, failures, lastBroadcast, sentMonth, inbound7, otherMail, spam7, suppressions, subs, failedDeliveries] = await Promise.all([
+    q(db.from("teams").select("name,plan_transactional,plan_marketing,sending_paused_at,sending_paused_reason,created_at").eq("id", teamId).maybeSingle()),
+    q(db.from("domains").select("id,name,region,status,records,receiving_enabled,receiving_subdomain,receiving_mode,receiving_addresses,receiving_forward_to,open_tracking,click_tracking,ses_parked_at,verified_at,last_checked_at").eq("team_id", teamId).order("created_at")),
+    q(db.from("inboxes").select("id,name,address,agent,status").eq("team_id", teamId).order("created_at").limit(30)),
+    q(db.from("webhooks").select("id,endpoint,events,status").eq("team_id", teamId).limit(20)),
+    q(db.from("api_keys").select("name,permission,last_used_at,expires_at,domain_id,inbox_id,daily_limit").eq("team_id", teamId).order("created_at", { ascending: false }).limit(10)),
+    c(db.from("team_members").select("user_id", { count: "exact", head: true }).eq("team_id", teamId)),
+    q(db.from("emails").select("id,to,subject,status,error,created_at").eq("team_id", teamId).eq("direction", "outbound").in("status", PROBLEM).gte("created_at", since7).order("created_at", { ascending: false }).limit(5)),
+    q(db.from("broadcasts").select("name,status,recipients,sent_at,scheduled_at").eq("team_id", teamId).order("created_at", { ascending: false }).limit(1)),
+    c(db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("direction", "outbound").gte("created_at", month)),
+    c(db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("direction", "inbound").gte("created_at", since7)),
+    c(db.from("inbox_threads").select("id", { count: "exact", head: true }).eq("team_id", teamId).is("inbox_id", null).eq("status", "open")),
+    c(db.from("inbox_threads").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("status", "spam").gte("last_at", since7)),
+    c(db.from("suppressions").select("id", { count: "exact", head: true }).eq("team_id", teamId)),
+    c(db.from("teams").select("id", { count: "exact", head: true }).eq("parent_team_id", teamId)),
+    c(db.from("webhook_deliveries").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("delivered", false).gte("created_at", since7)),
+  ]) as Any[];
+  const out: string[] = [];
+  const plan = team?.plan_transactional || "free", lim = LIMITS[plan] || LIMITS.free;
+  out.push(`Account "${team?.name || ""}": plan ${plan}${team?.plan_marketing && team.plan_marketing !== "free" ? ` (marketing ${team.plan_marketing})` : ""}, ${members} member${members === 1 ? "" : "s"}${subs ? `, ${subs} sub-accounts` : ""}.`);
+  out.push(`Sent this month: ${sentMonth}${lim?.month ? ` of ${lim.month.toLocaleString("en-US")} included` : ""}${lim?.day ? ` (daily limit ${lim.day.toLocaleString("en-US")})` : ""}.`);
+  if (team?.sending_paused_at) out.push(`SENDING IS PAUSED since ${ago(team.sending_paused_at)}: ${team.sending_paused_reason || "see Settings"}.`);
+  if (!(domains || []).length) out.push("No domains yet: they can only send from the shared sandbox sender to their own team and test addresses, and can't receive mail on their own domain.");
+  // Root-domain mail providers are looked up only for domains whose receiving isn't working, to explain why.
+  const lookups = new Map<string, string[]>();
+  await Promise.all((domains || []).filter((d: Any) => d.receiving_enabled).map(async (d: Any) => {
+    const mx = (d.records || []).find((r: Any) => r.group === "receiving" && r.type === "MX");
+    if (mx?.status !== "verified") lookups.set(d.id, await otherMailServers(d.name).catch(() => []));
+  }));
+  for (const d of domains || []) {
+    const recs = (d.records || []) as Any[];
+    const bad = recs.filter((r) => r.status !== "verified" && r.status !== "optional").map((r) => `${r.type} ${r.name === "@" ? d.name : `${r.name}.${d.name}`} (${r.status})`);
+    out.push(`Domain ${d.name} (${d.region}): ${d.status}${d.ses_parked_at ? ", parked for inactivity" : ""}; ${checksLine(domainChecks(d))}; tracking opens ${d.open_tracking ? "on" : "off"}, clicks ${d.click_tracking ? "on" : "off"}; last DNS check ${ago(d.last_checked_at)}.${bad.length ? ` Records not found yet: ${bad.join(", ")}.` : ""}`);
+    if (d.receiving_enabled) {
+      const host = d.receiving_subdomain ? `${d.receiving_subdomain}.${d.name}` : d.name;
+      const mx = recs.find((r) => r.group === "receiving" && r.type === "MX");
+      const other = lookups.get(d.id) || [];
+      let line = `Receiving on ${host}: MX ${mx?.status === "verified" ? "verified, mail arrives" : `NOT verified, so no mail arrives yet (add MX ${mx?.name || "@"} → ${mx?.value || ""}, priority 10)`}; accepts ${d.receiving_mode === "specific" ? (d.receiving_addresses || []).join(", ") : "every address"}${(d.receiving_forward_to || []).length ? `; forwards a copy to ${(d.receiving_forward_to || []).join(", ")}` : ""}.`;
+      if (other.length) line += ` ${d.name} itself currently gets its mail through ${mailProviderName(other) || "another provider"} (${other.join(", ")}).${d.receiving_subdomain ? ` That's fine: only ${host} needs Delivrie's MX. To also get mail sent to their existing ${d.name} addresses, forward from that provider (docs: /docs/receiving#2-forward-from-your-current-provider).` : ` Receiving is set up on the root domain, which would replace that provider: they should click "Use in.${d.name}" on the domain's Receiving page, then add the MX on "in".`}`;
+      out.push(line);
+    }
+  }
+  if ((domains || []).some((d: Any) => d.receiving_enabled) || (inboxes || []).length) {
+    out.push(`Inbox: ${(inboxes || []).length ? (inboxes || []).map((i: Any) => `${i.address}${i.agent?.enabled ? ` (agent on, replies ${i.agent?.reply_mode === "send" ? "sent automatically" : "drafted for approval"})` : " (agent off)"}`).join("; ") : "no inboxes yet"}. Received last 7 days: ${inbound7}. Open conversations not in any inbox ("Other mail"): ${otherMail}. Moved to Spam last 7 days: ${spam7}.`);
+  }
+  if ((failures || []).length) out.push(`Recent failed or bounced emails: ${(failures || []).map((e: Any) => `"${String(e.subject || "").slice(0, 50)}" to ${(e.to || [])[0] || "?"} ${e.status}${e.error ? ` (${String(e.error).slice(0, 120)})` : ""}, ${ago(e.created_at)}`).join("; ")}.`);
+  if ((hooks || []).length) out.push(`Webhooks: ${(hooks || []).map((h: Any) => `${h.endpoint} [${(h.events || []).join(", ")}] ${h.status}`).join("; ")}.${failedDeliveries ? ` ${failedDeliveries} webhook deliveries failed in the last 7 days.` : ""}`);
+  else out.push("Webhooks: none.");
+  if ((keys || []).length) out.push(`API keys: ${(keys || []).map((k: Any) => `${k.name} (${k.permission}${k.domain_id ? ", one domain" : ""}${k.inbox_id ? ", one inbox" : ""}${k.daily_limit ? `, ${k.daily_limit}/day` : ""}${k.expires_at && new Date(k.expires_at) < new Date() ? ", EXPIRED" : ""}, last used ${ago(k.last_used_at)})`).join("; ")}.`);
+  else out.push("API keys: none yet.");
+  if (lastBroadcast?.[0]) { const b = lastBroadcast[0]; out.push(`Last broadcast: "${b.name}" ${b.status}${b.recipients ? `, ${b.recipients} recipients` : ""}${b.sent_at ? `, sent ${ago(b.sent_at)}` : b.scheduled_at ? `, scheduled ${b.scheduled_at}` : ""}.`); }
+  if (suppressions) out.push(`Suppressed addresses (won't be emailed): ${suppressions}.`);
+  return out;
+}
+
 // ------------------------------------------------------------ what the assistant knows besides the docs
 // Plan prices, as on the pricing page (pricing.js, USD). Allowances and overage come from LIMITS, which enforces them.
 const PLAN_PRICES: Record<string, { month: number; year: number }> = { basic: { month: 4, year: 40 }, starter: { month: 10, year: 100 }, pro: { month: 20, year: 200 }, scale: { month: 80, year: 800 } };
@@ -179,10 +244,9 @@ async function answer(question: string, teamId: string | null, history: Any[], g
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (key) {
     try {
-      const account = guest ? "This visitor isn’t signed in, so there’s no account to look at. For account-specific problems, suggest signing in or \"Talk to a person\"." : [
-        `Plan: ${ctx.plan}`,
+      const account = guest || !teamId ? "This visitor isn’t signed in, so there’s no account to look at. For account-specific problems, suggest signing in or \"Talk to a person\"." : [
         `Last 7 days: ${ctx.stats.sent} emails sent, ${ctx.stats.bounced} hard bounces, ${ctx.stats.complained} spam complaints.`,
-        ...ctx.domains.map((d: Any) => `Domain ${d.name}: ${d.status}; ${checksLine(domainChecks(d))}`),
+        ...(await accountSnapshot(teamId).catch((e) => { console.error("snapshot", e); return [`Plan: ${ctx.plan}`, ...ctx.domains.map((d: Any) => `Domain ${d.name}: ${d.status}; ${checksLine(domainChecks(d))}`)]; })),
         ...ctx.findings.map((f: Any) => `Finding: ${f.text}`),
       ].join("\n");
       // Earlier turns of this conversation, merged so roles alternate and the first is the user's (the API needs that).
@@ -200,7 +264,7 @@ async function answer(question: string, teamId: string | null, history: Any[], g
         method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: Deno.env.get("ASK_MODEL") || "claude-haiku-5-5", max_tokens: 600,
-          system: `You are the Delivrie assistant inside the Delivrie dashboard (an email API). Answer the customer's question in plain text, 2 to 6 short lines. Use numbered lines for separate points. Use facts from their account below when they're relevant, and say exactly what to do next. Only use the documentation and account facts provided; if they don't cover it, say so and suggest "Talk to a person". Never invent numbers, settings or features. No markdown headings, no bold.\n\nTheir account:\n${account}\n\nDocumentation:\n${pricing ? `## ${PRICING_KB.title}\n${PRICING_KB.body}\n\n` : ""}${hits.map((d: Any) => `## ${d.t}\n${d.x}`).join("\n\n")}`,
+          system: `You are the Delivrie assistant inside the Delivrie dashboard (an email API). Answer the customer's question in plain text, 2 to 6 short lines. Use numbered lines for separate points. You can see their whole account below (domains record by record, receiving, inboxes, failures, webhooks, keys, usage): when something is wrong, start from what their account shows, name the exact domain, record, inbox or email, and say exactly what to click or add next. Don't ask them for details the account already shows. Only use the documentation and account facts provided; if they don't cover it, say so and suggest "Talk to a person". Never invent numbers, settings or features. No markdown headings, no bold.\n\nTheir account:\n${account}\n\nDocumentation:\n${pricing ? `## ${PRICING_KB.title}\n${PRICING_KB.body}\n\n` : ""}${hits.map((d: Any) => `## ${d.t}\n${d.x}`).join("\n\n")}`,
           messages,
         }),
       });

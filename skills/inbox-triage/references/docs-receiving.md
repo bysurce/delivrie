@@ -20,7 +20,7 @@ Delivrie can receive email for your domain: replies to your app's emails, a `sup
 
 A domain's mail can only go to one place: whichever service its `MX` records point to. If `acme.com` gets its mail through Zoho, adding Delivrie's `MX` record there would stop Zoho receiving it. You don't need to choose. There are two ways to keep your current mail and use Delivrie too, and you can use both.
 
-When you turn on receiving for a domain that already gets mail elsewhere, Delivrie notices, names the provider, and sets up receiving on `in.` your domain (like `in.acme.com`) for you. If receiving was set up on the domain itself, the Receiving page shows a **Use in.acme.com** button (with your domain) that switches it in one click.
+When you turn on receiving for a domain that already gets mail elsewhere, Delivrie notices, names the provider, and sets up receiving on the `in` subdomain (like `in.acme.com`) for you. If receiving was already set up on the domain itself, the Receiving page shows a button, **Use in.acme.com** with your domain name, that switches it in one click.
 
 ### 1. Receive on a subdomain
 

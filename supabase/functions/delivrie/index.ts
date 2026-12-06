@@ -24,7 +24,7 @@ import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
 import { registerWriter } from "./writer.ts";
 import { registerVercel } from "./vercel.ts";
 import { loadAttachments, purgeAttachments } from "./attachments.ts";
-import { notify, registerSupport, sendBrand, supportCron, supportPublic } from "./support.ts";
+import { accountSnapshot, notify, registerSupport, sendBrand, supportCron, supportPublic } from "./support.ts";
 import { computeWrapped, saveWrapped, loadWrapped, saveCard, ticketFor, checkTicket, wrappedCount, WRAPPED_YEAR } from "./wrapped.ts";
 import * as Mail from "../_shared/emails.ts";
 import { senderFrom } from "../_shared/brand-email.ts";
@@ -1686,7 +1686,7 @@ route("DELETE", "/dashboard/team", dash(async (_r, c, _p, _u, b) => {
   return { deleted: true };
 }));
 route("POST", "/dashboard/oauth/authorize", dash(async (_r, c, _p, _u, b) => oauthAuthorize(c.teamId, c.userId!, b || {})));
-route("POST", "/dashboard/ask", dash(async (_r, _c, _p, _u, b) => askDelivrie(String(b?.question || ""))));
+route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));
 
 // account endpoints work without a team
 async function accountRoutes(req: Request, path: string): Promise<Response | null> {
@@ -1722,17 +1722,17 @@ async function accountRoutes(req: Request, path: string): Promise<Response | nul
 }
 
 // ---------------------------------------------------------------- ask
-async function askDelivrie(question: string) {
+async function askDelivrie(question: string, teamId?: string) {
   if (!question.trim()) throw bad("Ask a question");
   // The same search as the docs' Ask AI (every guide, API page, skill and the pricing, with typo correction).
   const hits = searchSections(question, "", 4);
   const sources = hits.map((d: Any) => ({ id: d.u, title: d.t, url: d.u.startsWith("/") ? `${APP_URL}${d.u}` : d.u }));
   const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (key && hits.length) {
+  if (key && (hits.length || teamId)) {
     try {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: Deno.env.get("ASK_MODEL") || "claude-haiku-5-5", max_tokens: 500, system: "You are Delivrie's support assistant. Answer in 2-5 plain sentences using only the documentation provided. If the docs don't cover it, say so and suggest contacting support.", messages: [{ role: "user", content: `Documentation:\n\n${hits.map((d: Any) => `## ${d.t}\n${d.x}`).join("\n\n")}\n\nQuestion: ${question}` }] }),
+        body: JSON.stringify({ model: Deno.env.get("ASK_MODEL") || "claude-haiku-5-5", max_tokens: 500, system: "You are Delivrie's support assistant. Answer in 2-5 plain sentences using only the documentation and the customer's account facts provided. When the question is about something not working, start from what their account shows and name the exact domain, record or setting to fix. If neither covers it, say so and suggest contacting support.", messages: [{ role: "user", content: `${teamId ? `Their account:\n${(await accountSnapshot(teamId).catch(() => [])).join("\n")}\n\n` : ""}Documentation:\n\n${hits.map((d: Any) => `## ${d.t}\n${d.x}`).join("\n\n")}\n\nQuestion: ${question}` }] }),
       });
       const j = await res.json();
       const text = j?.content?.find?.((b: Any) => b.type === "text")?.text;
@@ -2068,6 +2068,10 @@ async function agentMailSelfTest(req: Request) {
     check("metadata merges and removes", meta.ok && meta.v?.metadata?.plan === "pro" && !("customer" in (meta.v?.metadata || {})), meta);
     const badRule = await call(full, "PATCH", `/inboxes/${a.v?.id}`, { send_rules: { allow: ["not an address"] } });
     check("invalid rule refused", !badRule.ok && badRule.status === 422, badRule);
+    // The support assistant's view of an account: every part of the dashboard, for this team only.
+    const snap = await accountSnapshot(teamId).catch((e) => [`error: ${e}`]);
+    check("assistant sees the whole account", snap.some((l) => l.startsWith("Account ")) && snap.some((l) => l.startsWith("Domain ")) && snap.some((l) => l.startsWith("API keys")) && !snap.some((l) => l.startsWith("error")), snap.slice(0, 3));
+    console.log("assistant snapshot", JSON.stringify(snap));
     // Template folders: create, put a template in it, list it, delete it (the template stays).
     const fname = `selftest-${Date.now()}`;
     const fol = await call(full, "POST", "/template-folders", { name: fname });
