@@ -796,3 +796,7 @@ body.wr-body { background: #0b0b0d; }
 .c-sugg button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 7px; color: var(--fg); font-size: 13px; text-align: left; }
 .c-sugg button:hover, .c-sugg button.on { background: var(--hover, #24252c); }
 .c-sugg button svg { color: var(--dim); flex: none; }
+
+.acct-exists { align-items: flex-start; }
+.acct-exists-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.acct-exists-btns .btn { margin-left: 0 !important; }
