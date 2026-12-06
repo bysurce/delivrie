@@ -188,14 +188,14 @@
     });
     $$<HTMLElement>("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     $<HTMLElement>("[data-billing]")?.toggleAttribute("hidden", v === "vs"); // billing period only matters for plans
-    try { history.replaceState(null, "", v === "vs" ? "#compare" : location.pathname + location.search); } catch { /* ignore */ }
+    try { history.replaceState(null, "", v === "vs" ? "#vs" : location.pathname + location.search); } catch { /* ignore */ }
   };
   on("click", (e: MouseEvent) => { const b = closest(e, "[data-views] [data-view]"); if (b) setView(b.dataset.view || "plans"); });
   on("keydown", (e: KeyboardEvent) => {
     if (!closest(e, "[data-views]") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     setView(e.key === "ArrowRight" ? "vs" : "plans", true);
   });
-  if (/compare|vs/.test(location.hash) && $("[data-views]")) setView("vs");
+  if (/^#(vs|versus|competitors)$/.test(location.hash) && $("[data-views]")) setView("vs");
 
   // ---------------------------------------------------------------- pricing: emails a month slider (1054:320)
   // Moves the highlight (and the yellow button) to the plan that includes that many emails.

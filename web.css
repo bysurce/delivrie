@@ -2245,3 +2245,6 @@ html.dai-open .w-chat-tab { visibility: hidden; }
   .w-askbox .c { padding: 18px 16px; font-size: 12.5px; gap: 8px; }
 }
 .w-askbox .c .t { color: var(--w-text); }
+
+/* Every provider logo in the comparison tables in the same plain white */
+.w-vs thead img { filter: brightness(0) invert(1); opacity: .95; }
