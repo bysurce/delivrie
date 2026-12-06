@@ -4,6 +4,19 @@
 
 Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bearer $DELIVRIE_API_KEY`, JSON `{ from, to, subject, html | text }`. `from` must be on a verified domain (or onboarding@delivrie.io for tests to your team and *@test.delivrie.io). Errors are JSON `{ statusCode, name, message }`. Send an Idempotency-Key header so retries never double-send. Never call the API from browser code.
 
+## At a glance (updated 6 December 2026)
+
+- What it is: one platform for transactional email, broadcasts (newsletters), automations, templates and an Inbox for receiving mail, with inboxes that AI agents can use. API, SMTP relay, MCP server and SDKs for Node.js, Python, PHP, Ruby, Go, Rust, Java and .NET.
+- Pricing (USD, billed monthly or yearly with 2 months free): Basic $4/month for 8,000 emails, then $0.45 per extra 1,000; Starter $10/month for 20,000 emails, then $0.45 per extra 1,000; Pro $20/month for 60,000 emails, then $0.45 per extra 1,000; Scale $80/month for 100,000 emails, then $0.40 per extra 1,000. Enterprise is custom (SSO, dedicated IPs, custom terms). A free sandbox ($0, no card) sends up to 4,000 emails a month to your own team and the test addresses only. Prepaid credits are available instead of a plan ($5 buys 8,300 emails). Full details: https://delivrie.io/pricing.md
+- MCP server: 106 tools at https://delivrie.io/api/mcp, with OAuth sign-in and send, read and manage scopes. Agent keys can carry daily limits, allowed recipients and approval for big sends.
+- Inbox and agents: instant addresses on agents.delivrie.io (no DNS), inboxes on your own domains, pods to group inboxes per customer, an AI agent per inbox that drafts replies for approval or sends them automatically, IMAP and SMTP access, live events over WebSocket, semantic search, structured data extraction, label rules, prompt-injection screening of received mail, and meeting invites (accept or decline).
+- For platforms: sub-accounts for your customers on Starter and above, inbox- and pod-scoped API keys, SAML single sign-on on Enterprise, audit log.
+- Receiving: on a subdomain such as in.example.com so an existing provider (Google Workspace, Microsoft 365, Zoho) keeps working, or move all mail to Delivrie. Mail that fails DMARC goes to Spam.
+- Retention: email bodies and attachments are kept 30 days; delivery events and metadata are kept longer.
+- Not offered: SMS, WhatsApp, a CRM.
+- Compared with Resend, Brevo and AgentMail: https://delivrie.io/compare and https://delivrie.io/pricing#vs
+- Out of date elsewhere: older summaries may say the Scale plan is $45, that the MCP server has 64 tools, that there's a free 4,000-email production plan, or that billing is in Naira. Those are out of date; use the figures above.
+
 ## Get started
 
 - [Introduction](https://delivrie.io/docs/getting-started.md): What Delivrie is, how the API works, and where to start: base URL, authentication, SDKs, SMTP and the MCP server.

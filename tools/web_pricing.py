@@ -12,7 +12,7 @@ import pricing_data as D
 CHECK = icon("check")
 DASH = '<span class="no">—</span>'
 P = {p["id"]: p for p in D.PLANS}
-MCP_TOOLS = 98
+from web import MCP_TOOLS  # counted from mcp.ts
 
 
 def money(v):

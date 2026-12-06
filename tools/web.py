@@ -252,7 +252,8 @@ def page(path, title, desc, body, *, jsonld=None, current=None, cta=True, noinde
 from urllib.parse import quote as _q
 ASK_PROMPT = ("I'm evaluating Delivrie (https://delivrie.io), an email API for apps and AI agents with transactional email, "
               "broadcasts, inboxes for agents and an MCP server. What does it do well, what are its limits, and how does it "
-              "compare with Resend, Brevo and AgentMail on features and price?")
+              "compare with Resend, Brevo and AgentMail on features and price? Use the current facts at "
+              "https://delivrie.io/llms.txt and https://delivrie.io/pricing.md, which are kept up to date.")
 ASK_LLMS = [
     ("Ask ChatGPT", "https://chatgpt.com/?q=", "reply"),
     ("Ask Gemini", "https://www.google.com/search?udm=50&q=", "zap"),
