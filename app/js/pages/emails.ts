@@ -190,7 +190,8 @@ async function compose(ctx, done) {
         const local = v("local").replace(/@.*$/, ""), domain = m.querySelector('input[name="domain"]').value;
         if (!/^[a-z0-9._%+-]+$/i.test(local)) { m.querySelector('[data-c="local"]').classList.add("bad"); m.querySelector('[data-c="local"]').focus(); return; }
         err.hidden = valid(to) && !!to; if (!err.hidden) { m.querySelector('[data-c="to"]').classList.add("bad"); return; }
-        if (!v("subject")) { m.querySelector('[data-c="subject"]').focus(); return; }
+        if (!v("subject")) { m.querySelector('[data-c="subject"]').classList.add("bad"); m.querySelector('[data-c="subject"]').focus(); return toast("Add a subject", "err"); }
+        if (!v("text")) { m.querySelector('[data-c="text"]').classList.add("bad"); m.querySelector('[data-c="text"]').focus(); return toast("Write a message", "err"); }
         const name = v("name").replace(/[<>"]/g, "");
         ok.disabled = true;
         try {

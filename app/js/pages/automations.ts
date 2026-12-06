@@ -231,6 +231,10 @@ export async function editor(ctx) {
   on(root, "click", "[data-publish]", async () => {
     await flushNow();
     const t = a.trigger;
+    // A send step without a template would fail every run when it gets there: catch it before going live.
+    const missing = Object.values(a.steps || {}).filter((st: any) => st.type === "send" && !st.template_id).length;
+    if (missing) return toast(`Choose a template for ${missing === 1 ? "the Send email step" : `all ${missing} Send email steps`} before publishing`, "err", 5000);
+    if (t.type === "event" && !String(t.event || "").trim()) return toast("Give the trigger an event name before publishing", "err", 5000);
     modal({ title: `Publish “${esc(a.name)}”?`, body: `<p class="desc">${t.type === "event" ? `New <span class="mono">${esc(t.event || "event")}</span> events will start runs right away.` : t.type === "segment" ? "Contacts added to the segment will start runs right away." : `Runs start ${t.every === "week" ? "weekly" : "daily"} at ${esc(t.at || "09:00")} UTC.`} You can pause at any time.</p>
       ${t.type !== "schedule" ? `<label class="row-flex" style="gap:8px;font-size:calc(13px + var(--fs-up, 0px))"><input type="checkbox" class="cb" data-enroll> ${t.type === "event" ? "Also enroll contacts who sent this event in the last 7 days" : "Also enroll contacts already in the segment"}</label>` : ""}`,
       foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Publish</button>`,
