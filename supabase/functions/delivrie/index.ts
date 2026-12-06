@@ -1964,13 +1964,14 @@ async function handle(req: Request): Promise<Response> {
     if (path === "/events/ses" && req.method === "POST") {
       if (!sameSecret(url.searchParams.get("token") || "", (await setting("link_secret")) || "\u0000")) return json({ error: "forbidden" }, 403);
       const msg = JSON.parse(await req.text());
-      // Amazon's signature (sns.ts). "sns_verify" = "enforce" rejects unsigned or forged messages; until then they're
-      // only reported, so a bug here can't drop real bounce and complaint events. The last result is kept for checks.
+      // Amazon's signature (sns.ts): unsigned or forged messages are refused. Setting "sns_verify" to "report" (read
+      // fresh each time) only logs them instead, as an emergency switch. The last result is kept for checks.
       const problem = await snsProblem(msg);
       waitUntil(db.from("system_settings").upsert({ key: "sns_verify_last", value: JSON.stringify({ ok: !problem, problem, type: msg?.Type, at: new Date().toISOString() }) }).then(() => {}, () => {}));
       if (problem) {
         console.error("sns signature", problem, msg?.TopicArn);
-        if ((await setting("sns_verify")) === "enforce") return json({ error: "invalid signature" }, 403);
+        const { data: mode } = await db.from("system_settings").select("value").eq("key", "sns_verify").maybeSingle();
+        if (mode?.value !== "report") return json({ error: "invalid signature" }, 403);
       }
       if (msg.Type === "SubscriptionConfirmation") {
         const sub = new URL(msg.SubscribeURL);
