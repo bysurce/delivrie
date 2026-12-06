@@ -3,7 +3,7 @@ import { snsProblem } from "./sns.ts";
 import { mfaAccountRoute, mfaPendingResets, mfaResetCron, mfaResetPublic, mfaStaffReset } from "./mfa.ts";
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { rateCount, rateHit, rateHitStatus, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
+import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -1822,7 +1822,7 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     // Contact-sales form on delivrie.io/contact-sales. Five an hour from one network address.
     const ip = clientIp(req);
     await assertNotBlocked(ip);
-    if (ip && !(await rateHit(`lead:${ip}`, 3600, 5))) return json({ error: "You’ve sent a few messages already. Email sales@delivrie.io and we’ll reply there." }, 429);
+    if (ip && !(await rateHit(`lead:${ip}`, 3600, 5))) return json({ error: "You’ve sent a few messages already. Email sales@delivrie.io and we’ll reply there." }, 429, { "retry-after": String(windowLeft(3600)) });
     let b: Any = {};
     try { b = await req.json(); } catch { /* empty body */ }
     const s = (k: string, n: number) => String(b?.[k] ?? "").trim().slice(0, n);
@@ -1853,7 +1853,7 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
   if (path.startsWith("/public/wrapped")) {
     try {
       const ip = clientIp(req);
-      const limit = async (bucket: string, max: number) => { if (!ip) return; if (!(await rateHit(`${bucket}:${ip}`, 3600, max))) throw new HttpError(429, "rate_limited", "That’s a lot of Wrapped for one hour. Try again later."); };
+      const limit = async (bucket: string, max: number) => { if (!ip) return; if (!(await rateHit(`${bucket}:${ip}`, 3600, max))) throw new HttpError(429, "rate_limited", "That’s a lot of Wrapped for one hour. Try again later.", windowLeft(3600)); };
       let b: Any = {};
       if (req.method === "POST") { try { b = await req.json(); } catch { /* empty */ } }
       if (path === "/public/wrapped" && req.method === "GET") {

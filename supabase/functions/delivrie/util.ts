@@ -19,11 +19,46 @@ export const CORS = {
   "access-control-allow-headers": "authorization, content-type, x-team-id, idempotency-key, x-client-info, apikey, user-agent, x-support-token",
   "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   "access-control-max-age": "86400",
+  // So browser code can read when to retry after a 429 or 503.
+  "access-control-expose-headers": "retry-after",
 };
 
 export class HttpError extends Error {
   status: number; name: string;
-  constructor(status: number, name: string, message: string) { super(message); this.status = status; this.name = name; }
+  /** Seconds until retrying can work: sent as Retry-After. Without it, errorJson works it out from the error's name. */
+  retryAfter?: number;
+  constructor(status: number, name: string, message: string, retryAfter?: number) { super(message); this.status = status; this.name = name; this.retryAfter = retryAfter; }
+}
+
+// ---------------------------------------------------------------- Retry-After
+/** Seconds until the current fixed window of `windowS` seconds ends (the windows rate_hit counts in). */
+export const windowLeft = (windowS: number) => Math.max(1, Math.ceil(windowS - (Date.now() / 1000) % windowS));
+/** Seconds until midnight UTC, when daily limits reset. */
+export const untilTomorrowUtc = () => windowLeft(86400);
+/** Seconds until the 1st of next month (UTC), when monthly limits reset. */
+export function untilNextMonthUtc() {
+  const n = new Date(), next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1);
+  return Math.max(1, Math.ceil((next - n.getTime()) / 1000));
+}
+/**
+ * When a 429 or 503 can be retried, in seconds. An error that says so (retryAfter) wins; otherwise it's worked out from
+ * the name, and from the message for the key limits, which are either daily or monthly. Null = waiting won't help (a
+ * spending cap only a person can raise), so no header is sent.
+ */
+function retryAfterFor(e: HttpError): number | null {
+  if (e.retryAfter) return e.retryAfter;
+  if (e.status === 503) return 5;
+  if (e.status !== 429) return null;
+  switch (e.name) {
+    case "rate_limit_exceeded": return 1;
+    case "too_many_failures": return windowLeft(900);
+    case "daily_quota_exceeded": case "agent_address_limit_reached": return untilTomorrowUtc();
+    case "monthly_quota_exceeded": return untilNextMonthUtc();
+    case "key_limit_reached": return / a month/.test(e.message) ? untilNextMonthUtc() : untilTomorrowUtc();
+    case "ai_limit_reached": return untilNextMonthUtc();
+    case "spending_cap_reached": return null;
+    default: return 60;
+  }
 }
 export const bad = (msg: string) => new HttpError(422, "validation_error", msg);
 export const notFound = (what = "Resource") => new HttpError(404, "not_found", `${what} not found`);
@@ -33,7 +68,10 @@ export function json(body: unknown, status = 200, extra: Record<string, string> 
   return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", ...CORS, ...extra } });
 }
 export function errorJson(e: unknown) {
-  if (e instanceof HttpError) return json({ statusCode: e.status, name: e.name, message: e.message }, e.status);
+  if (e instanceof HttpError) {
+    const wait = retryAfterFor(e);
+    return json({ statusCode: e.status, name: e.name, message: e.message }, e.status, wait ? { "retry-after": String(wait) } : {});
+  }
   console.error(e);
   return json({ statusCode: 500, name: "application_error", message: (e as Error)?.message || "Internal error" }, 500);
 }

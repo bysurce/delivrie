@@ -3,7 +3,7 @@
 //
 // Embeddings come from Supabase's built-in gte-small model (384 numbers, runs inside the edge function, no outside
 // key). Extraction and label rules use the same model as the AI writer (writer.ts).
-import { type Any, db, HttpError } from "./util.ts";
+import { type Any, db, HttpError, windowLeft } from "./util.ts";
 import { aiTool } from "./writer.ts";
 import { AGENT_RUNS } from "./agent.ts";
 
@@ -69,7 +69,7 @@ export async function useAllowance(teamId: string, n = 1) {
   if (!cap) return; // unlimited (enterprise)
   for (let i = 0; i < n; i++) {
     const { data: ok } = await db.rpc("rate_hit", { p_bucket: `smart:${teamId}`, p_window_s: SMART_BUCKET_S, p_max: cap });
-    if (ok === false) throw new HttpError(429, "ai_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} AI extractions and label checks every 30 days. Upgrade in Billing for more.`);
+    if (ok === false) throw new HttpError(429, "ai_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} AI extractions and label checks every 30 days. Upgrade in Billing for more.`, windowLeft(SMART_BUCKET_S));
   }
 }
 

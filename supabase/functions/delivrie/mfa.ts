@@ -8,7 +8,7 @@
 //    and anyone with the email can cancel. Delivrie staff can start the same 72-hour reset after checking who someone
 //    is. When the wait ends the scheduler removes two-factor and says so.
 // Tables: mfa_recovery_codes, mfa_resets (migration 20261206170000_mfa_recovery.sql).
-import { type Any, APP_URL, bad, db, HttpError, hmacUrl, json, randomToken, rateHit, setting } from "./util.ts";
+import { type Any, APP_URL, bad, db, HttpError, hmacUrl, json, randomToken, rateHit, setting, windowLeft } from "./util.ts";
 import { notify } from "./support.ts";
 
 const CODES = 10;
@@ -76,7 +76,7 @@ export async function mfaAccountRoute(req: Request, path: string, user: Any, aal
   if (req.method === "POST" && path === "/account/mfa/recovery-codes") {
     if (!(await verifiedFactors(uid)).length) throw bad("Turn on two-factor first");
     if (aal !== "aal2") throw new HttpError(401, "reauthentication_needed", "Sign in with your authenticator code first, then make new recovery codes");
-    if (!(await rateHit(`mfacodes:${uid}`, 3600, 10))) throw new HttpError(429, "rate_limited", "Too many new sets of codes. Try again in an hour.");
+    if (!(await rateHit(`mfacodes:${uid}`, 3600, 10))) throw new HttpError(429, "rate_limited", "Too many new sets of codes. Try again in an hour.", windowLeft(3600));
     const codes = Array.from({ length: CODES }, newCode);
     await db.from("mfa_recovery_codes").delete().eq("user_id", uid);
     const { error } = await db.from("mfa_recovery_codes").insert(await Promise.all(codes.map(async (c) => ({ user_id: uid, code_hash: await codeHash(uid, c) }))));
@@ -87,7 +87,7 @@ export async function mfaAccountRoute(req: Request, path: string, user: Any, aal
 
   // Sign in with a recovery code instead of the authenticator. The password was already checked (this session).
   if (req.method === "POST" && path === "/account/mfa/recover") {
-    if (!(await rateHit(`mfarec:${uid}`, 900, 5))) throw new HttpError(429, "rate_limited", "Too many tries. Wait 15 minutes and try again.");
+    if (!(await rateHit(`mfarec:${uid}`, 900, 5))) throw new HttpError(429, "rate_limited", "Too many tries. Wait 15 minutes and try again.", windowLeft(900));
     const code = String(body?.code || "");
     if (norm(code).length !== 10) throw bad("Enter a recovery code: ten letters and numbers, like k7m2q-x9pfd");
     const { data: row } = await db.from("mfa_recovery_codes").select("id").eq("user_id", uid).eq("code_hash", await codeHash(uid, code)).is("used_at", null).maybeSingle();
@@ -114,7 +114,7 @@ export async function mfaAccountRoute(req: Request, path: string, user: Any, aal
   // "I don't have my codes either": start a reset. It only begins once confirmed from the account's email.
   if (req.method === "POST" && path === "/account/mfa/reset") {
     if (!(await verifiedFactors(uid)).length) throw bad("Two-factor isn't on for this account");
-    if (!(await rateHit(`mfareset:${uid}`, 86400, 3))) throw new HttpError(429, "rate_limited", "You've asked for a reset a few times today. Check your email for the last link, or contact support@delivrie.io.");
+    if (!(await rateHit(`mfareset:${uid}`, 86400, 3))) throw new HttpError(429, "rate_limited", "You've asked for a reset a few times today. Check your email for the last link, or contact support@delivrie.io.", windowLeft(86400));
     const t = randomToken(24);
     await db.from("mfa_resets").update({ status: "cancelled" }).eq("user_id", uid).eq("status", "awaiting_email");
     await db.from("mfa_resets").insert({ user_id: uid, status: "awaiting_email", confirm_hash: await tokenHash(t) });
@@ -127,7 +127,7 @@ export async function mfaAccountRoute(req: Request, path: string, user: Any, aal
 // ---------------------------------------------------------------- links in the emails (no sign-in)
 /** POST /public/mfa-reset {t, action: "confirm" | "cancel"} */
 export async function mfaResetPublic(req: Request, ip: string | undefined): Promise<Response> {
-  if (ip && !(await rateHit(`mfalink:${ip}`, 3600, 30))) throw new HttpError(429, "rate_limited", "Too many tries. Wait a while and try again.");
+  if (ip && !(await rateHit(`mfalink:${ip}`, 3600, 30))) throw new HttpError(429, "rate_limited", "Too many tries. Wait a while and try again.", windowLeft(3600));
   const b = await req.json().catch(() => ({}));
   const t = String(b?.t || "");
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(t)) throw bad("This link isn't complete. Open it from the email again.");
