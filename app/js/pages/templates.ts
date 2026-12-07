@@ -290,7 +290,7 @@ export async function editor(ctx) {
       Object.assign(t, { content: fresh.content, subject: fresh.subject, variables: fresh.variables || [], updated_at: fresh.updated_at });
       if (isHtml()) drawHtml(); else ed.applyRemote(t.content);
       document.querySelector(".ai-undo")?.remove();
-      drawPane(); toast("Undone", "ok");
+      drawPane(); toast("Agent change undone", "ok");
     } catch {
       // No record to undo on the server (an older edit): fall back to the editor's own undo.
       (document.querySelector(".ai-undo [data-undo]") as HTMLElement)?.click();
@@ -506,7 +506,7 @@ export async function editor(ctx) {
   on(root, "click", "[data-restore]", async () => {
     if (!pickV) return;
     // Figma 4.4 · Restore v6
-    if (!(await confirmModal({ title: `Restore v${pickV.version}?`, desc: "It replaces the current draft. Code keeps sending the published version until you publish again.", confirm: `Restore v${pickV.version}`, danger: false }))) return;
+    if (!(await confirmModal({ title: `Restore version ${pickV.version}?`, desc: `It becomes a new draft (v${(latest()?.version || 0) + 1}). Nothing changes for your code until you publish.`, confirm: "Restore as draft", danger: false }))) return;
     const snap = pickV.snapshot || {};
     Object.assign(patch, { subject: snap.subject, from: snap.from, reply_to: snap.reply_to, content: snap.content, variables: snap.variables || [] });
     Object.assign(t, patch); await flush(); toast(`Restored v${pickV.version} as a draft`);
@@ -549,7 +549,7 @@ export async function editor(ctx) {
       foot: `<button class="btn btn-secondary" data-cancel>Cancel</button><button class="btn btn-primary" data-ok ${t.subject ? "" : "disabled"}>Publish v${next}</button>`,
       onMount(m, close) { m.querySelector("[data-ok]").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { const r = await api("POST", `/templates/${id}/publish`); close(true);
         // Figma 4.2 · Published
-        toast(`Published v${r.version}. Code using ${t.alias || "this template"} sends it now.`, "ok"); t.status = "published"; t.published_version = r.version;
+        toast(`Version ${r.version} published`, "ok"); t.status = "published"; t.published_version = r.version;
         const { data: vs } = await sb.from("template_versions").select("id,version,created_at,created_by_name,snapshot").eq("template_id", id).order("version", { ascending: false }); versions = vs || versions; drawPane();
       } catch (err) { errToast(err); b.disabled = false; } }; } });
   }
@@ -567,7 +567,7 @@ function variableModal(v: { name?: string; type?: string; fallback?: string; [k:
   // Figma 2.2 · Create variable
   return formModal({ title: v.type ? "Edit variable" : "Create variable", fields: [
     { name: "name", label: "Name", value: v.name, placeholder: "first_name", mono: true, hint: "Letters, numbers and underscores. Used as {{{name}}}." },
-    { name: "type", label: "Type", type: "select", value: v.type || "string", options: [{ value: "string", label: "Text" }, { value: "number", label: "Number" }] },
+    { name: "type", label: "Type", type: "select", value: v.type || "string", options: [{ value: "string", label: "Text" }, { value: "number", label: "Number" }, { value: "url", label: "URL" }] },
     { name: "fallback", label: "Fallback", value: v.fallback, optional: true, placeholder: "Used when the value isn’t passed" },
     { name: "sample", label: "Preview value", value: v.sample, optional: true, placeholder: "Shown in previews and tests" },
   ], submit: v.type ? "Save" : "Create variable", validate: (x) => /^[a-zA-Z_][\w]*$/.test(x.name), onSubmit: async (x) => x });
