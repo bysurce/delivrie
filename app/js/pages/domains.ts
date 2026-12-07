@@ -139,7 +139,7 @@ export async function detail(ctx) {
   if (d.status !== "verified") cloudflareNs(d.name).then((yes) => { if (yes) { onCloudflare = true; draw(); } });
   function draw() {
     root.innerHTML = `<div class="page wide"><div class="page-head"><div><div class="eyebrow">${statusBadge(d.status)}<span class="dim" style="margin-left:8px">${FLAG[d.region] || ""} ${esc(d.region_label || d.region)}</span></div><h1 style="margin-top:6px">${esc(d.name)}</h1></div>
-      <div class="actions"><button class="btn btn-secondary" data-verify>${icon("refresh", 13)} Verify DNS</button><button class="ibtn boxed" data-more>${icon("more")}</button></div></div>
+      <div class="actions">${d.status !== "verified" && d.name !== "agents.delivrie.io" ? `<button class="btn btn-secondary" data-cloudflare><img src="/assets/cloudflare.png" width="24" height="11" alt="" style="display:block"> Set up with Cloudflare</button>` : ""}<button class="btn btn-secondary" data-verify>${icon("refresh", 13)} Verify DNS</button><button class="ibtn boxed" data-more>${icon("more")}</button></div></div>
       ${ctx.query.new && d.status !== "verified" ? `<div class="banner">${icon("info", 14)} <span>Add these records at your DNS provider (Cloudflare, Route 53, GoDaddy…). Names are relative to <b>${esc(d.name)}</b>; some providers want the full name, e.g. <span class="mono">${esc(d.records?.[0]?.name || "")}.${esc(d.name)}</span>.</span></div>` : ""}
       ${d.name === "agents.delivrie.io" ? `<div class="banner">${icon("lock", 14)} <span>Managed by Delivrie. This domain serves every team's instant agent addresses, so it can't be changed or deleted here. Teams create addresses on it from Inbox → New inbox.</span></div>` : ""}
       ${d.status === "failed" ? `<div class="banner warn">${icon("alert", 14)} We couldn’t find your records within 72 hours. Double-check them, then click Verify DNS to start again.<a class="btn btn-secondary btn-sm" href="/docs#domain-not-verifying">Troubleshoot</a></div>` : ""}
@@ -226,7 +226,7 @@ function cloudflareModal(d, done, cfOauth) {
       </ol>
       <p class="hint" style="margin:0">We use the token once to add the records and don't keep it. Existing records are never changed or deleted. You can delete the token in Cloudflare afterwards.</p></div>
       <div data-step="work" hidden><ul class="cf-progress">${STEPS.map(stepRow).join("")}</ul><div data-result></div></div>`,
-    foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Add records</button>`,
+    foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn ${cfOauth ? "btn-secondary" : "btn-primary"}" data-go>Add records</button>`,
     onMount(m, close) {
       const input = m.querySelector("#cftok"), go = m.querySelector("[data-go]"), cancel = m.querySelector("[data-cancel]");
       const cfBtn = m.querySelector("[data-cf-oauth]");
