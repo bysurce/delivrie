@@ -17,7 +17,7 @@
   <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=3">
   <link rel="manifest" href="/site.webmanifest">
-  <style>img[src="/assets/logo.svg"]{width:122px;height:22px}.auth-card .mark svg{width:40px;height:29px}</style>
+  <style>img[src="/assets/logo.svg"]{width:122px;height:22px}.auth-card .mark svg{width:40px;height:29px}.boot{height:100vh;display:grid;place-items:center;align-content:center;gap:22px;padding:24px;text-align:center}.boot .boot-mark{width:52px;height:52px}.boot-hint{max-width:340px;margin:0;color:var(--fg-3);font-size:13px;line-height:1.55;opacity:0;animation:boot-hint-in .6s ease 6s forwards}.boot-hint a{color:var(--fg-2);text-decoration:underline;text-underline-offset:2px}.boot-hint a:hover{color:var(--fg)}@keyframes boot-hint-in{to{opacity:1}}</style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@
   <script src="/assets/js/dlv-app.js"></script>
 </head>
 <body>
-  <div id="app"><div style="height:100vh;display:grid;place-items:center"><span class="spinner lg" role="status" aria-label="Loading"></span></div></div>
+  <div id="app"><div class="boot" role="status" aria-label="Loading"><span class="spinner boot-mark"></span><p class="boot-hint">Taking longer than expected? Try reloading the page. If it keeps happening, email <a href="mailto:support@delivrie.io">support@delivrie.io</a>.</p></div></div>
   <script type="module" src="/app/js/main.js"></script>
   <script src="/web.js?v=1" defer></script>
 </body>

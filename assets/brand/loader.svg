@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 10.85 160 160" fill="none"><style>
-@keyframes d{0%{stroke-dashoffset:100}55%{stroke-dashoffset:0;fill-opacity:0}70%{fill-opacity:1;stroke-dashoffset:0}88%{fill-opacity:1;stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;fill-opacity:1;opacity:0}}
+@keyframes d{0%{stroke-dashoffset:100;fill-opacity:0;opacity:0}8%{opacity:1}55%{stroke-dashoffset:0;fill-opacity:0}70%{fill-opacity:1}92%{fill-opacity:1;opacity:1}100%{stroke-dashoffset:0;fill-opacity:1;opacity:0}}
 path{stroke:#FAD600;stroke-width:9;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100;fill:#FAD600;fill-opacity:0;animation:d 1.6s cubic-bezier(.65,0,.35,1) infinite}
 @media (prefers-reduced-motion:reduce){path{animation-duration:3.2s}}
 </style><path pathLength="100" d="M0 90.85L37 16.85H74C93.626 16.85 112.448 24.6464 126.326 38.5241C140.204 52.4018 148 71.224 148 90.85C148 110.476 140.204 129.298 126.326 143.176C112.448 157.054 93.626 164.85 74 164.85H0L37 90.85H74L55.5 127.85H74C83.813 127.85 93.2241 123.952 100.163 117.013C107.102 110.074 111 100.663 111 90.85C111 81.037 107.102 71.6259 100.163 64.687C93.2241 57.7482 83.813 53.85 74 53.85H55.5L37 90.85H0Z"/></svg>
