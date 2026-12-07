@@ -39,13 +39,17 @@ The `feedback-smtp...amazonses.com` and `inbound-smtp...amazonaws.com` hosts bel
 
 ## Set up automatically on Cloudflare
 
-If your domain's DNS is on Cloudflare, Delivrie can add the records for you:
+If your domain's DNS is on Cloudflare, Delivrie can add the records for you. There are two ways, and both only ever add records.
+
+**Sign in with Cloudflare.** Open the domain, click **Set up with Cloudflare**, then **Continue with Cloudflare**. You sign in to Cloudflare and choose which account to grant; Delivrie asks only for **Zone: Read** and **DNS: Edit**. Cloudflare sends you back, the records are added, and the domain is verified — nothing to copy.
+
+**Paste an API token** (also the fallback if sign-in isn't available):
 
 1. Open the domain and click **Set up with Cloudflare**.
 2. Click **Create a Cloudflare token**. Cloudflare opens with the permissions filled in (**Zone: Read** and **DNS: Edit**). Under **Zone Resources**, pick the specific zone for your domain, create the token and copy it.
 3. Paste the token and click **Add records**.
 
-Delivrie uses the token once and doesn't keep it, and it's blanked out of your request logs. You can delete the token in Cloudflare afterwards.
+Either way, the Cloudflare access is used once to add the records and is never stored, and tokens are blanked out of your request logs. You can delete a token in Cloudflare afterwards.
 
 Records are only ever **added**. Nothing already in your DNS is changed or deleted:
 

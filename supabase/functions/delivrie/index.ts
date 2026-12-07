@@ -2,6 +2,7 @@ import { safeFetch, UnsafeUrl, webhookEndpoint } from "./safefetch.ts";
 import { snsProblem } from "./sns.ts";
 import { mfaAccountRoute, mfaPendingResets, mfaResetCron, mfaResetPublic, mfaStaffReset } from "./mfa.ts";
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
+import { cfOauthConfigured, cfOauthRequest, CfOauthError, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
@@ -1178,20 +1179,38 @@ route("POST", "/domains/:id/verify", async (_r, c, p) => {
 });
 // One-click DNS on Cloudflare: the customer's own Cloudflare token (Zone: Read + DNS: Edit) is used for this request
 // only, never stored, and blanked out of request logs. Records are only ever added, never changed or deleted.
+// Adds the domain's missing records on Cloudflare with the given token (a pasted API token, or an OAuth access token
+// from "Sign in with Cloudflare"), then verifies. Add-only; the token is used once and never stored.
+async function applyCloudflare(teamId: string, d: Any, token: string) {
+  const result = await cloudflareSetup(token, d.name, d.records || []);
+  const u = result.created.length ? await verifyDomain(d) : d;
+  if (u.status !== d.status) await emit(teamId, "domain.updated", { id: u.id, name: u.name, status: u.status, region: u.region });
+  if (u.status === "verified" && d.status !== "verified") waitUntil(domainVerifiedEmail(u));
+  return { result, domain: u };
+}
 route("POST", "/domains/:id/cloudflare", async (_r, c, p, _u, b) => {
   needFull(c);
   const d = await getDomain(c, p.id);
-  let result;
-  try { result = await cloudflareSetup(String(b?.api_token || ""), d.name, d.records || []); }
+  try { const { result, domain } = await applyCloudflare(c.teamId, d, String(b?.api_token || "")); return { ...domainOut(domain), cloudflare: result }; }
   catch (e) {
     if (e instanceof CloudflareError) throw new HttpError(e.code === "cloudflare_unreachable" || e.code === "cloudflare_error" ? 502 : 422, e.code, e.message);
     throw e;
   }
-  const u = result.created.length ? await verifyDomain(d) : d;
-  if (u.status !== d.status) await emit(c.teamId, "domain.updated", { id: u.id, name: u.name, status: u.status, region: u.region });
-  if (u.status === "verified" && d.status !== "verified") waitUntil(domainVerifiedEmail(u));
-  return { ...domainOut(u), cloudflare: result };
 });
+// Whether "Sign in with Cloudflare" is available (both OAuth secrets set). The dashboard shows the button if so.
+route("GET", "/domains/cloudflare/oauth", dash(async () => ({ configured: cfOauthConfigured() })));
+// Start the OAuth flow for a domain: returns the Cloudflare authorize URL for the browser to open.
+route("POST", "/domains/:id/cloudflare/authorize", async (_r, c, p) => {
+  needFull(c);
+  const d = notAgentDomain(await getDomain(c, p.id));
+  return await createCfOauthRequest(c.teamId, c.userId, d.id);
+});
+// The dashboard reads the outcome of an OAuth setup for its own team after Cloudflare sends the browser back.
+route("GET", "/domains/cloudflare/result", dash(async (_r, c, _p, url) => {
+  const r = await readCfResult(c.teamId, url.searchParams.get("state") || "");
+  if (!r) throw notFound("Setup");
+  return r;
+}));
 /** agents.delivrie.io carries every team's instant agent addresses: nobody changes or deletes it through the API. */
 function notAgentDomain(d: Any) {
   if (d?.name === AGENT_DOMAIN) throw new HttpError(403, "domain_managed", `${AGENT_DOMAIN} is managed by Delivrie: it serves every team's instant agent addresses, so it can't be changed or deleted here.`);
@@ -1792,6 +1811,28 @@ async function askDelivrie(question: string, teamId?: string) {
 
 // ---------------------------------------------------------------- public endpoints
 async function publicRoutes(req: Request, path: string, url: URL): Promise<Response | null> {
+  // Cloudflare sends the browser here after "Sign in with Cloudflare" (cf_oauth.ts). No auth header on this redirect,
+  // so the attempt is found by its state; the records are added with the user's own consented token, used once.
+  if (path === "/domains/cloudflare/callback" && req.method === "GET") {
+    const state = url.searchParams.get("state") || "";
+    const reqRow = await cfOauthRequest(state);
+    const to = (qs: string, id?: string) => new Response(null, { status: 302, headers: { ...CORS, location: `${APP_URL}/domains${id ? "/" + id : ""}?${qs}` } });
+    if (!reqRow) return to("cf_error=expired");
+    if (url.searchParams.get("error")) { await storeCfResult(state, { status: "error", error: "cancelled" }); return to("cf_error=denied", reqRow.domain_id); }
+    try {
+      const token = await exchangeCfCode(reqRow, url.searchParams.get("code") || "");
+      const { data: d } = await db.from("domains").select("*").eq("id", reqRow.domain_id).maybeSingle();
+      if (!d) { await storeCfResult(state, { status: "error", error: "This domain was removed." }); return to("cf_error=domain", reqRow.domain_id); }
+      const { result, domain } = await applyCloudflare(reqRow.team_id, d, token);
+      const recs = (domain.records || []) as Any[];
+      await storeCfResult(state, { status: "done", result: { cloudflare: result, status: domain.status, name: domain.name, records_live: recs.filter((x) => x.status === "verified" || x.status === "optional").length, records_total: recs.length } });
+      return to(`cf=${state}`, reqRow.domain_id);
+    } catch (e) {
+      const reason = e instanceof CfOauthError ? e.reason : e instanceof CloudflareError ? e.code : "error";
+      await storeCfResult(state, { status: "error", error: String((e as Error).message || reason).slice(0, 300) });
+      return to(`cf_error=${encodeURIComponent(reason)}`, reqRow.domain_id);
+    }
+  }
   // The docs AI and docs search (delivrie.io/docs): no sign-in, limited per visitor (docs-ai.ts).
   if (path === "/public/docs/ask" && req.method === "POST") { const ip = clientIp(req) || null; await assertNotBlocked(ip || undefined); return await docsAsk(req, ip); }
   if (path === "/public/docs/search" && req.method === "GET") return json({ object: "list", data: docsSearch(url) });

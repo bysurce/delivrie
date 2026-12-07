@@ -4,7 +4,7 @@
 
 Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bearer $DELIVRIE_API_KEY`, JSON `{ from, to, subject, html | text }`. `from` must be on a verified domain (or onboarding@delivrie.io for tests to your team and *@test.delivrie.io). Errors are JSON `{ statusCode, name, message }`. Send an Idempotency-Key header so retries never double-send. Never call the API from browser code.
 
-## At a glance (updated 6 December 2026)
+## At a glance (updated 7 December 2026)
 
 - What it is: one platform for transactional email, broadcasts (newsletters), automations, templates and an Inbox for receiving mail, with inboxes that AI agents can use. API, SMTP relay, MCP server and SDKs for Node.js, Python, PHP, Ruby, Go, Rust, Java and .NET.
 - Pricing (USD, billed monthly or yearly with 2 months free): Basic $4/month for 8,000 emails, then $0.45 per extra 1,000; Starter $10/month for 20,000 emails, then $0.45 per extra 1,000; Pro $20/month for 60,000 emails, then $0.45 per extra 1,000; Scale $80/month for 100,000 emails, then $0.40 per extra 1,000. Enterprise is custom (SSO, dedicated IPs, custom terms). A free sandbox ($0, no card) sends up to 4,000 emails a month to your own team and the test addresses only. Prepaid credits are available instead of a plan ($5 buys 8,300 emails). Full details: https://delivrie.io/pricing.md
@@ -4161,13 +4161,17 @@ The `feedback-smtp...amazonses.com` and `inbound-smtp...amazonaws.com` hosts bel
 
 ## Set up automatically on Cloudflare
 
-If your domain's DNS is on Cloudflare, Delivrie can add the records for you:
+If your domain's DNS is on Cloudflare, Delivrie can add the records for you. There are two ways, and both only ever add records.
+
+**Sign in with Cloudflare.** Open the domain, click **Set up with Cloudflare**, then **Continue with Cloudflare**. You sign in to Cloudflare and choose which account to grant; Delivrie asks only for **Zone: Read** and **DNS: Edit**. Cloudflare sends you back, the records are added, and the domain is verified — nothing to copy.
+
+**Paste an API token** (also the fallback if sign-in isn't available):
 
 1. Open the domain and click **Set up with Cloudflare**.
 2. Click **Create a Cloudflare token**. Cloudflare opens with the permissions filled in (**Zone: Read** and **DNS: Edit**). Under **Zone Resources**, pick the specific zone for your domain, create the token and copy it.
 3. Paste the token and click **Add records**.
 
-Delivrie uses the token once and doesn't keep it, and it's blanked out of your request logs. You can delete the token in Cloudflare afterwards.
+Either way, the Cloudflare access is used once to add the records and is never stored, and tokens are blanked out of your request logs. You can delete a token in Cloudflare afterwards.
 
 Records are only ever **added**. Nothing already in your DNS is changed or deleted:
 

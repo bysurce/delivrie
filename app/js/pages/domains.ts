@@ -162,7 +162,21 @@ export async function detail(ctx) {
   on(root, "click", "[data-tab]", (_e, b) => { tab = b.dataset.tab; history.replaceState({}, "", `/domains/${id}${tab === "configuration" ? "?tab=configuration" : ""}`); draw(); });
   on(root, "change", "[data-cfg]", (_e, cb) => patch({ [cb.dataset.cfg]: cb.checked }));
   on(root, "click", "[data-saverp]", () => patch({ return_path: root.querySelector("[data-rp]").value.trim().toLowerCase() }));
-  on(root, "click", "[data-cloudflare]", () => cloudflareModal(d, async (u) => { d = { ...d, ...u }; await refreshSteps(); ctx.query.new = null; draw(); }));
+  const onCfDone = async (u) => { d = { ...d, ...u }; await refreshSteps(); ctx.query.new = null; draw(); };
+  on(root, "click", "[data-cloudflare]", async () => {
+    const cfg = await api("GET", "/domains/cloudflare/oauth").catch(() => ({ configured: false }));
+    cloudflareModal(d, onCfDone, !!cfg.configured);
+  });
+  // Coming back from "Sign in with Cloudflare" (cf_oauth.ts): ?cf=<state> on success, ?cf_error=<reason> otherwise.
+  if (ctx.query.cf_error) { toast(cfErrorMessage(ctx.query.cf_error), "err", 7000); history.replaceState({}, "", `/domains/${id}`); }
+  else if (ctx.query.cf) {
+    const st = ctx.query.cf; history.replaceState({}, "", `/domains/${id}`);
+    api("GET", `/domains/cloudflare/result?state=${encodeURIComponent(st)}`).then(async (res) => {
+      if (!res || res.status === "error") return toast(cfErrorMessage((res && res.error) || "error"), "err", 7000);
+      const u = await api("GET", `/domains/${id}`).catch(() => null); if (u) { d = u; await refreshSteps(); draw(); }
+      cloudflareResultModal(d, res);
+    }).catch(() => {});
+  }
   on(root, "click", "[data-verify]", async (_e, b) => { if (b.disabled) return; b.disabled = true; b.innerHTML = `<span class="spinner"></span> Checking`; const u = await verify(id); if (u) d = u; await refreshSteps(); ctx.query.new = null; draw(); });
   on(root, "click", "[data-more]", (_e, b) => menu(b, [
     { label: "Copy records as text", icon: "copy", onClick: () => navigator.clipboard.writeText((d.records || []).map((r) => `${r.type}\t${r.name}.${d.name}\t${r.priority ? r.priority + " " : ""}${r.value}`).join("\n")).then(() => toast("Records copied")) },
@@ -173,9 +187,10 @@ export async function detail(ctx) {
 }
 
 // ---- One-click DNS on Cloudflare -----------------------------------------------------------------------------------
-// Cloudflare doesn't let other apps sign in to a customer's account, so the customer makes a token limited to
-// "Zone: Read" + "DNS: Edit" on a pre-filled Cloudflare page, pastes it, and the server adds the missing records.
-// The token is sent once and never stored.
+// Two ways in. "Continue with Cloudflare" (when the OAuth app is set up, cf_oauth.ts) sends the user to Cloudflare to
+// sign in and pick an account; the server adds the records with the consented token. Otherwise — or if they prefer —
+// they make a token limited to "Zone: Read" + "DNS: Edit" on a pre-filled Cloudflare page and paste it. Either token
+// is used once and never stored, and records are only ever added.
 
 async function cloudflareNs(name) {
   const labels = name.split(".");
@@ -194,13 +209,15 @@ const CF_TOKEN_URL = "https://dash.cloudflare.com/profile/api-tokens?" + new URL
   accountId: "*", zoneId: "all", name: "Delivrie DNS setup",
 }).toString();
 
-function cloudflareModal(d, done) {
+function cloudflareModal(d, done, cfOauth) {
   const list = (rows, cls) => rows.map((r) => `<li class="${cls}">${cls === "ok" ? icon("check", 13) : cls === "warn" ? icon("alert", 13) : icon("check", 13)} <span class="mono">${esc(r.type)}</span> <span class="mono">${esc(r.name)}</span>${r.reason ? `<div class="dim" style="font-size:calc(12px + var(--fs-up, 0px));margin-top:2px">${esc(r.reason)}</div>` : ""}</li>`).join("");
   const zoneGuess = d.name.split(".").slice(-2).join(".");
   // The three things that happen, shown as they happen, so people can see the token worked (or exactly where it didn't).
   const STEPS = [["token", "Checking your token"], ["zone", `Finding ${zoneGuess} in your Cloudflare account`], ["records", "Adding the DNS records"], ["verify", "Checking the records are live"]];
   const stepRow = ([k, label]) => `<li class="cf-step" data-s="${k}"><span class="cf-dot"></span><div><div class="cf-label">${esc(label)}</div><div class="cf-note"></div></div></li>`;
-  return modal({ title: "Set up DNS with Cloudflare", body: `<div data-step="form">
+  const oauthBlock = cfOauth ? `<button class="btn btn-primary" data-cf-oauth style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px"><img src="/assets/cloudflare.png" width="24" height="11" alt="" style="display:block"> Continue with Cloudflare</button>
+      <p class="hint" style="margin:0 0 16px">You sign in to Cloudflare and choose the account. We add the records and verify — nothing to copy. <span class="dim">Or paste an API token below.</span></p>` : "";
+  return modal({ title: "Set up DNS with Cloudflare", body: `<div data-step="form">${oauthBlock}
       <ol class="cf-steps" style="margin:0 0 14px;padding-left:18px;display:flex;flex-direction:column;gap:10px">
         <li><a class="btn btn-secondary btn-sm" href="${esc(CF_TOKEN_URL)}" target="_blank" rel="noopener"><img src="/assets/cloudflare.png" width="24" height="11" alt="" style="display:block"> Create a Cloudflare token ${icon("external", 12)}</a>
           <div class="hint" style="margin-top:6px">The permissions are filled in for you. Under <b>Zone Resources</b>, choose <b>Specific zone</b> and pick <b>${esc(zoneGuess)}</b>, then create the token and copy it.</div></li>
@@ -212,6 +229,12 @@ function cloudflareModal(d, done) {
     foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" data-go>Add records</button>`,
     onMount(m, close) {
       const input = m.querySelector("#cftok"), go = m.querySelector("[data-go]"), cancel = m.querySelector("[data-cancel]");
+      const cfBtn = m.querySelector("[data-cf-oauth]");
+      if (cfBtn) cfBtn.onclick = async () => {
+        cfBtn.disabled = true; cfBtn.innerHTML = `<span class="spinner"></span> Taking you to Cloudflare`;
+        try { const { url } = await api("POST", `/domains/${d.id}/cloudflare/authorize`); location.href = url; }
+        catch (e) { cfBtn.disabled = false; cfBtn.innerHTML = `<img src="/assets/cloudflare.png" width="24" height="11" alt="" style="display:block"> Continue with Cloudflare`; errToast(e); }
+      };
       const form = m.querySelector('[data-step="form"]'), work = m.querySelector('[data-step="work"]'), result = m.querySelector("[data-result]"), err = m.querySelector("[data-err]");
       const row = (k) => m.querySelector(`[data-s="${k}"]`);
       const mark = (k, state, note = "") => {
@@ -269,4 +292,30 @@ function cloudflareModal(d, done) {
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
       setTimeout(() => input.focus(), 50);
     } });
+}
+
+
+// Shown when the browser returns from "Sign in with Cloudflare" with a finished setup (cf_oauth.ts result).
+function cloudflareResultModal(d, res) {
+  const data = res.result || {};
+  const r = data.cloudflare || { created: [], existing: [], skipped: [], zone: "" };
+  const verified = data.status === "verified";
+  const list = (rows, cls) => rows.map((x) => `<li class="${cls}">${cls === "warn" ? icon("alert", 13) : icon("check", 13)} <span class="mono">${esc(x.type)}</span> <span class="mono">${esc(x.name)}</span>${x.reason ? `<div class="dim" style="font-size:calc(12px + var(--fs-up, 0px));margin-top:2px">${esc(x.reason)}</div>` : ""}</li>`).join("");
+  modal({ title: "Set up DNS with Cloudflare", body: `
+    <div class="cf-banner ok">${icon("check-circle", 20)}<div><b>${verified ? `${esc(data.name || d.name)} is connected and verified` : "Connected to Cloudflare"}</b><div class="muted">${verified ? "You're ready to send." : `${data.records_live || 0} of ${data.records_total || 0} records are live. The rest usually confirm within a few minutes; we keep checking in the background.`}</div></div></div>
+    ${r.created.length ? `<details class="cf-details" open style="margin-top:12px"><summary>Records added (${r.created.length})</summary><ul class="cf-list">${list(r.created, "ok")}</ul></details>` : `<p class="hint" style="margin-top:12px">Every record was already in Cloudflare.</p>`}
+    ${r.skipped.length ? `<p style="margin:12px 0 6px;color:var(--orange)">Needs your attention</p><ul class="cf-list">${list(r.skipped, "warn")}</ul>` : ""}`,
+    foot: `<button class="btn btn-primary" data-cancel>Done</button>` });
+}
+
+function cfErrorMessage(code) {
+  return ({
+    denied: "Cloudflare sign-in was cancelled. Nothing was changed.",
+    expired: "That Cloudflare link has expired. Start the setup again.",
+    domain: "That domain was removed before setup finished.",
+    token: "Cloudflare didn't complete the sign-in. Please try again.",
+    cloudflare_zone_not_found: "The Cloudflare account you chose doesn't have this domain. Add it to Cloudflare first, or paste a token for the right account.",
+    cloudflare_unreachable: "Couldn't reach Cloudflare. Try again in a moment.",
+    cloudflare_oauth_unavailable: "Signing in with Cloudflare isn't set up yet. Paste an API token instead.",
+  })[code] || "Cloudflare setup didn't finish. Try again, or paste an API token.";
 }
