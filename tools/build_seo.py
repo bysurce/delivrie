@@ -176,17 +176,34 @@ def check_tool_counts():
     if bad: raise SystemExit("Stale MCP tool counts (mcp.ts has %s):\n" % MCP_TOOLS + "\n".join(bad[:10]))
 
 
+def check_skill_counts():
+    """Every 'N skills' in the built site must match the real skill count (fails the build otherwise)."""
+    sys.path.insert(0, os.path.dirname(__file__))
+    from web import SKILLS
+    bad = []
+    walk = [(d, fs) for sub in ("pages", "docs-static", "docs-md", "app/js", "content") for d, _, fs in os.walk(os.path.join(ROOT, sub))]
+    walk.append((ROOT, [f for f in os.listdir(ROOT) if f.endswith((".html", ".txt"))]))
+    for root, files in walk:
+        for f in files:
+            if not f.endswith((".html", ".md", ".txt", ".js")) or "changelog" in f: continue  # the changelog records past counts
+            t = open(os.path.join(root, f), encoding="utf-8", errors="ignore").read()
+            for m in re.finditer(r"\b(\d{1,3}) skills\b", t):
+                if m.group(1) != str(SKILLS) and "Out of date" not in t[max(0, m.start() - 200):m.start()]: bad.append(f"{f}: {m.group(0)[:80]}")
+    if bad: raise SystemExit("Stale skill counts (the plugin has %s):\n" % SKILLS + "\n".join(bad[:10]))
+
+
 def at_a_glance():
     """Current facts in one place, from the same data the site uses, so AI assistants don't repeat old prices or counts."""
     sys.path.insert(0, os.path.dirname(__file__))
     import pricing_data as P
-    from web import MCP_TOOLS
+    from web import MCP_TOOLS, SKILLS
     plans = "; ".join(f"{p['name']} ${p['monthly_usd']}/month for {p['emails_per_month']:,} emails, then ${p['overage_usd_per_1000']:.2f} per extra 1,000" for p in P.PLANS)
     tm = P.TEST_MODE
     return [f"## At a glance (updated {date.today().strftime('%-d %B %Y')})", "",
         "- What it is: one platform for transactional email, broadcasts (newsletters), automations, templates and an Inbox for receiving mail, with inboxes that AI agents can use. API, SMTP relay, MCP server and SDKs for Node.js, Python, PHP, Ruby, Go, Rust, Java and .NET.",
         f"- Pricing (USD, billed monthly or yearly with 2 months free): {plans}. Enterprise is custom (SSO, dedicated IPs, custom terms). A free sandbox (${tm['price_usd']}, no card) sends up to {tm['emails_per_month']:,} emails a month to your own team and the test addresses only. Prepaid credits are available instead of a plan ($5 buys {P.CREDITS[0]['emails']:,} emails). Full details: {SITE}/pricing.md",
         f"- MCP server: {MCP_TOOLS} tools at {SITE}/api/mcp, with OAuth sign-in and send, read and manage scopes. Agent keys can carry daily limits, allowed recipients and approval for big sends.",
+        f"- Skills: {SKILLS} skills for coding agents (Claude Code, Cursor, Codex) that write email code the right way and carry the docs and API references they need; install via the plugin or the CLI. See {SITE}/docs/skills.",
         "- Inbox and agents: instant addresses on agents.delivrie.io (no DNS), inboxes on your own domains, pods to group inboxes per customer, an AI agent per inbox that drafts replies for approval or sends them automatically, IMAP and SMTP access, live events over WebSocket, semantic search, structured data extraction, label rules, prompt-injection screening of received mail, and meeting invites (accept or decline).",
         "- For platforms: sub-accounts for your customers on Starter and above, inbox- and pod-scoped API keys, SAML single sign-on on Enterprise, audit log.",
         "- Receiving: on a subdomain such as in.example.com so an existing provider (Google Workspace, Microsoft 365, Zoho) keeps working, or move all mail to Delivrie. Mail that fails DMARC goes to Spam.",
@@ -384,3 +401,4 @@ if __name__ == "__main__":
     import build_theme
     build_theme.main()
     check_tool_counts()
+    check_skill_counts()
