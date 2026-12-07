@@ -580,8 +580,11 @@ function htmlChecks(raw: string, t) {
   const link = /<link\b[^>]*rel=["']?stylesheet["']?[^>]*>/i.exec(raw);
   if (link) { const href = (link[0].match(/href=["']([^"']+)["']/i) || [])[1] || ""; const ln = lineOf(link.index); out.push({ level: "warn", title: "External stylesheet", body: `Line ${ln} links ${esc(href.split("/").pop() || "a stylesheet")}. Gmail and Outlook ignore it, so the email would show unstyled.`, fix: "inline", fixLabel: "Move styles inline", line: ln }); }
   else if (/<style[\s>]/i.test(raw) && /<style[^>]*>[^<]*[.#a-z][^{]*\{/i.test(raw) && !/@media/i.test(raw.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] || "")) out.push({ level: "warn", title: "Styles in a <style> tag", body: "Some mail apps drop the head’s styles. Moving them inline keeps the design everywhere.", fix: "inline", fixLabel: "Move styles inline" });
-  // Every send includes a plain-text part, written from the HTML (blocksToText), unless one was set by hand.
-  out.push({ level: "ok", title: "Plain-text version", body: t.content?.plain ? "Your own, sent alongside the HTML." : "Written from your HTML and sent alongside it, for inboxes and spam filters that look for one." });
+  // Figma 6.3: flag when no plain-text version is set; "Generate plain text" writes one from the HTML (data-fix "plain").
+  // The send also auto-generates one, but the design surfaces it as something to add before publishing.
+  out.push(t.content?.plain
+    ? { level: "ok", title: "Plain-text version", body: "Your own, sent alongside the HTML." }
+    : { level: "warn", title: "No plain-text version", body: "Some inboxes and spam filters look for one. We can write it from your HTML.", fix: "plain", fixLabel: "Generate plain text" });
   const vars = [...new Set([...(raw + " " + (t.subject || "")).matchAll(/\{\{\{?\s*([a-zA-Z_]\w*)/g)].map((m) => m[1]))];
   if (vars.length) out.push({ level: "ok", title: `${vars.length} variable${vars.length === 1 ? "" : "s"} found`, body: `<span class="te-vs">${vars.map((v) => `<span class="mono">{{${esc(v)}}}</span>`).join(" ")}</span>` });
   const imgs = [...raw.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
