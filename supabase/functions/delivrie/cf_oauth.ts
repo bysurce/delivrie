@@ -17,9 +17,9 @@ const TOKEN = "https://dash.cloudflare.com/oauth2/token";
 
 const CLIENT_ID = Deno.env.get("CLOUDFLARE_OAUTH_CLIENT_ID") || "";
 const CLIENT_SECRET = Deno.env.get("CLOUDFLARE_OAUTH_CLIENT_SECRET") || "";
-// The scopes are fixed when the OAuth client is registered on Cloudflare (Zone read + DNS edit). Leave this unset to
-// request the client's full configured set; set it to request a subset.
-const SCOPES = Deno.env.get("CLOUDFLARE_OAUTH_SCOPES") || "";
+// The scopes to request (Cloudflare needs them named explicitly, or the consent screen shows 0 permissions).
+// zone.read + dns.write match the client's registered scopes; override with CLOUDFLARE_OAUTH_SCOPES if they change.
+const SCOPES = Deno.env.get("CLOUDFLARE_OAUTH_SCOPES") || "zone.read dns.write";
 const REDIRECT = Deno.env.get("CLOUDFLARE_OAUTH_REDIRECT") || `${APP_URL}/api/domains/cloudflare/callback`;
 
 export const cfOauthConfigured = () => !!CLIENT_ID;
