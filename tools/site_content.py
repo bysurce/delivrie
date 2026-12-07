@@ -142,6 +142,10 @@ LEGAL = [
 ]
 
 CHANGELOG = [
+  ("Dec 7, 2026", "One-click domain setup with Cloudflare", ["Domains", "DNS"], [
+    "If your domain's DNS is on Cloudflare, you can now set it up in one click. On the domain page choose “Continue with Cloudflare,” sign in and pick your account, and Delivrie adds the DNS records and verifies them for you — no API token to create or paste.",
+    "Prefer a token? That option is still there. Either way, the access is used once and never stored, and existing records are never changed or deleted — only the missing ones are added.",
+  ]),
   ("Dec 6, 2026", "Two-factor recovery codes, and clearer rate limits", ["Security", "API", "SDKs"], [
     "Two-factor recovery: when you turn on two-factor you now get ten single-use recovery codes. If you lose your phone, sign in with your password and a code, then set up a new authenticator. You can also add a second authenticator, so losing one device doesn't lock you out.",
     "Lost your phone and your codes too? Ask for a reset from the sign-in screen. You confirm it from your email, and it takes effect 72 hours later; you and your team admins are told, and anyone with access to your email can cancel it.",

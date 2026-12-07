@@ -10,7 +10,7 @@
       "description": "The whole Delivrie email platform in one place - sending, batch and scheduled email, templates, domains, contacts, segments, topics, broadcasts, automations and events, webhooks, receiving and the Inbox, suppressions, API keys and guardrails, logs, metrics, usage and pricing, SDKs, SMTP, the CLI and the MCP server - with the full API reference. Use for any Delivrie question or task, and to find the specialised skill for a job.",
       "version": "1.3.0",
       "sha256": "6bcb7360f1fe1236ea776deee44b4b3054c703f0ca80758231ee4f4f26fe9ffc",
-      "bundle_sha256": "47ba678cae1e68ebd4b6792d5bf99c9f2f70c45fb4ab5dab75d87acdf9469917",
+      "bundle_sha256": "698f8c6cd20f82d202e142c9098684ea4b5fc020711e16d16b4e32cb952084d5",
       "url": "https://delivrie.io/skills/delivrie/SKILL.md",
       "files": [
         {
@@ -690,7 +690,7 @@
         },
         {
           "path": "references/docs-domains.md",
-          "sha256": "7d8e7ce93550b35a506b866dd15b8e7483f96fdcd829253716a135537edfaa03",
+          "sha256": "96ee0f9377a393c47bd6b93b3316a943fc0d4f6d1b68095a9b4cda77d97dfcec",
           "url": "https://delivrie.io/skills/delivrie/references/docs-domains.md"
         },
         {
@@ -1765,7 +1765,7 @@
       "description": "Add a sending (or receiving) domain to Delivrie and get its DNS records in place at the user's DNS provider, then verify it. Use when the user wants to send from their own domain, a domain isn't verifying, or emails fail with a domain-not-verified error.",
       "version": "1.3.0",
       "sha256": "45e5d55bd20e6981cc13afee959b7d1c4c93b92fb2acdfff78fc88642e2db654",
-      "bundle_sha256": "925ebd356f28af94b1ed97d2441fa8c38af277112333ff88dbbd8a7d3fba68c8",
+      "bundle_sha256": "d3969d91150d11cd732042b05a67584ad289756d684eb9efdca39d89b1e136dd",
       "url": "https://delivrie.io/skills/domain-setup/SKILL.md",
       "files": [
         {
@@ -1895,7 +1895,7 @@
         },
         {
           "path": "references/docs-domains.md",
-          "sha256": "7d8e7ce93550b35a506b866dd15b8e7483f96fdcd829253716a135537edfaa03",
+          "sha256": "96ee0f9377a393c47bd6b93b3316a943fc0d4f6d1b68095a9b4cda77d97dfcec",
           "url": "https://delivrie.io/skills/domain-setup/references/docs-domains.md"
         },
         {
