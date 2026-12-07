@@ -1198,7 +1198,7 @@ route("POST", "/domains/:id/cloudflare", async (_r, c, p, _u, b) => {
   }
 });
 // Whether "Sign in with Cloudflare" is available (both OAuth secrets set). The dashboard shows the button if so.
-route("GET", "/domains/cloudflare/oauth", dash(async () => ({ configured: cfOauthConfigured() })));
+route("GET", "/domains/cloudflare/oauth", async () => ({ configured: cfOauthConfigured() }));
 // Start the OAuth flow for a domain: returns the Cloudflare authorize URL for the browser to open.
 route("POST", "/domains/:id/cloudflare/authorize", async (_r, c, p) => {
   needFull(c);
@@ -1206,11 +1206,11 @@ route("POST", "/domains/:id/cloudflare/authorize", async (_r, c, p) => {
   return await createCfOauthRequest(c.teamId, c.userId, d.id);
 });
 // The dashboard reads the outcome of an OAuth setup for its own team after Cloudflare sends the browser back.
-route("GET", "/domains/cloudflare/result", dash(async (_r, c, _p, url) => {
+route("GET", "/domains/cloudflare/result", async (_r, c, _p, url) => {
   const r = await readCfResult(c.teamId, url.searchParams.get("state") || "");
   if (!r) throw notFound("Setup");
   return r;
-}));
+});
 /** agents.delivrie.io carries every team's instant agent addresses: nobody changes or deletes it through the API. */
 function notAgentDomain(d: Any) {
   if (d?.name === AGENT_DOMAIN) throw new HttpError(403, "domain_managed", `${AGENT_DOMAIN} is managed by Delivrie: it serves every team's instant agent addresses, so it can't be changed or deleted here.`);
