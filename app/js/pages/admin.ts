@@ -26,6 +26,10 @@ async function rpc(name: string, args?: Record<string, unknown>): Promise<any> {
 export default async function admin(ctx) {
   const root = ctx.root;
   ROLE = await rpc("platform_role").catch(() => null);
+  // Not a verified platform admin → render nothing and leave. No admin shell, labels, menu or data
+  // are ever drawn. The database already refuses the data; this makes the UI reveal nothing either,
+  // so anyone who reaches /admin without a platform_admins row sees a blank page, then the app.
+  if (!ROLE) { root.innerHTML = ""; ctx.navigate("/emails", { replace: true }); return; }
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
   // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
   const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "admins"]]];
@@ -44,10 +48,6 @@ export default async function admin(ctx) {
       <div data-body><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div></div></div></div></section></div></div>`;
   const body = root.querySelector("[data-body]");
 
-  if (!ROLE) {
-    body.innerHTML = `<div class="card">${emptyState({ icon: "shield", title: "Admins only", desc: "This account isn't a Delivrie platform admin. Ask an existing admin to add you." })}</div>`;
-    return;
-  }
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
   const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
