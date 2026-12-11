@@ -533,7 +533,7 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
   }
   await assertNotPaused(c);
   await holdNewListBlast(c, bodies);
-  await rampNewAccount(c, bodies);
+  await holdDisposableSignup(c);
   await checkQuota(c, bodies.length);
   const rows = [];
   for (let i = 0; i < bodies.length; i++) rows.push(await prepareEmail(c, bodies[i], keys ? keys[i] : null));
@@ -819,13 +819,15 @@ async function runCron() {
 // Team admins get an email saying why; a platform admin resumes the team from Admin → Teams.
 const REPUTATION = { bounce: 0.04, bounceMin: 100, complaint: 0.0008, complaintMin: 300, days: 7 };
 
-// Bounce breaker: runs as each hard bounce or complaint arrives (send.ts), so a bad list is stopped within minutes.
-// A team under 14 days old is paused at 5+ hard bounces making over 5% of its last 50 emails; an older team at
+// Bounce breaker: runs as each hard bounce or complaint arrives (send.ts), so a bad sender is paused within seconds
+// of the signal reaching us, not throttled up front. This is the primary abuse control — we don't cap how fast a
+// legitimate account can send; we stop a bad one fast.
+// Bounces: a team under 14 days old is paused at 5+ hard bounces over 5% of its last 50 emails; an older team at
 // 10+ over 8% of its last 100.
-// Complaints are the signal Amazon pauses whole accounts over (the November 2026 outage), so they're caught at any
-// age: a new team at 2+ spam complaints in its last 50, and ANY team at 3+ complaints making over 0.3% of its last
-// 200 sends. A single abusive account can poison the shared pool well under the hourly 7-day check's 300-send floor,
-// so this realtime rule sits in front of it, not only for young teams. (reputationWatch still applies on top.)
+// Complaints are the signal Amazon pauses whole accounts over (the November 2026 outage), so they're caught hard and
+// at any age: a team under 14 days old is paused on its FIRST spam complaint, and ANY team at 2+ complaints making
+// over 0.1% of its last 200 sends. A single abusive account can poison the shared pool well under the hourly 7-day
+// check's 300-send floor, so this realtime rule sits in front of it. (reputationWatch still applies on top.)
 async function bounceBreaker(teamId: string) {
   const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", teamId).maybeSingle();
   if (!t || t.sending_paused_at) return;
@@ -837,14 +839,15 @@ async function bounceBreaker(teamId: string) {
   if (young ? bounced >= 5 && bounced / sent > 0.05 : bounced >= 10 && bounced / sent > 0.08) {
     reason = `${bounced} of your last ${sent} emails bounced because the addresses don't exist (${(bounced / sent * 100).toFixed(0)}%). Sending a list with this many bad addresses hurts delivery for everyone, so we paused it straight away.`;
   } else if (young) {
+    // A brand-new account has no track record, so a single spam complaint is enough to pause it on the spot.
     const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("status", "complained").gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString());
-    if ((count || 0) >= 2) reason = `${count} recipients marked your emails as spam in your first days on Delivrie. We paused sending so we can check the list was collected with permission.`;
+    if ((count || 0) >= 1) reason = `A recipient marked your email as spam in your first days on Delivrie. We paused sending so we can check the list was collected with permission.`;
   }
   // Complaint breaker for a team of any age: a low absolute count plus a rate well under Amazon's own review line.
   if (!reason) {
     const { data: cp } = await db.rpc("team_recent_complaints", { p_team: teamId, p_n: 200 });
     const cSent = Number(cp?.[0]?.sent || 0), complained = Number(cp?.[0]?.complained || 0);
-    if (complained >= 3 && cSent > 0 && complained / cSent > 0.003) {
+    if (complained >= 2 && cSent > 0 && complained / cSent > 0.001) {
       reason = `${complained} of your last ${cSent} emails were marked as spam (${(complained / cSent * 100).toFixed(1)}%). Spam complaints above a fraction of a percent put every Delivrie sender's delivery at risk, so we paused sending while we check how this list was collected.`;
     }
   }
@@ -875,60 +878,28 @@ async function holdNewListBlast(c: Ctx, bodies: Any[]) {
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review: new accounts emailing many different domains are checked first. Contact support@delivrie.io.");
 }
 
-// New-account send ramp: cap how many *external* recipients an account under 14 days old can reach per UTC day, so a
-// single fresh abusive signup can't blast thousands before the complaint/bounce breakers catch it — the blast that
-// got the whole shared Amazon SES account paused in November. The cap starts at RAMP_PER_DAY on day one and grows by
-// RAMP_PER_DAY each day, lifting entirely at 14 days; a Basic plan (≈266/day) or Starter (≈666/day) sender never
-// feels it, only genuine week-one blasting does, and a legit sender can ask support to lift it. Recipients at the
-// team's own verified domains and the test addresses don't count. An owner who signed up with a throwaway inbox is
-// held for review outright. Runs on the API/SMTP send path next to holdNewListBlast.
-const RAMP_PER_DAY = 500, RAMP_DAYS = 14;
-const isTestAddr = (a: string) => /@(test\.delivrie\.io|simulator\.amazonses\.com)$/i.test(a);
-function externalCount(rows: Any[], ownDomains: Set<string>): number {
-  let n = 0;
-  for (const r of rows) for (const a of [...asArray(r?.to), ...asArray(r?.cc), ...asArray(r?.bcc)]) {
-    const addr = emailOnly(a).toLowerCase(); if (!addr || isTestAddr(addr)) continue;
-    const d = domainOf(addr); if (d && !ownDomains.has(d)) n++;
-  }
-  return n;
-}
-async function rampNewAccount(c: Ctx, bodies: Any[]) {
+// A new account opened with a disposable (throwaway) inbox is a strong abuse signal, so its sending is held for a
+// quick human review the moment it tries to send — a pause, not a rate limit. Legitimate senders never see this
+// (freemail like gmail.com is not treated as disposable). We don't cap how fast a legitimate new account can send;
+// abuse is stopped by pausing bad accounts within seconds of the first spam/bounce signal (see bounceBreaker), not
+// by throttling everyone. Runs on the API/SMTP send path next to holdNewListBlast.
+async function holdDisposableSignup(c: Ctx) {
   const { data: t } = await db.from("teams").select("id,name,created_at,created_by,sending_paused_at").eq("id", c.teamId).maybeSingle();
-  if (!t || t.sending_paused_at) return;
-  const ageDays = Math.floor((Date.now() - new Date(t.created_at).getTime()) / 864e5);
-  if (ageDays >= RAMP_DAYS) return;
-
-  // Owner signed up with a disposable inbox: strong abuse signal, hold for review.
-  if (t.created_by) {
-    const { data: u } = await db.auth.admin.getUserById(t.created_by);
-    const email = u?.user?.email;
-    if (email) {
-      const { data: bad } = await db.rpc("email_is_disposable", { p_email: email });
-      if (bad === true) {
-        const reason = "Your account was opened with a temporary (disposable) email address, so sending is held for a quick review. Write to support@delivrie.io from a permanent address and tell us what you're sending.";
-        const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
-        if (p) {
-          await notifyPaused(p, reason).catch((e) => console.error("disposable hold notice failed", e));
-          await alertAdmins(`Held ${p.name}: disposable signup`, `${p.name} was created with the disposable address ${email}. Sending is held.\n\nReview it in Admin -> Teams.`).catch(() => {});
-        }
-        throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
-      }
-    }
+  if (!t || t.sending_paused_at || !t.created_by) return;
+  // Only worth checking while the account is new; an aged account was already screened on its first sends.
+  if (Date.now() - new Date(t.created_at).getTime() > 14 * 864e5) return;
+  const { data: u } = await db.auth.admin.getUserById(t.created_by);
+  const email = u?.user?.email;
+  if (!email) return;
+  const { data: bad } = await db.rpc("email_is_disposable", { p_email: email });
+  if (bad !== true) return;
+  const reason = "Your account was opened with a temporary (disposable) email address, so sending is held for a quick review. Write to support@delivrie.io from a permanent address and tell us what you're sending.";
+  const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
+  if (p) {
+    await notifyPaused(p, reason).catch((e) => console.error("disposable hold notice failed", e));
+    await alertAdmins(`Held ${p.name}: disposable signup`, `${p.name} was created with the disposable address ${email}. Sending is held.\n\nReview it in Admin -> Teams.`).catch(() => {});
   }
-
-  // Everything to the team's own verified domains is exempt; only external reach is rationed.
-  const { data: doms } = await db.from("domains").select("name").eq("team_id", c.teamId).eq("status", "verified");
-  const ownDomains = new Set((doms || []).map((d: Any) => String(d.name).toLowerCase()));
-  const thisCall = externalCount(bodies, ownDomains);
-  if (thisCall === 0) return;
-
-  const cap = RAMP_PER_DAY * (ageDays + 1);
-  const dayStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate())).toISOString();
-  const { data: today } = await db.from("emails").select("to,cc,bcc,tags").eq("team_id", c.teamId).eq("direction", "outbound").gte("created_at", dayStart).neq("status", "failed").limit(8000);
-  const already = externalCount((today || []).filter((e: Any) => !(e.tags || []).some((x: Any) => x?.name === "system")), ownDomains);
-  if (already + thisCall <= cap) return;
-  throw new HttpError(429, "new_account_limit",
-    `New accounts can email up to ${cap.toLocaleString("en-US")} outside addresses a day for their first two weeks, and this account has reached that for today (the limit rises each day and lifts after ${RAMP_DAYS} days). Sending to your own verified domains and the test addresses doesn't count. If you have a legitimate reason to send more now, email support@delivrie.io and we'll lift it.`);
+  throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
 }
 
 // Emails Delivrie's own admins (owners and admins in Admin -> Admins).
