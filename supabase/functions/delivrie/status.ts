@@ -47,7 +47,10 @@ const CHECKS: Record<string, () => Promise<Result>> = {
     if (!hasAws()) return { state: "down", detail: "Sending isn't available" };
     const [a, ms] = await timed(() => accountStatus("eu-west-1"));
     if (a.error) return { state: "down", latency_ms: ms, detail: "Our mail servers aren't responding" };
-    if (!a.sending) return { state: "down", latency_ms: ms, detail: "Sending is paused" };
+    // Amazon can pause an account by enforcement (EnforcementStatus=SHUTDOWN) while SendingEnabled stays true, so
+    // check both: SHUTDOWN or a disabled account means nothing goes out; PROBATION means still sending but under review.
+    if (a.enforcement === "SHUTDOWN" || !a.sending) return { state: "down", latency_ms: ms, detail: "Email sending is temporarily unavailable" };
+    if (a.enforcement === "PROBATION") return { state: "degraded", latency_ms: ms, detail: "Sending is under review and may be slower than usual" };
     // queued emails that should have gone out more than 15 minutes ago
     const { count } = await db.from("emails").select("id", { count: "exact", head: true }).in("status", ["queued", "sending"]).lt("created_at", since(15)).or(`scheduled_at.is.null,scheduled_at.lt.${since(15)}`);
     if ((count || 0) > 0) return { state: "degraded", latency_ms: ms, detail: "Some emails are taking longer than usual to send" };

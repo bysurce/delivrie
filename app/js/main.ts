@@ -116,11 +116,26 @@ function shellHtml() {
       <div class="side-foot"><button class="who" id="who-btn"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>${esc(state.user?.email || "")}</small></span></button></div>
     </nav>
     <div class="main"><section class="panel">
+      <div class="app-incident" data-incident hidden role="status"><span class="ai-dot" aria-hidden="true"></span><span data-incident-text>Email sending is temporarily unavailable — we’re working to restore it.</span><a href="/status">View status</a></div>
       <header class="topbar"><button class="ibtn mobile-only" id="side-toggle">${icon("sidebar", 15)}</button><div class="crumbs" id="crumbs"></div>
         <div class="top-links"><button class="btn btn-ghost" id="feedback-btn">${icon("edit", 13)}<span class="tl-label">Feedback</span></button><a class="btn btn-ghost" href="/help">Help</a><a class="btn btn-ghost" href="/docs">Docs</a></div>
       </header>
       <div class="content" id="content"></div>
     </section></div></div>`;
+}
+let incidentTimer = null;
+// Show a top banner while sending (or any public-status component) is down; auto-clears when it recovers.
+function checkIncident() {
+  const bar = document.querySelector(".app-incident[data-incident]") as HTMLElement;
+  if (!bar) return;
+  fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).then((s) => {
+    const sending = (s.components || []).find((c) => c.id === "sending");
+    const down = !!sending && sending.state === "down";
+    const disrupted = !!s.status && s.status !== "operational";
+    const t = bar.querySelector("[data-incident-text]");
+    if (t) t.textContent = down ? "Email sending is temporarily unavailable — we’re working to restore it." : "Some systems are degraded — see status for details.";
+    bar.hidden = !(down || disrupted);
+  }).catch(() => {});
 }
 function bindShell(root) {
   root.querySelector("#ws-btn").addEventListener("click", (e) => accountMenu(e.currentTarget));
@@ -288,7 +303,7 @@ export async function render(forceShell = false) {
   const fn = mod[r.exp];
   const ctx: PageContext = { params, query, navigate, crumb, crumbs, path };
   if (r.kind === "app") {
-    if (!shellMounted || forceShell || !$("#content")) { app().innerHTML = shellHtml(); bindShell(app()); shellMounted = true; }
+    if (!shellMounted || forceShell || !$("#content")) { app().innerHTML = shellHtml(); bindShell(app()); shellMounted = true; checkIncident(); if (!incidentTimer) incidentTimer = setInterval(checkIncident, 60000); }
     import("./lib/chat.js").then((m) => m.mountChat()).catch(() => {});
     markNav();
     setupCard();

@@ -314,6 +314,25 @@
     load(); setInterval(load, 60000);
   }
 
+  // ---------------------------------------------------------------- incident banner + footer status, on every page
+  if (window.fetch) {
+    const bar = $("[data-incident]");
+    const foot = $<HTMLElement>("a.status[data-status]");
+    if (bar || foot) {
+      fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).then((s: any) => {
+        const sending = (s.components || []).find((c: any) => c.id === "sending");
+        const sendingDown = !!sending && sending.state === "down";
+        const disrupted = !!s.status && s.status !== "operational";
+        if (foot) foot.textContent = s.status === "operational" ? "All systems normal" : s.status === "degraded" ? "Some systems degraded" : "Service disruption";
+        if (bar && (sendingDown || disrupted)) {
+          const t = bar.querySelector("[data-incident-text]");
+          if (t) t.textContent = sendingDown ? "Email sending is temporarily unavailable — we’re working to restore it." : "We’re currently having a service disruption.";
+          (bar as HTMLElement).hidden = false;
+        }
+      }).catch(() => { /* leave hidden on error */ });
+    }
+  }
+
   // ---------------------------------------------------------------- customers: filter chips
   on("click", (e: MouseEvent) => {
     const c = closest(e, "[data-filter]");

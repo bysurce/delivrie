@@ -135,7 +135,7 @@ Each inbox can have an agent that reads every new email and acts on it within th
 
 Email comes from people outside your team, so the agent treats it as untrusted. It can only take the actions you allowed, it can only forward to the addresses you listed, and it ignores instructions inside an email that try to change what it does. Every run is logged with what it did, shown at the top of the conversation and in the inbox's settings. You can also run it on any conversation from the thread's menu (**Run agent**) or with `POST /inbox/threads/:id/agent`.
 
-Agent runs a month, across all inboxes: Free 100, Starter 1,000, Pro 3,000, Scale 10,000, Enterprise unlimited.
+Agent runs a month, across all inboxes: Free 100, Basic 100, Starter 1,000, Pro 3,000, Scale 10,000, Enterprise unlimited.
 
 ## Conversations
 

@@ -161,6 +161,11 @@ h1, h2, h3, h4 { margin: 0; font-weight: 500; }
 .top-links { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .top-links .btn-ghost { height: 28px; padding: 0 9px; font-weight: 400; }
 .content { flex: 1; overflow-y: auto; position: relative; }
+.app-incident { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 18px; background: #2b1214; border-bottom: 1px solid #6e2a2e; color: #ffe7e1; font-size: 13px; }
+.app-incident[hidden] { display: none; }
+.app-incident .ai-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 3px rgba(255,107,94,.18); }
+.app-incident a { margin-left: auto; color: #ffb9ae; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.app-incident a:hover { color: #fff; }
 .page { max-width: 1060px; margin: 0 auto; padding: 36px 40px 64px; }
 .page.narrow { max-width: 760px; }
 .page.wide { max-width: 1240px; }

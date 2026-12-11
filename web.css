@@ -61,6 +61,14 @@ body.w-site { margin: 0; background: var(--w-bg); color: var(--w-text); font-fam
 /* ---------------------------------------------------------------- nav (768:2016) */
 .w-nav { position: relative; z-index: 30; height: 68px; border-bottom: 1px solid var(--w-line); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; max-width: 1440px; margin: 0 auto; }
 .w-nav-bar { position: sticky; top: 0; z-index: 60; border-bottom: 1px solid var(--w-line); }
+.w-incident { background: #2b1214; border-bottom: 1px solid #6e2a2e; }
+.w-incident[hidden] { display: none; }
+.w-incident-in { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 8px 20px; text-align: center; font-family: var(--w-sans); font-size: 13.5px; color: #ffd9d2; }
+.w-incident-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 3px rgba(255,107,94,.18); }
+.w-incident-t { color: #ffe7e1; }
+.w-incident-go { flex: none; color: #ffb9ae; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.w-incident-in:hover .w-incident-go { color: #fff; }
+@media (max-width: 640px) { .w-incident-go { display: none; } .w-incident-in { padding: 8px 16px; gap: 8px; } }
 /* fixed on scroll: once the page moves, the bar gets a glassy background (a pseudo-element, so the blur doesn't trap the
    fixed-position mobile sheet inside the bar) */
 .w-nav-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(10,11,13,.78); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); opacity: 0; transition: opacity .25s; pointer-events: none; }

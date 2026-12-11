@@ -196,6 +196,14 @@ def whats_new():
   <p class="slimline"><b>We’ve improved Delivrie.</b> <a href="/changelog">See what’s new</a></p>
 </div></div></template>"""
 
+def incident_banner():
+    """A top bar shown by web.ts when /api/public/status isn't operational (hidden otherwise); auto-clears when sending is back."""
+    return ('<div class="w-incident" data-incident hidden role="status">'
+            '<a class="w-incident-in" href="/status">'
+            '<span class="w-incident-dot" aria-hidden="true"></span>'
+            '<span class="w-incident-t" data-incident-text>Email sending is temporarily unavailable — we’re working to restore it.</span>'
+            '<span class="w-incident-go">View status</span></a></div>')
+
 # ---------------------------------------------------------------- the page
 def ld(*items):
     return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": list(items)}, ensure_ascii=False) + "</script>"
@@ -229,6 +237,7 @@ def page(path, title, desc, body, *, jsonld=None, current=None, cta=True, noinde
   {head_ld}
 </head>
 <body class="w-site">
+{incident_banner()}
 {nav(current or path)}
 <main>
 {body}
