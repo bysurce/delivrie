@@ -84,6 +84,12 @@ export default async function middleware(request) {
     if (/\/(webhook|webhooks\/[a-z]+|cron(\/[a-z]+)?|ses|status\/run)\/?$/.test(url.pathname)) return new Response(null, { headers: { 'x-middleware-next': '1' } });
     return billing(request);
   }
+  // delivrie.co shows its own page (out/co.html, from tools/build-delivrie-co.mjs); any other page there goes to
+  // delivrie.io. Assets and /api aren't matched here, so they load from this deployment as usual.
+  if (/^(www\.)?delivrie\.co$/i.test(url.hostname)) {
+    if (url.pathname === '/' || url.pathname === '/index.html') return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/co.html', url).toString() } });
+    return Response.redirect(`https://delivrie.io${url.pathname}${url.search}`, 308);
+  }
   // Delivrie Wrapped: the share page carries the developer's own title and card, so X and LinkedIn show their year.
   const wm = /^\/wrapped(?:\/([A-Za-z0-9-]{1,39}))?\/?$/.exec(url.pathname);
   if (wm) return wrappedPage(url, wm[1]);
