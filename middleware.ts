@@ -84,7 +84,7 @@ export default async function middleware(request) {
     if (/\/(webhook|webhooks\/[a-z]+|cron(\/[a-z]+)?|ses|status\/run)\/?$/.test(url.pathname)) return new Response(null, { headers: { 'x-middleware-next': '1' } });
     return billing(request);
   }
-  // delivrie.co shows its own page (out/co.html, from tools/build-delivrie-co.mjs); any other page there goes to
+  // delivrie.co shows its own page (out/co.html, from scripts/build-delivrie-co.mjs); any other page there goes to
   // delivrie.io. Assets and /api aren't matched here, so they load from this deployment as usual.
   if (/^(www\.)?delivrie\.co$/i.test(url.hostname)) {
     if (url.pathname === '/' || url.pathname === '/index.html') return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/co.html', url).toString() } });
