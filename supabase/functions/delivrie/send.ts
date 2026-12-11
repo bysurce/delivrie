@@ -8,6 +8,7 @@ import { creds } from "./ses.ts";
 import { type Any, APP_URL, db, domainOf, emailOnly, FUNCTION_URL, hmacB64, hmacUrl, HttpError, randomToken, setting, SYSTEM_FROM, SYSTEM_REGION, AGENT_DOMAIN } from "./util.ts";
 import { renderVars } from "./blocks.js";
 import { addGlobalSuppression, screenRecipients } from "./hygiene.ts";
+import { TENANTS_ENABLED, tenantForSend, forgetTenantDomain } from "./tenants.ts";
 import { storeAttachments } from "./attachments.ts";
 
 export const TEST_ADDRESSES: Record<string, string> = {
@@ -236,16 +237,33 @@ export async function deliver(emailId: string) {
   const rawB64 = btoa(raw); // MIME output is 7-bit ASCII
   const tags = [{ Name: "email_id", Value: e.id }, { Name: "team_id", Value: e.team_id }];
   for (const t of (e.tags || []).slice(0, 8)) if (/^[A-Za-z0-9_-]{1,256}$/.test(t.name) && /^[A-Za-z0-9_-]{1,256}$/.test(String(t.value))) tags.push({ Name: t.name, Value: String(t.value) });
+  // SES Tenants (off unless SES_TENANTS=true): tag the send with this team's tenant so SES scopes the team's
+  // reputation and can auto-pause just this tenant, not the whole account. Only own-domain sends (which carry a
+  // configuration set) are tenanted; shared-sender mail isn't. Provisioning is lazy and best-effort — see tenants.ts.
+  let tenant: string | null = null;
+  if (TENANTS_ENABLED && configSet && fromDomain) tenant = await tenantForSend(creds(), e.team_id, region, fromDomain, configSet).catch(() => null);
+  const sendBody = (withTenant: boolean) => ({
+    // The full "Name <address>": SES writes this into the From header, so a bare address would drop the sender's name.
+    FromEmailAddress: formatAddress(e.from),
+    Destination: { ToAddresses: to.map(emailOnly), CcAddresses: cc.map(emailOnly), BccAddresses: bcc.map(emailOnly) },
+    Content: { Raw: { Data: rawB64 } },
+    EmailTags: tags,
+    ...(configSet ? { ConfigurationSetName: configSet } : {}),
+    ...(withTenant && tenant ? { TenantName: tenant } : {}),
+  });
   let res: Any;
   try {
-    res = await sesv2(creds(), region, "POST", "/v2/email/outbound-emails", {
-      // The full "Name <address>": SES writes this into the From header, so a bare address would drop the sender's name.
-      FromEmailAddress: formatAddress(e.from),
-      Destination: { ToAddresses: to.map(emailOnly), CcAddresses: cc.map(emailOnly), BccAddresses: bcc.map(emailOnly) },
-      Content: { Raw: { Data: rawB64 } },
-      EmailTags: tags,
-      ...(configSet ? { ConfigurationSetName: configSet } : {}),
-    });
+    try {
+      res = await sesv2(creds(), region, "POST", "/v2/email/outbound-emails", sendBody(true));
+    } catch (err) {
+      // If the tenant isn't ready yet (identity not associated, still propagating), never fail the email over it:
+      // send it untenanted this once and drop the domain from the cache so it re-provisions next time.
+      if (tenant && err instanceof AwsError && (err.code === "NotFoundException" || /tenant/i.test(err.code + " " + (err as Error).message))) {
+        console.error("tenant send fallback", e.id, err.code);
+        forgetTenantDomain(e.team_id, region, fromDomain);
+        res = await sesv2(creds(), region, "POST", "/v2/email/outbound-emails", sendBody(false));
+      } else throw err;
+    }
   } catch (err) {
     if (isTransient(err) && e.attempts + 1 < 5) {
       const wait = [30, 120, 600, 1800][e.attempts] || 1800;
