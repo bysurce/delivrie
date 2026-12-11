@@ -21,7 +21,7 @@
 
 import { AwsError, credsFromEnv, credsTag, sesv2, SES_RECEIVING_REGIONS, type AwsCreds } from "./aws.ts";
 import { type Any, db, HttpError } from "./util.ts";
-import { accountStatus, enableReceiving, ensureTopic, eventDestination, hasAws, creds, setMailFromDomain } from "./ses.ts";
+import { accountStatus, enableReceiving, ensureTopic, eventDestination, hasAws, creds, REGION_CANDIDATES, setMailFromDomain } from "./ses.ts";
 
 const exists = (e: unknown) => e instanceof AwsError && (e.code === "AlreadyExistsException" || e.code === "AlreadyExists" || /already exists/i.test(e.message));
 
@@ -38,6 +38,15 @@ async function nextAccount(c: AwsCreds, region: string) {
   } catch (e) { return { region, error: (e as Error).message }; }
 }
 
+/** Regions to set up in the new account: every region a domain uses now, plus every region customers can pick
+ *  (REGION_CANDIDATES) where the new account already has production access, so it can send there from the switch. */
+async function regionsToPrepare(c: AwsCreds, domainRegions: string[]) {
+  const extra = REGION_CANDIDATES.filter((r) => !domainRegions.includes(r));
+  const checked = await Promise.all(extra.map((r) => nextAccount(c, r)));
+  const ready = checked.filter((a: Any) => !a.error && a.production && a.sending).map((a) => a.region);
+  return [...domainRegions, ...ready];
+}
+
 async function domainsInUse() {
   const { data, error } = await db.from("domains")
     .select("id,name,region,status,config_set,dkim_selector,return_path,tls,open_tracking,click_tracking,receiving_enabled,ses_parked_at,mailfrom_parked_at")
@@ -51,7 +60,7 @@ export async function prepareNextAccount(opts: { offset?: number; limit?: number
   const c = nextCreds();
   if (hasAws() && (await credsTag(c)) === (await credsTag(creds()))) throw new HttpError(409, "same_account", "AWS_NEXT_* holds the same keys as AWS_*: nothing to move.");
   const all = await domainsInUse();
-  const regions = [...new Set(all.map((d: Any) => d.region))];
+  const regions = await regionsToPrepare(c, [...new Set(all.map((d: Any) => d.region as string))]);
   const accounts = await Promise.all(regions.map((r) => nextAccount(c, r)));
   const broken = accounts.find((a: Any) => a.error);
   if (broken) throw new HttpError(502, "ses_error", `New account, ${broken.region}: ${(broken as Any).error}`);
@@ -101,7 +110,7 @@ export async function prepareNextAccount(opts: { offset?: number; limit?: number
 export async function nextAccountReadiness() {
   const c = nextCreds();
   const all = await domainsInUse();
-  const regions = [...new Set(all.map((d: Any) => d.region))];
+  const regions = [...new Set([...all.map((d: Any) => d.region as string), ...REGION_CANDIDATES])];
   const [current, next] = await Promise.all([Promise.all(regions.map((r) => accountStatus(r))), Promise.all(regions.map((r) => nextAccount(c, r)))]);
   const domains: Any[] = [];
   for (const d of all as Any[]) {
@@ -115,13 +124,16 @@ export async function nextAccountReadiness() {
   }
   const verifiedNow = domains.filter((x) => x.status === "verified");
   const notReady = verifiedNow.filter((x) => x.next !== "verified");
-  const sandboxed = next.filter((a: Any) => !a.production || !a.sending).map((a: Any) => a.region);
+  const used = new Set(all.map((d: Any) => d.region));
+  const sandboxed = next.filter((a: Any) => used.has(a.region) && (!a.production || !a.sending)).map((a: Any) => a.region);
   return {
     ready: !notReady.length && !sandboxed.length,
     blockers: [
       ...sandboxed.map((r) => `New account has no production access (or sending is paused) in ${r}: request it in the SES console before switching.`),
       ...(notReady.length ? [`${notReady.length} verified domain(s) not yet verified in the new account: ${notReady.slice(0, 10).map((x) => x.domain).join(", ")}${notReady.length > 10 ? "…" : ""}`] : []),
     ],
+    // After the switch, customers can pick every region here where the new account has production access.
+    regions_after_switch: next.filter((a: Any) => a.production && a.sending).map((a: Any) => a.region),
     current, next, domains,
   };
 }

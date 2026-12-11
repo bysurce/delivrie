@@ -8,7 +8,7 @@ import { adminDedicated } from "./dedicated.js";
 // Roles: owner (everything, manages admins), admin (everything else), viewer (read-only usage oversight).
 // The database enforces this; the page only hides what a role can't use.
 // "support" (answer customers) and "everyone" (any admin role) sit outside the viewer < admin < owner ladder.
-const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["admins", "Admins", "owner"]];
+const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
 const RANK = { support: 0, viewer: 1, admin: 2, owner: 3 };
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", viewer: "Usage viewer", support: "Support" };
 let ROLE = null;
@@ -32,9 +32,9 @@ export default async function admin(ctx) {
   if (!ROLE) { root.innerHTML = ""; ctx.navigate("/emails", { replace: true }); return; }
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
   // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
-  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "admins"]]];
-  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", admins: "Admins" };
-  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", admins: "key" };
+  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
+  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
+  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
   const TITLE = { overview: "Platform overview" };
   const vis = (k) => { const t = TABS.find((x) => x[0] === k); return t && can(t[2]); };
   const nav = GROUPS.map(([g, ks]) => { const items = ks.filter(vis); if (!items.length) return ""; return (g ? `<div class="nav-sec">${g}</div>` : "") + items.map((k) => `<a class="nav-item${k === tab ? " on" : ""}" href="/admin/${k === "overview" ? "" : k}" data-ic="${ICON[k]}">${icon(ICON[k], 15)}<span>${NAME[k]}</span>${k === "support" ? "<span data-support-count></span>" : ""}</a>`).join(""); }).join("");
@@ -49,10 +49,56 @@ export default async function admin(ctx) {
   const body = root.querySelector("[data-body]");
 
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
-  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
+  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
   if (!fn || !need || !can(need)) return ctx.navigate(ROLE === "support" ? "/admin/support" : "/admin", { replace: true });
   try { await fn(body, ctx); } catch (e) { errToast(e); body.innerHTML = `<div class="card">${emptyState({ icon: "alert", title: "Couldn't load", desc: esc(e.message) })}</div>`; }
+}
+
+// ---------------------------------------------------------------- AWS account move (account_move.ts)
+// Readiness reads both accounts; Prepare sets every domain up in the new account (AWS_NEXT_* keys). Neither sends
+// mail, changes the database or deletes anything. The switch itself is swapping the AWS_* secrets in Supabase.
+async function awsMove(body) {
+  const REG = { "eu-west-1": "Ireland", "us-east-1": "N. Virginia", "ca-central-1": "Canada", "ap-southeast-1": "Singapore", "sa-east-1": "São Paulo", "ap-northeast-1": "Tokyo" };
+  const rname = (r) => `${REG[r] || r} <span class="dim mono">${esc(r)}</span>`;
+  const acct = (a) => !a ? `<span class="dim">—</span>` : a.error ? badge("Error", "red") : !a.sending ? badge("Sending paused", "red") : a.production ? badge("Production", "green") : badge("Sandbox", "gray");
+  let last = "";
+  const draw = async () => {
+    body.innerHTML = `<div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Checking both AWS accounts…</span></div>`;
+    let r;
+    try { r = await api("GET", "/admin/aws-move"); }
+    catch (e) {
+      body.innerHTML = `<div class="card">${emptyState({ icon: "key", title: "New account not connected", desc: esc(e.message) })}</div>`;
+      return;
+    }
+    const regions = r.next.map((n) => n.region);
+    const cur = Object.fromEntries(r.current.map((a) => [a.region, a]));
+    const count = (k) => r.domains.filter((d) => d.next === k).length;
+    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Sets every domain up in the new AWS account with its existing DKIM key, so customers change no DNS. <b>Prepare</b> is safe to run again; it sends nothing and deletes nothing. When readiness shows no blockers, switch by copying the AWS_NEXT_* secrets into AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in Supabase.</p>
+      <div class="row-flex" style="margin:0 0 16px;gap:8px">${r.ready ? badge("Ready to switch", "green") : badge(`${r.blockers.length} blocker${r.blockers.length === 1 ? "" : "s"}`, "yellow")}<span class="grow"></span><button class="btn btn-secondary btn-sm" data-act="refresh">Check again</button><button class="btn btn-primary btn-sm" data-act="prepare">Prepare new account</button></div>
+      ${r.blockers.length ? `<div class="card card-pad" style="margin-bottom:16px">${r.blockers.map((b) => `<div class="row-flex" style="gap:8px;margin:4px 0">${icon("alert", 13)}<span>${esc(b)}</span></div>`).join("")}</div>` : ""}
+      ${last}
+      <div class="table-wrap"><table class="t"><thead><tr><th>Region</th><th>Current account</th><th>New account</th><th class="r">New account quota / day</th><th class="r">Domains</th></tr></thead><tbody>
+      ${regions.map((g) => { const n = r.next.find((x) => x.region === g); return `<tr><td>${rname(g)}</td><td>${acct(cur[g])}</td><td>${acct(n)}</td><td class="r">${n?.max_24h != null ? num(n.max_24h) : "—"}</td><td class="r">${num(r.domains.filter((d) => (d.region || "eu-west-1") === g).length)}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <p class="dim" style="font-size:12px;margin:10px 0 18px">After the switch, customers can pick: ${r.regions_after_switch.map((g) => REG[g] || g).join(", ") || "—"}.</p>
+      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">${[["Verified in new account", count("verified")], ["Pending", count("pending")], ["Not set up yet", count("missing")], ["Parked (no DNS yet)", count("parked")]].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${num(v as number)}</div></div>`).join("")}</div>
+      <div class="table-wrap" style="margin-top:14px"><table class="t"><thead><tr><th>Domain</th><th>Status today</th><th>New account</th><th>Bounce address</th></tr></thead><tbody>
+      ${r.domains.map((d) => `<tr><td class="mono">${esc(d.domain)}</td><td>${esc(d.status)}</td><td>${d.next === "verified" ? badge("Verified", "green") : d.next === "parked" ? badge("Parked", "gray") : d.next === "missing" ? badge("Not set up", "yellow") : d.next === "error" ? `<span title="${esc(d.error || "")}">${badge("Error", "red")}</span>` : badge(d.next, "yellow")}</td><td class="muted">${esc(d.mail_from || "—")}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  };
+  on(body, "click", "[data-act]", async (_e, b) => {
+    if (b.dataset.act === "refresh") return draw();
+    if (!(await confirmModal({ title: "Prepare the new AWS account?", danger: false, desc: "Creates every domain, its configuration set, events and receiving rules in the new account, plus the SNS topic and suppression settings in each production region. Nothing is sent and nothing is deleted; customers' DNS stays the same.", confirm: "Prepare" }))) return;
+    b.disabled = true; b.innerHTML = `<span class="spinner"></span> Preparing…`;
+    try {
+      const p = await api("POST", "/admin/aws-move/prepare", {});
+      last = `<div class="card card-pad" style="margin-bottom:16px">${badge(p.failed ? `${p.failed} failed` : "Prepared", p.failed ? "red" : "green")} <span class="muted">${num(p.done)} of ${num(p.total)} domains set up in ${p.accounts.map((a) => REG[a.region] || a.region).join(", ")}.</span>${p.results.filter((x) => !x.ok).map((x) => `<div class="dim" style="margin-top:6px"><span class="mono">${esc(x.domain)}</span>: ${esc(x.error)}</div>`).join("")}</div>`;
+      toast(p.failed ? `${p.failed} domain(s) failed` : "New account prepared");
+    } catch (e) { errToast(e); }
+    await draw();
+  });
+  await draw();
 }
 
 // ---------------------------------------------------------------- domains (every domain on Delivrie)

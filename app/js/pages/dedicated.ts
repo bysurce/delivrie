@@ -5,7 +5,7 @@ import { esc, icon, ago, fmtDate, num, toast, errToast, formModal, confirmModal,
 
 const STATUS: Record<string, [string, string]> = { requested: ["Requested", "yellow"], provisioning: ["Setting up", "blue"], active: ["Active", "green"], removing: ["Removing", "orange"], off: ["Off", "gray"], declined: ["Declined", "gray"], failed: ["Needs attention", "red"] };
 const statusBadge = (s: string) => badge(...(STATUS[s] || [s, "gray"]));
-const REGION: Record<string, string> = { "eu-west-1": "Ireland", "us-east-1": "N. Virginia", "ca-central-1": "Canada", "sa-east-1": "São Paulo", "ap-northeast-1": "Tokyo" };
+const REGION: Record<string, string> = { "eu-west-1": "Ireland", "us-east-1": "N. Virginia", "ca-central-1": "Canada", "ap-southeast-1": "Singapore", "sa-east-1": "São Paulo", "ap-northeast-1": "Tokyo" };
 const regionName = (r: string) => `${REGION[r] || r} <span class="dim mono">${esc(r)}</span>`;
 
 /** Settings → Dedicated IPs */
