@@ -422,7 +422,13 @@ async function autoForward(d: Any, e: Any, rcpt: string, parsed: Any, msg: Any) 
 
 async function handleInbound(msg: Any) {
   const recipients: string[] = msg.receipt?.recipients || msg.mail?.destination || [];
-  const raw = msg.content ? new TextDecoder().decode(b64ToBytes(msg.content)) : "";
+  // SES says how it encoded the message (receipt.action.encoding: "BASE64" or "UTF8"); a rule created without it, or
+  // by another account during a move, may send UTF-8. Never fail the whole notification on it: SNS would retry and drop.
+  const decode = (c: string) => {
+    if (String(msg.receipt?.action?.encoding || "").toUpperCase().startsWith("UTF")) return c;
+    try { return new TextDecoder().decode(b64ToBytes(c)); } catch { return c; }
+  };
+  const raw = msg.content ? decode(msg.content) : "";
   const parsed = raw ? parseMime(raw, true) : null;
   const attMeta = (parsed?.attachments || []).map((a) => ({ filename: a.filename, content_type: a.content_type, size: a.size }));
   const seenTeams = new Set<string>();
