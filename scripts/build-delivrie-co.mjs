@@ -31,5 +31,20 @@ const isAsset = (p) => /^\/(assets\/|web\.(css|js)|favicon\.ico|site\.webmanifes
 html = html.replace(/\b(href|src)="(\/[^"]*)"/g, (m, attr, url) =>
   isAsset(url.split(/[?#]/)[0]) ? m : `${attr}="${MAIN}${url === "/" ? "" : url}"`);
 
+// delivrie.co has its own look: the same stylesheet recoloured blue (accents, hero glow) on navy-tinted surfaces.
+// Status colours (green, red, amber) stay as they are.
+const BLUE = [
+  ["#fde050", "#5b9bff"], ["#fbc53e", "#3b82f6"], ["#f7a531", "#2563eb"], ["#f28c28", "#1d4ed8"],
+  ["#2e2408", "#0b1c3d"], ["#6e5412", "#163a7a"],
+  ["#141414", "#06122b"],
+  ["#0a0b0d", "#070b14"], ["#0b0c0f", "#090e1a"], ["#0e0f13", "#0b1120"], ["#101116", "#0d1424"], ["#121318", "#0f1524"],
+  ["#17181e", "#131b2e"], ["#1c1d24", "#18203a"], ["#1e1f26", "#1a2238"], ["#25262e", "#222c48"], ["#2a2b33", "#28324f"], ["#2a2d38", "#2a3556"],
+];
+let css = readFileSync(join(OUT, "web.css"), "utf8");
+for (const [from, to] of BLUE) css = css.replace(new RegExp(from, "gi"), to);
+css = css.replace(/rgba\(\s*253\s*,\s*224\s*,\s*80\s*,/g, "rgba(91,155,255,");
+writeFileSync(join(OUT, "co.css"), css);
+html = html.replace(/href="\/web\.css(\?[^"]*)?"/, 'href="/co.css?v=1"').replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#070b14">');
+
 writeFileSync(join(OUT, "co.html"), html);
-console.log("Built out/co.html for delivrie.co");
+console.log("Built out/co.html and out/co.css for delivrie.co");
