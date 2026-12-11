@@ -22,6 +22,7 @@ import { embedBacklog } from "./smart.ts";
 import { actAs, family, registerSubAccounts } from "./subaccounts.ts";
 import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable } from "./sso.ts";
 import { screenEmail } from "./armor.ts";
+import { scanOutbound } from "./outbound_scan.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
@@ -534,6 +535,7 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
   await assertNotPaused(c);
   await holdNewListBlast(c, bodies);
   await holdDisposableSignup(c);
+  await holdPhishingContent(c, bodies);
   await checkQuota(c, bodies.length);
   const rows = [];
   for (let i = 0; i < bodies.length; i++) rows.push(await prepareEmail(c, bodies[i], keys ? keys[i] : null));
@@ -898,6 +900,34 @@ async function holdDisposableSignup(c: Ctx) {
   if (p) {
     await notifyPaused(p, reason).catch((e) => console.error("disposable hold notice failed", e));
     await alertAdmins(`Held ${p.name}: disposable signup`, `${p.name} was created with the disposable address ${email}. Sending is held.\n\nReview it in Admin -> Teams.`).catch(() => {});
+  }
+  throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
+}
+
+// Outbound content screening for unproven senders (under 14 days old): a pure pattern matcher (outbound_scan.ts) that
+// catches phishing/scam content before it reaches SES, so a fresh fraudulent signup can't land its first pool-
+// poisoning blast while we wait for complaints to come back. A "review" verdict holds the whole account for a human
+// look — a pause, not a rate limit, so legitimate senders are never throttled; the rules key on scam-shaped content
+// (crypto/seed-phrase harvesting, prize/gift-card scams, brand impersonation + a security lure) and deliberately
+// ignore plain "verify your email" / "reset your password". Established accounts skip it entirely.
+function displayName(from: string): string { const m = String(from || "").match(/^\s*"?([^"<]*?)"?\s*</); return m ? m[1].trim() : ""; }
+async function holdPhishingContent(c: Ctx, bodies: Any[]) {
+  const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", c.teamId).maybeSingle();
+  if (!t || t.sending_paused_at) return;
+  if (Date.now() - new Date(t.created_at).getTime() > 14 * 864e5) return; // only unproven accounts
+  const { data: doms } = await db.from("domains").select("name").eq("team_id", c.teamId).eq("status", "verified");
+  const ownDomains = (doms || []).map((d: Any) => String(d.name).toLowerCase());
+  let hit: { reasons: string[]; score: number } | null = null;
+  for (const b of bodies) {
+    const r = scanOutbound({ subject: b?.subject, html: b?.html, text: b?.text, fromName: displayName(b?.from), fromDomain: domainOf(b?.from || ""), ownDomains });
+    if (r.verdict === "review") { hit = r; break; }
+  }
+  if (!hit) return;
+  const reason = "Sending is held for a quick review: this message looks like a phishing or scam template. If it's a legitimate email, write to support@delivrie.io and we'll clear your account.";
+  const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
+  if (p) {
+    await notifyPaused(p, reason).catch((e) => console.error("phishing hold notice failed", e));
+    await alertAdmins(`Held ${p.name}: phishing-shaped content`, `${p.name} (new account) tried to send content flagged as phishing/scam (score ${hit.score}):\n- ${hit.reasons.join("\n- ")}\n\nReview it in Admin -> Teams and resume it if it's legitimate.`).catch(() => {});
   }
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
 }
