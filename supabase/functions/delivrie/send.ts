@@ -291,11 +291,12 @@ export async function deliver(emailId: string) {
 function customerError(err: unknown): string {
   const code = err instanceof AwsError ? err.code : "", msg = (err as Error)?.message || "";
   if (/not verified|identit/i.test(msg)) return "The from address isn't on a verified domain. Verify the domain in Domains, then send again.";
-  if (/AccountSendingPaused|SendingPaused|sending is paused/i.test(code + msg)) return "Sending is paused on this account. Contact support@delivrie.io.";
+  if (/AccountSendingPaused|SendingPaused|sending (is )?paused/i.test(code + msg)) return "Sending is paused on this account. Contact support@delivrie.io.";
   if (/MailFromDomainNotVerified/i.test(code + msg)) return "The domain's bounce (return-path) record isn't verified yet. Check the DNS records in Domains.";
   if (/too large|size|MessageTooLong/i.test(code + msg)) return "The email is too large. Emails, including attachments, must be under 40 MB.";
   if (/Throttl|rate|quota|Daily message quota/i.test(code + msg)) return "Sending limit reached. The email couldn't be sent; try again later.";
-  if (/Illegal address|InvalidParameter|address/i.test(code + msg)) return "One of the addresses isn't valid.";
+  // Only address errors: "address" alone also matches SES notices like "...the email address associated with your AWS account".
+  if (/Illegal address|InvalidParameter|Missing final '@'|address (is )?(not valid|invalid)|invalid (email )?address/i.test(code + msg)) return "One of the addresses isn't valid.";
   return "The email couldn't be sent. Contact support@delivrie.io if this keeps happening.";
 }
 
