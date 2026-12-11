@@ -18,7 +18,7 @@ export function regionLabel(r: string) { return `${SES_REGIONS[r] || r} (${r})`;
 // Regions customers can pick, in display order. A region is only offered once our SES account has production
 // access there (otherwise it could only send to verified addresses). Access is checked with AWS and cached for
 // 10 minutes, so a region appears on its own once AWS approves it. Ireland is always offered.
-export const REGION_CANDIDATES = ["eu-west-1", "us-east-1", "sa-east-1", "ap-northeast-1"];
+export const REGION_CANDIDATES = ["eu-west-1", "us-east-1", "ca-central-1", "sa-east-1", "ap-northeast-1"];
 const DEFAULT_REGION = "eu-west-1";
 const REGION_TTL = 10 * 60 * 1000;
 
