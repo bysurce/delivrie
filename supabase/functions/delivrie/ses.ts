@@ -1,4 +1,4 @@
-import { awsQuery, AwsError, credsFromEnv, sesv2, SES_RECEIVING_REGIONS, SES_REGIONS, type AwsCreds } from "./aws.ts";
+import { awsQuery, AwsError, credsFromEnv, credsTag, sesv2, SES_RECEIVING_REGIONS, SES_REGIONS, type AwsCreds } from "./aws.ts";
 import { type Any, db, FUNCTION_URL, HttpError, setting, setSetting } from "./util.ts";
 import { b64 } from "./mime.ts";
 import { ensureTeamPool, teamPool } from "./dedicated.ts";
@@ -23,7 +23,8 @@ const DEFAULT_REGION = "eu-west-1";
 const REGION_TTL = 10 * 60 * 1000;
 
 export async function regionStatus(region: string, fresh = false): Promise<{ region: string; production: boolean; sending: boolean; checked_at: string; error?: string }> {
-  const key = `ses_region:${region}`;
+  // Keyed by account: a new AWS account starts in the sandbox, so its access is never taken from the old one's.
+  const key = hasAws() ? `ses_region:${region}:${await credsTag(creds())}` : `ses_region:${region}`;
   if (!fresh) {
     try {
       const cached = JSON.parse((await setting(key)) || "null");
@@ -46,10 +47,11 @@ export async function sendingRegions(): Promise<string[]> {
 const EVENT_TYPES_BASE = ["SEND", "DELIVERY", "BOUNCE", "COMPLAINT", "DELIVERY_DELAY", "REJECT", "RENDERING_FAILURE"];
 
 /** SNS topic per region that SES publishes events (and inbound mail) to; auto-subscribed to this function. */
-export async function ensureTopic(region: string): Promise<string> {
-  const cached = await setting(`sns_topic:${region}`);
+export async function ensureTopic(region: string, c: AwsCreds = creds()): Promise<string> {
+  // Keyed by account, so switching keys to another AWS account makes (and subscribes) that account's topic.
+  const cacheKey = `sns_topic:${region}:${await credsTag(c)}`;
+  const cached = await setting(cacheKey);
   if (cached) return cached;
-  const c = creds();
   const created = await awsQuery(c, region, "sns", { Action: "CreateTopic", Name: "delivrie-events" });
   const arn = created.value("TopicArn")!;
   const account = arn.split(":")[4];
@@ -64,11 +66,11 @@ export async function ensureTopic(region: string): Promise<string> {
   if (!subs.values("Endpoint").some((e) => e.replace(/&amp;/g, "&") === endpoint)) {
     await awsQuery(c, region, "sns", { Action: "Subscribe", TopicArn: arn, Protocol: "https", Endpoint: endpoint, ReturnSubscriptionArn: "true" });
   }
-  await setSetting(`sns_topic:${region}`, arn);
+  await setSetting(cacheKey, arn);
   return arn;
 }
 
-function eventDestination(topicArn: string, d: Any) {
+export function eventDestination(topicArn: string, d: Any) {
   const types = [...EVENT_TYPES_BASE];
   if (d.open_tracking) types.push("OPEN");
   if (d.click_tracking) types.push("CLICK");
@@ -122,7 +124,7 @@ export async function createDomain(teamId: string, name: string, region: string,
     // A team with dedicated IPs sends this domain through its pool in this region (created now if it's a new region).
     const pool = await ensureTeamPool(teamId, region);
     await sesv2(c, region, "POST", "/v2/email/configuration-sets", { ConfigurationSetName: configSet, DeliveryOptions: { TlsPolicy: d.tls === "enforced" ? "REQUIRE" : "OPTIONAL", ...(pool ? { SendingPoolName: pool } : {}) }, ReputationOptions: { ReputationMetricsEnabled: true }, SendingOptions: { SendingEnabled: true } });
-    const topic = await ensureTopic(region);
+    const topic = await ensureTopic(region, c);
     await sesv2(c, region, "POST", `/v2/email/configuration-sets/${configSet}/event-destinations`, { EventDestinationName: "delivrie", EventDestination: eventDestination(topic, d) });
     // The domain isn't given to Amazon yet: it waits, "parked", until its DKIM record shows up in DNS, and then
     // verifyDomain adds it to SES with this key and SES verifies it at once. A domain whose owner never adds the
@@ -142,7 +144,7 @@ export async function createDomain(teamId: string, name: string, region: string,
   }
 }
 
-async function createIdentity(c: AwsCreds, d: Any, priv: string) {
+export async function createIdentity(c: AwsCreds, d: Any, priv: string) {
   await sesv2(c, d.region, "POST", "/v2/email/identities", { EmailIdentity: d.name, ConfigurationSetName: d.config_set || `dlv-${d.id}`, DkimSigningAttributes: { DomainSigningSelector: d.dkim_selector, DomainSigningPrivateKey: priv } });
   // The custom MAIL FROM (send.example.com) only goes to Amazon once its MX record is right; until then SES uses its
   // own bounce address and mailFromWatch switches ours on when the record appears. Amazon never waits on a missing
@@ -158,7 +160,7 @@ export async function mailFromReady(d: Any) {
   const mx = (await doh(`${d.return_path || "send"}.${d.name}`, "MX")).map((a) => a.toLowerCase());
   return mx.length > 0 && mx.every((a) => a.includes(want));
 }
-const setMailFromDomain = (c: AwsCreds, d: Any) => sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: `${d.return_path || "send"}.${d.name}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
+export const setMailFromDomain = (c: AwsCreds, d: Any) => sesv2(c, d.region, "PUT", `/v2/email/identities/${encodeURIComponent(d.name)}/mail-from`, { MailFromDomain: `${d.return_path || "send"}.${d.name}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
 
 // Parking: Amazon emails the account owner about every domain left unverified in SES for about 3 days. A domain whose
 // DNS records haven't appeared after 2 days is taken out of SES (its key, records, configuration and receiving rule
@@ -348,7 +350,7 @@ export async function updateDomainConfig(d: Any, patch: Any) {
   const configSet = d.config_set || `dlv-${d.id}`;
   let mfPark: string | null | undefined; // set when the return path changes
   if ("click_tracking" in patch || "open_tracking" in patch) {
-    const topic = await ensureTopic(d.region);
+    const topic = await ensureTopic(d.region, c);
     await sesv2(c, d.region, "PUT", `/v2/email/configuration-sets/${configSet}/event-destinations/delivrie`, { EventDestination: eventDestination(topic, next) });
   }
   if ("tls" in patch) {
@@ -408,7 +410,7 @@ export async function updateDomainConfig(d: Any, patch: Any) {
 }
 
 // ---------- Inbound (SES receiving) ----------
-async function ruleSet(c: AwsCreds, region: string): Promise<string> {
+export async function ruleSet(c: AwsCreds, region: string): Promise<string> {
   const active = await awsQuery(c, region, "ses-v1", { Action: "DescribeActiveReceiptRuleSet" });
   const name = active.value("Name");
   if (name) return name;
@@ -416,9 +418,9 @@ async function ruleSet(c: AwsCreds, region: string): Promise<string> {
   await awsQuery(c, region, "ses-v1", { Action: "SetActiveReceiptRuleSet", RuleSetName: "delivrie" });
   return "delivrie";
 }
-async function enableReceiving(c: AwsCreds, d: Any) {
+export async function enableReceiving(c: AwsCreds, d: Any) {
   if (!SES_RECEIVING_REGIONS.has(d.region)) throw new HttpError(422, "validation_error", `Receiving isn't available in ${regionLabel(d.region)}. Use Ireland (eu-west-1), N. Virginia (us-east-1) or Oregon (us-west-2).`);
-  const topic = await ensureTopic(d.region);
+  const topic = await ensureTopic(d.region, c);
   const rs = await ruleSet(c, d.region);
   await awsQuery(c, d.region, "ses-v1", {
     Action: "CreateReceiptRule", RuleSetName: rs, "Rule.Name": `dlv-${d.id}`, "Rule.Enabled": "true", "Rule.ScanEnabled": "true", "Rule.TlsPolicy": "Optional",

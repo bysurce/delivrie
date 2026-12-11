@@ -36,6 +36,7 @@ import * as Mail from "../_shared/emails.ts";
 import { senderFrom } from "../_shared/brand-email.ts";
 import { emailPreviews } from "../_shared/email-previews.ts";
 import { publicStatus, runStatusChecks } from "./status.ts";
+import { nextAccountReadiness, prepareNextAccount } from "./account_move.ts";
 import { runChangelog } from "./changelog.ts";
 import { applyKeyRules, checkBroadcastApproval, hasGuardrails, KEY_COLUMNS, keyRulesFrom, needPerson, releaseHeld, setSendingHeld } from "./guardrails.ts";
 
@@ -1801,6 +1802,9 @@ const staffOnly = async (c: Ctx) => {
 };
 route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
 route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
+// Moving sending to the new AWS account (account_move.ts): readiness, then set up every domain there. Owners and admins only.
+route("GET", "/admin/aws-move", dash(async (_r, c) => { await staffOnly(c); return await nextAccountReadiness(); }));
+route("POST", "/admin/aws-move/prepare", dash(async (_r, c, _p, _u, b) => { await staffOnly(c); return await prepareNextAccount({ offset: Number(b?.offset) || 0, limit: Number(b?.limit) || 200 }); }));
 route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));
 
 /** The claims of a JWT that has already been checked (db.auth.getUser), for amr and aal. */

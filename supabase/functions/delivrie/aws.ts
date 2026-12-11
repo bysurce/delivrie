@@ -62,12 +62,19 @@ export class AwsError extends Error {
   constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
 }
 
-export function credsFromEnv(): AwsCreds | null {
+/** The sending account's keys ("AWS_*"), or with prefix "AWS_NEXT" the account being moved to (account_move.ts). */
+export function credsFromEnv(prefix = "AWS"): AwsCreds | null {
   // deno-lint-ignore no-explicit-any
   const env = (globalThis as any).Deno?.env;
-  const id = env?.get("AWS_ACCESS_KEY_ID"), secret = env?.get("AWS_SECRET_ACCESS_KEY");
+  const id = env?.get(`${prefix}_ACCESS_KEY_ID`), secret = env?.get(`${prefix}_SECRET_ACCESS_KEY`);
   if (!id || !secret) return null;
-  return { accessKeyId: id, secretAccessKey: secret, sessionToken: env.get("AWS_SESSION_TOKEN") || undefined };
+  return { accessKeyId: id, secretAccessKey: secret, sessionToken: env.get(`${prefix}_SESSION_TOKEN`) || undefined };
+}
+
+/** A short, non-reversible tag for the account behind a set of keys, so cached per-account state (the SNS topic,
+ *  production access) is never reused after the keys are switched to another AWS account. */
+export async function credsTag(c: AwsCreds): Promise<string> {
+  return (await sha256Hex(c.accessKeyId)).slice(0, 12);
 }
 
 /** SES v2 REST call. Returns parsed JSON (or {}) or throws AwsError. */
