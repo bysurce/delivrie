@@ -891,7 +891,8 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
   .admin-shell .sp-filter { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
   .admin-shell .sp-filter > * { flex: none; }
   .admin-shell .sp-list { border-right: 0; border-bottom: 1px solid var(--border); max-height: 42vh; }
-  .admin-shell .sp-conv { min-height: 60vh; }
+  .admin-shell .sp-conv { min-height: 60vh; min-width: 0; }
+  .admin-shell .sp-top { flex-wrap: wrap; row-gap: 6px; }
 
   .drawer .row-flex { flex-wrap: wrap; }
   .drawer { max-width: calc(100vw - 16px) !important; }
