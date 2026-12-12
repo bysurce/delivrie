@@ -25,6 +25,7 @@ import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
 import { banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview } from "./abuse_guard.ts";
+import { activeRules, domainIsKnownScam, forgetRules, learnFromBan } from "./abuse_rules.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
@@ -42,7 +43,7 @@ import { nextAccountReadiness, prepareNextAccount } from "./account_move.ts";
 import { runChangelog } from "./changelog.ts";
 import { applyKeyRules, checkBroadcastApproval, hasGuardrails, KEY_COLUMNS, keyRulesFrom, needPerson, releaseHeld, setSendingHeld } from "./guardrails.ts";
 
-interface Ctx { teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string; inboxScope?: string[] | null; podId?: string | null }
+interface Ctx { viewOnly?: boolean; teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string; inboxScope?: string[] | null; podId?: string | null }
 
 // ---------------------------------------------------------------- caller's address
 // Supabase replaces X-Forwarded-For with the address that connected to it, so it can't be faked, but for requests
@@ -205,7 +206,13 @@ async function authenticate(req: Request): Promise<Ctx> {
   const teamId = req.headers.get("x-team-id") || "";
   if (!teamId) throw new HttpError(400, "missing_team", "x-team-id header is required");
   const { data: m } = await db.from("team_members").select("role").eq("team_id", teamId).eq("user_id", u.user.id).maybeSingle();
-  if (!m) throw new HttpError(403, "forbidden", "You are not a member of this team");
+  if (!m) {
+    // Delivrie staff viewing a workspace as its customer sees it (Admin → Workspaces → View as customer): read-only.
+    const { data: v } = await db.from("admin_view_sessions").select("team_id,expires_at").eq("user_id", u.user.id).eq("team_id", teamId).gt("expires_at", new Date().toISOString()).maybeSingle();
+    const { data: st } = v ? await db.from("platform_admins").select("role").eq("user_id", u.user.id).in("role", ["owner", "admin"]).maybeSingle() : { data: null };
+    if (v && st) return { teamId, userId: u.user.id, apiKey: null, permission: "full", via: "dashboard", userAgent: "Dashboard (staff view)", email: u.user.email, ip, viewOnly: true };
+    throw new HttpError(403, "forbidden", "You are not a member of this team");
+  }
   await assertSsoSession(teamId, u.user.email, token); // "Require SSO" (sso.ts)
   // Only addresses that really are the visitor's: signed by delivrie.io, or a direct call (not one of our proxies).
   if (req.headers.get("x-dlv-client-ip") ? ip === req.headers.get("x-dlv-client-ip")?.trim() : true) noteIp(u.user.id, teamId, ip, ua, req.headers.get("x-dlv-country") || "");
@@ -762,8 +769,9 @@ async function runCron() {
     const { data: unscreened } = await db.from("emails").select("id,subject,text,html").eq("direction", "inbound").is("screening", null).order("created_at", { ascending: false }).limit(200);
     for (const e of unscreened || []) await db.from("emails").update({ screening: screenEmail(e) }).eq("id", e.id);
   } catch (e) { console.error("screen backlog", e); }
-  // 3a''. abuse monitor (behaviour, any age)
+  // 3a''. abuse monitor (behaviour, any age), and the daily abuse digest for Delivrie's admins
   await abuseMonitor().catch((e) => console.error("abuse monitor", e));
+  await abuseDigest().catch((e) => console.error("abuse digest", e));
   // 3a'. a spam-screening dry run requested by setting system_settings.spam_backtest = "run" (result stored beside it)
   const { data: bt } = await db.from("system_settings").select("key,value").in("key", ["spam_backtest", "spam_backtest_state"]);
   const btv = Object.fromEntries((bt || []).map((r: Any) => [r.key, r.value]));
@@ -940,7 +948,9 @@ async function checkNewDomain(c: Ctx, name: string) {
   const compactName = label.replace(/[^a-z0-9]/g, "");
   const brand = DOMAIN_BRANDS.find((b) => compactName.includes(b.replace(/-/g, "")));
   let why = "";
-  if (brand) why = `Domain ${name} uses the name "${brand}"`;
+  const known = await domainIsKnownScam(name);
+  if (known) why = `Domain ${name} was used by a banned scammer (${known})`;
+  else if (brand) why = `Domain ${name} uses the name "${brand}"`;
   else if (PHISHY_DOMAIN_WORDS.test(label)) why = `Domain ${name} is named like a login or security page`;
   else if (RISKY_DOMAIN_TLDS.has(name.split(".").pop() || "")) {
     const reg = await domainRegistered(name);
@@ -1026,7 +1036,7 @@ async function holdPhishingContent(c: Ctx, bodies: Any[]) {
   const ownDomains = (doms || []).map((d: Any) => String(d.name).toLowerCase());
   let hit: { reasons: string[]; score: number } | null = null;
   for (const b of bodies) {
-    const r = scanOutbound({ subject: b?.subject, html: b?.html, text: b?.text, fromName: displayName(b?.from), fromDomain: domainOf(b?.from || ""), ownDomains });
+    const r = scanOutbound({ subject: b?.subject, html: b?.html, text: b?.text, fromName: displayName(b?.from), fromDomain: domainOf(b?.from || ""), ownDomains, rules: await activeRules() });
     if (r.verdict !== "clean") { hit = r; break; }
   }
   if (!hit || (await setting("spam_guard")) === "observe") return;
@@ -1932,6 +1942,96 @@ route("POST", "/admin/teams/:id/approve-volume", dash(async (_r, c, p) => {
   return { ok: true };
 }));
 
+// Abuse rules (abuse_rules.ts): list with hit counts and trends, add, switch off, delete, re-learn from banned accounts.
+const RULE_KINDS = ["link_host", "url", "sender_domain", "subject", "phrase", "from_name"];
+route("GET", "/admin/abuse-rules", dash(async (_r, c) => {
+  await staffOnly(c);
+  const { data: rules } = await db.from("abuse_rules").select("*").order("created_at", { ascending: false }).limit(2000);
+  return { data: rules || [], trends: await abuseTrends() };
+}));
+route("POST", "/admin/abuse-rules", dash(async (_r, c, _p, _u, b) => {
+  await staffOnly(c);
+  const kind = String(b?.kind || ""), value = String(b?.value || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+  if (!RULE_KINDS.includes(kind)) throw bad("kind must be one of " + RULE_KINDS.join(", "));
+  if (value.length < 3) throw bad("Pattern is too short.");
+  const { data, error } = await db.from("abuse_rules").upsert({ kind, value, source: "manual", note: String(b?.note || "").slice(0, 300) || null, created_by: c.userId, active: true }, { onConflict: "kind,value" }).select().single();
+  if (error) throw bad(error.message);
+  forgetRules();
+  return data;
+}));
+route("PATCH", "/admin/abuse-rules/:id", dash(async (_r, c, p, _u, b) => {
+  await staffOnly(c);
+  await db.from("abuse_rules").update({ active: !!b?.active }).eq("id", p.id);
+  forgetRules();
+  return { ok: true };
+}));
+route("DELETE", "/admin/abuse-rules/:id", dash(async (_r, c, p) => {
+  await staffOnly(c);
+  await db.from("abuse_rules").delete().eq("id", p.id);
+  forgetRules();
+  return { ok: true };
+}));
+route("POST", "/admin/abuse-rules/learn", dash(async (_r, c) => {
+  await staffOnly(c);
+  // Every workspace whose members are all banned, or that was stopped for scams, teaches the rules again.
+  const { data: teams } = await db.rpc("banned_teams");
+  let added = 0;
+  for (const t of (teams || []) as Any[]) added += await learnFromBan(t.id, t.name).catch(() => 0);
+  return { teams: (teams || []).length, added };
+}));
+// What's new in abuse over the last 7 days: the links and domains young accounts use, and why accounts were stopped.
+async function abuseTrends() {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const { data: young } = await db.from("teams").select("id,name").gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString());
+  const ids = (young || []).map((t: Any) => t.id);
+  const hosts = new Map<string, { n: number; teams: Set<string> }>();
+  if (ids.length) {
+    const { data: mails } = await db.from("emails").select("team_id,html,text").in("team_id", ids).eq("direction", "outbound").gte("created_at", since).limit(1000);
+    for (const m of (mails || []) as Any[]) {
+      for (const u of `${m.html || ""} ${m.text || ""}`.matchAll(/https?:\/\/([^\/\s"'<>)?#]+)/gi)) {
+        const h = u[1].toLowerCase().replace(/^www\./, "");
+        const e = hosts.get(h) || { n: 0, teams: new Set<string>() }; e.n++; e.teams.add(m.team_id); hosts.set(h, e);
+      }
+    }
+  }
+  const names = Object.fromEntries((young || []).map((t: Any) => [t.id, t.name]));
+  const { data: doms } = await db.from("domains").select("name,created_at,team_id").gte("created_at", since);
+  const tlds: Record<string, number> = {};
+  for (const d of (doms || []) as Any[]) { const t = d.name.split(".").pop(); tlds[t] = (tlds[t] || 0) + 1; }
+  const { data: stops } = await db.from("audit_logs").select("target_label,metadata,created_at").eq("action", "account.banned").gte("created_at", since).order("created_at", { ascending: false }).limit(50);
+  return {
+    link_hosts: [...hosts].sort((a, b2) => b2[1].n - a[1].n).slice(0, 25).map(([h, v]) => ({ host: h, emails: v.n, teams: [...v.teams].map((t) => names[t] || t) })),
+    new_domains: (doms || []).map((d: Any) => d.name),
+    tlds: Object.entries(tlds).sort((a, b2) => b2[1] - a[1]),
+    stops: (stops || []).map((x: Any) => ({ team: x.target_label, at: x.created_at, reason: x.metadata?.reason || "" })),
+  };
+}
+
+// Once a day (from 07:00 UTC): what was stopped, which rules were learned or hit, and the links young accounts used.
+async function abuseDigest() {
+  if (new Date().getUTCHours() < 7) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: last } = await db.from("system_settings").select("value").eq("key", "abuse_digest_day").maybeSingle();
+  if (last?.value === today) return;
+  await db.from("system_settings").upsert({ key: "abuse_digest_day", value: today });
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { data: learned } = await db.from("abuse_rules").select("kind,value,note").gte("created_at", since).limit(50);
+  const { data: hit } = await db.from("abuse_rules").select("kind,value,hits").gte("last_hit_at", since).order("hits", { ascending: false }).limit(20);
+  const { count: held } = await db.from("emails").select("id", { count: "exact", head: true }).eq("held_reason", "spam").gte("created_at", since);
+  const tr = await abuseTrends();
+  const stops = tr.stops.filter((x: Any) => x.at >= since);
+  const lines = [
+    `Accounts stopped in the last 24 hours: ${stops.length}${stops.length ? "\n" + stops.map((x: Any) => `- ${x.team}: ${x.reason}`).join("\n") : ""}`,
+    `Emails held as spam: ${held || 0}`,
+    `New scam patterns learned: ${learned?.length || 0}${learned?.length ? "\n" + learned.map((r: Any) => `- ${r.kind}: ${r.value} (${r.note || "manual"})`).join("\n") : ""}`,
+    `Patterns that caught something: ${hit?.length || 0}${hit?.length ? "\n" + hit.map((r: Any) => `- ${r.kind}: ${r.value} (${r.hits} total)`).join("\n") : ""}`,
+    `Links used most by accounts under 14 days old:\n${tr.link_hosts.slice(0, 10).map((h: Any) => `- ${h.host}: ${h.emails} emails from ${h.teams.join(", ")}`).join("\n") || "- none"}`,
+    `New sending domains: ${tr.new_domains.join(", ") || "none"}`,
+  ];
+  if (!stops.length && !(held || 0) && !learned?.length && !hit?.length && !tr.new_domains.length) return;
+  await alertAdmins("Abuse digest", lines.join("\n\n") + "\n\nAdd or remove patterns in Admin → Abuse rules.").catch(() => {});
+}
+
 // New-account limit: ask for more (dashboard) and decide (Admin → Spam review).
 route("POST", "/dashboard/limit-request", dash(async (_r, c, _p, _u, b) => {
   const reason = String(b?.reason || "").trim().slice(0, 2000);
@@ -1967,6 +2067,185 @@ route("POST", "/admin/limit-requests/:id", dash(async (_r, c, p, _u, b) => {
     : `We've reviewed ${t.name}'s request and are keeping the new-account limit for now. It lifts on its own as the account gets older.${note ? `\n\n${note}` : ""}\n\nReply to this email if you'd like to tell us more.`), "deliverability").catch(() => {});
   return { ok: true };
 }));
+
+// ---------------------------------------------------------------- Admin God mode
+// Who an announcement or banner is for: everyone, paying or free workspaces, one plan, or chosen workspaces (by id,
+// name or a member's email). Workspaces whose members are all banned never count.
+type Audience = { type: "all" | "paying" | "free" | "plan" | "teams"; plan?: string; teams?: string[] };
+async function audienceTeamIds(a: Audience): Promise<string[]> {
+  let q = db.from("teams").select("id,name,plan_transactional");
+  if (a.type === "paying") q = q.neq("plan_transactional", "free");
+  else if (a.type === "free") q = q.eq("plan_transactional", "free");
+  else if (a.type === "plan") q = q.eq("plan_transactional", String(a.plan || ""));
+  const { data } = await q.limit(10000);
+  let ids = (data || []).map((t: Any) => t.id);
+  if (a.type === "teams") {
+    const wanted = (a.teams || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+    const byName = (data || []).filter((t: Any) => wanted.includes(String(t.id)) || wanted.includes(String(t.name).toLowerCase())).map((t: Any) => t.id);
+    const emails = wanted.filter((w) => w.includes("@"));
+    let byEmail: string[] = [];
+    if (emails.length) {
+      const { data: us } = await db.rpc("admin_users_by_email", { p_emails: emails });
+      const uids = (us || []).map((u: Any) => u.id);
+      if (uids.length) { const { data: mm } = await db.from("team_members").select("team_id").in("user_id", uids); byEmail = (mm || []).map((m: Any) => m.team_id); }
+    }
+    ids = [...new Set([...byName, ...byEmail])];
+  }
+  const { data: banned } = await db.rpc("banned_teams");
+  const out = new Set((banned || []).map((t: Any) => t.id));
+  return ids.filter((id: string) => !out.has(id));
+}
+async function audienceUsers(a: Audience): Promise<{ id: string; email: string }[]> {
+  const teams = await audienceTeamIds(a);
+  if (!teams.length) return [];
+  const { data: mm } = await db.from("team_members").select("user_id").in("team_id", teams);
+  const ids = [...new Set((mm || []).map((m: Any) => m.user_id))];
+  const { data: us } = ids.length ? await db.rpc("admin_user_emails", { p_ids: ids }) : { data: [] };
+  return ((us || []) as Any[]).filter((u) => u.email && !u.banned).map((u) => ({ id: u.id, email: u.email }));
+}
+const cleanAudience = (a: Any): Audience => ({ type: ["all", "paying", "free", "plan", "teams"].includes(a?.type) ? a.type : "all", plan: a?.plan ? String(a.plan) : undefined, teams: Array.isArray(a?.teams) ? a.teams.map(String).slice(0, 500) : undefined });
+
+// Message customers: in the dashboard (a card they close) and/or by email.
+route("POST", "/admin/messages", dash(async (_r, c, _p, _u, b) => {
+  await staffOnly(c);
+  const title = String(b?.title || "").trim().slice(0, 200), body = String(b?.body || "").trim().slice(0, 8000);
+  const audience = cleanAudience(b?.audience);
+  const channels = (Array.isArray(b?.channels) ? b.channels : ["inapp", "email"]).filter((x: string) => ["inapp", "email"].includes(x));
+  const users = await audienceUsers(audience);
+  if (b?.preview) return { recipients: users.length, sample: users.slice(0, 8).map((u) => u.email) };
+  if (!title || !body) throw bad("Add a title and a message.");
+  if (!channels.length) throw bad("Choose the dashboard, email, or both.");
+  if (!users.length) throw bad("Nobody matches that audience.");
+  const link = b?.link ? String(b.link).slice(0, 500) : null, link_text = b?.link_text ? String(b.link_text).slice(0, 60) : null;
+  const { data: camp } = await db.from("customer_campaigns").insert({ title, body, link, link_text, audience, channels, recipients: users.length, created_by: c.userId }).select("id").single();
+  if (channels.includes("inapp")) {
+    for (let i = 0; i < users.length; i += 500) await db.from("user_messages").insert(users.slice(i, i + 500).map((u) => ({ user_id: u.id, campaign_id: camp?.id, title, body, link, link_text })));
+  }
+  if (channels.includes("email")) {
+    const text = link ? `${body}\n\n${link_text || "Open"}: ${link}` : body;
+    waitUntil((async () => { for (const u of users) await sendBrand([u.email], Mail.notice(title, text), "announcements").catch((e) => console.error("announcement", u.email, e)); })());
+  }
+  return { id: camp?.id, recipients: users.length, channels };
+}));
+route("GET", "/admin/messages", dash(async (_r, c) => {
+  await staffOnly(c);
+  const { data } = await db.from("customer_campaigns").select("*").order("created_at", { ascending: false }).limit(100);
+  const ids = (data || []).map((x: Any) => x.id);
+  const reads: Record<string, number> = {};
+  if (ids.length) { const { data: r } = await db.from("user_messages").select("campaign_id").in("campaign_id", ids).not("read_at", "is", null); for (const x of r || []) reads[x.campaign_id] = (reads[x.campaign_id] || 0) + 1; }
+  return { data: (data || []).map((x: Any) => ({ ...x, read: reads[x.id] || 0 })) };
+}));
+route("GET", "/dashboard/messages", dash(async (_r, c) => {
+  if (c.viewOnly || !c.userId) return { data: [] };
+  const { data } = await db.from("user_messages").select("id,title,body,link,link_text,created_at").eq("user_id", c.userId).is("read_at", null).order("created_at").limit(5);
+  return { data: data || [] };
+}));
+route("POST", "/dashboard/messages/:id/read", dash(async (_r, c, p) => {
+  if (c.viewOnly || !c.userId) return { ok: true };
+  await db.from("user_messages").update({ read_at: new Date().toISOString() }).eq("id", p.id).eq("user_id", c.userId);
+  return { ok: true };
+}));
+
+// Banners: a strip across the top of the dashboard, for everyone or a chosen group, between optional times.
+route("GET", "/admin/notices", dash(async (_r, c) => {
+  await staffOnly(c);
+  const { data } = await db.from("notices").select("*").order("created_at", { ascending: false }).limit(200);
+  return { data: data || [] };
+}));
+route("POST", "/admin/notices", dash(async (_r, c, _p, _u, b) => {
+  await staffOnly(c);
+  const text = String(b?.text || "").trim().slice(0, 300);
+  if (!text) throw bad("Write the banner text.");
+  const row = { text, link: b?.link ? String(b.link).slice(0, 500) : null, link_text: b?.link_text ? String(b.link_text).slice(0, 60) : null, tone: ["info", "warning", "outage"].includes(b?.tone) ? b.tone : "info", audience: cleanAudience(b?.audience), starts_at: b?.starts_at || null, ends_at: b?.ends_at || null, active: true, created_by: c.userId };
+  const { data, error } = await db.from("notices").insert(row).select().single();
+  if (error) throw bad(error.message);
+  return data;
+}));
+route("PATCH", "/admin/notices/:id", dash(async (_r, c, p, _u, b) => {
+  await staffOnly(c);
+  const upd: Any = {};
+  if (typeof b?.active === "boolean") upd.active = b.active;
+  if ("ends_at" in (b || {})) upd.ends_at = b.ends_at || null;
+  await db.from("notices").update(upd).eq("id", p.id);
+  return { ok: true };
+}));
+route("DELETE", "/admin/notices/:id", dash(async (_r, c, p) => { await staffOnly(c); await db.from("notices").delete().eq("id", p.id); return { ok: true }; }));
+const noticeCache = { at: 0, rows: [] as Any[] };
+route("GET", "/dashboard/notices", dash(async (_r, c) => {
+  if (Date.now() - noticeCache.at > 30_000) {
+    const now = new Date().toISOString();
+    const { data } = await db.from("notices").select("id,text,link,link_text,tone,audience,starts_at,ends_at").eq("active", true).or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gt.${now}`).order("created_at", { ascending: false }).limit(20);
+    noticeCache.at = Date.now(); noticeCache.rows = data || [];
+  }
+  const { data: t } = await db.from("teams").select("id,name,plan_transactional").eq("id", c.teamId).maybeSingle();
+  const plan = t?.plan_transactional || "free";
+  const out: Any[] = [];
+  for (const n of noticeCache.rows) {
+    const a = n.audience || { type: "all" };
+    const ok = a.type === "all" || (a.type === "paying" && plan !== "free") || (a.type === "free" && plan === "free") || (a.type === "plan" && a.plan === plan) || (a.type === "teams" && (await audienceTeamIds(a)).includes(c.teamId));
+    if (ok) out.push({ id: n.id, text: n.text, link: n.link, link_text: n.link_text, tone: n.tone });
+  }
+  return { data: out.slice(0, 3) };
+}));
+
+// One workspace, everything about it (Admin → Workspaces → open a row).
+route("GET", "/admin/teams/:id/detail", dash(async (_r, c, p) => {
+  await staffOnly(c);
+  const { data: team } = await db.from("teams").select("*").eq("id", p.id).maybeSingle();
+  if (!team) throw notFound("Workspace");
+  const { data: mm } = await db.from("team_members").select("user_id,role,created_at").eq("team_id", p.id);
+  const { data: users } = mm?.length ? await db.rpc("admin_user_emails", { p_ids: mm.map((m: Any) => m.user_id) }) : { data: [] };
+  const uById = Object.fromEntries(((users || []) as Any[]).map((u) => [u.id, u]));
+  const uids = (mm || []).map((m: Any) => m.user_id);
+  const [doms, keys, mails, ips, devices, reqs, stops, counts] = await Promise.all([
+    db.from("domains").select("id,name,status,region,created_at").eq("team_id", p.id),
+    db.from("api_keys").select("id,name,prefix,permission,last_used_at,expires_at,created_at").eq("team_id", p.id),
+    db.from("emails").select("id,from,to,subject,status,held_reason,created_at,screening").eq("team_id", p.id).eq("direction", "outbound").order("created_at", { ascending: false }).limit(40),
+    uids.length ? db.from("account_ips").select("ip,user_id,first_seen,last_seen").in("user_id", uids).order("last_seen", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+    uids.length ? db.from("account_devices").select("device,user_id,first_seen,last_seen").in("user_id", uids).limit(50) : Promise.resolve({ data: [] }),
+    db.from("limit_requests").select("*").eq("team_id", p.id).order("created_at", { ascending: false }).limit(10),
+    db.from("audit_logs").select("action,metadata,created_at").eq("team_id", p.id).eq("action", "account.banned").limit(10),
+    db.rpc("admin_team_email_counts", { p_team: p.id }),
+  ]);
+  const blockedIps = new Set<string>();
+  const ipList = ((ips.data || []) as Any[]).map((x) => x.ip);
+  if (ipList.length) { const { data: bl } = await db.from("blocked_ips").select("ip").in("ip", ipList); for (const x of bl || []) blockedIps.add(x.ip); }
+  return {
+    team, members: (mm || []).map((m: Any) => ({ ...m, email: uById[m.user_id]?.email, banned: !!uById[m.user_id]?.banned, last_sign_in_at: uById[m.user_id]?.last_sign_in_at })),
+    domains: doms.data || [], api_keys: keys.data || [], emails: mails.data || [],
+    ips: ((ips.data || []) as Any[]).map((x) => ({ ...x, blocked: blockedIps.has(x.ip), email: uById[x.user_id]?.email })), devices: devices.data || [],
+    limit_requests: reqs.data || [], stops: stops.data || [], counts: counts.data || {},
+  };
+}));
+route("POST", "/admin/teams/:id/action", dash(async (_r, c, p, _u, b) => {
+  await staffOnly(c);
+  const a = String(b?.action || "");
+  if (a === "revoke_keys") { const { data } = await db.from("api_keys").update({ expires_at: new Date().toISOString() }).eq("team_id", p.id).select("id"); return { revoked: data?.length || 0 }; }
+  if (a === "revoke_key") { await db.from("api_keys").update({ expires_at: new Date().toISOString() }).eq("team_id", p.id).eq("id", String(b?.key_id)); return { ok: true }; }
+  if (a === "remove_domain") {
+    const { data: d } = await db.from("domains").select("*").eq("team_id", p.id).eq("id", String(b?.domain_id)).maybeSingle();
+    if (!d) throw notFound("Domain");
+    await deleteDomain(d);
+    return { ok: true };
+  }
+  if (a === "cancel_queued") { const { data } = await db.from("emails").update({ status: "canceled", held_reason: null }).eq("team_id", p.id).eq("direction", "outbound").in("status", ["queued", "scheduled", "held"]).select("id"); return { canceled: data?.length || 0 }; }
+  if (a === "approve_volume") { await db.from("teams").update({ volume_approved_at: new Date().toISOString() }).eq("id", p.id); return { ok: true }; }
+  if (a === "reset_volume") { await db.from("teams").update({ volume_approved_at: null }).eq("id", p.id); return { ok: true }; }
+  if (a === "block_ip") { await db.from("blocked_ips").upsert({ ip: String(b?.ip), reason: "Blocked from Admin", expires_at: new Date(Date.now() + 90 * 864e5).toISOString() }); blocked.ips.add(String(b?.ip)); return { ok: true }; }
+  throw bad("Unknown action");
+}));
+
+// View as customer: opens the workspace read-only for 2 hours.
+route("POST", "/admin/teams/:id/view-as", dash(async (_r, c, p) => {
+  await staffOnly(c);
+  const { data: t } = await db.from("teams").select("id,name").eq("id", p.id).maybeSingle();
+  if (!t) throw notFound("Workspace");
+  const until = new Date(Date.now() + 2 * 3600e3).toISOString();
+  await db.from("admin_view_sessions").upsert({ user_id: c.userId, team_id: t.id, expires_at: until });
+  await db.from("audit_logs").insert({ team_id: t.id, actor_type: "user", actor_id: c.userId, actor_label: `${c.email} (Delivrie staff)`, action: "staff.view_as", target_type: "team", target_id: t.id, target_label: t.name }).then(() => {}, () => {});
+  return { team: t, expires_at: until };
+}));
+route("DELETE", "/admin/view-as", dash(async (_r, c) => { if (c.userId) await db.from("admin_view_sessions").delete().eq("user_id", c.userId); return { ok: true }; }));
 
 // The composer calls this as people type (debounced); guardContent has already screened the body by the time it runs.
 route("POST", "/dashboard/screen", dash(async () => ({ ok: true })));
@@ -2745,8 +3024,9 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
     // Each call gets its own copy of the context: an MCP session runs many calls on one, and what a handler notes for
     // the audit log (an undo snapshot) belongs only to its own call.
     const cc: Ctx = { ...c };
+    if (cc.viewOnly && method !== "GET" && !/^\/(dashboard\/(screen|messages)|admin\/view-as$)/.test(path)) throw new HttpError(403, "view_only", "You're viewing this workspace as Delivrie staff. It's read-only: nothing can be changed or sent.");
     // Scam content bans the account before the handler runs (abuse_guard.ts).
-    await guardContent(cc, method, path, body);
+    if (!cc.viewOnly) await guardContent(cc, method, path, body);
     try {
       const out = await h(req, cc, params, url, body);
       if (logged) waitUntil(logRequest(cc, path, method, 200, body, out));

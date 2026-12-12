@@ -22,8 +22,29 @@ export async function loadSession() {
   return state.session;
 }
 
+// View as customer (Admin → Workspaces): Delivrie staff open a workspace read-only for up to 2 hours.
+export function viewAs(): { id: string; name: string; until: string } | null {
+  try { const v = JSON.parse(localStorage.getItem("dlv_view_as") || "null"); return v && Date.parse(v.until) > Date.now() ? v : null; } catch { return null; }
+}
+export function exitViewAs() {
+  try { localStorage.removeItem("dlv_view_as"); } catch { /* ignore */ }
+}
 export async function loadTeams() {
   if (!state.user) return [];
+  const va = viewAs();
+  if (va) {
+    const { data: t } = await sb.from("teams").select("*").eq("id", va.id).maybeSingle();
+    if (t) {
+      (state as any).viewAs = va;
+      state.teams = [{ ...t, role: "member" }];
+      state.team = state.teams[0]; state.role = "member";
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
+      state.profile = prof;
+      return state.teams;
+    }
+    exitViewAs();
+  }
+  (state as any).viewAs = null;
   const { data: mem } = await sb.from("team_members").select("role, team_id, created_at, teams(*)").eq("user_id", state.user.id).order("created_at");
   state.teams = (mem || []).filter((m) => m.teams).map((m) => ({ ...m.teams, role: m.role, joined_at: m.created_at }));
   const { data: prof } = await sb.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
@@ -33,6 +54,14 @@ export async function loadTeams() {
   state.role = state.team?.role || null;
   return state.teams;
 }
+
+// While viewing as a customer, direct table writes are refused in the browser too (the API refuses its own).
+const rawFrom = sb.from.bind(sb);
+(sb as any).from = (table: string) => {
+  const q: any = rawFrom(table);
+  if ((state as any).viewAs) for (const m of ["insert", "update", "upsert", "delete"]) q[m] = () => { throw new ApiError(403, "view_only", "You're viewing this workspace as Delivrie staff. It's read-only."); };
+  return q;
+};
 
 export function setTeam(id: string): void {
   const t = state.teams.find((x) => x.id === id);
@@ -69,7 +98,7 @@ export async function api(method: string, path: string, body?: unknown): Promise
   const text = await res.text();
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = { message: text }; }
-  if (res.status === 403 && (json?.name === "account_suspended" || json?.name === "access_blocked")) suspended(json?.message);
+  if (res.status === 403 && (json?.name === "account_suspended" || json?.name === "access_blocked") && !(state as any).viewAs) suspended(json?.message);
   if (res.status === 429 && json?.name === "new_account_limit") import("../pages/limit-request.js").then((m) => m.offerLimitRequest(json?.message)).catch(() => {});
   if (!res.ok) throw new ApiError(res.status, json?.name || "error", json?.message || `Request failed (${res.status})`);
   return json;

@@ -10,6 +10,7 @@
 
 import { type OutboundScan, scanOutbound } from "./outbound_scan.ts";
 import { type Any, db, domainOf, setting } from "./util.ts";
+import { activeRules, countHits } from "./abuse_rules.ts";
 
 
 type PauseHook = (team: { id: string; name: string }, reason: string, scan: OutboundScan, sample: { subject: string; from: string }) => Promise<void>;
@@ -35,7 +36,8 @@ export async function spamCheck(e: Any, team: { name?: string; created_at?: stri
   if (e.screening?.released) return false;
   let scan = e.broadcast_id ? broadcastCache.get(e.broadcast_id) : undefined;
   if (!scan) {
-    scan = scanOutbound({ subject: content.subject, html: content.html, text: content.text, fromName: displayName(e.from), fromDomain: domainOf(e.from), ownDomains: await teamDomains(e.team_id) });
+    scan = scanOutbound({ subject: content.subject, html: content.html, text: content.text, fromName: displayName(e.from), fromDomain: domainOf(e.from), ownDomains: await teamDomains(e.team_id), rules: await activeRules() });
+    await countHits(scan.rules);
     if (e.broadcast_id) { if (broadcastCache.size > 500) broadcastCache.clear(); broadcastCache.set(e.broadcast_id, scan); }
   }
   if (scan.verdict === "clean") return false;

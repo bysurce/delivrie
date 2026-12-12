@@ -16,6 +16,7 @@
 
 import { collectContent as collect, type OutboundScan, scanOutbound } from "./outbound_scan.ts";
 import { type Any, db, domainOf, HttpError } from "./util.ts";
+import { activeRules, countHits, learnFromBan } from "./abuse_rules.ts";
 
 type Ctx = { teamId: string; userId: string | null; ip?: string; via: string; email?: string; apiKey?: Any };
 type Deps = { alertAdmins: (subject: string, text: string) => Promise<void>; onIpBlocked: (ip: string) => void; notifyReview: (team: { id: string; name: string }) => Promise<void> };
@@ -51,7 +52,8 @@ export async function guardContent(c: Ctx, method: string, path: string, body: A
   if ((subject + text).replace(/\s+/g, "").length < 20) return;
   const html = /<[a-z][\s\S]*>/i.test(text) ? text : null;
   const { data: doms } = await db.from("domains").select("name").eq("team_id", c.teamId).eq("status", "verified");
-  const scan = scanOutbound({ subject, html, text: html ? null : text, fromName: displayName(from), fromDomain: domainOf(from || "") || undefined, ownDomains: (doms || []).map((d: Any) => d.name) });
+  const scan = scanOutbound({ subject, html, text: html ? null : text, fromName: displayName(from), fromDomain: domainOf(from || "") || undefined, ownDomains: (doms || []).map((d: Any) => d.name), rules: await activeRules() });
+  await countHits(scan.rules);
   if (scan.verdict === "clean") return;
   const { data: t } = await db.from("teams").select("id,name,created_at,plan_transactional,parent_team_id").eq("id", c.teamId).maybeSingle();
   if (!t) return;
@@ -104,6 +106,8 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
     for (const sh of shared || []) if (await isStaff(sh.user_id)) { staffIp = true; break; }
     if (!staffIp) { await db.from("blocked_ips").upsert({ ip: c.ip, reason, user_id: c.userId, expires_at: new Date(Date.now() + 90 * 864e5).toISOString() }); ips++; deps?.onIpBlocked(c.ip); }
   }
+  // Everything this account sent becomes a rule, so the same ring can't come back with the same links or subjects.
+  await learnFromBan(t.id, t.name).catch((e) => console.error("learn from ban", e));
   await db.from("audit_logs").insert({ team_id: t.id, actor_type: "system", actor_label: "Delivrie", action: "account.banned", target_type: "team", target_id: t.id, target_label: t.name, metadata: { reason, score: scan.score, reasons: scan.reasons, users }, ip: c.ip || null }).then(() => {}, () => {});
   return { users, ips, canceled: canceled?.length || 0 };
 }

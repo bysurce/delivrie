@@ -24,7 +24,9 @@
 // Verdicts: clean (< 5), review (5–7: held for a person to look at), block (>= 8: held, counts towards pausing the
 // account). Reasons are plain sentences an admin can act on.
 
-export type OutboundScan = { verdict: "clean" | "review" | "block"; score: number; reasons: string[] };
+export type OutboundScan = { verdict: "clean" | "review" | "block"; score: number; reasons: string[]; rules?: string[] };
+/** A pattern from Admin → Abuse rules (abuse_rules.ts): learned from banned scammers or added by hand. */
+export type AbuseRule = { id: string; kind: "link_host" | "url" | "sender_domain" | "subject" | "phrase" | "from_name"; value: string };
 
 // Banks, payment apps, post and parcel services, tax offices and big consumer brands that phishing impersonates.
 // Matched in the From display-name and Subject only — a body line like "Pay with PayPal" is normal. A sender whose
@@ -172,17 +174,18 @@ function decodeEntity(m: string, n: string): string {
 }
 
 /** Visible-ish text, link hosts, and links whose visible text names a different domain than they go to. */
-function fromHtml(html: string): { text: string; links: { host: string; shown: string }[] } {
-  const links: { host: string; shown: string }[] = [];
+type Link = { host: string; shown: string; url?: string };
+function fromHtml(html: string): { text: string; links: Link[] } {
+  const links: Link[] = [];
   for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*["']?\s*(https?:\/\/[^"'>\s]+)[^>]*>([\s\S]*?)<\/a>/gi)) {
     try {
       const host = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, "");
       const shown = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-      links.push({ host, shown });
+      links.push({ host, shown, url: m[1] });
     } catch { /* skip bad url */ }
   }
   for (const m of html.matchAll(/href\s*=\s*["']?\s*(https?:\/\/[^"'>\s]+)/gi)) {
-    try { const host = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, ""); if (!links.some((l) => l.host === host)) links.push({ host, shown: "" }); } catch { /* skip */ }
+    try { const host = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, ""); if (!links.some((l) => l.url === m[1])) links.push({ host, shown: "", url: m[1] }); } catch { /* skip */ }
   }
   const text = html.replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, n) => decodeEntity(m, n)).replace(/\s+/g, " ");
@@ -216,15 +219,15 @@ const anyText = (terms: string[], text: string) => terms.filter((t) => text.incl
 
 export function scanOutbound(input: {
   subject?: string | null; html?: string | null; text?: string | null;
-  fromName?: string | null; fromDomain?: string | null; ownDomains?: string[];
+  fromName?: string | null; fromDomain?: string | null; ownDomains?: string[]; rules?: AbuseRule[];
 }): OutboundScan {
   const subject = unmask(input.subject || "");
   const fromName = unmask(input.fromName || "");
-  const parsed = input.html ? fromHtml(input.html.slice(0, 200000)) : { text: "", links: [] as { host: string; shown: string }[] };
+  const parsed = input.html ? fromHtml(input.html.slice(0, 200000)) : { text: "", links: [] as Link[] };
   // Bare links in plain text count too.
-  for (const m of (input.text || "").slice(0, 50000).matchAll(/\bhttps?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
+  for (const m of (input.text || "").slice(0, 50000).matchAll(/\bhttps?:\/\/([a-z0-9.-]+\.[a-z]{2,})[^\s"'<>)]*/gi)) {
     const host = m[1].toLowerCase().replace(/^www\./, "");
-    if (!parsed.links.some((l) => l.host === host)) parsed.links.push({ host, shown: "" });
+    if (!parsed.links.some((l) => l.url === m[0])) parsed.links.push({ host, shown: "", url: m[0] });
   }
   const body = unmask((input.text || "").slice(0, 20000) + " " + parsed.text.slice(0, 20000));
   const all = subject + " \n " + body;
@@ -297,7 +300,27 @@ export function scanOutbound(input: {
   if (brand && (threat || verify || prize)) add(nameBrand ? 3 : 2, "Brand name combined with a scam lure");
   else if (bodyBrand && (threat || verify)) add(3, `Names "${bodyBrand}" alongside an account threat, but isn't sent by ${bodyBrand}`);
 
-  return { verdict: score >= 8 ? "block" : score >= 5 ? "review" : "clean", score, reasons };
+  // Known scam patterns (learned from banned accounts or added in Admin): one match is enough to block.
+  const matched: string[] = [];
+  if (input.rules?.length) {
+    const normUrl = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+    const urls = parsed.links.map((l) => l.url ? normUrl(l.url) : "").filter(Boolean);
+    const hosts = parsed.links.map((l) => l.host);
+    const sender = (input.fromDomain || "").toLowerCase();
+    for (const r of input.rules) {
+      const v = r.value.toLowerCase();
+      const hit = r.kind === "link_host" ? hosts.some((h) => h === v || h.endsWith("." + v))
+        : r.kind === "url" ? urls.some((u) => u === v || u.startsWith(v + "/"))
+        : r.kind === "sender_domain" ? (sender === v || sender.endsWith("." + v) || hosts.some((h) => h === v || h.endsWith("." + v)))
+        : r.kind === "subject" ? subject.replace(/\s+/g, " ").trim() === unmask(v).replace(/\s+/g, " ").trim()
+        : r.kind === "phrase" ? all.includes(unmask(v))
+        : r.kind === "from_name" ? fromName.trim() === unmask(v).trim()
+        : false;
+      if (hit) { matched.push(r.id); if (matched.length <= 3) add(12, `Matches a known scam pattern (${r.kind.replace("_", " ")}: ${r.value})`); }
+    }
+  }
+
+  return { verdict: score >= 8 ? "block" : score >= 5 ? "review" : "clean", score, reasons, ...(matched.length ? { rules: matched } : {}) };
 }
 
 // ---- request bodies (abuse_guard.ts): the human-written text in any write — email fields, editor blocks, batch arrays,

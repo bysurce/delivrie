@@ -4,11 +4,12 @@ import { sb, state, api } from "../lib/sb.js";
 import { esc, icon, num, fmtDate, fmtDateTime, ago, badge, toast, errToast, on, debounce, confirmModal, formModal, fieldHtml, emptyState, initials } from "../lib/ui.js";
 import { lineChart } from "../lib/chart.js";
 import { adminDedicated } from "./dedicated.js";
+import { abuseRules, customerMessages, noticesTab } from "./admin-god.js";
 
 // Roles: owner (everything, manages admins), admin (everything else), viewer (read-only usage oversight).
 // The database enforces this; the page only hides what a role can't use.
 // "support" (answer customers) and "everyone" (any admin role) sit outside the viewer < admin < owner ladder.
-const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["spam", "Spam review", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
+const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["spam", "Spam review", "admin"], ["rules", "Abuse rules", "admin"], ["messages", "Message customers", "admin"], ["notices", "Banners", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
 const RANK = { support: 0, viewer: 1, admin: 2, owner: 3 };
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", viewer: "Usage viewer", support: "Support" };
 let ROLE = null;
@@ -32,9 +33,9 @@ export default async function admin(ctx) {
   if (!ROLE) { root.innerHTML = ""; ctx.navigate("/emails", { replace: true }); return; }
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
   // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
-  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["spam", "blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
-  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", spam: "Spam review", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
-  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", spam: "alert", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
+  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["spam", "rules", "blocked", "dedicated-ips"]], ["Communicate", ["messages", "notices"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
+  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", spam: "Spam review", rules: "Abuse rules", messages: "Message customers", notices: "Banners", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
+  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", spam: "alert", rules: "shield", messages: "mail", notices: "bell", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
   const TITLE = { overview: "Platform overview" };
   const vis = (k) => { const t = TABS.find((x) => x[0] === k); return t && can(t[2]); };
   const nav = GROUPS.map(([g, ks]) => { const items = ks.filter(vis); if (!items.length) return ""; return (g ? `<div class="nav-sec">${g}</div>` : "") + items.map((k) => `<a class="nav-item${k === tab ? " on" : ""}" href="/admin/${k === "overview" ? "" : k}" data-ic="${ICON[k]}">${icon(ICON[k], 15)}<span>${NAME[k]}</span>${k === "support" ? "<span data-support-count></span>" : ""}</a>`).join(""); }).join("");
@@ -49,7 +50,7 @@ export default async function admin(ctx) {
   const body = root.querySelector("[data-body]");
 
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
-  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, spam: spamReview, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
+  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, spam: spamReview, rules: abuseRules, messages: customerMessages, notices: noticesTab, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
   if (!fn || !need || !can(need)) return ctx.navigate(ROLE === "support" ? "/admin/support" : "/admin", { replace: true });
   try { await fn(body, ctx); } catch (e) { errToast(e); body.innerHTML = `<div class="card">${emptyState({ icon: "alert", title: "Couldn't load", desc: esc(e.message) })}</div>`; }
@@ -431,7 +432,7 @@ async function teams(body) {
     const total = rows[0]?.total || 0;
     body.querySelector("[data-total]").textContent = `${num(total)} teams`;
     list.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Team</th><th>Plan</th><th class="r">Emails (30d)</th><th class="r">Members</th><th class="r">Domains</th><th class="r">Credits</th><th>Created</th><th></th></tr></thead><tbody>${rows.map((t) => `<tr>
-        <td><div>${esc(t.name)}</div><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(t.owner_email || "")}</div></td>
+        <td><button class="linkish" data-account="${t.id}" style="all:unset;cursor:pointer"><div style="text-decoration:underline;text-underline-offset:3px">${esc(t.name)}</div></button><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(t.owner_email || "")}</div></td>
         <td>${t.paused ? `<span title="${esc(t.paused.sending_paused_reason || "")}">${badge("Sending paused", "red")}</span> ` : ""}${planBadge(t.plan)} ${t.plan_marketing && t.plan_marketing !== "free" ? badge("Mkt " + t.plan_marketing, "gray") : ""} ${t.billing_status === "past_due" ? badge("Past due", "red") : t.billing_status === "cancelling" ? badge("Cancelling", "orange") : ""}</td>
         <td class="r">${num(t.emails_30d)}</td><td class="r">${num(t.members)}</td><td class="r">${num(t.domains)}</td><td class="r">${num(t.credits)}</td>
         <td class="muted">${fmtDate(t.created_at)}</td>
@@ -439,6 +440,7 @@ async function teams(body) {
   };
   on(body, "input", "[data-q]", debounce(() => { q = body.querySelector("[data-q]").value.trim(); page = 0; load().catch(errToast); }, 300));
   on(body, "click", "[data-page]", (_e, b) => { page = Number(b.dataset.page); load().catch(errToast); });
+  on(body, "click", "[data-account]", (_e, b) => accountDrawer(b.dataset.account, load));
   on(body, "click", "[data-team]", async (_e, b) => {
     const t = rows.find((r) => r.id === b.dataset.team);
     const { menu } = await import("../lib/ui.js");
@@ -507,6 +509,92 @@ const PLAN_PRICE = { starter: 10, pro: 20, scale: 80, enterprise: 0 };
 const planName = (p) => p.replace(/^\w/, (c) => c.toUpperCase());
 const AMOUNT_RE = /^\d{1,7}(\.\d{1,2})?$/;
 const cents = (v) => Math.round(Number(String(v).trim()) * 100);
+// ---------------------------------------------------------------- one account, everything about it (God mode)
+async function accountDrawer(teamId: string, reload: () => Promise<any>) {
+  const { drawer } = await import("../lib/ui.js");
+  drawer({ title: "Account", wide: true, body: `<div class="row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div>`, onMount: async (d, close) => {
+    (d as HTMLElement).style.width = "min(1100px, 96vw)"; (d as HTMLElement).style.maxWidth = "96vw";
+    const box = d.querySelector(".drawer-body") as HTMLElement;
+    const head = d.querySelector(".drawer-head h3") as HTMLElement;
+    const draw = async () => {
+      const a = await api("GET", `/admin/teams/${teamId}/detail`);
+      const t = a.team, c = a.counts || {};
+      head.textContent = t.name;
+      const paused = !!t.sending_paused_at;
+      const section = (title: string, inner: string) => `<div class="card" style="margin-bottom:14px"><div class="card-pad" style="padding-bottom:6px"><b>${title}</b></div>${inner}</div>`;
+      box.innerHTML = `
+        <div class="row-flex" style="gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          ${planBadge(t.plan_transactional || "free")} ${paused ? badge("Sending paused", "red") : badge("Sending on", "green")} ${t.volume_approved_at ? badge("Volume approved", "blue") : ""}
+          <span class="dim" style="font-size:12.5px">Created ${esc(fmtDate(t.created_at))} · ${num(t.credits || 0)} credits · id <span class="mono">${esc(t.id)}</span></span>
+        </div>
+        ${paused ? `<div class="banner warn" style="margin-bottom:14px">${esc(t.sending_paused_reason || "Paused")}</div>` : ""}
+        <div class="row-flex" style="gap:8px;flex-wrap:wrap;margin-bottom:16px">
+          <button class="btn btn-primary btn-sm" data-a="view">View as customer</button>
+          <button class="btn btn-secondary btn-sm" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume sending" : "Pause sending"}</button>
+          <button class="btn btn-secondary btn-sm" data-a="plan">Change plan</button>
+          <button class="btn btn-secondary btn-sm" data-a="credits">Grant credits</button>
+          <button class="btn btn-secondary btn-sm" data-a="${t.volume_approved_at ? "reset_volume" : "approve_volume"}">${t.volume_approved_at ? "Put new-account limit back" : "Lift new-account limit"}</button>
+          <button class="btn btn-secondary btn-sm" data-a="message">Message them</button>
+          <button class="btn btn-secondary btn-sm" data-a="cancel_queued">Cancel queued mail</button>
+          <button class="btn btn-secondary btn-sm" data-a="revoke_keys">Switch off all API keys</button>
+          <button class="btn btn-danger btn-sm" data-a="ban_all">Ban everyone</button>
+        </div>
+        <div class="stat-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:14px">
+          ${[["Last 24 hours", c.last_24h], ["Last 30 days", c.last_30d], ["All time", c.all], ["Bounced", c.bounced], ["Spam complaints", c.complained]].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${num(v || 0)}</div></div>`).join("")}
+        </div>
+        ${section("People", `<div class="table-wrap"><table class="t"><tbody>${a.members.map((m) => `<tr><td>${esc(m.email || m.user_id)}${m.banned ? ` ${badge("Banned", "red")}` : ""}</td><td>${esc(m.role)}</td><td class="dim">${m.last_sign_in_at ? "Signed in " + esc(ago(m.last_sign_in_at)) : "Never signed in"}</td><td class="r"><button class="btn btn-ghost btn-sm" data-ban="${esc(m.user_id)}" data-banned="${m.banned ? 1 : 0}">${m.banned ? "Unban" : "Ban"}</button></td></tr>`).join("")}</tbody></table></div>`)}
+        ${section("Domains", a.domains.length ? `<div class="table-wrap"><table class="t"><tbody>${a.domains.map((x) => `<tr><td>${esc(x.name)}</td><td>${badge(x.status, x.status === "verified" ? "green" : "gray")}</td><td class="dim">${esc(x.region || "")}</td><td class="r"><button class="btn btn-ghost btn-sm" data-rmdom="${esc(x.id)}" data-name="${esc(x.name)}">Remove</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="card-pad dim" style="padding-top:0">No domains.</div>`)}
+        ${section("API keys", a.api_keys.length ? `<div class="table-wrap"><table class="t"><tbody>${a.api_keys.map((k) => { const off = k.expires_at && Date.parse(k.expires_at) <= Date.now(); return `<tr><td>${esc(k.name)} <span class="mono dim">${esc(k.prefix || "")}</span></td><td>${off ? badge("Off", "gray") : badge(k.permission, "blue")}</td><td class="dim">${k.last_used_at ? "Used " + esc(ago(k.last_used_at)) : "Never used"}</td><td class="r">${off ? "" : `<button class="btn btn-ghost btn-sm" data-rmkey="${esc(k.id)}">Switch off</button>`}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="card-pad dim" style="padding-top:0">No API keys.</div>`)}
+        ${section("Network addresses and browsers", `<div class="table-wrap"><table class="t"><tbody>${a.ips.map((x) => `<tr><td class="mono">${esc(x.ip)}</td><td class="dim">${esc(x.email || "")}</td><td class="dim">last seen ${esc(ago(x.last_seen))}</td><td class="r">${x.blocked ? badge("Blocked", "red") : `<button class="btn btn-ghost btn-sm" data-blockip="${esc(x.ip)}">Block</button>`}</td></tr>`).join("") || `<tr><td class="dim">No addresses recorded.</td></tr>`}</tbody></table></div><div class="card-pad dim" style="font-size:12.5px">${num(a.devices.length)} browser${a.devices.length === 1 ? "" : "s"} recorded.</div>`)}
+        ${section("Recent emails", a.emails.length ? `<div class="table-wrap"><table class="t"><tbody>${a.emails.map((e) => `<tr><td style="max-width:360px"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.subject || "(no subject)")}</div><div class="dim mono" style="font-size:12px">${esc(e.from)} → ${esc((e.to || []).slice(0, 2).join(", "))}</div>${e.screening?.verdict && e.screening.verdict !== "clean" ? `<div style="font-size:12px;color:#e5484d">${esc(e.screening.verdict)}: ${esc((e.screening.reasons || []).slice(0, 2).join(" · "))}</div>` : ""}</td><td>${badge(e.held_reason ? "held: " + e.held_reason : e.status, e.status === "delivered" || e.status === "opened" || e.status === "clicked" ? "green" : e.status === "bounced" || e.status === "complained" || e.held_reason === "spam" ? "red" : "gray")}</td><td class="dim">${esc(ago(e.created_at))}</td></tr>`).join("")}</tbody></table></div>` : `<div class="card-pad dim" style="padding-top:0">Nothing sent yet.</div>`)}
+        ${a.limit_requests.length ? section("Limit requests", a.limit_requests.map((r) => `<div class="card-pad" style="padding-top:0">${badge(r.status, r.status === "approved" ? "green" : r.status === "declined" ? "gray" : "yellow")} <span class="dim">${esc(ago(r.created_at))}</span><div style="margin-top:4px">${esc(r.reason)}</div></div>`).join("")) : ""}`;
+      return a;
+    };
+    let a = await draw().catch((e) => { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return null; });
+    const act = async (fn: () => Promise<any>, msg: string) => { try { await fn(); toast(msg); a = await draw(); reload().catch(() => {}); } catch (e) { errToast(e); } };
+    on(box, "click", "[data-a]", async (_e, b) => {
+      const k = b.dataset.a, t = a?.team; if (!t) return;
+      if (k === "view") {
+        try { const r = await api("POST", `/admin/teams/${t.id}/view-as`); localStorage.setItem("dlv_view_as", JSON.stringify({ id: t.id, name: t.name, until: r.expires_at })); location.href = "/emails"; } catch (e) { errToast(e); }
+      } else if (k === "pause") {
+        formModal({ title: "Pause sending", desc: `Stop <b>${esc(t.name)}</b> from sending until you resume it.`, fields: [{ name: "reason", label: "Reason (shown to them)", placeholder: "We're reviewing your recent sending." }], submit: "Pause", async onSubmit(v) { await rpc("admin_set_sending_paused", { p_team: t.id, p_paused: true, p_reason: v.reason }); } }).then((ok) => ok && act(async () => {}, "Sending paused"));
+      } else if (k === "resume") {
+        if (await confirmModal({ title: "Resume sending", desc: `<b>${esc(t.name)}</b> can send again straight away.`, confirm: "Resume", danger: false })) act(() => rpc("admin_set_sending_paused", { p_team: t.id, p_paused: false }), "Sending resumed");
+      } else if (k === "plan") {
+        const { menu } = await import("../lib/ui.js");
+        menu(b, ["free", "basic", "starter", "pro", "scale", "enterprise"].filter((p) => p !== (t.plan_transactional || "free")).map((p) => ({ label: `Set plan: ${planName(p)}`, icon: "card", onClick: () => setPlanModal({ ...t, plan: t.plan_transactional }, p, async () => { a = await draw(); }) })), { width: 220 });
+      } else if (k === "credits") {
+        formModal({ title: "Grant credits", desc: `Add pay-as-you-go email credits to ${esc(t.name)}. Use a negative number to remove.`, fields: [{ name: "n", label: "Emails", placeholder: "10000" }], submit: "Grant", async onSubmit(v) { await rpc("admin_grant_credits", { p_team: t.id, p_emails: Number(v.n) }); } }).then((ok) => ok && act(async () => {}, "Credits updated"));
+      } else if (k === "message") {
+        formModal({ title: `Message ${esc(t.name)}`, desc: "Shows in their dashboard and arrives by email, for every member.", fields: [{ name: "title", label: "Title" }, { name: "body", label: "Message", type: "textarea", rows: 6 }], submit: "Send", validate: (v) => v.title && v.body, async onSubmit(v) { await api("POST", "/admin/messages", { title: v.title, body: v.body, channels: ["inapp", "email"], audience: { type: "teams", teams: [t.id] } }); } }).then((ok) => ok && toast("Message sent"));
+      } else if (k === "ban_all") {
+        if (!(await confirmModal({ title: `Ban everyone in ${esc(t.name)}?`, desc: "Each member is signed out and banned, and every network address, browser and email they've used is blocked. Their sending stops.", confirm: "Ban everyone", danger: true, typed: t.name }))) return;
+        act(async () => { for (const m of a.members) if (!m.banned) await rpc("admin_ban_user", { p_user: m.user_id, p_banned: true, p_reason: `Banned from Admin (${t.name})` }); }, "Everyone banned");
+      } else if (k === "revoke_keys") {
+        if (await confirmModal({ title: "Switch off every API key?", desc: "Apps using them stop working until the customer makes new keys.", confirm: "Switch off", danger: true })) act(() => api("POST", `/admin/teams/${t.id}/action`, { action: "revoke_keys" }), "API keys switched off");
+      } else if (k === "cancel_queued") {
+        if (await confirmModal({ title: "Cancel all queued mail?", desc: "Queued, scheduled and held emails are canceled and never sent.", confirm: "Cancel mail", danger: true })) act(() => api("POST", `/admin/teams/${t.id}/action`, { action: "cancel_queued" }), "Queued mail canceled");
+      } else {
+        act(() => api("POST", `/admin/teams/${t.id}/action`, { action: k }), k === "approve_volume" ? "New-account limit lifted" : "New-account limit put back");
+      }
+    });
+    on(box, "click", "[data-ban]", async (_e, b) => {
+      const unban = b.dataset.banned === "1";
+      if (!(await confirmModal({ title: unban ? "Unban this person?" : "Ban this person?", desc: unban ? "They can sign in again and their blocked addresses are released." : "They're signed out, and their network addresses, browsers and email are blocked.", confirm: unban ? "Unban" : "Ban", danger: !unban }))) return;
+      act(() => rpc("admin_ban_user", { p_user: b.dataset.ban, p_banned: !unban, p_reason: unban ? null : "Banned from Admin" }), unban ? "Unbanned" : "Banned");
+    });
+    on(box, "click", "[data-rmdom]", async (_e, b) => {
+      if (!(await confirmModal({ title: `Remove ${esc(b.dataset.name)}?`, desc: "It stops sending at once and is removed from Amazon SES. They'd have to add and verify it again.", confirm: "Remove", danger: true }))) return;
+      act(() => api("POST", `/admin/teams/${teamId}/action`, { action: "remove_domain", domain_id: b.dataset.rmdom }), "Domain removed");
+    });
+    on(box, "click", "[data-rmkey]", (_e, b) => act(() => api("POST", `/admin/teams/${teamId}/action`, { action: "revoke_key", key_id: b.dataset.rmkey }), "API key switched off"));
+    on(box, "click", "[data-blockip]", async (_e, b) => {
+      if (await confirmModal({ title: `Block ${esc(b.dataset.blockip)}?`, desc: "Nobody can sign up or use Delivrie from it for 90 days.", confirm: "Block", danger: true })) act(() => api("POST", `/admin/teams/${teamId}/action`, { action: "block_ip", ip: b.dataset.blockip }), "Address blocked");
+    });
+    void close;
+  } });
+}
+
 function setPlanModal(t, p, done) {
   if (p === "free") return confirmModal({ title: "Change plan", desc: `Move <b>${esc(t.name)}</b> to <b>Free</b>? Any Stripe subscription they have keeps running until it's canceled in Stripe.`, confirm: "Change plan", danger: false })
     .then(async (ok) => { if (!ok) return; try { await rpc("admin_set_plan", { p_team: t.id, p_plan: p }); toast("Plan updated"); done(); } catch (e) { errToast(e); } });

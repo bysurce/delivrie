@@ -1,4 +1,4 @@
-import { sb, state, loadSession, loadTeams, setTeam, api } from "./lib/sb.js";
+import { sb, state, loadSession, loadTeams, setTeam, api, exitViewAs } from "./lib/sb.js";
 import { $, $$, esc, icon, menu, popover, toast, errToast, initials, on, modal } from "./lib/ui.js";
 import { MARK } from "./lib/icons.js";
 import { applyTheme, themeSwitch } from "./lib/theme.js";
@@ -116,6 +116,8 @@ function shellHtml() {
       <div class="side-foot"><button class="who" id="who-btn"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>${esc(state.user?.email || "")}</small></span></button></div>
     </nav>
     <div class="main"><section class="panel">
+      ${(state as any).viewAs ? `<div class="app-viewas" role="status"><span>Viewing <b>${esc((state as any).viewAs.name)}</b> as Delivrie staff. Read-only: nothing can be changed or sent.</span><button class="btn btn-sm" data-exit-viewas>Exit</button></div>` : ""}
+      <div class="app-notices" data-notices></div>
       <div class="app-incident" data-incident hidden role="status"><span class="ai-dot" aria-hidden="true"></span><span data-incident-text>Email sending is temporarily unavailable — we’re working to restore it.</span><a href="/status">View status</a></div>
       <header class="topbar"><button class="ibtn mobile-only" id="side-toggle">${icon("sidebar", 15)}</button><div class="crumbs" id="crumbs"></div>
         <div class="top-links"><button class="btn btn-ghost" id="feedback-btn">${icon("edit", 13)}<span class="tl-label">Feedback</span></button><a class="btn btn-ghost" href="/help">Help</a><a class="btn btn-ghost" href="/docs">Docs</a></div>
@@ -170,7 +172,33 @@ function liveScreen(e: Event) {
 }
 document.addEventListener("input", liveScreen, true);
 
+// Banners from Admin → Banners (for everyone or a chosen group) and one-off messages from Admin → Messages.
+async function checkNotices() {
+  const box = document.querySelector("[data-notices]") as HTMLElement;
+  if (!box || !state.team) return;
+  try {
+    const r = await api("GET", "/dashboard/notices");
+    box.innerHTML = (r.data || []).map((n) => `<div class="app-notice ${n.tone === "outage" ? "outage" : n.tone === "warning" ? "warning" : "info"}" role="status"><span class="ai-dot" aria-hidden="true"></span><span>${esc(n.text)}</span>${n.link ? `<a href="${esc(n.link)}" ${/^https?:/.test(n.link) ? 'target="_blank" rel="noopener"' : ""}>${esc(n.link_text || "Learn more")}</a>` : ""}</div>`).join("");
+  } catch { /* leave as is */ }
+}
+let messagesShown = false;
+async function showMessages() {
+  if (messagesShown || (state as any).viewAs || !state.team) return;
+  messagesShown = true;
+  try {
+    const r = await api("GET", "/dashboard/messages");
+    for (const m of r.data || []) {
+      const card = document.createElement("div");
+      card.className = "app-message"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", m.title);
+      card.innerHTML = `<div class="am-from">From Delivrie</div><h3>${esc(m.title)}</h3><p>${esc(m.body).replace(/\n/g, "<br>")}</p><div class="am-actions">${m.link ? `<a class="btn btn-sm btn-primary" href="${esc(m.link)}" ${/^https?:/.test(m.link) ? 'target="_blank" rel="noopener"' : ""}>${esc(m.link_text || "Open")}</a>` : ""}<button class="btn btn-sm btn-secondary" data-close>Got it</button></div>`;
+      document.body.appendChild(card);
+      await new Promise<void>((res) => card.querySelector("[data-close]").addEventListener("click", () => { card.remove(); api("POST", `/dashboard/messages/${m.id}/read`).catch(() => {}); res(); }));
+    }
+  } catch { /* ignore */ }
+}
+
 function bindShell(root) {
+  root.querySelector("[data-exit-viewas]")?.addEventListener("click", async () => { try { await api("DELETE", "/admin/view-as"); } catch { /* ignore */ } exitViewAs(); location.href = "/admin/teams"; });
   root.querySelector("#ws-btn").addEventListener("click", (e) => accountMenu(e.currentTarget));
   root.querySelector("#nav-search").addEventListener("click", () => palette());
   root.querySelector("#who-btn")?.addEventListener("click", (e) => accountMenu(e.currentTarget));
@@ -336,7 +364,7 @@ export async function render(forceShell = false) {
   const fn = mod[r.exp];
   const ctx: PageContext = { params, query, navigate, crumb, crumbs, path };
   if (r.kind === "app") {
-    if (!shellMounted || forceShell || !$("#content")) { app().innerHTML = shellHtml(); bindShell(app()); shellMounted = true; checkIncident(); if (!incidentTimer) incidentTimer = setInterval(checkIncident, 60000); }
+    if (!shellMounted || forceShell || !$("#content")) { app().innerHTML = shellHtml(); bindShell(app()); shellMounted = true; checkIncident(); checkNotices(); showMessages(); if (!incidentTimer) incidentTimer = setInterval(() => { checkIncident(); checkNotices(); }, 60000); }
     import("./lib/chat.js").then((m) => m.mountChat()).catch(() => {});
     markNav();
     setupCard();
