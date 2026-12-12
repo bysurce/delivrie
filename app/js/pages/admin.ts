@@ -134,7 +134,7 @@ async function spamReview(body) {
 // Readiness reads both accounts; Prepare sets every domain up in the new account (AWS_NEXT_* keys). Neither sends
 // mail, changes the database or deletes anything. The switch itself is swapping the AWS_* secrets in Supabase.
 async function awsMove(body) {
-  const REG = { "eu-west-1": "Ireland", "us-east-1": "N. Virginia", "ca-central-1": "Canada", "ap-southeast-1": "Singapore", "sa-east-1": "São Paulo", "ap-northeast-1": "Tokyo" };
+  const REG = { "eu-west-1": "Ireland", "us-east-1": "N. Virginia", "ca-central-1": "Canada", "ap-southeast-1": "Singapore", "sa-east-1": "São Paulo", "ap-northeast-1": "Tokyo", "af-south-1": "Cape Town" };
   const rname = (r) => `${REG[r] || r} <span class="dim mono">${esc(r)}</span>`;
   const acct = (a) => !a ? `<span class="dim">—</span>` : a.error ? badge("Error", "red") : !a.sending ? badge("Sending paused", "red") : a.production ? badge("Production", "green") : badge("Sandbox", "gray");
   let last = "";
