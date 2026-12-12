@@ -234,6 +234,7 @@ async function revenueDrawer() {
   const { drawer } = await import("../lib/ui.js");
   drawer({ title: "Revenue per workspace", wide: true, body: `<div class="row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div>`, onMount: async (d) => {
     const box = d.querySelector(".drawer-body") as HTMLElement;
+    (d as HTMLElement).style.width = "min(1180px, 96vw)"; (d as HTMLElement).style.maxWidth = "96vw";
     let rows: any[] = [];
     try { rows = await rpc("admin_revenue_by_team"); } catch (e) { box.innerHTML = `<p class="muted">${esc((e as Error).message)}</p>`; return; }
     let filter = "all", q = "";
