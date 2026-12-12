@@ -1976,7 +1976,7 @@ route("POST", "/admin/abuse-rules/learn", dash(async (_r, c) => {
   // Every workspace whose members are all banned, or that was stopped for scams, teaches the rules again.
   const { data: teams } = await db.rpc("banned_teams");
   let added = 0;
-  for (const t of (teams || []) as Any[]) added += await learnFromBan(t.id, t.name).catch(() => 0);
+  for (const t of (teams || []) as Any[]) added += await learnFromBan(t.id, t.name, 90).catch(() => 0);
   return { teams: (teams || []).length, added };
 }));
 // What's new in abuse over the last 7 days: the links and domains young accounts use, and why accounts were stopped.
