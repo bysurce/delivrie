@@ -139,6 +139,7 @@ p { margin: 0; }
 .price { margin-top: 12px; color: var(--ink-soft); }
 .price b { font: 800 44px/1 var(--display); color: var(--ink); letter-spacing: -0.03em; margin-right: 4px; }
 .plan > p:last-child { margin-top: 14px; color: var(--ink-soft); font-size: 15.5px; }
+.pricing-copy { margin-top: 22px; max-width: 38em; font-size: 19px; color: var(--ink-soft); }
 .plans-note { margin-top: 20px; color: var(--ink-soft); font-size: 15px; }
 
 /* final */
