@@ -319,14 +319,24 @@
     const bar = $("[data-incident]");
     const foot = $<HTMLElement>("a.status[data-status]");
     if (bar || foot) {
-      fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).then((s: any) => {
-        const sending = (s.components || []).find((c: any) => c.id === "sending");
+      // The bar also carries the announcement (Admin → Website → Announcement bar), e.g. planned maintenance.
+      const st = fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+      const cf = bar ? fetch("/api/public/site", { cache: "no-store" }).then((r) => r.json()).catch(() => null) : Promise.resolve(null);
+      Promise.all([st, cf]).then(([s, cfg]: any[]) => {
+        const sending = (s?.components || []).find((c: any) => c.id === "sending");
         const sendingDown = !!sending && sending.state === "down";
-        const disrupted = !!s.status && s.status !== "operational";
-        if (foot) foot.textContent = s.status === "operational" ? "All systems normal" : s.status === "degraded" ? "Some systems degraded" : "Service disruption";
-        if (bar && (sendingDown || disrupted)) {
+        const disrupted = !!s?.status && s.status !== "operational";
+        if (foot && s) foot.textContent = s.status === "operational" ? "All systems normal" : s.status === "degraded" ? "Some systems degraded" : "Service disruption";
+        const notice = cfg?.banner?.on && cfg.banner.text ? cfg.banner : null;
+        if (bar && (sendingDown || disrupted || notice)) {
           const t = bar.querySelector("[data-incident-text]");
-          if (t) t.textContent = sendingDown ? "Email sending is temporarily unavailable — we’re working to restore it." : "We’re currently having a service disruption.";
+          if (t) t.textContent = sendingDown ? "Email sending is temporarily unavailable — we’re working to restore it." : disrupted ? "We’re currently having a service disruption." : notice.text;
+          if (!sendingDown && !disrupted) {
+            bar.classList.add("notice");
+            const a = bar.querySelector<HTMLAnchorElement>("a.w-incident-in"), go = bar.querySelector(".w-incident-go");
+            if (a) a.href = notice.link || "/status";
+            if (go) { if (notice.link) go.textContent = (notice.link_text || "Learn more").replace(/[\s→>»]+$/, ""); else (go as HTMLElement).hidden = true; }
+          }
           (bar as HTMLElement).hidden = false;
         }
       }).catch(() => { /* leave hidden on error */ });

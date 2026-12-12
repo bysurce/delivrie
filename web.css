@@ -68,6 +68,10 @@ body.w-site { margin: 0; background: var(--w-bg); color: var(--w-text); font-fam
 .w-incident-t { color: #ffe7e1; }
 .w-incident-go { flex: none; color: #ffb9ae; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .w-incident-in:hover .w-incident-go { color: #fff; }
+.w-incident.notice { background: #2a220c; border-bottom-color: #6e5412; }
+.w-incident.notice .w-incident-in, .w-incident.notice .w-incident-t { color: #fff3cf; }
+.w-incident.notice .w-incident-dot { background: #fbc53e; box-shadow: 0 0 0 3px rgba(251,197,62,.18); }
+.w-incident.notice .w-incident-go { color: #fde050; }
 @media (max-width: 640px) { .w-incident-go { display: none; } .w-incident-in { padding: 8px 16px; gap: 8px; } }
 /* fixed on scroll: once the page moves, the bar gets a glassy background (a pseudo-element, so the blur doesn't trap the
    fixed-position mobile sheet inside the bar) */
