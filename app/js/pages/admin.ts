@@ -8,7 +8,7 @@ import { adminDedicated } from "./dedicated.js";
 // Roles: owner (everything, manages admins), admin (everything else), viewer (read-only usage oversight).
 // The database enforces this; the page only hides what a role can't use.
 // "support" (answer customers) and "everyone" (any admin role) sit outside the viewer < admin < owner ladder.
-const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
+const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["spam", "Spam review", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
 const RANK = { support: 0, viewer: 1, admin: 2, owner: 3 };
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", viewer: "Usage viewer", support: "Support" };
 let ROLE = null;
@@ -32,9 +32,9 @@ export default async function admin(ctx) {
   if (!ROLE) { root.innerHTML = ""; ctx.navigate("/emails", { replace: true }); return; }
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
   // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
-  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
-  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
-  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
+  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["spam", "blocked", "dedicated-ips"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
+  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", spam: "Spam review", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
+  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", spam: "alert", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
   const TITLE = { overview: "Platform overview" };
   const vis = (k) => { const t = TABS.find((x) => x[0] === k); return t && can(t[2]); };
   const nav = GROUPS.map(([g, ks]) => { const items = ks.filter(vis); if (!items.length) return ""; return (g ? `<div class="nav-sec">${g}</div>` : "") + items.map((k) => `<a class="nav-item${k === tab ? " on" : ""}" href="/admin/${k === "overview" ? "" : k}" data-ic="${ICON[k]}">${icon(ICON[k], 15)}<span>${NAME[k]}</span>${k === "support" ? "<span data-support-count></span>" : ""}</a>`).join(""); }).join("");
@@ -49,10 +49,51 @@ export default async function admin(ctx) {
   const body = root.querySelector("[data-body]");
 
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
-  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
+  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, spam: spamReview, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
   if (!fn || !need || !can(need)) return ctx.navigate(ROLE === "support" ? "/admin/support" : "/admin", { replace: true });
   try { await fn(body, ctx); } catch (e) { errToast(e); body.innerHTML = `<div class="card">${emptyState({ icon: "alert", title: "Couldn't load", desc: esc(e.message) })}</div>`; }
+}
+
+// ---------------------------------------------------------------- Spam review (spam_guard.ts / outbound_scan.ts)
+// Emails held before sending because their content looks like spam or phishing. Release sends them (they aren't
+// screened again); Discard cancels them. "Dry run" scores the last 30 days of mail without changing anything.
+async function spamReview(body) {
+  const vb = (v) => v === "block" ? badge("Block", "red") : badge("Review", "yellow");
+  const reasons = (r) => `<div class="dim" style="font-size:12px">${(r || []).map(esc).join(" · ")}</div>`;
+  let dry = "";
+  const draw = async () => {
+    body.innerHTML = `<div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div>`;
+    const r = await api("GET", "/admin/spam");
+    const team = Object.fromEntries(r.teams.map((t) => [t.id, t]));
+    const byTeam = {};
+    for (const e of r.data) (byTeam[e.team_id] ||= []).push(e);
+    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Every email is screened for spam and phishing just before it goes to Amazon SES. Clear spam (score 8+) is held for every account; borderline content (5–7) is held for accounts under 30 days old. An account is paused when a new account sends clear spam, or any account gets 3 holds in 24 hours.</p>
+      <div class="row-flex" style="margin:0 0 16px;gap:8px">${badge(`${r.data.length} held`, r.data.length ? "yellow" : "green")}<span class="grow"></span><button class="btn btn-secondary btn-sm" data-act="dry">Dry run on last 30 days</button></div>
+      ${dry}
+      ${!r.data.length ? `<div class="card">${emptyState({ icon: "shield", title: "Nothing held", desc: "Emails held as spam will show up here." })}</div>` : Object.entries(byTeam).map(([tid, list]: [string, any[]]) => { const t = team[tid] || {}; return `<div class="card" style="margin-bottom:14px"><div class="card-pad row-flex" style="gap:8px"><b>${esc(t.name || tid)}</b>${t.sending_paused_at ? badge("Paused", "red") : ""}<span class="dim">created ${esc(fmtDate(t.created_at))} · ${num(list.length)} held</span><span class="grow"></span><button class="btn btn-secondary btn-sm" data-act="discard" data-team="${esc(tid)}">Discard all</button><button class="btn btn-primary btn-sm" data-act="release" data-team="${esc(tid)}">Release all</button></div>
+        <div class="table-wrap"><table class="t"><thead><tr><th>Verdict</th><th>From / subject</th><th>To</th><th>Held</th><th></th></tr></thead><tbody>
+        ${list.slice(0, 50).map((e) => `<tr><td>${vb(e.screening?.verdict)} <span class="dim mono">${esc(String(e.screening?.score ?? ""))}</span></td><td><div class="mono" style="font-size:12px">${esc(e.from)}</div><div>${esc(e.subject || "")}</div>${reasons(e.screening?.reasons)}</td><td class="mono" style="font-size:12px">${esc((e.to || []).slice(0, 2).join(", "))}${(e.to || []).length > 2 ? "…" : ""}</td><td class="dim">${esc(ago(e.created_at))}</td><td class="r" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-act="discard" data-id="${esc(e.id)}">Discard</button><button class="btn btn-ghost btn-sm" data-act="release" data-id="${esc(e.id)}">Release</button></td></tr>`).join("")}
+        </tbody></table></div></div>`; }).join("")}`;
+  };
+  on(body, "click", "[data-act]", async (_e, b) => {
+    const act = b.dataset.act;
+    if (act === "dry") {
+      b.disabled = true; b.innerHTML = `<span class="spinner"></span> Scoring…`;
+      try {
+        const d = await api("GET", "/admin/spam/backtest?days=30");
+        dry = `<div class="card card-pad" style="margin-bottom:16px"><div style="margin-bottom:8px"><b>Dry run:</b> <span class="muted">${num(d.scanned)} distinct emails over ${d.days} days; ${num(d.flagged.length)} would be flagged. Nothing was changed.</span></div>
+          ${d.teams.map((t) => `<div class="row-flex" style="gap:8px;margin:3px 0"><b>${esc(t.name)}</b><span class="dim">${num(t.block)} block · ${num(t.review)} review of ${num(t.scanned)}</span></div>`).join("")}
+          <div class="table-wrap" style="margin-top:10px"><table class="t"><tbody>${d.flagged.slice(0, 100).map((f) => `<tr><td>${vb(f.verdict)} <span class="dim mono">${f.score}</span></td><td><div class="mono" style="font-size:12px">${esc(f.from)}</div><div>${esc(f.subject || "")}</div>${reasons(f.reasons)}</td></tr>`).join("")}</tbody></table></div></div>`;
+      } catch (e) { errToast(e); }
+      return draw();
+    }
+    const scope = b.dataset.team ? { team_id: b.dataset.team } : { ids: [b.dataset.id] };
+    if (b.dataset.team && !(await confirmModal({ title: act === "release" ? "Release and send these emails?" : "Discard these emails?", danger: act === "discard", desc: act === "release" ? "They go back in the queue and are sent without screening. If the account was paused for spam, it is resumed too." : "They're canceled and never sent.", confirm: act === "release" ? "Release" : "Discard" }))) return;
+    try { const r = await api("POST", "/admin/spam/action", { action: act, ...scope }); toast(`${num(r.updated)} ${act === "release" ? "released" : "discarded"}`); } catch (e) { errToast(e); }
+    await draw();
+  });
+  await draw();
 }
 
 // ---------------------------------------------------------------- AWS account move (account_move.ts)

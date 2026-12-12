@@ -1,102 +1,241 @@
-// Outbound content screening for UNPROVEN senders (accounts under a couple of weeks old). It runs in the send path,
-// before an email is accepted, as pure pattern matching — no AI call, so it's fast and free and can't be argued with.
-// The point is to stop the *first* phishing/scam blast from a fresh fraudulent signup before it ever reaches Amazon
-// SES, because on a shared sending pool one such blast is enough to poison every customer's reputation (the November
-// 2026 outage). Reactive breakers only fire after complaints come back from Amazon minutes-to-hours later, by which
-// point the damage is done; this catches the content up front.
+// Outbound spam / phishing screening. Pure pattern matching (no AI call): fast, free and the same answer every time.
 //
-// The hard part is not flagging legitimate mail: "verify your email" and "reset your password" are the most common
-// *legitimate* transactional emails, so they are deliberately NOT triggers. We key only on signals that effectively
-// never appear in real transactional mail:
-//   - crypto wallet / seed-phrase harvesting
-//   - prize / lottery / gift-card scams
-//   - brand IMPERSONATION: a heavily-phished brand named in the From display-name or Subject (not the body, where
-//     "Sign in with Google" is normal) combined with an account-threat or verify-or-lose-it urgency lure
-// A "review" verdict holds the whole account for a human look — a pause, not a rate limit, so legitimate senders are
-// never throttled; they only trip this on genuinely scam-shaped content, which is rare for a real business.
+// It runs twice:
+//   - in the API path for accounts under 14 days old (index.ts holdPhishingContent), so a fresh fraudulent signup is
+//     stopped on its first request;
+//   - in deliver() (send.ts) on EVERY outbound email from every account, just before Amazon SES — the one point that
+//     API sends, SMTP, broadcasts and automations all pass through.
+// On a shared sending account one scam blast is enough to get the whole platform paused by Amazon (Dec 2026: a French
+// bank-phishing run and a Taiwanese e-invoice lottery scam). Complaint breakers only fire after the damage is done;
+// this looks at the content first.
+//
+// The hard part is not flagging legitimate mail. "Verify your email", "reset your password", "new sign-in", receipts and
+// order updates are the most common real transactional emails, so none of them is a trigger on its own. Scores come
+// from combinations that real businesses essentially never send:
+//   - impersonation: a bank, post office, tax office or big brand named in the From name or Subject while the email
+//     comes from someone else's domain;
+//   - an account-threat / verify-or-lose-it / unusual-activity lure (in English, French, Spanish, Portuguese, German,
+//     Italian, Dutch, Chinese and Japanese);
+//   - prize, lottery, gift-card and crypto-wallet scams;
+//   - spam-tool fingerprints: an unfilled {{name}} placeholder, "move this to your inbox" filter evasion, generic
+//     "Dear customer" greetings, link text that shows one domain but goes to another, IP-address or shortened links,
+//     look-alike domains like paypal-secure.com or brand-tw.com;
+//   - classic bulk-spam topics (pills, casino, loans, get-rich, adult).
+// Verdicts: clean (< 5), review (5–7: held for a person to look at), block (>= 8: held, counts towards pausing the
+// account). Reasons are plain sentences an admin can act on.
 
-export type OutboundScan = { verdict: "clean" | "review"; score: number; reasons: string[] };
+export type OutboundScan = { verdict: "clean" | "review" | "block"; score: number; reasons: string[] };
 
-// Heavily-impersonated brands. Matched only in the From display-name and Subject, so a legitimate "pay with PayPal"
-// line in a body doesn't count. A sender that legitimately IS the brand (its domain contains the brand) is excused.
+// Banks, payment apps, post and parcel services, tax offices and big consumer brands that phishing impersonates.
+// Matched in the From display-name and Subject only — a body line like "Pay with PayPal" is normal. A sender whose
+// own domain contains the brand (compact form) is excused.
 const BRANDS = [
-  "paypal", "apple", "icloud", "apple id", "microsoft", "office 365", "office365", "outlook", "onedrive",
-  "netflix", "amazon", "prime video", "coinbase", "binance", "metamask", "blockchain", "kraken", "crypto.com",
-  "wells fargo", "chase", "bank of america", "citibank", "citi", "hsbc", "barclays", "lloyds", "santander", "revolut",
-  "dhl", "fedex", "ups", "usps", "royal mail", "an post", "irs", "hmrc", "docusign", "geek squad", "norton", "mcafee",
-  "instagram", "whatsapp", "facebook", "meta", "linkedin", "disney+", "spotify", "steam", "nintendo", "roblox",
+  // global
+  "paypal", "apple id", "icloud", "apple", "microsoft", "office 365", "office365", "outlook", "onedrive", "netflix",
+  "amazon", "prime video", "google", "gmail", "facebook", "instagram", "whatsapp", "meta", "linkedin", "tiktok",
+  "spotify", "disney+", "steam", "roblox", "nintendo", "docusign", "dropbox", "adobe", "norton", "mcafee", "geek squad",
+  "coinbase", "binance", "metamask", "blockchain", "kraken", "crypto.com", "trust wallet", "ledger", "trezor",
+  "visa", "mastercard", "american express", "amex", "stripe", "wise", "revolut", "western union", "moneygram",
+  "dhl", "fedex", "ups", "usps", "royal mail", "an post", "dpd", "gls", "evri", "hermes", "aramex",
+  // US / UK / IE banks and tax
+  "wells fargo", "chase", "bank of america", "citibank", "capital one", "hsbc", "barclays", "lloyds", "natwest",
+  "santander", "halifax", "monzo", "irs", "hmrc", "gov.uk", "revenue.ie",
+  // France
+  "crédit agricole", "credit agricole", "bnp paribas", "société générale", "societe generale", "la banque postale",
+  "caisse d'épargne", "caisse d'epargne", "crédit mutuel", "credit mutuel", "lcl", "boursorama", "banque populaire",
+  "ameli", "assurance maladie", "impots.gouv", "impôts", "dgfip", "caf", "antai", "chronopost", "colissimo", "la poste",
+  "orange", "free mobile", "sfr", "bouygues",
+  // Spain / Portugal / Latin America
+  "bbva", "caixabank", "bankinter", "sabadell", "correos", "agencia tributaria", "millennium bcp", "caixa geral",
+  "ctt", "itaú", "itau", "bradesco", "nubank", "banco do brasil", "mercado pago", "receita federal",
+  // Germany / NL / IT
+  "sparkasse", "volksbank", "deutsche bank", "postbank", "commerzbank", "deutsche post", "ing", "rabobank",
+  "abn amro", "postnl", "belastingdienst", "intesa sanpaolo", "unicredit", "poste italiane", "agenzia delle entrate",
+  // Africa / India
+  "gtbank", "gtco", "access bank", "first bank", "zenith bank", "uba", "opay", "palmpay", "moniepoint", "kuda",
+  "mtn", "airtel", "firs", "sbi", "hdfc", "icici", "paytm", "india post",
+  // East Asia (matched as plain text)
+  "電子發票", "財政部", "國稅局", "中華郵政", "郵局", "中華電信", "台灣大哥大", "遠傳", "蝦皮", "國泰世華", "中國信託",
+  "台新銀行", "玉山銀行", "富邦", "支付寶", "微信支付", "工商銀行", "建設銀行", "招商銀行", "中国邮政",
+  "日本郵便", "ゆうちょ", "ヤマト運輸", "佐川急便", "楽天", "三井住友", "三菱ufj", "みずほ", "国税庁", "えきねっと", "アマゾン",
 ];
 
-const HIGH: [RegExp, string][] = [
-  [/\b(seed|recovery|mnemonic|secret)\s+phrase\b/i, "Asks for a crypto seed/recovery phrase"],
-  [/\bprivate\s+keys?\b/i, "Mentions a crypto private key"],
-  [/\b(connect|validate|verify|restore|sync|unlock|import|activate)\b[^.\n]{0,30}\b(wallet|metamask|ledger|trezor|phantom)\b/i, "Crypto wallet-connect lure"],
-  [/\bwallet\b[^.\n]{0,20}\b(validation|verification|sync|restore|recovery|suspended|frozen|locked)\b/i, "Crypto wallet security lure"],
-  [/\byou(?:'ve| have| are)?\s*(been\s+)?(selected|chosen)\b[^.\n]{0,30}\b(win|won|prize|reward)\b/i, "Prize-selection scam"],
-  [/\byou(?:'ve| have)\s+won\b/i, "“You have won” lure"],
-  [/\bclaim\s+your\s+(prize|reward|winnings|bonus|payout|inheritance)\b/i, "“Claim your prize/reward” lure"],
-  [/\b(lottery|lucky\s+draw|prize\s+draw|sweepstake|jackpot)\b/i, "Lottery/sweepstake language"],
-  [/\b(redeem|claim|activate|collect)\b[^.\n]{0,30}\bgift\s*cards?\b/i, "Gift-card scam"],
+const compact = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9぀-ヿ一-鿿]/g, "");
+const isCjk = (s: string) => /[぀-ヿ一-鿿]/.test(s);
+/** Whole-word match for Latin brand names (so "ups" doesn't match "groups", "ing" doesn't match "meeting"). */
+const hasBrand = (text: string, brand: string) => isCjk(brand)
+  ? text.includes(brand)
+  : new RegExp(`(^|[^a-z0-9à-ÿ])${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9à-ÿ])`, "i").test(text);
+
+// ---- lures, by kind. Each is matched against subject + visible body text, lower-cased.
+const L = String.raw;
+const ACCOUNT_THREAT = [
+  // en
+  L`\b(account|wallet|payment|card|subscription|membership|mailbox|profile|access)\b[^.\n]{0,30}\b(suspend|lock|disabl|restrict|limit|deactivat|terminat|on hold|compromis|frozen|blocked|closed|expir)`,
+  L`\b(unusual|suspicious|unauthori[sz]ed|unrecogni[sz]ed)\b[^.\n]{0,20}\b(activity|sign.?in|log.?in|login|access|transaction|attempt|payment)`,
+  // fr
+  L`\b(compte|carte|accès|acces|abonnement)\b[^.\n]{0,40}\b(suspendu|bloqué|bloque|restreint|désactivé|desactive|fermé|ferme|limité|limite|expiré|expire)`,
+  L`\b(activité|activite|connexion|transaction)\b[^.\n]{0,20}\b(inhabituelle|suspecte|non autorisée|non autorisee)`,
+  // es / pt
+  L`\b(cuenta|tarjeta|conta|cartão|cartao)\b[^.\n]{0,40}\b(suspendid|bloquead|restringid|desactivad|cancelad|suspens)`,
+  L`\b(actividad|atividade|acceso|acesso)\b[^.\n]{0,20}\b(inusual|sospechosa|suspeita|incomum|no autorizad|não autorizad)`,
+  // de / it / nl
+  L`\b(konto|karte|zugang)\b[^.\n]{0,40}\b(gesperrt|eingeschränkt|eingeschrankt|deaktiviert|gekündigt|blockiert)`,
+  L`\b(conto|carta|account)\b[^.\n]{0,40}\b(sospes|bloccat|limitat|disattivat)`,
+  L`\b(rekening|account|pas)\b[^.\n]{0,40}\b(geblokkeerd|opgeschort|beperkt|gedeactiveerd)`,
+];
+const VERIFY_URGENT = [
+  // en: an update/verify action plus a deadline or consequence
+  L`\b(verify|confirm|update|validate|reactivate|restore|re.?confirm)\b[^.\n]{0,40}\b(account|identity|payment|billing|card|bank|details|information|credentials)\b[\s\S]{0,200}\b(within\s+\d+\s*(hours?|hrs?|days?)|immediately|will be (suspend|lock|clos|terminat|delet|restrict|disabl)|failure to|avoid (suspension|closure|deactivation)|final (notice|warning|reminder)|urgent)`,
+  // fr
+  L`\b(mettre à jour|mettre a jour|mise à jour|mise a jour|vérifier|verifier|confirmer|valider|réactiver|reactiver)\b[^.\n]{0,60}\b(compte|informations|coordonnées|coordonnees|identité|identite|données|donnees|carte)`,
+  L`\b(obligatoire(ment)?|sous \d+\s*(h|heures|jours)|dans les \d+\s*(h|heures|jours)|sans action de votre part|faute de quoi|immédiatement|immediatement|dernier rappel|urgent)\b`,
+  // es / pt
+  L`\b(actualice|actualizar|verifique|verificar|confirme|confirmar|atualize|atualizar|confirmar seus)\b[^.\n]{0,60}\b(cuenta|datos|información|informacion|conta|dados|cadastro)`,
+  // de / it / nl
+  L`\b(aktualisieren|bestätigen|bestatigen|verifizieren)\b[^.\n]{0,60}\b(konto|daten|angaben|identität|identitat)`,
+  L`\b(aggiorna|aggiornare|verifica|verificare|conferma)\b[^.\n]{0,60}\b(conto|dati|account|identità|identita)`,
+  L`\b(bijwerken|verifiëren|verifieren|bevestigen)\b[^.\n]{0,60}\b(rekening|gegevens|account)`,
+];
+// Chinese / Japanese account & verification lures (plain text, no word boundaries).
+const CJK_THREAT = ["帳戶異常", "帳號異常", "账户异常", "帳戶停用", "帳戶凍結", "账户冻结", "停權", "異常登入", "異常登錄", "可疑活動", "驗證身分", "驗證您的", "更新資料", "更新您的資料", "逾期未", "尚未完成歸戶", "完成歸戶", "アカウントが停止", "アカウント停止", "利用停止", "本人確認", "不正アクセス", "お支払い情報の更新", "情報を更新"];
+
+const PRIZE = [
+  L`\byou(?:'ve| have| are)?\s*(been\s+)?(selected|chosen)\b[^.\n]{0,30}\b(win|won|prize|reward)`,
+  L`\byou(?:'ve| have)\s+won\b`, L`\bclaim\s+your\s+(prize|reward|winnings|bonus|payout|inheritance|refund)\b`,
+  L`\b(lottery|lucky\s+draw|prize\s+draw|sweepstake|jackpot)\b`,
+  L`\b(redeem|claim|activate|collect)\b[^.\n]{0,30}\bgift\s*cards?\b`,
+  L`\b(vous avez gagné|vous avez gagne|gagnant|tirage au sort|loterie|réclamez votre|reclamez votre)\b`,
+  L`\b(has ganado|ganador|ha sido seleccionad|sorteo|lotería|loteria|você ganhou|voce ganhou|prêmio|premio)\b`,
+  L`\b(sie haben gewonnen|gewinner|gewinnspiel|hai vinto|vincitore|u heeft gewonnen|winnaar)\b`,
+];
+const CJK_PRIZE = ["中獎", "中奖", "開獎", "开奖", "獎金", "奖金", "領獎", "领奖", "獎項", "雲端獎", "專屬獎", "恭喜您獲得", "恭喜您获得", "当選", "当せん", "賞金"];
+
+const CRYPTO = [
+  L`\b(seed|recovery|mnemonic|secret)\s+phrase\b`, L`\bprivate\s+keys?\b`,
+  L`\b(connect|validate|verify|restore|sync|unlock|import|activate)\b[^.\n]{0,30}\b(wallet|metamask|ledger|trezor|phantom)\b`,
+  L`\bwallet\b[^.\n]{0,20}\b(validation|verification|sync|restore|recovery|suspended|frozen|locked)\b`,
+  L`\b(airdrop|presale|pre-sale)\b[^.\n]{0,40}\b(claim|eligible|limited|ends)`,
+];
+const BULK_SPAM: [string, string][] = [
+  [L`\b(viagra|cialis|levitra|tramadol|xanax|oxycodone|phentermine)\b`, "Prescription-drug spam"],
+  [L`\b(online casino|casino bonus|free spins|betting bonus|sports betting tips)\b`, "Casino / betting promotion"],
+  [L`\b(payday loan|instant loan approval|guaranteed loan|no credit check)\b`, "Loan spam"],
+  [L`\b(double your (money|bitcoin|investment)|guaranteed (returns?|profit|income)|\d{2,4}% (daily|weekly) (returns?|profit)|risk.free investment)\b`, "Get-rich / investment scam"],
+  [L`\b(work from home|make|earn)\b[^.\n]{0,20}\$\s?\d[\d,]*\s*(a|per)\s*(day|week)\b`, "Earn-money-fast scam"],
+  [L`\b(hot singles|xxx|sex chat|adult dating|nude pics)\b`, "Adult content"],
+  [L`\b(lose \d+ (lbs|pounds|kg) in \d+ (days|weeks)|miracle (diet|pill|cure))\b`, "Miracle diet / cure"],
+  [L`\b(seo services|guaranteed (first page|page one)|buy (followers|likes))\b`, "SEO / social-media spam"],
 ];
 
-const THREAT = /\b(your\s+)?(account|wallet|payment|card|subscription|membership|mailbox|profile)\b[^.\n]{0,30}\b(suspend|lock|disabl|restrict|limit|deactivat|clos(e|ed|ing)|terminat|on hold|compromis|unauthoriz|frozen|expir)/i;
-const SUSPICIOUS = /\b(unusual|suspicious|unauthorized|unrecognized)\b[^.\n]{0,20}\b(activity|sign.?in|log.?in|login|access|transaction|attempt|device)\b/i;
-const VERIFY_ACTION = /\b(verify|confirm|update|validate|reactivate|restore|re.?activate|re.?confirm)\b[^.\n]{0,40}\b(account|identity|payment|billing|card|bank|details|information|credentials|password|login)\b/i;
-const URGENCY = /\b(within\s+\d+\s*(hours?|hrs?|days?|minutes?)|immediately|right\s+away|as\s+soon\s+as\s+possible|or\s+(your|the|it|this)|will\s+be\s+(suspend|lock|clos|terminat|delet|restrict|disabl)|failure\s+to|avoid\s+(suspension|closure|deactivation)|before\s+it('s| is)?\s+too\s+late|urgent(ly)?|final\s+(notice|warning|reminder))\b/i;
+// Spam-tool fingerprints.
+const PLACEHOLDER = /\{\{\s*[a-z_ .]{1,30}\s*\}\}|\{\$?[a-z_]{2,20}\}|%(first_?name|name|email)%|\[(first_?name|name|email)\]/i;
+const EVASION = [
+  L`\b(move|drag)\b[^.\n]{0,25}\b(this (email|message)|it)\b[^.\n]{0,25}\binbox\b`, L`\bmark (this|it) as not spam\b`,
+  L`\bdéplacez ce (message|mail)[^.\n]{0,20}boîte de réception\b`, L`\bmueva este (correo|mensaje)[^.\n]{0,20}bandeja de entrada\b`,
+];
+const CJK_EVASION = ["轉回收件匣", "移至收件匣", "移到收件匣", "移回收件匣", "移至收件箱", "移到收件箱", "非垃圾郵件", "受信トレイに移動"];
+const GENERIC_GREETING = [
+  L`^\s*(dear (valued )?(customer|client|user|member|account holder|sir/?madam|beneficiary))`,
+  L`\b(cher\(e\) client\(e\)|chère cliente, cher client|cher client|chère cliente|estimado cliente|estimada cliente|prezado cliente|caro cliente|sehr geehrter kunde|beste klant)\b`,
+];
+const CJK_GREETING = ["親愛的用戶", "親愛的會員", "亲爱的用户", "親愛的客戶", "お客様各位"];
 
-/** Pulls visible-ish text and the set of link host names out of an HTML body. */
-function fromHtml(html: string): { text: string; linkHosts: string[] } {
-  const hosts = new Set<string>();
-  for (const m of html.matchAll(/href\s*=\s*["']?\s*(https?:\/\/[^"'>\s]+)/gi)) {
-    try { hosts.add(new URL(m[1]).hostname.toLowerCase().replace(/^www\./, "")); } catch { /* skip bad url */ }
+const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rebrand.ly", "shorturl.at", "rb.gy", "ow.ly", "s.id", "t.ly", "tiny.cc", "buff.ly", "lnkd.in", "shorte.st", "adf.ly", "bl.ink", "v.gd", "qr.ae", "goo.su", "clck.ru"]);
+const RISKY_TLDS = new Set(["top", "xyz", "click", "shop", "icu", "buzz", "cyou", "sbs", "monster", "rest", "cfd", "lol", "quest", "bond", "zip", "mov", "work", "support", "live", "online", "site", "fun", "beauty", "hair", "skin"]);
+const LOOKALIKE = /(^|[.-])(secure|verify|verification|login|signin|account|update|support|billing|wallet|auth|confirm|service|helpdesk)[.-]|-(tw|hk|jp|fr|es|it|de|uk|us|ng|in|br|mx|cn)\.[a-z]{2,}$/i;
+
+/** Visible-ish text, link hosts, and links whose visible text names a different domain than they go to. */
+function fromHtml(html: string): { text: string; links: { host: string; shown: string }[] } {
+  const links: { host: string; shown: string }[] = [];
+  for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*["']?\s*(https?:\/\/[^"'>\s]+)[^>]*>([\s\S]*?)<\/a>/gi)) {
+    try {
+      const host = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, "");
+      const shown = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+      links.push({ host, shown });
+    } catch { /* skip bad url */ }
   }
-  const text = html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ");
-  return { text, linkHosts: [...hosts] };
+  for (const m of html.matchAll(/href\s*=\s*["']?\s*(https?:\/\/[^"'>\s]+)/gi)) {
+    try { const host = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, ""); if (!links.some((l) => l.host === host)) links.push({ host, shown: "" }); } catch { /* skip */ }
+  }
+  const text = html.replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ");
+  return { text, links };
 }
 
-const registrable = (host: string) => host.split(".").slice(-2).join(".");
+/** example.co.uk → example.co.uk, mail.example.com → example.com (good enough for "is this the same site"). */
+const registrable = (host: string) => {
+  const p = host.split(".");
+  return p.length > 2 && p[p.length - 2].length <= 3 && p[p.length - 1].length === 2 ? p.slice(-3).join(".") : p.slice(-2).join(".");
+};
+const any = (patterns: string[], text: string) => patterns.some((p) => new RegExp(p, "i").test(text));
+const anyText = (terms: string[], text: string) => terms.filter((t) => text.includes(t));
 
-/**
- * Screens one outbound email's content. `fromName` is the display name, `fromDomain` the sender's domain, and
- * `ownDomains` the account's own verified domains (links to those don't count as external). Returns "review" when the
- * content is scam-shaped enough to hold the account for a human look.
- */
 export function scanOutbound(input: {
   subject?: string | null; html?: string | null; text?: string | null;
   fromName?: string | null; fromDomain?: string | null; ownDomains?: string[];
 }): OutboundScan {
   const subject = (input.subject || "").toLowerCase();
   const fromName = (input.fromName || "").toLowerCase();
-  const htmlParsed = input.html ? fromHtml(input.html) : { text: "", linkHosts: [] as string[] };
-  const bodyText = ((input.text || "") + " " + htmlParsed.text).toLowerCase();
-  const haystack = subject + " \n " + bodyText;
-  const ownRegs = new Set((input.ownDomains || []).map(registrable).filter(Boolean));
+  const parsed = input.html ? fromHtml(input.html) : { text: "", links: [] as { host: string; shown: string }[] };
+  const body = ((input.text || "") + " " + parsed.text).toLowerCase();
+  const all = subject + " \n " + body;
   const senderReg = input.fromDomain ? registrable(input.fromDomain.toLowerCase()) : "";
-  if (senderReg) ownRegs.add(senderReg);
+  const own = new Set((input.ownDomains || []).map((d) => registrable(d.toLowerCase())).filter(Boolean));
+  if (senderReg) own.add(senderReg);
+  const senderCompact = compact(input.fromDomain || "");
 
   const reasons: string[] = [];
   let score = 0;
+  const add = (n: number, why: string) => { score += n; reasons.push(why); };
 
-  for (const [re, why] of HIGH) if (re.test(haystack)) { score += 5; reasons.push(why); }
+  // Impersonation: brand in the From name or Subject, not sent from the brand's own domain.
+  // In the From name it's impersonation; in the Subject alone it's often just a mention ("shipped with DHL").
+  const notOwn = (b: string) => !senderCompact.includes(compact(b));
+  const nameBrand = BRANDS.find((b) => hasBrand(fromName, b) && notOwn(b));
+  const subjBrand = nameBrand ? undefined : BRANDS.find((b) => hasBrand(subject, b) && notOwn(b));
+  const brand = nameBrand || subjBrand;
+  if (nameBrand) add(3, `Sender name says "${nameBrand}" but it isn't sent from ${nameBrand}'s domain`);
+  else if (subjBrand) add(1, `Subject names "${subjBrand}"`);
 
-  // Brand impersonation: brand named in From-name or Subject, and the sender isn't that brand.
-  const headerText = fromName + " " + subject;
-  const brand = BRANDS.find((b) => headerText.includes(b) && !senderReg.includes(b.replace(/[^a-z0-9]/g, "")));
-  if (brand) { score += 2; reasons.push(`Names "${brand}" in the sender/subject but isn't sent from its domain`); }
+  const threat = any(ACCOUNT_THREAT, all) || anyText(CJK_THREAT, all).length > 0;
+  const verify = any(VERIFY_URGENT, all);
+  if (threat) add(2, "Account-security scare (suspended / blocked / unusual activity)");
+  if (verify) add(2, "Asks to verify or update account details, with pressure to act");
 
-  const threat = THREAT.test(haystack) || SUSPICIOUS.test(haystack);
-  if (threat) { score += 2; reasons.push("Account-security scare (suspended / unusual activity)"); }
+  const prize = any(PRIZE, all) || anyText(CJK_PRIZE, all).length > 0;
+  if (prize) add(4, "Prize / lottery / gift-card lure");
+  if (any(CRYPTO, all)) add(5, "Crypto wallet or seed-phrase lure");
+  for (const [p, why] of BULK_SPAM) if (new RegExp(p, "i").test(all)) { add(4, why); break; }
 
-  const verifyUrgency = VERIFY_ACTION.test(haystack) && URGENCY.test(haystack);
-  if (verifyUrgency) { score += 2; reasons.push("Verify-or-lose-access urgency"); }
+  // Spam-tool fingerprints.
+  const ph = (input.subject || "") + " " + (input.text || "") + " " + parsed.text;
+  if (PLACEHOLDER.test(ph)) add(2, "Unfilled template placeholder (e.g. {{name}}) — typical of bulk-mailing tools");
+  if (any(EVASION, all) || anyText(CJK_EVASION, all).length) add(3, "Tells the reader to move it out of spam / into the inbox");
+  if (any(GENERIC_GREETING, body.slice(0, 400)) || anyText(CJK_GREETING, body.slice(0, 200)).length) add(1, "Generic “Dear customer” greeting");
 
-  // A link to a domain unrelated to the sender, next to a security lure, is the classic phishing shape.
-  const external = htmlParsed.linkHosts.filter((h) => { const r = registrable(h); return r && ![...ownRegs].some((o) => r === o); });
-  if (external.length && (threat || verifyUrgency)) { score += 2; reasons.push(`Links to an unrelated domain (${external[0]}) alongside a security lure`); }
+  // Links.
+  // A brand's real site (dhl.com, paypal.com) is a normal link; paypal-help.xyz is not.
+  const genuineBrandSite = (host: string) => BRANDS.some((b) => !isCjk(b) && compact(registrable(host).split(".")[0]) === compact(b));
+  const external = parsed.links.filter((l) => l.host && !own.has(registrable(l.host)) && !genuineBrandSite(l.host));
+  const mismatch = parsed.links.find((l) => {
+    const m = l.shown.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/);
+    return m && /\.[a-z]{2,}$/.test(m[1]) && registrable(m[1]) !== registrable(l.host);
+  });
+  if (mismatch) add(4, `A link shows one address but goes to ${mismatch.host}`);
+  const ipLink = parsed.links.find((l) => /^\d{1,3}(\.\d{1,3}){3}$/.test(l.host));
+  if (ipLink) add(3, "Links to a bare IP address");
+  const short = external.find((l) => SHORTENERS.has(l.host));
+  if (short) add(2, `Uses a link shortener (${short.host})`);
+  const lookalike = external.find((l) => LOOKALIKE.test(l.host) || BRANDS.some((b) => !isCjk(b) && b.length > 3 && compact(l.host).includes(compact(b)) && !senderCompact.includes(compact(b))));
+  if (lookalike) add(3, `Links to a look-alike domain (${lookalike.host})`);
+  const lure = threat || verify || prize || !!nameBrand;
+  if (lure && external.length && !lookalike && !short) add(2, `Links to an unrelated domain (${external[0].host}) alongside a lure`);
+  const risky = external.find((l) => RISKY_TLDS.has(l.host.split(".").pop() || ""));
+  if (risky && lure) add(1, `Link on a high-abuse domain ending (.${risky.host.split(".").pop()})`);
 
-  // Brand impersonation that comes with a lure is near-certain phishing: nudge it over the line.
-  if (brand && (threat || verifyUrgency || external.length)) { score += 2; reasons.push("Brand impersonation combined with a security lure"); }
+  // Combinations that are near-certain fraud.
+  if (brand && (threat || verify || prize)) add(nameBrand ? 3 : 2, "Brand name combined with a scam lure");
 
-  return { verdict: score >= 5 ? "review" : "clean", score, reasons };
+  return { verdict: score >= 8 ? "block" : score >= 5 ? "review" : "clean", score, reasons };
 }

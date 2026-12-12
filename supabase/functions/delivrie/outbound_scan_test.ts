@@ -1,0 +1,43 @@
+// node --experimental-strip-types --no-warnings supabase/functions/delivrie/outbound_scan_test.ts
+import { scanOutbound } from "./outbound_scan.ts";
+let fails = 0;
+const Deno = { test(name: string, fn: () => void) { try { fn(); console.log("ok  ", name); } catch (e) { fails++; console.log("FAIL", name, (e as Error).message); } } };
+function assertEquals(a: unknown, b: unknown) { if (a !== b) throw new Error(`got ${a}, want ${b}`); }
+
+const v = (x: Parameters<typeof scanOutbound>[0]) => scanOutbound(x).verdict;
+
+Deno.test("French bank phishing is blocked", () => {
+  assertEquals(v({ fromName: "Crédit Agricole", fromDomain: "pay-city.com", subject: "Votre compte a été suspendu",
+    html: `<p>Cher(e) Client(e),</p><p>Nous avons détecté une activité inhabituelle. Votre compte est temporairement bloqué. Veuillez mettre à jour vos informations sous 24h, faute de quoi votre accès sera supprimé.</p><a href="https://ca-secure-verif.top/login">Accéder à mon espace</a>` }), "block");
+});
+Deno.test("Taiwan e-invoice lottery scam is blocked", () => {
+  assertEquals(v({ fromName: "電子發票整合服務平台", fromDomain: "einv-notice.click", subject: "【中獎通知】您的雲端發票已中獎",
+    html: `<p>親愛的用戶：恭喜您獲得專屬獎金，請於期限內完成歸戶領獎。若本信件位於垃圾郵件，請將信轉回收件匣。</p><a href="https://einvoice-tw.com/claim">立即領獎</a>` }), "block");
+});
+Deno.test("seed phrase lure is flagged", () => {
+  assertEquals(v({ fromName: "Wallet Support", fromDomain: "x.io", subject: "Action required", text: "Please validate your wallet by entering your recovery phrase." }) !== "clean", true);
+});
+Deno.test("anchor text mismatch + brand", () => {
+  assertEquals(v({ fromName: "PayPal", fromDomain: "notice-mail.net", subject: "Unusual sign-in activity", html: `<a href="https://paypa1-help.xyz/x">https://www.paypal.com/signin</a>` }), "block");
+});
+// --- legitimate mail must stay clean
+Deno.test("OTP code is clean", () => {
+  assertEquals(v({ fromName: "Melo", fromDomain: "melo.app", subject: "Your Melo code is 482913", text: "Your verification code is 482913. It expires in 10 minutes. If you didn't request it, ignore this email." }), "clean");
+});
+Deno.test("password reset is clean", () => {
+  assertEquals(v({ fromName: "Tyme", fromDomain: "tyme.so", subject: "Reset your password", html: `<p>Hi Ada,</p><p>Click below to reset your password. This link expires in 1 hour.</p><a href="https://tyme.so/reset?t=abc">Reset password</a>`, ownDomains: ["tyme.so"] }), "clean");
+});
+Deno.test("new sign-in notice is clean", () => {
+  assertEquals(v({ fromName: "Dozzier", fromDomain: "dozzier.com", subject: "New sign-in to your account", html: `<p>We noticed a new sign-in to your Dozzier account from Chrome on macOS. If this was you, no action is needed.</p><a href="https://dozzier.com/settings/security">Review security</a>`, ownDomains: ["dozzier.com"] }), "clean");
+});
+Deno.test("receipt mentioning Stripe/Visa in body is clean", () => {
+  assertEquals(v({ fromName: "Dozzier", fromDomain: "dozzier.com", subject: "Your receipt from Dozzier", html: `<p>Paid $29.00 with Visa ending 4242 via Stripe.</p><a href="https://pay.stripe.com/receipts/x">View receipt</a>`, ownDomains: ["dozzier.com"] }), "clean");
+});
+Deno.test("marketplace order update is clean", () => {
+  assertEquals(v({ fromName: "Sell It Off", fromDomain: "sellitoff.ng", subject: "Your order has shipped with DHL", html: `<p>Hi Chidi, your order #1042 is on its way. Track it with DHL.</p><a href="https://www.dhl.com/track?id=1">Track</a>` }), "clean");
+});
+Deno.test("meeting words don't match ING / UPS brands", () => {
+  assertEquals(v({ fromName: "Surce meetings", fromDomain: "surce.com", subject: "Meeting: groups sync", text: "Join the meeting" }), "clean");
+});
+
+if (fails) { console.log(fails, "failed"); (globalThis as any).process.exit(1); }

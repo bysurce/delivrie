@@ -23,6 +23,7 @@ import { actAs, family, registerSubAccounts } from "./subaccounts.ts";
 import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable } from "./sso.ts";
 import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
+import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
@@ -911,6 +912,7 @@ async function holdDisposableSignup(c: Ctx) {
 // look — a pause, not a rate limit, so legitimate senders are never throttled; the rules key on scam-shaped content
 // (crypto/seed-phrase harvesting, prize/gift-card scams, brand impersonation + a security lure) and deliberately
 // ignore plain "verify your email" / "reset your password". Established accounts skip it entirely.
+function displayNameOf(from: string): string { return displayName(from); }
 function displayName(from: string): string { const m = String(from || "").match(/^\s*"?([^"<]*?)"?\s*</); return m ? m[1].trim() : ""; }
 async function holdPhishingContent(c: Ctx, bodies: Any[]) {
   const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", c.teamId).maybeSingle();
@@ -921,9 +923,9 @@ async function holdPhishingContent(c: Ctx, bodies: Any[]) {
   let hit: { reasons: string[]; score: number } | null = null;
   for (const b of bodies) {
     const r = scanOutbound({ subject: b?.subject, html: b?.html, text: b?.text, fromName: displayName(b?.from), fromDomain: domainOf(b?.from || ""), ownDomains });
-    if (r.verdict === "review") { hit = r; break; }
+    if (r.verdict !== "clean") { hit = r; break; }
   }
-  if (!hit) return;
+  if (!hit || (await setting("spam_guard")) === "observe") return;
   const reason = "Sending is held for a quick review: this message looks like a phishing or scam template. If it's a legitimate email, write to support@delivrie.io and we'll clear your account.";
   const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
   if (p) {
@@ -932,6 +934,12 @@ async function holdPhishingContent(c: Ctx, bodies: Any[]) {
   }
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
 }
+
+// Content screening at send time (spam_guard.ts) pauses accounts through these helpers.
+setSpamPauseHook(async (t, reason, scan, sample) => {
+  await notifyPaused(t, reason).catch((e) => console.error("spam pause notice failed", e));
+  await alertAdmins(`Paused ${t.name}: spam-shaped content`, `Delivrie held emails from ${t.name} before sending and paused the account.\n\nExample: "${sample.subject}" from ${sample.from} (score ${scan.score})\n- ${scan.reasons.join("\n- ")}\n\nReview it in Admin -> Spam review: release the held emails and resume the account if it's legitimate, or discard them.`).catch(() => {});
+});
 
 // Emails Delivrie's own admins (owners and admins in Admin -> Admins).
 async function alertAdmins(subject: string, text: string) {
@@ -1803,6 +1811,56 @@ const staffOnly = async (c: Ctx) => {
 route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
 route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
 // Moving sending to the new AWS account (account_move.ts): readiness, then set up every domain there. Owners and admins only.
+// Spam review: emails held before sending by spam_guard.ts, and a dry run of the scorer over recent mail.
+route("GET", "/admin/spam", dash(async (_r, c) => {
+  await staffOnly(c);
+  const { data } = await db.from("emails").select("id,team_id,from,to,subject,created_at,screening,broadcast_id").eq("status", "held").eq("held_reason", "spam").order("created_at", { ascending: false }).limit(500);
+  const ids = [...new Set((data || []).map((e: Any) => e.team_id))];
+  const { data: teams } = ids.length ? await db.from("teams").select("id,name,created_at,sending_paused_at").in("id", ids) : { data: [] };
+  return { data: data || [], teams: teams || [] };
+}));
+route("POST", "/admin/spam/action", dash(async (_r, c, _p, _u, b) => {
+  await staffOnly(c);
+  const action = b?.action === "release" ? "release" : b?.action === "discard" ? "discard" : null;
+  if (!action) throw new HttpError(422, "validation_error", "action must be release or discard");
+  let ids: string[] = Array.isArray(b?.ids) ? b.ids.map(String).slice(0, 5000) : [];
+  if (b?.team_id) { const { data } = await db.from("emails").select("id").eq("team_id", String(b.team_id)).eq("status", "held").eq("held_reason", "spam").limit(5000); ids = (data || []).map((e: Any) => e.id); }
+  // Releasing a whole account's held mail means it's legitimate: lift a spam pause too, or the emails would fail.
+  if (action === "release" && b?.team_id) await db.from("teams").update({ sending_paused_at: null, sending_paused_reason: null }).eq("id", String(b.team_id)).like("sending_paused_reason", "%look like spam or phishing%");
+  else if (action === "release" && ids.length) {
+    const { data: one } = await db.from("emails").select("team_id").eq("id", ids[0]).maybeSingle();
+    const { data: t } = one ? await db.from("teams").select("sending_paused_at").eq("id", one.team_id).maybeSingle() : { data: null };
+    if (t?.sending_paused_at) throw new HttpError(409, "team_paused", "This account is paused. Use Release all to release its emails and resume it, or resume it under Workspaces first.");
+  }
+  const n = await releaseSpam(ids, action);
+  if (action === "release" && n) await db.from("emails").select("id").in("id", ids).eq("status", "queued").then(({ data }) => Promise.all((data || []).slice(0, 50).map((e: Any) => deliver(e.id).catch(() => {}))));
+  return { updated: n };
+}));
+route("GET", "/admin/spam/backtest", dash(async (_r, c, _p, url) => {
+  await staffOnly(c);
+  const days = Math.min(60, Number(url.searchParams.get("days")) || 30);
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const seen = new Set<string>(); const flagged: Any[] = []; const perTeam: Record<string, { scanned: number; review: number; block: number }> = {};
+  const domCache: Record<string, string[]> = {};
+  let scanned = 0;
+  for (let from = 0; from < 20000; from += 500) {
+    const { data } = await db.from("emails").select("id,team_id,from,subject,html,text,tags,broadcast_id,created_at").eq("direction", "outbound").gte("created_at", since).order("created_at", { ascending: false }).range(from, from + 499);
+    if (!data?.length) break;
+    for (const e of data as Any[]) {
+      if ((e.tags || []).some((t: Any) => t?.name === "system")) continue;
+      const key = `${e.team_id}|${e.from}|${e.subject}|${e.broadcast_id || ""}`;
+      if (seen.has(key)) continue; seen.add(key);
+      if (!domCache[e.team_id]) domCache[e.team_id] = ((await db.from("domains").select("name").eq("team_id", e.team_id)).data || []).map((d: Any) => d.name);
+      const r = scanOutbound({ subject: e.subject, html: e.html, text: e.text, fromName: displayNameOf(e.from), fromDomain: domainOf(e.from || ""), ownDomains: domCache[e.team_id] });
+      scanned++;
+      const t = perTeam[e.team_id] ||= { scanned: 0, review: 0, block: 0 };
+      t.scanned++; if (r.verdict !== "clean") { t[r.verdict]++; flagged.push({ id: e.id, team_id: e.team_id, from: e.from, subject: e.subject, created_at: e.created_at, ...r }); }
+    }
+    if (data.length < 500) break;
+  }
+  const { data: teams } = await db.from("teams").select("id,name,created_at").in("id", Object.keys(perTeam));
+  return { days, scanned, flagged: flagged.sort((a, b) => b.score - a.score).slice(0, 300), teams: (teams || []).map((t: Any) => ({ ...t, ...perTeam[t.id] })).filter((t: Any) => t.review || t.block) };
+}));
 route("GET", "/admin/aws-move", dash(async (_r, c) => { await staffOnly(c); return await nextAccountReadiness(); }));
 route("POST", "/admin/aws-move/prepare", dash(async (_r, c, _p, _u, b) => { await staffOnly(c); return await prepareNextAccount({ offset: Number(b?.offset) || 0, limit: Number(b?.limit) || 200 }); }));
 route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));

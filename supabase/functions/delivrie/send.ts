@@ -10,6 +10,7 @@ import { renderVars } from "./blocks.js";
 import { addGlobalSuppression, screenRecipients } from "./hygiene.ts";
 import { TENANTS_ENABLED, tenantForSend, forgetTenantDomain } from "./tenants.ts";
 import { storeAttachments } from "./attachments.ts";
+import { spamCheck } from "./spam_guard.ts";
 
 export const TEST_ADDRESSES: Record<string, string> = {
   "delivered@test.delivrie.io": "success@simulator.amazonses.com",
@@ -150,8 +151,11 @@ export async function deliver(emailId: string) {
   if (!e || e.status !== "queued") return;
   // A team paused for its bounce or complaint rate can't send (automations and queued mail included); our own
   // notices to it, like the pause email, still go out.
-  if (!(e.tags || []).some((t: Any) => t?.name === "system")) {
-    const { data: tm } = await db.from("teams").select("sending_paused_at,sending_held_at").eq("id", e.team_id).single();
+  const isSystem = (e.tags || []).some((t: Any) => t?.name === "system");
+  let team: Any = null;
+  if (!isSystem) {
+    const { data: tm } = await db.from("teams").select("name,created_at,sending_paused_at,sending_held_at").eq("id", e.team_id).single();
+    team = tm;
     // The team paused all sending itself: keep the email, held, until someone resumes (see guardrails.ts).
     if (tm?.sending_held_at && !tm.sending_paused_at) {
       await db.from("emails").update({ status: "held", held_reason: "paused" }).eq("id", e.id).eq("status", "queued");
@@ -232,6 +236,9 @@ export async function deliver(emailId: string) {
     // A broadcast's copy is personalised here, so keep it for the browser view.
     if (e.broadcast_id) await db.from("emails").update({ html }).eq("id", e.id);
   }
+
+  // Content screening (spam_guard.ts / outbound_scan.ts): spam and phishing are held here, before Amazon SES sees them.
+  if (!isSystem && await spamCheck(e, team, { subject, html, text })) return;
 
   const raw = buildMime({ from: e.from, to, cc, replyTo: e.reply_to || undefined, subject, html, text, headers, attachments: e.attachments?.filter((a: Any) => a.content) || [] });
   const rawB64 = btoa(raw); // MIME output is 7-bit ASCII
