@@ -7,8 +7,8 @@
 //
 // Policy:
 //   - Clear scam (verdict "block", score >= 8), or borderline (review, 5–7) from an account that isn't established:
-//     the person is banned (auth ban, which also blocks every network address they've used — see the ip_bans
-//     migration), the address of this request is blocked, the account's sending is paused and everything queued is
+//     the person is banned and every network address they've ever used is blocked (block_user_ips), including the
+//     address of this request, the account's sending is paused and everything queued is
 //     canceled. Delivrie's admins get an email. The scammer gets no explanation beyond "account suspended".
 //   - Established accounts (paying and over 30 days old) are never auto-banned: clear scam content pauses their
 //     sending and alerts the admins instead; borderline content passes here and is screened again at send time.
@@ -94,9 +94,6 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
   let ips = 0;
   for (const id of ids) {
     if (await isStaff(id)) continue;
-    // Members of a paying workspace elsewhere are left alone (they may have been invited into this one).
-    const { data: other } = await db.from("team_members").select("team_id,teams!inner(plan_transactional)").eq("user_id", id).neq("team_id", t.id);
-    if ((other || []).some((o: Any) => (o.teams?.plan_transactional || "free") !== "free")) continue;
     if (c.ip && id === c.userId) await db.rpc("note_ip", { p_user: id, p_team: t.id, p_ip: c.ip }).then(() => {}, () => {});
     const { data: u } = await db.auth.admin.updateUserById(id, { ban_duration: "87600h" } as Any);
     if (u?.user?.email) users.push(u.user.email);
@@ -104,12 +101,13 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
     const { data: n } = await db.rpc("block_user_ips", { p_user: id, p_email: u?.user?.email || null, p_reason: reason });
     ips += Number(n) || 0;
   }
-  // An API-key request comes from the scammer's server: block that address too, unless a paying customer or admin uses it.
+  // The address this request came from is always blocked too (for an API key, the scammer's server). The only
+  // exception is an address Delivrie's own staff use, so a ban can never lock us out of the admin area.
   if (c.ip) {
-    const { data: shared } = await db.from("account_ips").select("user_id,team_id").eq("ip", c.ip).limit(50);
-    const ok = !(shared || []).some((s: Any) => s.team_id && s.team_id !== t.id);
-    if (ok) { await db.from("blocked_ips").upsert({ ip: c.ip, reason, user_id: c.userId, expires_at: new Date(Date.now() + 90 * 864e5).toISOString() }); ips++; }
-    deps?.onIpBlocked(c.ip);
+    const { data: shared } = await db.from("account_ips").select("user_id").eq("ip", c.ip).limit(200);
+    let staffIp = false;
+    for (const sh of shared || []) if (await isStaff(sh.user_id)) { staffIp = true; break; }
+    if (!staffIp) { await db.from("blocked_ips").upsert({ ip: c.ip, reason, user_id: c.userId, expires_at: new Date(Date.now() + 90 * 864e5).toISOString() }); ips++; deps?.onIpBlocked(c.ip); }
   }
   await db.from("audit_logs").insert({ team_id: t.id, actor_type: "system", actor_label: "Delivrie", action: "account.banned", target_type: "team", target_id: t.id, target_label: t.name, metadata: { reason, score: scan.score, reasons: scan.reasons, users }, ip: c.ip || null }).then(() => {}, () => {});
   return { users, ips, canceled: canceled?.length || 0 };
