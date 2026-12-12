@@ -24,7 +24,7 @@ import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable }
 import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
-import { guardContent, setAbuseDeps, stopForReview } from "./abuse_guard.ts";
+import { banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview } from "./abuse_guard.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
@@ -209,7 +209,21 @@ async function authenticate(req: Request): Promise<Ctx> {
   await assertSsoSession(teamId, u.user.email, token); // "Require SSO" (sso.ts)
   // Only addresses that really are the visitor's: signed by delivrie.io, or a direct call (not one of our proxies).
   if (req.headers.get("x-dlv-client-ip") ? ip === req.headers.get("x-dlv-client-ip")?.trim() : true) noteIp(u.user.id, teamId, ip, ua, req.headers.get("x-dlv-country") || "");
-  return { teamId, userId: u.user.id, apiKey: null, permission: "full", via: "dashboard", userAgent: "Dashboard", email: u.user.email, ip };
+  const dash: Ctx = { teamId, userId: u.user.id, apiKey: null, permission: "full", via: "dashboard", userAgent: "Dashboard", email: u.user.email, ip };
+  await checkDevice(dash, req.headers.get("x-device-id") || "");
+  return dash;
+}
+// The browser's device id (kept in the dashboard's storage). One that belonged to a banned account bans whoever uses it:
+// the same person coming back with a new email (abuse_guard.ts banEvader). Checked once per browser per 10 minutes.
+const devicesSeen = new Map<string, number>();
+async function checkDevice(c: Ctx, device: string) {
+  if (!c.userId || !/^[a-z0-9-]{16,80}$/i.test(device)) return;
+  const k = `${c.userId}|${device}`;
+  if ((devicesSeen.get(k) || 0) > Date.now() - 600_000) return;
+  devicesSeen.set(k, Date.now());
+  if (devicesSeen.size > 5000) devicesSeen.clear();
+  const { data: banned } = await db.rpc("note_device", { p_user: c.userId, p_device: device });
+  if (banned) await banEvader(c, "Same browser as a banned account");
 }
 const needFull = (c: Ctx) => { if (c.permission !== "full") throw forbidden("This API key can only send emails"); };
 
@@ -748,6 +762,8 @@ async function runCron() {
     const { data: unscreened } = await db.from("emails").select("id,subject,text,html").eq("direction", "inbound").is("screening", null).order("created_at", { ascending: false }).limit(200);
     for (const e of unscreened || []) await db.from("emails").update({ screening: screenEmail(e) }).eq("id", e.id);
   } catch (e) { console.error("screen backlog", e); }
+  // 3a''. abuse monitor (behaviour, any age)
+  await abuseMonitor().catch((e) => console.error("abuse monitor", e));
   // 3a'. a spam-screening dry run requested by setting system_settings.spam_backtest = "run" (result stored beside it)
   const { data: bt } = await db.from("system_settings").select("key,value").in("key", ["spam_backtest", "spam_backtest_state"]);
   const btv = Object.fromEntries((bt || []).map((r: Any) => [r.key, r.value]));
@@ -871,6 +887,8 @@ async function bounceBreaker(teamId: string) {
     }
   }
   if (!reason) return;
+  // In its first 30 days an account has no track record to weigh this against: stopped for review like scam content.
+  if (Date.now() - new Date(t.created_at).getTime() < 30 * 864e5) return stopForBehaviour(teamId, "Bounces or spam complaints in its first 30 days", reason);
   const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
   if (!p) return;
   console.log("bounce breaker paused", teamId, sent, bounced);
@@ -895,6 +913,58 @@ async function holdNewListBlast(c: Ctx, bodies: Any[]) {
     await alertAdmins(`Held ${p.name} for review`, `${p.name} (created ${new Date(t.created_at).toUTCString()}) tried to email more than ${NEW_ACCOUNT_DOMAINS} different domains within its first 3 days. Sending is held.\n\nReview it in Admin -> Teams and resume it if it's legitimate.`).catch(() => {});
   }
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review: new accounts emailing many different domains are checked first. Contact support@delivrie.io.");
+}
+
+// A sending domain that looks made for phishing stops the account for review before it's even added:
+//   - a bank, post office, tax office or big brand in the name (credit-agricole-secure.com, paypal-help.net);
+//   - words like secure/verify/login/account/update in the name;
+//   - registered in the last 30 days (public RDAP record) on a high-abuse ending (.fit, .site, .click, .top, …).
+// Every scam ring so far used domains like ijcionline.my, drutgams.site, birdreseb.fit registered days before.
+const RISKY_DOMAIN_TLDS = new Set(["fit", "site", "click", "top", "xyz", "online", "shop", "store", "icu", "buzz", "cyou", "sbs", "cfd", "monster", "rest", "lol", "quest", "bond", "zip", "mov", "work", "support", "live", "fun", "beauty", "hair", "skin", "my", "today", "life", "world", "space", "website", "pw", "cc", "ws", "tk", "ml", "ga", "cf", "gq"]);
+const PHISHY_DOMAIN_WORDS = /(^|[.-])(secure|verify|verification|login|signin|account|update|support|billing|wallet|auth|confirm|security|alert|unlock|recovery|helpdesk|customer-?care)([.-]|$)/;
+const DOMAIN_BRANDS = ["paypal", "apple", "icloud", "microsoft", "office365", "outlook", "netflix", "amazon", "google", "facebook", "instagram", "whatsapp", "coinbase", "binance", "metamask", "dhl", "fedex", "usps", "royalmail", "chronopost", "colissimo", "laposte", "creditagricole", "credit-agricole", "bnpparibas", "societegenerale", "labanquepostale", "ameli", "impots", "santander", "hsbc", "barclays", "lloyds", "natwest", "chase", "wellsfargo", "bankofamerica", "citibank", "gtbank", "opay", "moniepoint", "kuda", "zenithbank", "accessbank", "firstbank", "irs", "hmrc", "docusign", "dropbox"];
+async function domainRegistered(name: string): Promise<Date | null> {
+  try {
+    const r = await fetch(`https://rdap.org/domain/${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(4000), headers: { accept: "application/rdap+json" } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const ev = (j?.events || []).find((e: Any) => e?.eventAction === "registration");
+    return ev?.eventDate ? new Date(ev.eventDate) : null;
+  } catch { return null; }
+}
+async function checkNewDomain(c: Ctx, name: string) {
+  if (!name || !c.userId && !c.apiKey) return;
+  const { data: staff } = c.userId ? await db.from("platform_admins").select("user_id").eq("user_id", c.userId).maybeSingle() : { data: null };
+  if (staff) return;
+  const label = name.split(".").slice(0, -1).join(".");
+  const compactName = label.replace(/[^a-z0-9]/g, "");
+  const brand = DOMAIN_BRANDS.find((b) => compactName.includes(b.replace(/-/g, "")));
+  let why = "";
+  if (brand) why = `Domain ${name} uses the name "${brand}"`;
+  else if (PHISHY_DOMAIN_WORDS.test(label)) why = `Domain ${name} is named like a login or security page`;
+  else if (RISKY_DOMAIN_TLDS.has(name.split(".").pop() || "")) {
+    const reg = await domainRegistered(name);
+    if (reg && Date.now() - reg.getTime() < 30 * 864e5) why = `Domain ${name} was registered ${Math.max(0, Math.round((Date.now() - reg.getTime()) / 864e5))} day(s) ago on a high-abuse ending (.${name.split(".").pop()})`;
+  }
+  if (!why) return;
+  await stopForBehaviour(c.teamId, why, "Caught when the domain was added.");
+  throw new HttpError(403, "account_suspended", "Your account is under review. We've emailed you; if it's legitimate we'll restore it.");
+}
+
+// The monitor: runs every minute from the cron and looks at behaviour, at any account age, even after the new-account
+// limit has lifted or an admin approved more volume. What's off stops the account for review (banned, addresses
+// blocked, owners emailed) just like scam content (abuse_guard.ts):
+//   - a sudden jump in volume: over 300 emails in the last hour and more than 6x its usual hourly rate for the past week;
+//   - linked to a banned account: signed in from a browser or network address of someone banned (ban evasion).
+async function abuseMonitor() {
+  const { data: spikes } = await db.rpc("monitor_volume_spikes");
+  for (const r of (spikes || []) as Any[]) await stopForBehaviour(r.team_id, "Sudden jump in sending volume", `${r.last_hour} emails in the last hour against a usual ${Number(r.usual_hourly).toFixed(0)} an hour over the past week.`);
+  const { data: linked } = await db.rpc("monitor_linked_to_banned");
+  for (const r of (linked || []) as Any[]) {
+    const { data: mem } = await db.from("team_members").select("team_id").eq("user_id", r.user_id);
+    if (!mem?.length) { await db.auth.admin.updateUserById(r.user_id, { ban_duration: "87600h" } as Any); continue; }
+    for (const m of mem) await banEvader({ userId: r.user_id, teamId: m.team_id, via: "monitor" }, r.why).catch(() => {});
+  }
 }
 
 // New accounts get a daily limit for their first week, whatever plan they pay for: 200 emails a day for the first 3
@@ -1277,6 +1347,7 @@ route("POST", "/domains", async (_r, c, _p, _u, b) => {
   const want = String(b?.name || "").trim().toLowerCase();
   const { data: taken } = await db.from("domains").select("team_id").eq("name", want).maybeSingle();
   if (taken && taken.team_id !== c.teamId) throw new HttpError(409, "domain_in_use", `${want} is already added to another Delivrie team. If it's yours, claim it by proving you control its DNS.`);
+  await checkNewDomain(c, want);
   const d = await createDomain(c.teamId, String(b?.name || ""), b?.region || "eu-west-1", b || {});
   await emit(c.teamId, "domain.created", { id: d.id, name: d.name, status: d.status, region: d.region });
   return domainOut(d);
@@ -1858,6 +1929,42 @@ route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await 
 route("POST", "/admin/teams/:id/approve-volume", dash(async (_r, c, p) => {
   await staffOnly(c);
   await db.from("teams").update({ volume_approved_at: new Date().toISOString() }).eq("id", p.id);
+  return { ok: true };
+}));
+
+// New-account limit: ask for more (dashboard) and decide (Admin → Spam review).
+route("POST", "/dashboard/limit-request", dash(async (_r, c, _p, _u, b) => {
+  const reason = String(b?.reason || "").trim().slice(0, 2000);
+  if (reason.length < 20) throw bad("Tell us a little more about what you're sending.");
+  const { data: open } = await db.from("limit_requests").select("id").eq("team_id", c.teamId).eq("status", "pending").maybeSingle();
+  if (open) return { ok: true, id: open.id, pending: true };
+  const { data: r } = await db.from("limit_requests").insert({ team_id: c.teamId, user_id: c.userId, reason }).select("id").single();
+  const { data: t } = await db.from("teams").select("name,created_at").eq("id", c.teamId).maybeSingle();
+  await alertAdmins(`Limit request: ${t?.name || c.teamId}`, `${c.email} asked to lift the new-account limit for ${t?.name} (created ${t?.created_at ? new Date(t.created_at).toUTCString() : "?"}).\n\n"${reason}"\n\nApprove or decline in Admin → Spam review.`).catch(() => {});
+  return { ok: true, id: r?.id };
+}));
+route("GET", "/admin/limit-requests", dash(async (_r, c) => {
+  await staffOnly(c);
+  const { data } = await db.from("limit_requests").select("id,team_id,user_id,reason,status,created_at,decided_at").order("created_at", { ascending: false }).limit(100);
+  const ids = [...new Set((data || []).map((r: Any) => r.team_id))];
+  const { data: teams } = ids.length ? await db.from("teams").select("id,name,created_at,plan_transactional,volume_approved_at,sending_paused_at").in("id", ids) : { data: [] };
+  const sent: Record<string, number> = {};
+  for (const id of ids) { const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", id).eq("direction", "outbound"); sent[id] = count || 0; }
+  return { data: data || [], teams: (teams || []).map((t: Any) => ({ ...t, emails: sent[t.id] || 0 })) };
+}));
+route("POST", "/admin/limit-requests/:id", dash(async (_r, c, p, _u, b) => {
+  await staffOnly(c);
+  const approve = b?.action === "approve";
+  if (!approve && b?.action !== "decline") throw bad("action must be approve or decline");
+  const { data: r } = await db.from("limit_requests").update({ status: approve ? "approved" : "declined", decided_at: new Date().toISOString(), decided_by: c.userId }).eq("id", p.id).eq("status", "pending").select("team_id").maybeSingle();
+  if (!r) throw new HttpError(409, "already_decided", "This request was already decided.");
+  if (approve) await db.from("teams").update({ volume_approved_at: new Date().toISOString() }).eq("id", r.team_id);
+  const { data: t } = await db.from("teams").select("id,name").eq("id", r.team_id).maybeSingle();
+  const to = await teamAdminEmails(r.team_id);
+  const note = String(b?.note || "").trim();
+  if (to.length && t) await sendBrand(to, Mail.notice(approve ? `Your daily limit is lifted` : `About your limit request`, approve
+    ? `We've reviewed ${t.name} and lifted the new-account daily limit, so you can send at your plan's normal volume now.${note ? `\n\n${note}` : ""}\n\nWe keep watching every account's sending, so keep your lists clean and only email people who asked to hear from you.`
+    : `We've reviewed ${t.name}'s request and are keeping the new-account limit for now. It lifts on its own as the account gets older.${note ? `\n\n${note}` : ""}\n\nReply to this email if you'd like to tell us more.`), "deliverability").catch(() => {});
   return { ok: true };
 }));
 

@@ -45,12 +45,24 @@ export function setTeam(id: string): void {
 export class ApiError extends Error { declare status: number; constructor(status: number, name: string, message: string) { super(message); this.status = status; this.name = name; } }
 
 /** Call the Delivrie API as the signed-in user, scoped to the current team. */
+// A random id for this browser, kept in storage and a long-lived cookie. It lets Delivrie keep a banned person from
+// coming back under a new email (abuse_guard.ts). It identifies the browser only, nothing else.
+export function deviceId(): string {
+  let id = "";
+  try { id = localStorage.getItem("dlv_device") || ""; } catch { /* storage blocked */ }
+  if (!id) id = (document.cookie.match(/(?:^|; )dlv_device=([a-z0-9-]+)/i) || [])[1] || "";
+  if (!/^[a-z0-9-]{16,80}$/i.test(id)) id = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""));
+  try { localStorage.setItem("dlv_device", id); } catch { /* ignore */ }
+  document.cookie = `dlv_device=${id}; path=/; max-age=${60 * 60 * 24 * 730}; samesite=lax; secure`;
+  return id;
+}
+
 export async function api(method: string, path: string, body?: unknown): Promise<any> {
   const { data } = await sb.auth.getSession();
   const token = data.session?.access_token;
   const res = await fetch(API_BASE + path, {
     method,
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}), ...(state.team ? { "x-team-id": state.team.id } : {}) },
+    headers: { "content-type": "application/json", "x-device-id": deviceId(), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(state.team ? { "x-team-id": state.team.id } : {}) },
     // Send "{}" for body-less POST/PUT/PATCH (verify, cancel, send…) so the API never sees an empty body.
     body: body === undefined ? (["POST", "PUT", "PATCH"].includes(method) ? "{}" : undefined) : JSON.stringify(body),
   });
@@ -58,6 +70,7 @@ export async function api(method: string, path: string, body?: unknown): Promise
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = { message: text }; }
   if (res.status === 403 && (json?.name === "account_suspended" || json?.name === "access_blocked")) suspended(json?.message);
+  if (res.status === 429 && json?.name === "new_account_limit") import("../pages/limit-request.js").then((m) => m.offerLimitRequest(json?.message)).catch(() => {});
   if (!res.ok) throw new ApiError(res.status, json?.name || "error", json?.message || `Request failed (${res.status})`);
   return json;
 }

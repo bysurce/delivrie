@@ -107,3 +107,27 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
   await db.from("audit_logs").insert({ team_id: t.id, actor_type: "system", actor_label: "Delivrie", action: "account.banned", target_type: "team", target_id: t.id, target_label: t.name, metadata: { reason, score: scan.score, reasons: scan.reasons, users }, ip: c.ip || null }).then(() => {}, () => {});
   return { users, ips, canceled: canceled?.length || 0 };
 }
+
+/** Someone already banned, back under a new account (same browser, or found linked by the monitor): banned again on
+ *  the spot, with their new email, browser and addresses, and without the "under review" email. */
+export async function banEvader(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, why: string): Promise<never> {
+  if (await isStaff(c.userId)) throw new HttpError(403, "account_suspended", "This account has been suspended.");
+  const { data: t } = await db.from("teams").select("id,name,created_at").eq("id", c.teamId).maybeSingle();
+  const scan: OutboundScan = { verdict: "block", score: 10, reasons: [why] };
+  if (t) {
+    const r = await banTeam(c, t, scan, why);
+    await deps?.alertAdmins(`Banned ${t.name}: ${why.toLowerCase()}`, `${c.email || "An account"} in ${t.name}${c.ip ? ` (from ${c.ip})` : ""} was banned automatically: ${why}.\n\nBanned ${r.users.join(", ") || "no accounts"}, blocked ${r.ips} address(es), canceled ${r.canceled} queued email(s).`);
+  } else if (c.userId) {
+    await db.auth.admin.updateUserById(c.userId, { ban_duration: "87600h" } as Any);
+  }
+  throw new HttpError(403, "account_suspended", "This account has been suspended. Contact support@delivrie.io if you think this is a mistake.");
+}
+
+/** Behaviour that's off, found by the monitor (not by content): stopped for review exactly like scam content. */
+export async function stopForBehaviour(teamId: string, why: string, details: string) {
+  const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", teamId).maybeSingle();
+  if (!t) return;
+  const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", t.id);
+  for (const m of mem || []) if (await isStaff(m.user_id)) return; // our own workspaces: never auto-stopped
+  await stopForReview({ userId: null, teamId: t.id, via: "monitor" }, t, { verdict: "block", score: 10, reasons: [why, details].filter(Boolean) }, "", `monitor: ${why}`).catch(() => {});
+}

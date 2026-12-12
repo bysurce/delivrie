@@ -1,4 +1,4 @@
-import { sb, state, loadTeams, setTeam, api, API_BASE } from "../lib/sb.js";
+import { sb, state, loadTeams, setTeam, api, API_BASE, deviceId } from "../lib/sb.js";
 import { esc, icon, toast, errToast } from "../lib/ui.js";
 import { MARK, brandIcon } from "../lib/icons.js";
 import { nextAfterAuth, takeNext, peekNext } from "../lib/intent.js";
@@ -58,7 +58,7 @@ export async function signup(ctx) {
     const email = card.querySelector("#email").value.trim(), password = card.querySelector("#password_new").value;
     if (password.length < 10) return toast("Use at least 10 characters for your password", "err");
     const btn = e.target.querySelector("button[type=submit]"); setBusy(btn, true);
-    const { data, error } = await sb.auth.signUp({ email, password });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { device_id: deviceId() } } });
     setBusy(btn, false, "Create account");
     // An email that already has an account comes back with no identities (or "already registered"): say so plainly
     // and offer sign-in with the email filled in, instead of pretending a code was sent.
@@ -564,7 +564,7 @@ export async function invite(ctx) {
     const name = card.querySelector("#fn").value.trim(), password = card.querySelector("#password_new").value;
     if (password.length < 10) return toast("Use at least 10 characters for your password", "err");
     const btn = e.target.querySelector("button[type=submit]"); setBusy(btn, true);
-    const { data: su, error } = await sb.auth.signUp({ email: info.email, password, options: { data: name ? { full_name: name } : {} } });
+    const { data: su, error } = await sb.auth.signUp({ email: info.email, password, options: { data: { ...(name ? { full_name: name } : {}), device_id: deviceId() } } });
     setBusy(btn, false, `Join ${esc(info.team)}`);
     if (error) return errToast(error);
     // An existing account comes back with no identities: sign in instead, then accept.

@@ -64,18 +64,28 @@ async function spamReview(body) {
   let dry = "";
   const draw = async () => {
     body.innerHTML = `<div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div>`;
-    const r = await api("GET", "/admin/spam");
+    const [r, lr] = await Promise.all([api("GET", "/admin/spam"), api("GET", "/admin/limit-requests").catch(() => ({ data: [], teams: [] }))]);
     const team = Object.fromEntries(r.teams.map((t) => [t.id, t]));
+    const lteam = Object.fromEntries(lr.teams.map((t) => [t.id, t]));
+    const pending = lr.data.filter((x) => x.status === "pending");
+    const limitHtml = `<div class="card" style="margin-bottom:16px"><div class="card-pad row-flex" style="gap:8px"><b>Limit requests</b>${badge(`${pending.length} waiting`, pending.length ? "yellow" : "green")}<span class="grow"></span><span class="dim" style="font-size:12px">New accounts: 200 emails a day for 3 days, 1,000 a day until day 7</span></div>
+      ${pending.length ? `<div class="table-wrap"><table class="t"><tbody>${pending.map((x) => { const t = lteam[x.team_id] || {}; return `<tr><td style="min-width:220px"><b style="font-weight:500">${esc(t.name || x.team_id)}</b>${t.sending_paused_at ? ` ${badge("Paused", "orange")}` : ""}<div class="dim" style="font-size:12px">joined ${esc(fmtDate(t.created_at))} · ${esc(planName(t.plan_transactional || "free"))} · ${num(t.emails || 0)} emails sent · asked ${esc(ago(x.created_at))}</div></td><td>${esc(x.reason)}</td><td class="r" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-lr="decline" data-id="${esc(x.id)}">Decline</button><button class="btn btn-primary btn-sm" data-lr="approve" data-id="${esc(x.id)}">Approve</button></td></tr>`; }).join("")}</tbody></table></div>` : `<div class="card-pad dim" style="padding-top:0">No requests waiting.</div>`}</div>`;
     const byTeam = {};
     for (const e of r.data) (byTeam[e.team_id] ||= []).push(e);
     body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Every email is screened for spam and phishing just before it goes to Amazon SES. Clear spam (score 8+) is held for every account; borderline content (5–7) is held for accounts under 30 days old. An account is paused when a new account sends clear spam, or any account gets 3 holds in 24 hours.</p>
       <div class="row-flex" style="margin:0 0 16px;gap:8px">${badge(`${r.data.length} held`, r.data.length ? "yellow" : "green")}<span class="grow"></span><button class="btn btn-secondary btn-sm" data-act="dry">Dry run on last 30 days</button></div>
+      ${limitHtml}
       ${dry}
       ${!r.data.length ? `<div class="card">${emptyState({ icon: "shield", title: "Nothing held", desc: "Emails held as spam will show up here." })}</div>` : Object.entries(byTeam).map(([tid, list]: [string, any[]]) => { const t = team[tid] || {}; return `<div class="card" style="margin-bottom:14px"><div class="card-pad row-flex" style="gap:8px"><b>${esc(t.name || tid)}</b>${t.sending_paused_at ? badge("Paused", "red") : ""}<span class="dim">created ${esc(fmtDate(t.created_at))} · ${num(list.length)} held</span><span class="grow"></span><button class="btn btn-secondary btn-sm" data-act="discard" data-team="${esc(tid)}">Discard all</button><button class="btn btn-primary btn-sm" data-act="release" data-team="${esc(tid)}">Release all</button></div>
         <div class="table-wrap"><table class="t"><thead><tr><th>Verdict</th><th>From / subject</th><th>To</th><th>Held</th><th></th></tr></thead><tbody>
         ${list.slice(0, 50).map((e) => `<tr><td>${vb(e.screening?.verdict)} <span class="dim mono">${esc(String(e.screening?.score ?? ""))}</span></td><td><div class="mono" style="font-size:12px">${esc(e.from)}</div><div>${esc(e.subject || "")}</div>${reasons(e.screening?.reasons)}</td><td class="mono" style="font-size:12px">${esc((e.to || []).slice(0, 2).join(", "))}${(e.to || []).length > 2 ? "…" : ""}</td><td class="dim">${esc(ago(e.created_at))}</td><td class="r" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-act="discard" data-id="${esc(e.id)}">Discard</button><button class="btn btn-ghost btn-sm" data-act="release" data-id="${esc(e.id)}">Release</button></td></tr>`).join("")}
         </tbody></table></div></div>`; }).join("")}`;
   };
+  on(body, "click", "[data-lr]", async (_e, b) => {
+    const approve = b.dataset.lr === "approve";
+    const v = await formModal({ title: approve ? "Lift the limit" : "Decline the request", desc: approve ? "They can send at their plan's normal volume straight away. Content screening and the monitor keep watching them." : "The limit stays and lifts on its own as the account ages.", fields: [{ name: "note", label: "Note to them (optional)", type: "textarea", placeholder: approve ? "Thanks for the detail on your list." : "We'd like to see a few more days of clean sending first." }], submit: approve ? "Approve" : "Decline", async onSubmit(v) { await api("POST", `/admin/limit-requests/${b.dataset.id}`, { action: approve ? "approve" : "decline", note: v.note }); } });
+    if (v) { toast(approve ? "Limit lifted; they've been emailed" : "Declined; they've been emailed"); await draw(); }
+  });
   on(body, "click", "[data-act]", async (_e, b) => {
     const act = b.dataset.act;
     if (act === "dry") {
