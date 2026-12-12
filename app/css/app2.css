@@ -874,6 +874,8 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
   .admin-shell .admin-grid, .admin-shell .admin-grid.three { grid-template-columns: 1fr; }
 
   /* Filter rows: segmented controls scroll sideways; search boxes and selects take the full width. */
+  .admin-shell .seg-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .admin-shell .seg-tabs > * { flex: none; white-space: nowrap; }
   .admin-shell .seg, .drawer .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
   .admin-shell .seg::-webkit-scrollbar { display: none; }
   .admin-shell .seg > * { flex: none; white-space: nowrap; }
@@ -881,9 +883,13 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
   .admin-shell .row-flex > .input-wrap, .admin-shell .row-flex > .input, .admin-shell .row-flex > select { flex: 1 1 100%; max-width: none !important; min-width: 0 !important; width: 100% !important; }
   .admin-shell [style*="width:200px"], .admin-shell [style*="width:260px"], .admin-shell [style*="min-width:220px"], .admin-shell [style*="min-width:230px"] { width: 100% !important; min-width: 0 !important; }
   .admin-shell .card-pad { padding: 14px; }
+  .admin-shell .etabs { flex-wrap: wrap; row-gap: 8px; }
+  .admin-shell .etabs > .input-wrap.search { flex: 1 1 100%; }
 
   /* Support inbox: conversation list above the conversation. */
-  .admin-shell .sp { grid-template-columns: 1fr; height: auto; min-height: 0; }
+  .admin-shell .sp { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .admin-shell .sp-filter { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .admin-shell .sp-filter > * { flex: none; }
   .admin-shell .sp-list { border-right: 0; border-bottom: 1px solid var(--border); max-height: 42vh; }
   .admin-shell .sp-conv { min-height: 60vh; }
 
