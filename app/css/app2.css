@@ -842,3 +842,57 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
 /* Very wide screens (ultrawide monitors): pages stop growing at a readable width and sit in the middle, so a row's
    status isn't 2,500px away from its name. The Inbox keeps the full width for its three panes. */
 @media (min-width: 1920px) { .content > .page { max-width: 1760px; margin-left: auto; margin-right: auto; } }
+
+/* Admin on phones and small tablets: the sidebar opens from the menu button in the page head, the page uses the
+   full width, and wide things (tables, stat rows, two-column layouts) either stack or scroll sideways inside their
+   own box instead of pushing the page off screen. */
+@media (max-width: 900px) {
+  .admin-shell { height: 100dvh; }
+  .admin-shell .main { min-width: 0; }
+  .admin-shell .page.wide { padding: 16px 14px 56px; max-width: 100%; min-width: 0; }
+  .admin-shell .page-head { position: sticky; top: 0; z-index: 6; background: var(--panel); margin: -16px -14px 0; padding: 10px 14px; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; row-gap: 8px; }
+  .admin-shell .page-head h1 { font-size: 19px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .admin-shell .page-head .adm-menu { flex: none; margin-left: -4px; }
+  .admin-shell .page-head .badge.prod { display: none; }
+  .admin-shell .page-head .actions { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+  .admin-shell .page-head .actions:empty { display: none; }
+  .admin-shell .page > [data-body] { margin-top: 14px; }
+  .admin-shell .side { overflow-y: auto; }
+
+  /* Tables: keep every column (admins need them) and let the table scroll sideways in its frame. */
+  .admin-shell .table-wrap, .drawer .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .admin-shell .t th:nth-child(n+4), .admin-shell .t td:nth-child(n+4),
+  .drawer .t th:nth-child(n+4), .drawer .t td:nth-child(n+4) { display: table-cell !important; }
+  .admin-shell .t td, .drawer .t td { max-width: 240px; }
+  .admin-shell .t th, .admin-shell .t td, .drawer .t th, .drawer .t td { padding: 0 10px; }
+
+  /* Stat rows and inline grids written for desktop (repeat(4|5,1fr), a side column) become two or one columns. */
+  .admin-shell .stat-grid, .drawer .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .admin-shell [style*="grid-template-columns:repeat(4,minmax(0,1fr))"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .admin-shell [style*="grid-template-columns:minmax(0,1fr) 280px"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .admin-shell [style*="position:sticky;top:12px"] { position: static !important; }
+  .admin-shell .admin-grid, .admin-shell .admin-grid.three { grid-template-columns: 1fr; }
+
+  /* Filter rows: segmented controls scroll sideways; search boxes and selects take the full width. */
+  .admin-shell .seg, .drawer .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .admin-shell .seg::-webkit-scrollbar { display: none; }
+  .admin-shell .seg > * { flex: none; white-space: nowrap; }
+  .admin-shell .row-flex { flex-wrap: wrap; }
+  .admin-shell .row-flex > .input-wrap, .admin-shell .row-flex > .input, .admin-shell .row-flex > select { flex: 1 1 100%; max-width: none !important; min-width: 0 !important; width: 100% !important; }
+  .admin-shell [style*="width:200px"], .admin-shell [style*="width:260px"], .admin-shell [style*="min-width:220px"], .admin-shell [style*="min-width:230px"] { width: 100% !important; min-width: 0 !important; }
+  .admin-shell .card-pad { padding: 14px; }
+
+  /* Support inbox: conversation list above the conversation. */
+  .admin-shell .sp { grid-template-columns: 1fr; height: auto; min-height: 0; }
+  .admin-shell .sp-list { border-right: 0; border-bottom: 1px solid var(--border); max-height: 42vh; }
+  .admin-shell .sp-conv { min-height: 60vh; }
+
+  .drawer .row-flex { flex-wrap: wrap; }
+  .drawer { max-width: calc(100vw - 16px) !important; }
+}
+/* Phones: drawers (account, revenue, spam) take the whole screen. */
+@media (max-width: 640px) {
+  .drawer, .drawer.wide { top: 0; right: 0; bottom: 0; left: 0; width: 100vw !important; max-width: 100vw !important; border-radius: 0; border: 0; }
+  .drawer-body { padding: 14px; }
+  .drawer .t td { max-width: 200px; }
+}

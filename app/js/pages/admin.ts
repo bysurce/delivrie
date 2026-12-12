@@ -45,9 +45,21 @@ export default async function admin(ctx) {
       <a class="nav-item" href="/help">${icon("help", 15)}<span>Help</span></a>
       <div class="side-foot"><span class="who"><span class="avatar me">${esc(initials(state.profile?.full_name || state.user?.email || "?"))}</span><span class="who-t"><span>${esc(state.profile?.full_name || state.user?.email?.split("@")[0] || "")}</span><small>Staff · ${esc(ROLE_LABEL[ROLE] || "Admin")}</small></span></span></div></nav>
     <div class="main"><section class="panel"><div class="content"><div class="page wide">
-      <div class="page-head"><h1>${esc(TITLE[tab] || NAME[tab] || "Admin")}</h1>${tab === "overview" ? '<span class="badge red prod"><i></i>Production</span>' : ""}<div class="actions"></div></div>
+      <div class="page-head"><button class="ibtn mobile-only adm-menu" data-adm-menu aria-label="Open menu">${icon("sidebar", 15)}</button><h1>${esc(TITLE[tab] || NAME[tab] || "Admin")}</h1>${tab === "overview" ? '<span class="badge red prod"><i></i>Production</span>' : ""}<div class="actions"></div></div>
       <div data-body><div class="card card-pad row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div></div></div></div></section></div></div>`;
   const body = root.querySelector("[data-body]");
+  // Phones: the admin sidebar slides in over the page, like the customer app's. Tap the menu button to open it;
+  // tap outside, pick a page or press Escape to close it.
+  {
+    const side = root.querySelector(".admin-shell > .side") as HTMLElement;
+    const scrim = document.createElement("div"); scrim.className = "side-scrim"; side.after(scrim);
+    const setSide = (open: boolean) => { side.classList.toggle("open", open); scrim.classList.toggle("on", open); };
+    root.querySelector("[data-adm-menu]").addEventListener("click", () => setSide(!side.classList.contains("open")));
+    scrim.addEventListener("click", () => setSide(false));
+    side.addEventListener("click", (e) => { if ((e.target as Element).closest("a.nav-item")) setSide(false); });
+    const onKey = (e: KeyboardEvent) => { if (!document.body.contains(side)) return document.removeEventListener("keydown", onKey); if (e.key === "Escape") setSide(false); };
+    document.addEventListener("keydown", onKey);
+  }
 
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
   const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, spam: spamReview, rules: abuseRules, messages: customerMessages, notices: noticesTab, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
