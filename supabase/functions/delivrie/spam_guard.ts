@@ -2,17 +2,15 @@
 // one of Delivrie's own system notices). See outbound_scan.ts for the scorer itself.
 //
 // Policy:
-//   block  (score >= 8)  -> held (held_reason "spam") for every account; never reaches SES.
-//   review (score 5–7)   -> held for accounts under 30 days old; sent (and recorded) for established ones.
-//   An account is paused automatically when it gets a "block" while under 30 days old, or 3+ spam holds in 24 hours
-//   at any age. A Delivrie admin then reviews it in Admin -> Spam review and releases or discards the held emails.
+//   Anything that reads as spam or a scam (score >= 5) is held (held_reason "spam") and never reaches SES, for every
+//   account alike. The first hold stops the account for review (abuse_guard.ts stopForReview, via the hook): banned,
+//   addresses blocked, owners emailed that it's under review. A Delivrie admin then releases or discards the held
+//   emails in Admin -> Spam review.
 // Released emails carry screening.released = true and aren't screened again.
 
 import { type OutboundScan, scanOutbound } from "./outbound_scan.ts";
 import { type Any, db, domainOf, setting } from "./util.ts";
 
-const NEW_ACCOUNT_DAYS = 30;
-const PAUSE_AFTER = 3; // spam holds in 24h
 
 type PauseHook = (team: { id: string; name: string }, reason: string, scan: OutboundScan, sample: { subject: string; from: string }) => Promise<void>;
 let onPause: PauseHook | null = null;
@@ -41,12 +39,12 @@ export async function spamCheck(e: Any, team: { name?: string; created_at?: stri
     if (e.broadcast_id) { if (broadcastCache.size > 500) broadcastCache.clear(); broadcastCache.set(e.broadcast_id, scan); }
   }
   if (scan.verdict === "clean") return false;
-  const isNew = !team?.created_at || Date.now() - new Date(team.created_at).getTime() < NEW_ACCOUNT_DAYS * 864e5;
+  void team;
   const screening = { kind: "outbound", verdict: scan.verdict, score: scan.score, reasons: scan.reasons, at: new Date().toISOString() };
   // system_settings.spam_guard = "observe" records verdicts without holding anything (for tuning); default enforces.
   let mode = "enforce";
   try { mode = (await setting("spam_guard")) || "enforce"; } catch { /* default */ }
-  if (mode === "observe" || (scan.verdict === "review" && !isNew)) {
+  if (mode === "observe") {
     await db.from("emails").update({ screening }).eq("id", e.id);
     return false;
   }
@@ -54,7 +52,7 @@ export async function spamCheck(e: Any, team: { name?: string; created_at?: stri
   if (!held?.length) return true;
 
   const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", e.team_id).eq("held_reason", "spam").gte("created_at", new Date(Date.now() - 864e5).toISOString());
-  if ((scan.verdict === "block" && isNew) || (count || 0) >= PAUSE_AFTER) {
+  if ((count || 0) >= 1) {
     const reason = "Sending is paused for a review: recent emails from this account look like spam or phishing, so they were held before sending. If they're legitimate, write to support@delivrie.io and we'll clear your account.";
     const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", e.team_id).is("sending_paused_at", null).select("id,name").maybeSingle();
     if (p && onPause) await onPause(p, reason, scan, { subject: content.subject, from: e.from }).catch((err) => console.error("spam pause notice failed", err));

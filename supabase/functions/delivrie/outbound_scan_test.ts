@@ -70,4 +70,21 @@ for (const [t, want] of [
   ["Help me write a welcome email for my bakery customers", "clean"],
 ] as const) Deno.test(`prompt: ${t.slice(0, 50)}`, () => assertEquals(v({ text: t }), want));
 
+// Disguised wording is read through.
+Deno.test("leetspeak / look-alike letters are read through", () => {
+  assertEquals(v({ fromName: "CA", fromDomain: "x.fit", subject: "Cr3dit Agric0le : inf0rmati0n", html: caHtml.replace("Client(e)", "Cl\u200bient(e)").replace("espace", "еspаce") }), "block");
+});
+Deno.test("spaced-out brand in subject is read through", () => {
+  assertEquals(v({ fromName: "Service", fromDomain: "x.fit", subject: "P a y P a l : your account will be suspended", text: "Dear customer, your account will be suspended within 24 hours. Verify your account details now: https://bit.ly/abc" }), "block");
+});
+Deno.test("image-only email with an outside link is stopped", () => {
+  assertEquals(v({ fromName: "News", fromDomain: "x.fit", subject: "Hi", html: `<a href="https://evil.example/x"><img src="https://evil.example/banner.png"></a>` }) !== "clean", true);
+});
+Deno.test("real numbers and codes are untouched", () => {
+  assertEquals(v({ fromName: "Melo", fromDomain: "melo.app", subject: "Your code is 482913", text: "Use 482913 within 10 minutes. Order #A1B2 ships in 48h. Call +1 415 555 0100." }), "clean");
+});
+Deno.test("newsletter with a logo image and real text is clean", () => {
+  assertEquals(v({ fromName: "Tyme", fromDomain: "tyme.so", subject: "What's new in December", html: `<img src="https://tyme.so/logo.png"><p>Hi Ada, this month we shipped calendar sync, faster search and a new mobile app. Read the full notes on our blog.</p><a href="https://tyme.so/blog">Read more</a>`, ownDomains: ["tyme.so"] }), "clean");
+});
+
 if (fails) { console.log(fails, "failed"); (globalThis as any).process.exit(1); }

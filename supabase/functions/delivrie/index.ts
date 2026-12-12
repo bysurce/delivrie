@@ -24,7 +24,7 @@ import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable }
 import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
-import { banTeam, guardContent, setAbuseDeps } from "./abuse_guard.ts";
+import { guardContent, setAbuseDeps, stopForReview } from "./abuse_guard.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
@@ -536,6 +536,7 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
     if (prev) return prev;
   }
   await assertNotPaused(c);
+  await assertNewAccountVolume(c, bodies.reduce((n: number, b: Any) => n + Math.max(1, asArray(b?.to).length), 0));
   await holdNewListBlast(c, bodies);
   await holdDisposableSignup(c);
   await holdPhishingContent(c, bodies);
@@ -684,6 +685,7 @@ async function scheduleBroadcast(c: Ctx, id: string, when?: string | null) {
   if (domainOf(b.from) === AGENT_DOMAIN) throw bad(`Broadcasts need your own verified domain; ${AGENT_DOMAIN} addresses are for one-to-one email.`);
   if (!(await checkFrom(c, b.from, []))) throw bad(`Broadcasts need your own verified domain. ${domainOf(b.from)} can only send test emails to your team.`);
   const { list } = await recipientsFor(c.teamId, b);
+  await assertNewAccountVolume(c, list.length);
   checkBroadcastApproval(c.apiKey, list.length);
   if (!list.length) throw bad("This segment has no subscribed contacts");
   // From BROADCASTS_COUNT_FROM, broadcast emails use the monthly allowance: a spending cap (or the free allowance) applies.
@@ -876,12 +878,12 @@ async function bounceBreaker(teamId: string) {
   await alertAdmins(`Paused ${p.name}: bounces`, `Delivrie paused ${p.name} automatically.\n\n${reason}\n\nReview it in Admin -> Teams.`).catch(() => {});
 }
 
-// A free account under 3 days old that suddenly mails lots of different domains looks like a bought or scraped list
+// An account under 3 days old (free or paying: scam rings pay with stolen cards) that suddenly mails lots of different domains looks like a bought or scraped list
 // (the pattern of the phishing accounts in November). Its sending is held until someone reviews it.
 const NEW_ACCOUNT_DOMAINS = 30;
 async function holdNewListBlast(c: Ctx, bodies: Any[]) {
   const { data: t } = await db.from("teams").select("id,name,created_at,plan_transactional").eq("id", c.teamId).maybeSingle();
-  if (!t || (t.plan_transactional || "free") !== "free" || Date.now() - new Date(t.created_at).getTime() > 3 * 864e5) return;
+  if (!t || Date.now() - new Date(t.created_at).getTime() > 3 * 864e5) return;
   const fresh = new Set<string>();
   for (const b of bodies) for (const a of asArray(b?.to)) { const d = domainOf(a); if (d && !/test\.delivrie\.io$/.test(d)) fresh.add(d); }
   const { data: seen } = await db.rpc("team_recent_domains", { p_team: c.teamId, p_hours: 24 });
@@ -893,6 +895,25 @@ async function holdNewListBlast(c: Ctx, bodies: Any[]) {
     await alertAdmins(`Held ${p.name} for review`, `${p.name} (created ${new Date(t.created_at).toUTCString()}) tried to email more than ${NEW_ACCOUNT_DOMAINS} different domains within its first 3 days. Sending is held.\n\nReview it in Admin -> Teams and resume it if it's legitimate.`).catch(() => {});
   }
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review: new accounts emailing many different domains are checked first. Contact support@delivrie.io.");
+}
+
+// New accounts get a daily limit for their first week, whatever plan they pay for: 200 emails a day for the first 3
+// days, 1,000 a day until day 7. The phishing rings of Nov–Dec 2026 paid for plans and sent 1,700+ emails within hours
+// of signing up. A Delivrie admin can lift it early (Admin → Workspaces → Approve volume).
+const NEW_ACCOUNT_CAPS: [number, number][] = [[3, 200], [7, 1000]];
+async function assertNewAccountVolume(c: Ctx, adding: number) {
+  const { data: t } = await db.from("teams").select("created_at,volume_approved_at").eq("id", c.teamId).maybeSingle();
+  if (!t || t.volume_approved_at) return;
+  // Delivrie's own workspaces (a staff member belongs to them) aren't limited.
+  const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", c.teamId);
+  const { data: staff } = mem?.length ? await db.from("platform_admins").select("user_id").in("user_id", mem.map((m: Any) => m.user_id)).limit(1) : { data: [] };
+  if (staff?.length) return;
+  const days = (Date.now() - new Date(t.created_at).getTime()) / 864e5;
+  const cap = NEW_ACCOUNT_CAPS.find(([d]) => days < d)?.[1];
+  if (!cap) return;
+  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", c.teamId).eq("direction", "outbound").gte("created_at", new Date(Date.now() - 864e5).toISOString()).not("status", "in", "(canceled,failed)");
+  if ((count || 0) + adding <= cap) return;
+  throw new HttpError(429, "new_account_limit", `New accounts can send ${cap.toLocaleString("en-US")} emails a day for their first ${days < 3 ? "3 days" : "week"}; you've sent ${(count || 0).toLocaleString("en-US")} in the last 24 hours. It lifts automatically as the account ages. Need more sooner? Email support@delivrie.io.`);
 }
 
 // A new account opened with a disposable (throwaway) inbox is a strong abuse signal, so its sending is held for a
@@ -948,20 +969,20 @@ async function holdPhishingContent(c: Ctx, bodies: Any[]) {
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
 }
 
-setAbuseDeps({ alertAdmins: (s, t) => alertAdmins(s, t).catch(() => {}), onIpBlocked: (ip) => { blocked.ips.add(ip); } });
-// Content screening at send time (spam_guard.ts) pauses accounts through these helpers. A workspace that isn't
-// established (paying and over 30 days old) is banned outright, like abuse_guard.ts does at write time.
-setSpamPauseHook(async (t, reason, scan, sample) => {
+setAbuseDeps({
+  alertAdmins: (s, t) => alertAdmins(s, t).catch(() => {}),
+  onIpBlocked: (ip) => { blocked.ips.add(ip); },
+  // Every stopped account is told it's under review, whoever they are (genuine customers get their account back).
+  notifyReview: async (t) => {
+    const to = await teamAdminEmails(t.id);
+    if (to.length) await sendBrand(to, Mail.notice(`We're reviewing ${t.name}'s sending`, `Something written in ${t.name} on Delivrie reads like spam or a scam, so we stopped its sending straight away and signed everyone out while a person on our team reviews it. Nothing else was sent.\n\nIf it's legitimate, we'll restore the account and tell you what triggered the check, usually within 24 hours. If it isn't, the account stays closed.\n\nYou can speed this up by replying to this email with what you were sending and who it was going to.`), "deliverability");
+  },
+});
+// Content screening at send time (spam_guard.ts) stops accounts the same way abuse_guard.ts does at write time.
+setSpamPauseHook(async (t, _reason, scan, sample) => {
+  // Same policy as abuse_guard.ts: stopped, banned and told it's under review, whoever the account is.
   const { data: full } = await db.from("teams").select("id,name,created_at,plan_transactional").eq("id", t.id).maybeSingle();
-  const { data: mem } = full ? await db.from("team_members").select("user_id").eq("team_id", full.id) : { data: [] };
-  const { data: staffIn } = mem?.length ? await db.from("platform_admins").select("user_id").in("user_id", mem.map((m: Any) => m.user_id)).limit(1) : { data: [] };
-  if (full && !staffIn?.length && !((full.plan_transactional || "free") !== "free" && Date.now() - new Date(full.created_at).getTime() > 30 * 864e5)) {
-    const r = await banTeam({ userId: null, teamId: full.id }, full, scan, "Scam content at send time");
-    await alertAdmins(`Banned ${t.name}: scam content at send time`, `"${sample.subject}" from ${sample.from} (score ${scan.score})\n- ${scan.reasons.join("\n- ")}\n\nBanned ${r.users.join(", ") || "no accounts"}, blocked ${r.ips} address(es), canceled ${r.canceled} queued email(s). Undo in Admin → Users and Admin → Workspaces.`).catch(() => {});
-    return;
-  }
-  await notifyPaused(t, reason).catch((e) => console.error("spam pause notice failed", e));
-  await alertAdmins(`Paused ${t.name}: spam-shaped content`, `Delivrie held emails from ${t.name} before sending and paused the account.\n\nExample: "${sample.subject}" from ${sample.from} (score ${scan.score})\n- ${scan.reasons.join("\n- ")}\n\nReview it in Admin -> Spam review: release the held emails and resume the account if it's legitimate, or discard them.`).catch(() => {});
+  if (full) await stopForReview({ userId: null, teamId: full.id, via: "send" }, full, scan, sample.subject, "send").catch(() => {});
 });
 
 // Emails Delivrie's own admins (owners and admins in Admin -> Admins).
@@ -1834,6 +1855,12 @@ const staffOnly = async (c: Ctx) => {
 route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
 route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
 // Moving sending to the new AWS account (account_move.ts): readiness, then set up every domain there. Owners and admins only.
+route("POST", "/admin/teams/:id/approve-volume", dash(async (_r, c, p) => {
+  await staffOnly(c);
+  await db.from("teams").update({ volume_approved_at: new Date().toISOString() }).eq("id", p.id);
+  return { ok: true };
+}));
+
 // The composer calls this as people type (debounced); guardContent has already screened the body by the time it runs.
 route("POST", "/dashboard/screen", dash(async () => ({ ok: true })));
 

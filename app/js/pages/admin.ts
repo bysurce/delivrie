@@ -386,6 +386,10 @@ async function teams(body) {
           } }
         : { label: "Pause sending", icon: "pause", onClick: () => formModal({ title: "Pause sending", desc: `Stop <b>${esc(t.name)}</b> from sending until you resume it. Their API calls get 403 sending_paused.`, fields: [{ name: "reason", label: "Reason (shown to the team)", placeholder: "High bounce rate from an imported list" }], submit: "Pause sending",
             async onSubmit(v) { await rpc("admin_set_sending_paused", { p_team: t.id, p_paused: true, p_reason: v.reason }); toast("Sending paused"); load(); } }) },
+      { label: "Approve volume", icon: "zap", onClick: async () => {
+          if (!(await confirmModal({ title: "Lift the new-account limit", desc: `New accounts can send 200 emails a day for 3 days and 1,000 a day until day 7. Lift it for <b>${esc(t.name)}</b> now? Only do this once you know who they are.`, confirm: "Lift limit", danger: false }))) return;
+          try { await api("POST", `/admin/teams/${t.id}/approve-volume`); toast("Limit lifted"); } catch (e) { errToast(e); }
+        } },
       { sep: true },
       ...["free", "basic", "starter", "pro", "scale", "enterprise"].filter((p) => p !== t.plan).map((p) => ({ label: `Set plan: ${planName(p)}`, icon: "card", onClick: () => setPlanModal(t, p, load) })),
       ...(t.plan !== "free" ? [{ label: "Record payment", icon: "card", onClick: () => paymentModal(t, load) }] : []),

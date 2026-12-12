@@ -5,21 +5,20 @@
 // and the dashboard's live check while someone is still typing (POST /dashboard/screen, called by the composer as
 // they type). See guardContent.
 //
-// Policy:
-//   - Clear scam (verdict "block", score >= 8), or borderline (review, 5–7) from an account that isn't established:
-//     the person is banned and every network address they've ever used is blocked (block_user_ips), including the
-//     address of this request, the account's sending is paused and everything queued is
-//     canceled. Delivrie's admins get an email. The scammer gets no explanation beyond "account suspended".
-//   - Established accounts (paying and over 30 days old) are never auto-banned: clear scam content pauses their
-//     sending and alerts the admins instead; borderline content passes here and is screened again at send time.
-//   - Delivrie's own staff are never screened (they test scam samples in the admin area).
+// Policy (the same for every account: new or old, free or paying):
+//   Anything that reads as a scam or spam (verdict "review" or "block", score >= 5) is stopped on the spot:
+//   everyone in the workspace is banned and signed out, every network address they've used is blocked
+//   (block_user_ips), including this request's, its sending is paused, everything queued is canceled and its API keys
+//   stop working. The account owners get an email saying their sending is under review and that we'll restore it if
+//   it's legitimate; Delivrie's admins get the full report. Only Delivrie's own staff accounts are exempt (they test
+//   scam samples in the admin area), and their workspaces are paused like anyone's, but staff are never banned.
 // Bans are lifted in Admin → Users (Unban) and sending resumed in Admin → Workspaces.
 
 import { collectContent as collect, type OutboundScan, scanOutbound } from "./outbound_scan.ts";
 import { type Any, db, domainOf, HttpError } from "./util.ts";
 
 type Ctx = { teamId: string; userId: string | null; ip?: string; via: string; email?: string; apiKey?: Any };
-type Deps = { alertAdmins: (subject: string, text: string) => Promise<void>; onIpBlocked: (ip: string) => void };
+type Deps = { alertAdmins: (subject: string, text: string) => Promise<void>; onIpBlocked: (ip: string) => void; notifyReview: (team: { id: string; name: string }) => Promise<void> };
 let deps: Deps | null = null;
 export function setAbuseDeps(d: Deps) { deps = d; }
 
@@ -56,20 +55,16 @@ export async function guardContent(c: Ctx, method: string, path: string, body: A
   if (scan.verdict === "clean") return;
   const { data: t } = await db.from("teams").select("id,name,created_at,plan_transactional,parent_team_id").eq("id", c.teamId).maybeSingle();
   if (!t) return;
-  // Workspaces Delivrie's own staff belong to (our own products) are treated as established: paused, never banned.
-  const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", t.id);
-  let staffTeam = false;
-  for (const m of mem || []) if (await isStaff(m.user_id)) { staffTeam = true; break; }
-  const established = staffTeam || ((t.plan_transactional || "free") !== "free" && Date.now() - new Date(t.created_at).getTime() > 30 * 864e5);
-  if (established && scan.verdict === "review") return; // screened again at send time (spam_guard.ts)
-  if (established) {
-    await pauseTeam(t.id, "Sending is paused for a review: an email from this account looks like a scam or phishing. Write to support@delivrie.io and we'll clear it.");
-    await deps?.alertAdmins(`Paused ${t.name}: scam content (established account, not banned)`, report(c, t, scan, subject, path, "Sending paused; the account was not banned because it pays and is over 30 days old."));
-    throw new HttpError(403, "sending_paused", "Sending is paused for a review. Contact support@delivrie.io.");
-  }
+  await stopForReview(c, t, scan, subject, path);
+}
+
+/** Bans, blocks, pauses and cancels (banTeam), tells the owners it's under review, alerts Delivrie, then refuses. */
+export async function stopForReview(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, t: Any, scan: OutboundScan, subject: string, path: string): Promise<never> {
+  // Owners are emailed before the ban so the address list is still readable the same way as for any pause.
+  await deps?.notifyReview({ id: t.id, name: t.name }).catch(() => {});
   const banned = await banTeam(c, t, scan, `Scam content (${path})`);
-  await deps?.alertAdmins(`Banned ${t.name}: scam content`, report(c, t, scan, subject, path, `Banned ${banned.users.length} account(s) (${banned.users.join(", ") || "none"}), blocked ${banned.ips} network address(es), canceled ${banned.canceled} queued email(s). Undo in Admin → Users (Unban) and Admin → Workspaces (Resume).`));
-  throw new HttpError(403, "account_suspended", "This account has been suspended. Contact support@delivrie.io if you think this is a mistake.");
+  await deps?.alertAdmins(`Stopped ${t.name}: scam/spam content`, report(c as Ctx, t, scan, subject, path, `Banned ${banned.users.length} account(s) (${banned.users.join(", ") || "none"}), blocked ${banned.ips} network address(es), canceled ${banned.canceled} queued email(s). The owners were told it's under review.\n\nIf it's legitimate: Admin → Users → Unban, then Admin → Workspaces → Resume sending, and reply to them. If it isn't, leave it.`));
+  throw new HttpError(403, "account_suspended", "Your account is under review: something you wrote looks like spam or a scam, so sending is stopped. We've emailed you; if it's legitimate we'll restore it.");
 }
 
 function report(c: Ctx, t: Any, scan: OutboundScan, subject: string, path: string, outcome: string) {
@@ -84,7 +79,7 @@ async function pauseTeam(teamId: string, reason: string) {
 export async function banTeam(c: { userId: string | null; ip?: string; teamId: string }, t: Any, scan: OutboundScan, why: string) {
   const reason = `Banned automatically: ${why}. ${scan.reasons.slice(0, 3).join("; ")}`.slice(0, 500);
   await pauseTeam(t.id, "This account has been suspended.");
-  const { data: canceled } = await db.from("emails").update({ status: "canceled", held_reason: null }).eq("team_id", t.id).eq("direction", "outbound").in("status", ["queued", "scheduled", "held"]).select("id");
+  const { data: canceled } = await db.from("emails").update({ status: "canceled", held_reason: null }).eq("team_id", t.id).eq("direction", "outbound").in("status", ["queued", "scheduled"]).select("id"); // spam-held emails stay for Admin → Spam review
   await db.from("broadcasts").update({ status: "draft", scheduled_at: null }).eq("team_id", t.id).in("status", ["scheduled", "sending"]);
   await db.from("api_keys").update({ expires_at: new Date().toISOString() }).eq("team_id", t.id).then(() => {}, () => {});
   const { data: members } = await db.from("team_members").select("user_id").eq("team_id", t.id);

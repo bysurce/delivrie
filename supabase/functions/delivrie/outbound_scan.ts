@@ -189,6 +189,20 @@ function fromHtml(html: string): { text: string; links: { host: string; shown: s
   return { text, links };
 }
 
+// Disguised wording: invisible characters, look-alike letters from other alphabets (Cyrillic "а" for "a"),
+// digits for letters ("Cr3dit Agric0le", "P@yPal") and spaced-out letters ("P a y P a l") are undone before matching.
+const INVISIBLE = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff]/g;
+const HOMOGLYPH: Record<string, string> = { "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "ɡ": "g", "һ": "h", "ӏ": "l", "ο": "o", "α": "a", "ε": "e", "ρ": "p", "τ": "t", "υ": "u", "ν": "v", "κ": "k", "ι": "i", "ı": "i", "ℓ": "l", "А": "a", "В": "b", "Е": "e", "К": "k", "М": "m", "Н": "h", "О": "o", "Р": "p", "С": "c", "Т": "t", "Х": "x", "Ү": "y" };
+const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "€": "e", "!": "i", "|": "l" };
+export function unmask(s: string): string {
+  let t = s.normalize("NFKC").replace(INVISIBLE, "").replace(/[\u0400-\u04ff\u0370-\u03ff\u0131\u2113\u0261\u0501\u04cf\u04bb]/g, (ch) => HOMOGLYPH[ch] ?? ch).toLowerCase();
+  // digits/symbols inside a word that is otherwise letters (cr3dit, p@ypal), not in real numbers (2026, 48h)
+  t = t.replace(/[a-zà-ÿ0-9@$€!|]+/g, (w) => /[a-zà-ÿ]/.test(w) && /[0-9@$€!|]/.test(w) && !/^\d+[a-z]{0,3}$/.test(w) && w.replace(/[^a-zà-ÿ]/g, "").length >= 2 ? w.replace(/[0-9@$€!|]/g, (ch) => LEET[ch] ?? ch) : w);
+  // s p a c e d - o u t words: four or more single letters in a row
+  t = t.replace(/\b(?:[a-zà-ÿ][ .\-_*]){3,}[a-zà-ÿ]\b/g, (m) => m.replace(/[ .\-_*]/g, ""));
+  return t;
+}
+
 /** example.co.uk → example.co.uk, mail.example.com → example.com (good enough for "is this the same site"). */
 const registrable = (host: string) => {
   const p = host.split(".");
@@ -204,15 +218,15 @@ export function scanOutbound(input: {
   subject?: string | null; html?: string | null; text?: string | null;
   fromName?: string | null; fromDomain?: string | null; ownDomains?: string[];
 }): OutboundScan {
-  const subject = (input.subject || "").toLowerCase();
-  const fromName = (input.fromName || "").toLowerCase();
+  const subject = unmask(input.subject || "");
+  const fromName = unmask(input.fromName || "");
   const parsed = input.html ? fromHtml(input.html.slice(0, 200000)) : { text: "", links: [] as { host: string; shown: string }[] };
   // Bare links in plain text count too.
   for (const m of (input.text || "").slice(0, 50000).matchAll(/\bhttps?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
     const host = m[1].toLowerCase().replace(/^www\./, "");
     if (!parsed.links.some((l) => l.host === host)) parsed.links.push({ host, shown: "" });
   }
-  const body = ((input.text || "").slice(0, 20000) + " " + parsed.text.slice(0, 20000)).toLowerCase();
+  const body = unmask((input.text || "").slice(0, 20000) + " " + parsed.text.slice(0, 20000));
   const all = subject + " \n " + body;
   const senderReg = input.fromDomain ? registrable(input.fromDomain.toLowerCase()) : "";
   const own = new Set((input.ownDomains || []).map((d) => registrable(d.toLowerCase())).filter(Boolean));
@@ -275,6 +289,9 @@ export function scanOutbound(input: {
   if (lure && external.length && !lookalike && !short) add(2, `Links to an unrelated domain (${external[0].host}) alongside a lure`);
   const risky = external.find((l) => RISKY_TLDS.has(l.host.split(".").pop() || ""));
   if (risky && lure) add(1, `Link on a high-abuse domain ending (.${risky.host.split(".").pop()})`);
+
+  // Almost no words, just a picture and a link: the classic way to hide a scam from text filters.
+  if (input.html && /<img\b/i.test(input.html) && body.replace(/[^a-zà-ÿ\u3040-\u30ff\u4e00-\u9fff]/g, "").length < 40 && parsed.links.some((l) => !own.has(registrable(l.host)))) add(5, "Image-only email with a link (hides its wording from filters)");
 
   // Combinations that are near-certain fraud.
   if (brand && (threat || verify || prize)) add(nameBrand ? 3 : 2, "Brand name combined with a scam lure");
