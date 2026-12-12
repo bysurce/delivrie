@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivrie: email people actually get</title>
+<meta name="description" content="Send receipts, sign-in codes and newsletters from your own domain, and watch each one arrive. Free test mode, no card needed.">
+<meta name="theme-color" content="#2152e8">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/co.css?v=2">
+<link rel="canonical" href="https://delivrie.co/">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="https://delivrie.co/" aria-label="Delivrie home">
+      <svg viewBox="0 16.85 148 148" aria-hidden="true"><path d="M0 90.85L37 16.85H74C93.626 16.85 112.448 24.6464 126.326 38.5241C140.204 52.4018 148 71.224 148 90.85C148 110.476 140.204 129.298 126.326 143.176C112.448 157.054 93.626 164.85 74 164.85H0L37 90.85H74L55.5 127.85H74C83.813 127.85 93.2241 123.952 100.163 117.013C107.102 110.074 111 100.663 111 90.85C111 81.037 107.102 71.6259 100.163 64.687C93.2241 57.7482 83.813 53.85 74 53.85H55.5L37 90.85H0Z"/></svg>
+      <span>delivrie</span>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a href="#send">What you can send</a>
+      <a href="#start">Getting started</a>
+      <a href="#pricing">Pricing</a>
+      <a href="https://delivrie.io/docs">Docs</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="login" href="https://delivrie.io/login">Log in</a>
+      <a class="btn btn-solid" href="https://delivrie.io/signup">Start for free</a>
+    </div>
+    <details class="menu">
+      <summary aria-label="Open menu"><span></span><span></span></summary>
+      <div class="menu-panel">
+        <a href="#send">What you can send</a>
+        <a href="#start">Getting started</a>
+        <a href="#pricing">Pricing</a>
+        <a href="https://delivrie.io/docs">Docs</a>
+        <a href="https://delivrie.io/login">Log in</a>
+        <a class="btn btn-solid" href="https://delivrie.io/signup">Start for free</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <h1>Send email people actually get.</h1>
+        <p class="lede">Delivrie sends your receipts, sign-in codes and newsletters from your own domain, and shows you each one arrive. One API, one dashboard, no mail server to look after.</p>
+        <div class="hero-cta">
+          <a class="btn btn-paper" href="https://delivrie.io/signup">Start for free</a>
+          <a class="btn btn-ghost-light" href="#pricing">See pricing</a>
+        </div>
+        <p class="hero-note">Free test mode. No card needed.</p>
+      </div>
+
+      <figure class="postcard" aria-label="Illustration: a postcard stamped delivered">
+        <svg viewBox="0 0 520 380" role="img" aria-hidden="true">
+          <defs>
+            <pattern id="airmail" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="28" height="28" fill="#fff"/>
+              <rect width="9" height="28" fill="#2152e8"/>
+              <rect x="14" width="9" height="28" fill="#f2545b"/>
+            </pattern>
+            <clipPath id="card"><rect x="0" y="0" width="520" height="380" rx="22"/></clipPath>
+          </defs>
+          <g clip-path="url(#card)">
+            <rect width="520" height="380" fill="url(#airmail)"/>
+            <rect x="14" y="14" width="492" height="352" rx="12" fill="#fffdf8"/>
+          </g>
+          <!-- message side -->
+          <text x="44" y="78" class="pc-hand">It’s on its way!</text>
+          <path d="M44 112h196M44 146h176M44 180h196M44 214h140" stroke="#c9d6f5" stroke-width="3" stroke-linecap="round"/>
+          <text x="44" y="268" class="pc-small">Order #4412 · 2 items</text>
+          <rect x="44" y="292" width="150" height="40" rx="20" fill="#2152e8"/>
+          <text x="119" y="318" class="pc-btn" text-anchor="middle">Track parcel</text>
+          <line x1="262" y1="60" x2="262" y2="330" stroke="#dfe6f7" stroke-width="2"/>
+          <!-- address side -->
+          <path d="M296 230h170M296 262h150M296 294h110" stroke="#c9d6f5" stroke-width="3" stroke-linecap="round"/>
+          <text x="296" y="214" class="pc-small">ada@example.com</text>
+          <!-- stamp -->
+          <g transform="translate(392 42)">
+            <rect x="-6" y="-6" width="96" height="114" rx="6" fill="#fff" class="stamp-edge"/>
+            <rect width="84" height="102" rx="3" fill="#2152e8"/>
+            <g transform="translate(22 28) scale(0.27)" fill="#fffdf8"><path d="M0 90.85L37 16.85H74C93.626 16.85 112.448 24.6464 126.326 38.5241C140.204 52.4018 148 71.224 148 90.85C148 110.476 140.204 129.298 126.326 143.176C112.448 157.054 93.626 164.85 74 164.85H0L37 90.85H74L55.5 127.85H74C83.813 127.85 93.2241 123.952 100.163 117.013C107.102 110.074 111 100.663 111 90.85C111 81.037 107.102 71.6259 100.163 64.687C93.2241 57.7482 83.813 53.85 74 53.85H55.5L37 90.85H0Z"/></g>
+            <text x="42" y="92" class="stamp-val" text-anchor="middle">0.8s</text>
+          </g>
+          <!-- postmark -->
+          <g transform="translate(318 132) rotate(-14)"><g class="postmark">
+            <circle r="46" fill="none" stroke="#f2545b" stroke-width="4"/>
+            <circle r="34" fill="none" stroke="#f2545b" stroke-width="2"/>
+            <text y="-6" class="pm-big" text-anchor="middle">Delivered</text>
+            <text y="14" class="pm-small" text-anchor="middle">12 Dec · 09:41</text>
+            <path d="M54 -18c18 0 18 10 36 10s18-10 36-10 18 10 36 10M54 2c18 0 18 10 36 10s18-10 36-10 18 10 36 10M54 22c18 0 18 10 36 10s18-10 36-10" fill="none" stroke="#f2545b" stroke-width="3" stroke-linecap="round"/>
+          </g></g>
+        </svg>
+        <figcaption class="chip"><span class="dot" aria-hidden="true"></span>Delivered to ada@example.com in 0.8 seconds</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="send" id="send">
+    <div class="wrap">
+      <h2 class="section-title">Three kinds of mail, one place to send them</h2>
+
+      <article class="row">
+        <div class="row-copy">
+          <h3>Every receipt, right on time</h3>
+          <p>Send transactional email with a few lines of code, or plug in SMTP on ports 587 and 465. Each message gets its own timeline, so “did they get it?” has an answer: sent, delivered, opened, clicked.</p>
+          <a class="text-link" href="https://delivrie.io/docs">Read the API guide</a>
+        </div>
+        <div class="row-art art-code" aria-hidden="true">
+          <div class="code">
+<pre><span class="k">await</span> delivrie.emails.<span class="f">send</span>({
+  from: <span class="s">"Lou's Shop &lt;orders@lou.shop&gt;"</span>,
+  to: <span class="s">"ada@example.com"</span>,
+  subject: <span class="s">"Your order is on its way"</span>,
+  template: <span class="s">"order-shipped"</span>,
+});</pre>
+          </div>
+          <ol class="timeline">
+            <li><b>Sent</b><span>09:41:02</span></li>
+            <li><b>Delivered</b><span>09:41:03</span></li>
+            <li><b>Opened</b><span>09:52:18</span></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="row flip">
+        <div class="row-copy">
+          <h3>Newsletters without the busywork</h3>
+          <p>Write in a drag-and-drop editor, choose who it goes to, and schedule it for the morning. Unsubscribes and bounced addresses are taken off your list for you, so it stays clean.</p>
+          <a class="text-link" href="https://delivrie.io/signup">Write your first newsletter</a>
+        </div>
+        <div class="row-art art-letter" aria-hidden="true">
+          <div class="letter">
+            <div class="letter-bar"><span></span><span></span><span></span></div>
+            <div class="letter-hero"></div>
+            <p class="letter-title">December at the bakery</p>
+            <p class="letter-line"></p><p class="letter-line short"></p>
+            <div class="letter-btn">Order for Christmas</div>
+          </div>
+          <div class="schedule"><b>Scheduled</b> Tomorrow, 8:00 · 2,418 people</div>
+        </div>
+      </article>
+
+      <article class="row">
+        <div class="row-copy">
+          <h3>Replies have somewhere to go</h3>
+          <p>Give each product its own inbox. Replies arrive as conversations your team can answer together, or hand them to an AI agent that drafts the answer for a person to check.</p>
+          <a class="text-link" href="https://delivrie.io/docs">See how inboxes work</a>
+        </div>
+        <div class="row-art art-inbox" aria-hidden="true">
+          <div class="msg them"><b>Tomi</b><p>Can I change the delivery address on order 4412?</p></div>
+          <div class="msg us"><b>Draft from your agent</b><p>Of course. Reply with the new address and we'll update it before it ships tomorrow.</p></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="start" id="start">
+    <div class="wrap">
+      <h2 class="section-title">From sign-up to first delivery in about ten minutes</h2>
+      <ol class="steps">
+        <li>
+          <h3>Add your domain</h3>
+          <p>We give you the DNS records to copy. Most people are verified before their coffee cools.</p>
+        </li>
+        <li>
+          <h3>Send your first email</h3>
+          <p>From the dashboard, your code, SMTP, or an AI agent through our MCP server.</p>
+        </li>
+        <li>
+          <h3>Watch it land</h3>
+          <p>See every delivery, open and bounce as it happens, and get a webhook for each one.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="trust">
+    <div class="wrap trust-in">
+      <h2 class="section-title">Your reputation travels with ours, so we guard both</h2>
+      <ul class="trust-list">
+        <li><h3>Screened before it leaves</h3><p>Every email is checked for scams and spam before it goes out, so one bad sender can't drag your mail into junk folders.</p></li>
+        <li><h3>Signed and verified</h3><p>DKIM, SPF and DMARC are set up for your domain, so inboxes can tell your mail is really from you.</p></li>
+        <li><h3>Sent close to your readers</h3><p>Choose where your mail goes out from: Ireland, North Virginia or Canada.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pricing" id="pricing">
+    <div class="wrap">
+      <h2 class="section-title">Start free. Pay when you send for real.</h2>
+      <div class="plans">
+        <div class="plan">
+          <h3>Test mode</h3>
+          <p class="price"><b>$0</b></p>
+          <p>4,000 test emails a month to your own team. No card needed.</p>
+        </div>
+        <div class="plan">
+          <h3>Basic</h3>
+          <p class="price"><b>$4</b> a month</p>
+          <p>8,000 emails a month from your own domain.</p>
+        </div>
+        <div class="plan plan-mid">
+          <h3>Starter</h3>
+          <p class="price"><b>$10</b> a month</p>
+          <p>20,000 emails, 12 domains and up to 5 teammates.</p>
+        </div>
+        <div class="plan">
+          <h3>Pro</h3>
+          <p class="price"><b>$20</b> a month</p>
+          <p>60,000 emails a month, with room to grow.</p>
+        </div>
+      </div>
+      <p class="plans-note">Prices exclude tax. <a class="text-link" href="https://delivrie.io/pricing">Compare every plan</a></p>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap final-in">
+      <h2>Your next email could be on its way in ten minutes.</h2>
+      <a class="btn btn-paper" href="https://delivrie.io/signup">Create your account</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand brand-foot" href="https://delivrie.co/" aria-label="Delivrie home">
+      <svg viewBox="0 16.85 148 148" aria-hidden="true"><path d="M0 90.85L37 16.85H74C93.626 16.85 112.448 24.6464 126.326 38.5241C140.204 52.4018 148 71.224 148 90.85C148 110.476 140.204 129.298 126.326 143.176C112.448 157.054 93.626 164.85 74 164.85H0L37 90.85H74L55.5 127.85H74C83.813 127.85 93.2241 123.952 100.163 117.013C107.102 110.074 111 100.663 111 90.85C111 81.037 107.102 71.6259 100.163 64.687C93.2241 57.7482 83.813 53.85 74 53.85H55.5L37 90.85H0Z"/></svg>
+      <span>delivrie</span>
+    </a>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="https://delivrie.io/pricing">Pricing</a>
+      <a href="https://delivrie.io/docs">Docs</a>
+      <a href="https://delivrie.io/status">Status</a>
+      <a href="https://delivrie.io/support">Support</a>
+      <a href="https://delivrie.io/privacy">Privacy</a>
+      <a href="https://delivrie.io/terms">Terms</a>
+      <a href="https://delivrie.io/acceptable-use">Acceptable use</a>
+    </nav>
+    <p class="foot-small">© 2026 Surce Inc.</p>
+  </div>
+</footer>
+</body>
+</html>
