@@ -4,7 +4,7 @@ import { mfaAccountRoute, mfaPendingResets, mfaResetCron, mfaResetPublic, mfaSta
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { cfOauthConfigured, cfOauthRequest, CfOauthError, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
+import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, setSetting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -745,6 +745,13 @@ async function runCron() {
     const { data: unscreened } = await db.from("emails").select("id,subject,text,html").eq("direction", "inbound").is("screening", null).order("created_at", { ascending: false }).limit(200);
     for (const e of unscreened || []) await db.from("emails").update({ screening: screenEmail(e) }).eq("id", e.id);
   } catch (e) { console.error("screen backlog", e); }
+  // 3a'. a spam-screening dry run requested by setting system_settings.spam_backtest = "run" (result stored beside it)
+  if ((await setting("spam_backtest")) === "run") {
+    await setSetting("spam_backtest", "running");
+    try { await setSetting("spam_backtest_result", JSON.stringify({ at: new Date().toISOString(), ...(await spamBacktest(30)) })); }
+    catch (e) { await setSetting("spam_backtest_result", JSON.stringify({ error: String(e) })); }
+    await setSetting("spam_backtest", "done");
+  }
   // 3b. make recent conversation emails searchable by meaning (new mail is embedded as it arrives; this catches the rest)
   await embedBacklog(40, Date.now() + 15_000).catch((e) => console.error("embed backlog", e));
   // 4. finish broadcasts with nothing left to send
@@ -1836,9 +1843,8 @@ route("POST", "/admin/spam/action", dash(async (_r, c, _p, _u, b) => {
   if (action === "release" && n) await db.from("emails").select("id").in("id", ids).eq("status", "queued").then(({ data }) => Promise.all((data || []).slice(0, 50).map((e: Any) => deliver(e.id).catch(() => {}))));
   return { updated: n };
 }));
-route("GET", "/admin/spam/backtest", dash(async (_r, c, _p, url) => {
-  await staffOnly(c);
-  const days = Math.min(60, Number(url.searchParams.get("days")) || 30);
+async function spamBacktest(daysIn: number) {
+  const days = Math.min(60, daysIn || 30);
   const since = new Date(Date.now() - days * 864e5).toISOString();
   const seen = new Set<string>(); const flagged: Any[] = []; const perTeam: Record<string, { scanned: number; review: number; block: number }> = {};
   const domCache: Record<string, string[]> = {};
@@ -1860,7 +1866,8 @@ route("GET", "/admin/spam/backtest", dash(async (_r, c, _p, url) => {
   }
   const { data: teams } = await db.from("teams").select("id,name,created_at").in("id", Object.keys(perTeam));
   return { days, scanned, flagged: flagged.sort((a, b) => b.score - a.score).slice(0, 300), teams: (teams || []).map((t: Any) => ({ ...t, ...perTeam[t.id] })).filter((t: Any) => t.review || t.block) };
-}));
+}
+route("GET", "/admin/spam/backtest", dash(async (_r, c, _p, url) => { await staffOnly(c); return await spamBacktest(Number(url.searchParams.get("days")) || 30); }));
 route("GET", "/admin/aws-move", dash(async (_r, c) => { await staffOnly(c); return await nextAccountReadiness(); }));
 route("POST", "/admin/aws-move/prepare", dash(async (_r, c, _p, _u, b) => { await staffOnly(c); return await prepareNextAccount({ offset: Number(b?.offset) || 0, limit: Number(b?.limit) || 200 }); }));
 route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));
