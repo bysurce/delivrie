@@ -191,14 +191,14 @@ async function overview(body) {
   const attempted = ["sent", "delivered", "delivery_delayed", "opened", "clicked", "bounced", "complained"].reduce((n, k) => n + (st[k] || 0), 0);
   const hard = o.hard_bounced_30d ?? st.bounced ?? 0;
   const paid = Object.entries<number>(o.plans || {}).filter(([p]) => p !== "free").reduce((s, [, n]) => s + n, 0);
-  const stat = (k, v, sub) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px));margin-top:4px">${sub}</div>` : ""}</div>`;
+  const stat = (k, v, sub, attrs = "") => `<div class="stat" ${attrs}><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="dim" style="font-size:calc(11.5px + var(--fs-up, 0px));margin-top:4px">${sub}</div>` : ""}</div>`;
   const draw = (rows) => {
     body.innerHTML = `
       <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
         ${stat("Users", num(o.users), `+${num(o.users_7d)} this week · +${num(o.users_30d)} in 30 days`)}
         ${stat("Active (7 days)", num(o.active_7d), `${pct(o.users_confirmed, o.users)} confirmed email`)}
         ${stat("Teams", num(o.teams), `${num(paid)} paying`)}
-        ${stat("Revenue (30 days)", esc(money(o.revenue_30d?.USD || 0, "USD")), `All time ${esc(money(o.revenue_all?.USD || 0, "USD"))}${o.revenue_ngn_all ? ` · incl. ${esc(money(o.revenue_ngn_all, "NGN"))} converted` : ""}`)}
+        ${stat("Revenue (30 days)", esc(money(o.revenue_30d?.USD || 0, "USD")), `All time ${esc(money(o.revenue_all?.USD || 0, "USD"))}${o.revenue_ngn_all ? ` · incl. ${esc(money(o.revenue_ngn_all, "NGN"))} converted` : ""} · <span style="color:var(--accent, #fad600)">See who pays →</span>`, `data-revenue role="button" tabindex="0" style="cursor:pointer" title="See revenue per workspace"`)}
       </div>
       <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
         ${stat("Emails (30 days)", num(sent), `${num(o.emails_today)} today`)}
@@ -223,11 +223,65 @@ async function overview(body) {
   draw(daily);
   sesRepCard(body);
   regionsCard(body);
+  on(body, "click", "[data-revenue]", () => revenueDrawer());
   on(body, "click", "[data-days]", async (_e, b) => {
     days = Number(b.dataset.days);
     try { draw(await rpc("admin_daily", { p_days: days })); } catch (e) { errToast(e); }
   });
 }
+// Revenue per workspace: who pays, how much, who hasn't paid, and who has actually sent email.
+async function revenueDrawer() {
+  const { drawer } = await import("../lib/ui.js");
+  drawer({ title: "Revenue per workspace", wide: true, body: `<div class="row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div>`, onMount: async (d) => {
+    const box = d.querySelector(".drawer-body") as HTMLElement;
+    let rows: any[] = [];
+    try { rows = await rpc("admin_revenue_by_team"); } catch (e) { box.innerHTML = `<p class="muted">${esc((e as Error).message)}</p>`; return; }
+    let filter = "all", q = "";
+    const usd = (c) => money(c, "USD");
+    const tests: Record<string, [string, (r: any) => boolean]> = {
+      all: ["All", () => true],
+      paid: ["Paid", (r) => r.paid_all > 0],
+      unpaid: ["Not paid", (r) => r.paid_all <= 0],
+      unpaid_plan: ["Paid plan, no payment", (r) => r.plan !== "free" && r.paid_all <= 0],
+      sent: ["Sent email", (r) => r.emails_all > 0],
+      never: ["Never sent", (r) => r.emails_all <= 0],
+    };
+    const draw = () => {
+      const list = rows.filter(tests[filter][1]).filter((r) => !q || `${r.team} ${r.owner_email || ""}`.toLowerCase().includes(q));
+      const paid = rows.filter((r) => r.paid_all > 0), sent = rows.filter((r) => r.emails_all > 0);
+      const total = rows.reduce((n, r) => n + Number(r.paid_all), 0), total30 = rows.reduce((n, r) => n + Number(r.paid_30d), 0);
+      box.innerHTML = `
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+          <div class="stat"><div class="k">Revenue (all time)</div><div class="v">${esc(usd(total))}</div><div class="dim" style="font-size:12px;margin-top:4px">${esc(usd(total30))} in the last 30 days</div></div>
+          <div class="stat"><div class="k">Paid</div><div class="v">${num(paid.length)}</div><div class="dim" style="font-size:12px;margin-top:4px">of ${num(rows.length)} workspaces</div></div>
+          <div class="stat"><div class="k">Paid plan, no payment</div><div class="v">${num(rows.filter(tests.unpaid_plan[1]).length)}</div><div class="dim" style="font-size:12px;margin-top:4px">set by hand or trial</div></div>
+          <div class="stat"><div class="k">Sent email</div><div class="v">${num(sent.length)}</div><div class="dim" style="font-size:12px;margin-top:4px">${num(sent.filter((r) => r.paid_all > 0).length)} of them paid</div></div>
+        </div>
+        <div class="row-flex" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <div class="seg">${Object.entries(tests).map(([k, [label]]) => `<button class="${k === filter ? "on" : ""}" data-f="${k}">${label} <span class="dim">${num(rows.filter(tests[k][1]).length)}</span></button>`).join("")}</div>
+          <span class="grow"></span>
+          <input class="input" data-rq placeholder="Search workspace or email" value="${esc(q)}" style="max-width:240px">
+        </div>
+        <div class="table-wrap"><table class="t"><thead><tr><th>Workspace</th><th>Plan</th><th class="r">Paid (30 days)</th><th class="r">Paid (all time)</th><th class="r">Emails (30 days)</th><th class="r">Emails (all time)</th><th>Last email</th></tr></thead><tbody>
+          ${list.map((r) => `<tr>
+            <td><b style="font-weight:500">${esc(r.team)}</b>${r.owner_banned ? ` ${badge("Banned", "red")}` : r.paused ? ` ${badge("Paused", "orange")}` : ""}<div class="dim mono" style="font-size:12px">${esc(r.owner_email || "no members")} · joined ${esc(fmtDate(r.created_at))}</div></td>
+            <td>${r.plan === "free" ? `<span class="dim">Free</span>` : esc(planName(r.plan))}</td>
+            <td class="r">${r.paid_30d > 0 ? esc(usd(r.paid_30d)) : `<span class="dim">—</span>`}</td>
+            <td class="r">${r.paid_all > 0 ? `${esc(usd(r.paid_all))}<div class="dim" style="font-size:12px">${num(r.payments)} payment${r.payments === 1 ? "" : "s"}${r.last_paid_at ? ` · last ${esc(fmtDate(r.last_paid_at))}` : ""}</div>` : r.plan !== "free" ? badge("Not paid", "yellow") : `<span class="dim">—</span>`}${r.failed_payments ? `<div style="font-size:12px;color:#e5484d">${num(r.failed_payments)} failed</div>` : ""}</td>
+            <td class="r">${r.emails_30d > 0 ? num(r.emails_30d) : `<span class="dim">0</span>`}</td>
+            <td class="r">${r.emails_all > 0 ? num(r.emails_all) : `<span class="dim">Never sent</span>`}</td>
+            <td class="dim">${r.last_email_at ? esc(ago(r.last_email_at)) : "—"}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="dim">Nothing matches.</td></tr>`}
+        </tbody></table></div>
+        <p class="dim" style="font-size:12px;margin-top:10px">Amounts in US dollars (naira payments converted). Emails leave out Delivrie's own notices and test addresses.</p>`;
+      const inp = box.querySelector("[data-rq]") as HTMLInputElement;
+      inp?.addEventListener("input", debounce(() => { q = inp.value.trim().toLowerCase(); draw(); const again = box.querySelector("[data-rq]") as HTMLInputElement; again?.focus(); again?.setSelectionRange(again.value.length, again.value.length); }, 250));
+    };
+    box.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest("[data-f]") as HTMLElement; if (b) { filter = b.dataset.f; draw(); } });
+    draw();
+  } });
+}
+
 // Amazon's own numbers: the bounce and complaint rates SES publishes for the account (per region), which are what its
 // warnings and reviews go by. Ours above are close but count differently (fixed 30 days, no system mail).
 let SES_REP = null;
