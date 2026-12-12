@@ -57,8 +57,15 @@ export async function api(method: string, path: string, body?: unknown): Promise
   const text = await res.text();
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = { message: text }; }
+  if (res.status === 403 && (json?.name === "account_suspended" || json?.name === "access_blocked")) suspended(json?.message);
   if (!res.ok) throw new ApiError(res.status, json?.name || "error", json?.message || `Request failed (${res.status})`);
   return json;
+}
+// A suspended account (abuse_guard.ts) is signed out and sees only the notice.
+function suspended(msg?: string) {
+  sb.auth.signOut().catch(() => {});
+  try { localStorage.clear(); } catch { /* ignore */ }
+  document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#0b0b0b;color:#eee;text-align:center"><div style="max-width:420px"><h1 style="font-size:20px;margin:0 0 10px">Account suspended</h1><p style="color:#aaa;margin:0">${String(msg || "This account has been suspended. Contact support@delivrie.io if you think this is a mistake.").replace(/</g, "&lt;")}</p></div></div>`;
 }
 
 /** Throws a readable error from a Supabase response. */

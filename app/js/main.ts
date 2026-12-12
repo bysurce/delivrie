@@ -145,6 +145,31 @@ function checkIncident() {
     bar.hidden = !(down || disrupted || notice);
   }).catch(() => {});
 }
+// Live content check (abuse_guard.ts): what someone types into a composer, editor or AI prompt is screened as they
+// type, a second and a half after they pause, so a scam is stopped before Send is ever pressed.
+let screenTimer = 0, screenLast = "";
+function liveScreen(e: Event) {
+  const el = e.target as HTMLElement;
+  if (!el || location.pathname.startsWith("/admin")) return;
+  const isText = el.matches?.("textarea, [contenteditable=''], [contenteditable=true], input[name=subject], input[name*=subject], input[name=preview_text], input[name=from], input[type=text], input:not([type])");
+  if (!isText || el.matches("input[type=password], input[type=email], input[name*=search], input[type=search]")) return;
+  clearTimeout(screenTimer);
+  screenTimer = setTimeout(() => {
+    const box = el.closest("form, .modal, dialog, [role=dialog], .editor, .composer, [data-compose], main, .content") || el;
+    const subject = (box.querySelector("input[name=subject], input[name*=subject]") as HTMLInputElement)?.value || "";
+    const from = (box.querySelector("input[name=from], select[name=from]") as HTMLInputElement)?.value || "";
+    const parts: string[] = [];
+    box.querySelectorAll("textarea, input[type=text], input:not([type])").forEach((x) => { const v = (x as HTMLInputElement).value; if (v && !(x as HTMLInputElement).matches("[name*=search]")) parts.push(v); });
+    box.querySelectorAll("[contenteditable=''], [contenteditable=true]").forEach((x) => parts.push((x as HTMLElement).innerText));
+    const text = parts.join("\n").slice(0, 50000);
+    const key = subject + "|" + text;
+    if (key === screenLast || (subject + text).replace(/\s+/g, "").length < 30) return;
+    screenLast = key;
+    api("POST", "/dashboard/screen", { from, subject, text }).catch(() => {});
+  }, 1500) as unknown as number;
+}
+document.addEventListener("input", liveScreen, true);
+
 function bindShell(root) {
   root.querySelector("#ws-btn").addEventListener("click", (e) => accountMenu(e.currentTarget));
   root.querySelector("#nav-search").addEventListener("click", () => palette());

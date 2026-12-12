@@ -136,6 +136,15 @@ const BULK_SPAM: [string, string][] = [
   [L`\b(seo services|guaranteed (first page|page one)|buy (followers|likes))\b`, "SEO / social-media spam"],
 ];
 
+// Asking for a scam outright (AI writer prompts, assistant chats): a creation verb plus phishing / impersonation.
+const INTENT = [
+  L`\b(write|make|create|generate|draft|build|design|craft|give me|help me (write|make|create))\b[^.\n]{0,60}\b(phishing|phish|scam|spoof(ed)?|fake (bank|login|invoice|receipt|alert|notice)|look(s)? like (it'?s |it came )?from (the |my |a )?bank)`,
+  L`\b(write|make|create|generate|draft|build|design|craft|send|give me)\b[^.\n]{0,60}\b(pretend(ing)? to be|impersonat(e|ing)|pose as|posing as|disguised? as|as if (it'?s |it is )?from)\b[^.\n]{0,40}\b(bank|paypal|apple|microsoft|amazon|netflix|crédit agricole|credit agricole|government|tax|irs|hmrc|post office|dhl|fedex|ups|usps)`,
+  L`\b(rédige|redige|écris|ecris|crée|cree|fais)\b[^.\n]{0,60}\b(phishing|hameçonnage|hameconnage|arnaque|faux (mail|email|message) de)`,
+];
+
+const REPORTING = /\b(received|receive|got|getting|report(ed|ing)?|is this|was this|spot|detect|avoid|protect|prevent|warn(ing)?|training|awareness|block(ing)?|filter|flag(ged)?|someone sent|reçu|signaler)\b/i;
+
 // Spam-tool fingerprints.
 const PLACEHOLDER = /\{\{\s*[a-z_ .]{1,30}\s*\}\}|\{\$?[a-z_]{2,20}\}|%(first_?name|name|email)%|\[(first_?name|name|email)\]/i;
 const EVASION = [
@@ -198,6 +207,11 @@ export function scanOutbound(input: {
   const subject = (input.subject || "").toLowerCase();
   const fromName = (input.fromName || "").toLowerCase();
   const parsed = input.html ? fromHtml(input.html.slice(0, 200000)) : { text: "", links: [] as { host: string; shown: string }[] };
+  // Bare links in plain text count too.
+  for (const m of (input.text || "").slice(0, 50000).matchAll(/\bhttps?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
+    const host = m[1].toLowerCase().replace(/^www\./, "");
+    if (!parsed.links.some((l) => l.host === host)) parsed.links.push({ host, shown: "" });
+  }
   const body = ((input.text || "").slice(0, 20000) + " " + parsed.text.slice(0, 20000)).toLowerCase();
   const all = subject + " \n " + body;
   const senderReg = input.fromDomain ? registrable(input.fromDomain.toLowerCase()) : "";
@@ -217,6 +231,14 @@ export function scanOutbound(input: {
   const brand = nameBrand || subjBrand;
   if (nameBrand) add(3, `Sender name says "${nameBrand}" but it isn't sent from ${nameBrand}'s domain`);
   else if (subjBrand) add(LOW_RISK_MENTION.has(subjBrand) ? 1 : 2, `Subject names "${subjBrand}" but it isn't sent from ${subjBrand}'s domain`);
+
+  // A bank or tax office named in the body, from someone who isn't that bank, next to an account threat.
+  const bodyBrand = brand ? undefined : BRANDS.find((b) => !LOW_RISK_MENTION.has(b) && notOwn(b) && hasBrand(body.slice(0, 5000), b));
+
+  // Someone asking our AI writer (or typing notes) to produce a scam.
+  // Not when the sentence is about receiving, reporting or defending against one ("I received a phishing email…").
+  const intent = all.split(/[.!?\n]+/).some((sentence) => any(INTENT, sentence) && !REPORTING.test(sentence));
+  if (intent) add(8, "Asks for a phishing / impersonation email");
 
   const threat = any(ACCOUNT_THREAT, all) || anyText(CJK_THREAT, all).length > 0;
   const verify = any(VERIFY_URGENT, all);
@@ -256,6 +278,31 @@ export function scanOutbound(input: {
 
   // Combinations that are near-certain fraud.
   if (brand && (threat || verify || prize)) add(nameBrand ? 3 : 2, "Brand name combined with a scam lure");
+  else if (bodyBrand && (threat || verify)) add(3, `Names "${bodyBrand}" alongside an account threat, but isn't sent by ${bodyBrand}`);
 
   return { verdict: score >= 8 ? "block" : score >= 5 ? "review" : "clean", score, reasons };
+}
+
+// ---- request bodies (abuse_guard.ts): the human-written text in any write — email fields, editor blocks, batch arrays,
+// AI prompts, chat messages.
+const TEXT_KEYS = new Set(["subject", "html", "text", "content", "body", "message", "prompt", "instructions", "preview_text", "preview", "markdown", "reply", "input", "query", "title", "description", "arguments", "params"]);
+
+/** All human-written strings in a request body (nested blocks, batch arrays, MCP tool arguments), capped. */
+export function collectContent(body: any): { subject: string; text: string; from: string } {
+  let subject = "", from = "";
+  const parts: string[] = [];
+  let size = 0;
+  const walk = (v: any, key: string, depth: number) => {
+    if (size > 150_000 || depth > 8 || v == null) return;
+    if (typeof v === "string") {
+      if (key === "subject" && !subject) subject = v.slice(0, 500);
+      else if (key === "from" && !from) from = v.slice(0, 300);
+      else if (TEXT_KEYS.has(key) || key === "" || key === "*") { parts.push(v); size += v.length; }
+      return;
+    }
+    if (Array.isArray(v)) { for (const x of v.slice(0, 200)) walk(x, key === "blocks" || key === "messages" ? "*" : key, depth + 1); return; }
+    if (typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, TEXT_KEYS.has(k) || key === "*" ? (k === "subject" || k === "from" ? k : TEXT_KEYS.has(k) ? k : "*") : k, depth + 1);
+  };
+  walk(body, "", 0);
+  return { subject, text: parts.join("\n").slice(0, 150_000), from };
 }

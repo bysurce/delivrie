@@ -24,6 +24,7 @@ import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable }
 import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
+import { banTeam, guardContent, setAbuseDeps } from "./abuse_guard.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
 import { broadcastPayload, registerMore, templateFolder } from "./more.ts";
@@ -947,8 +948,18 @@ async function holdPhishingContent(c: Ctx, bodies: Any[]) {
   throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
 }
 
-// Content screening at send time (spam_guard.ts) pauses accounts through these helpers.
+setAbuseDeps({ alertAdmins: (s, t) => alertAdmins(s, t).catch(() => {}), onIpBlocked: (ip) => { blocked.ips.add(ip); } });
+// Content screening at send time (spam_guard.ts) pauses accounts through these helpers. A workspace that isn't
+// established (paying and over 30 days old) is banned outright, like abuse_guard.ts does at write time.
 setSpamPauseHook(async (t, reason, scan, sample) => {
+  const { data: full } = await db.from("teams").select("id,name,created_at,plan_transactional").eq("id", t.id).maybeSingle();
+  const { data: mem } = full ? await db.from("team_members").select("user_id").eq("team_id", full.id) : { data: [] };
+  const { data: staffIn } = mem?.length ? await db.from("platform_admins").select("user_id").in("user_id", mem.map((m: Any) => m.user_id)).limit(1) : { data: [] };
+  if (full && !staffIn?.length && !((full.plan_transactional || "free") !== "free" && Date.now() - new Date(full.created_at).getTime() > 30 * 864e5)) {
+    const r = await banTeam({ userId: null, teamId: full.id }, full, scan, "Scam content at send time");
+    await alertAdmins(`Banned ${t.name}: scam content at send time`, `"${sample.subject}" from ${sample.from} (score ${scan.score})\n- ${scan.reasons.join("\n- ")}\n\nBanned ${r.users.join(", ") || "no accounts"}, blocked ${r.ips} address(es), canceled ${r.canceled} queued email(s). Undo in Admin → Users and Admin → Workspaces.`).catch(() => {});
+    return;
+  }
   await notifyPaused(t, reason).catch((e) => console.error("spam pause notice failed", e));
   await alertAdmins(`Paused ${t.name}: spam-shaped content`, `Delivrie held emails from ${t.name} before sending and paused the account.\n\nExample: "${sample.subject}" from ${sample.from} (score ${scan.score})\n- ${scan.reasons.join("\n- ")}\n\nReview it in Admin -> Spam review: release the held emails and resume the account if it's legitimate, or discard them.`).catch(() => {});
 });
@@ -1823,6 +1834,9 @@ const staffOnly = async (c: Ctx) => {
 route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
 route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
 // Moving sending to the new AWS account (account_move.ts): readiness, then set up every domain there. Owners and admins only.
+// The composer calls this as people type (debounced); guardContent has already screened the body by the time it runs.
+route("POST", "/dashboard/screen", dash(async () => ({ ok: true })));
+
 // Spam review: emails held before sending by spam_guard.ts, and a dry run of the scorer over recent mail.
 route("GET", "/admin/spam", dash(async (_r, c) => {
   await staffOnly(c);
@@ -2597,6 +2611,8 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
     // Each call gets its own copy of the context: an MCP session runs many calls on one, and what a handler notes for
     // the audit log (an undo snapshot) belongs only to its own call.
     const cc: Ctx = { ...c };
+    // Scam content bans the account before the handler runs (abuse_guard.ts).
+    await guardContent(cc, method, path, body);
     try {
       const out = await h(req, cc, params, url, body);
       if (logged) waitUntil(logRequest(cc, path, method, 200, body, out));
