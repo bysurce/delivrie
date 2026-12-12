@@ -166,6 +166,9 @@ h1, h2, h3, h4 { margin: 0; font-weight: 500; }
 .app-incident .ai-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 3px rgba(255,107,94,.18); }
 .app-incident a { margin-left: auto; color: #ffb9ae; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .app-incident a:hover { color: #fff; }
+.app-incident.notice { background: #2a220c; border-bottom-color: #6e5412; color: #fff3cf; }
+.app-incident.notice .ai-dot { background: #fbc53e; box-shadow: 0 0 0 3px rgba(251,197,62,.18); }
+.app-incident.notice a { color: #fde050; }
 .page { max-width: 1060px; margin: 0 auto; padding: 36px 40px 64px; }
 .page.narrow { max-width: 760px; }
 .page.wide { max-width: 1240px; }

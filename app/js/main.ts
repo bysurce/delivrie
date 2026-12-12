@@ -125,16 +125,24 @@ function shellHtml() {
 }
 let incidentTimer = null;
 // Show a top banner while sending (or any public-status component) is down; auto-clears when it recovers.
+// Also shows the announcement bar's message (Admin → Website → Announcement bar) when it's set to appear in the app,
+// for planned maintenance and similar notices.
 function checkIncident() {
   const bar = document.querySelector(".app-incident[data-incident]") as HTMLElement;
   if (!bar) return;
-  fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).then((s) => {
-    const sending = (s.components || []).find((c) => c.id === "sending");
+  const status = fetch("/api/public/status", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+  const site = fetch("/api/public/site", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+  Promise.all([status, site]).then(([s, cfg]) => {
+    const sending = (s?.components || []).find((c) => c.id === "sending");
     const down = !!sending && sending.state === "down";
-    const disrupted = !!s.status && s.status !== "operational";
+    const disrupted = !!s?.status && s.status !== "operational";
+    const notice = cfg?.banner?.on && cfg.banner.app && cfg.banner.text ? cfg.banner : null;
     const t = bar.querySelector("[data-incident-text]");
-    if (t) t.textContent = down ? "Email sending is temporarily unavailable — we’re working to restore it." : "Some systems are degraded — see status for details.";
-    bar.hidden = !(down || disrupted);
+    const a = bar.querySelector("a") as HTMLAnchorElement;
+    bar.classList.toggle("notice", !down && !disrupted && !!notice);
+    if (t) t.textContent = down ? "Email sending is temporarily unavailable — we’re working to restore it." : disrupted ? "Some systems are degraded — see status for details." : notice?.text || "";
+    if (a) { a.href = !down && !disrupted && notice?.link ? notice.link : "/status"; a.textContent = !down && !disrupted && notice?.link ? (notice.link_text || "Learn more").replace(/[\s→>»]+$/, "") : "View status"; }
+    bar.hidden = !(down || disrupted || notice);
   }).catch(() => {});
 }
 function bindShell(root) {
