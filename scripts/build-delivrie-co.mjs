@@ -12,4 +12,7 @@ const OUT = join(ROOT, "out");
 
 copyFileSync(join(SRC, "index.html"), join(OUT, "co.html"));
 copyFileSync(join(SRC, "style.css"), join(OUT, "co.css"));
+// delivrie.co's own logo (a postage stamp with an envelope) as its favicon and home-screen icon.
+copyFileSync(join(SRC, "mark.svg"), join(OUT, "co-mark.svg"));
+copyFileSync(join(SRC, "apple-touch-icon.png"), join(OUT, "co-apple-touch-icon.png"));
 console.log("Built out/co.html and out/co.css for delivrie.co");
