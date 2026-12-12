@@ -5,7 +5,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 export const config = {
   // Every page (for the page switches), plus the API (to pass the visitor's address and country along).
-  matcher: ['/sitemap.xml', '/robots.txt', '/co.html', '/co.css', '/co-mark.svg', '/co-apple-touch-icon.png', '/api/:path*', '/((?!api/|app/|assets/|docs-md/|_vercel/|.*\\.[a-z0-9]+$).*)'],
+  matcher: ['/sitemap.xml', '/api/:path*', '/((?!api/|app/|assets/|docs-md/|_vercel/|.*\\.[a-z0-9]+$).*)'],
 };
 
 // Pages that can be switched off in Admin → Website.
@@ -79,25 +79,10 @@ function billing(request) {
 
 export default async function middleware(request) {
   const url = new URL(request.url);
-  // delivrie.co's own files and robots.txt: on delivrie.co they're handled below; elsewhere robots.txt is the normal
-  // file and delivrie.co's page files don't exist.
-  if (!/^(www\.)?delivrie\.co$/i.test(url.hostname)) {
-    if (url.pathname === '/robots.txt') return new Response(null, { headers: { 'x-middleware-next': '1' } });
-    if (/^\/(co\.html|co\.css|co-mark\.svg|co-apple-touch-icon\.png)$/.test(url.pathname)) return new Response('Not found', { status: 404 });
-  }
   if (url.pathname.startsWith('/api/')) {
     // Webhooks and cron calls pass through untouched: their signatures and secrets must arrive exactly as sent.
     if (/\/(webhook|webhooks\/[a-z]+|cron(\/[a-z]+)?|ses|status\/run)\/?$/.test(url.pathname)) return new Response(null, { headers: { 'x-middleware-next': '1' } });
     return billing(request);
-  }
-  // delivrie.co shows its own page (out/co.html, from scripts/build-delivrie-co.mjs); any other page there goes to
-  // its home page. Assets and /api aren't matched here, so they load from this deployment as usual.
-  if (/^(www\.)?delivrie\.co$/i.test(url.hostname)) {
-    // Kept out of search engines: crawlers are turned away and every response says noindex.
-    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' } });
-    if (/^\/(co\.css|co-mark\.svg|co-apple-touch-icon\.png)$/.test(url.pathname)) return new Response(null, { headers: { 'x-middleware-next': '1', 'x-robots-tag': 'noindex, nofollow' } });
-    if (url.pathname === '/' || url.pathname === '/index.html') return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/co.html', url).toString(), 'x-robots-tag': 'noindex, nofollow' } });
-    return Response.redirect(`https://${url.hostname}/`, 308); // a one-page site: anything else goes to its home page
   }
   // Delivrie Wrapped: the share page carries the developer's own title and card, so X and LinkedIn show their year.
   const wm = /^\/wrapped(?:\/([A-Za-z0-9-]{1,39}))?\/?$/.exec(url.pathname);
