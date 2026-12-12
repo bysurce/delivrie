@@ -63,9 +63,9 @@ const BRANDS = [
 const compact = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9぀-ヿ一-鿿]/g, "");
 const isCjk = (s: string) => /[぀-ヿ一-鿿]/.test(s);
 /** Whole-word match for Latin brand names (so "ups" doesn't match "groups", "ing" doesn't match "meeting"). */
-const hasBrand = (text: string, brand: string) => isCjk(brand)
-  ? text.includes(brand)
-  : new RegExp(`(^|[^a-z0-9à-ÿ])${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9à-ÿ])`, "i").test(text);
+const BRAND_RE = new Map(BRANDS.map((b) => [b, isCjk(b) ? null : new RegExp(`(^|[^a-z0-9à-ÿ])${b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9à-ÿ])`, "i")]));
+const BRAND_COMPACT = BRANDS.filter((b) => !isCjk(b)).map((b) => [b, compact(b)] as const);
+const hasBrand = (text: string, brand: string) => { const re = BRAND_RE.get(brand); return re ? re.test(text) : text.includes(brand); };
 
 // ---- lures, by kind. Each is matched against subject + visible body text, lower-cased.
 const L = String.raw;
@@ -168,7 +168,10 @@ const registrable = (host: string) => {
   const p = host.split(".");
   return p.length > 2 && p[p.length - 2].length <= 3 && p[p.length - 1].length === 2 ? p.slice(-3).join(".") : p.slice(-2).join(".");
 };
-const any = (patterns: string[], text: string) => patterns.some((p) => new RegExp(p, "i").test(text));
+// Patterns are compiled once per server, not per email.
+const compiled = new Map<string, RegExp>();
+const re = (p: string) => { let r = compiled.get(p); if (!r) compiled.set(p, r = new RegExp(p, "i")); return r; };
+const any = (patterns: string[], text: string) => patterns.some((p) => re(p).test(text));
 const anyText = (terms: string[], text: string) => terms.filter((t) => text.includes(t));
 
 export function scanOutbound(input: {
@@ -177,8 +180,8 @@ export function scanOutbound(input: {
 }): OutboundScan {
   const subject = (input.subject || "").toLowerCase();
   const fromName = (input.fromName || "").toLowerCase();
-  const parsed = input.html ? fromHtml(input.html) : { text: "", links: [] as { host: string; shown: string }[] };
-  const body = ((input.text || "") + " " + parsed.text).toLowerCase();
+  const parsed = input.html ? fromHtml(input.html.slice(0, 200000)) : { text: "", links: [] as { host: string; shown: string }[] };
+  const body = ((input.text || "").slice(0, 20000) + " " + parsed.text.slice(0, 20000)).toLowerCase();
   const all = subject + " \n " + body;
   const senderReg = input.fromDomain ? registrable(input.fromDomain.toLowerCase()) : "";
   const own = new Set((input.ownDomains || []).map((d) => registrable(d.toLowerCase())).filter(Boolean));
@@ -206,7 +209,7 @@ export function scanOutbound(input: {
   const prize = any(PRIZE, all) || anyText(CJK_PRIZE, all).length > 0;
   if (prize) add(4, "Prize / lottery / gift-card lure");
   if (any(CRYPTO, all)) add(5, "Crypto wallet or seed-phrase lure");
-  for (const [p, why] of BULK_SPAM) if (new RegExp(p, "i").test(all)) { add(4, why); break; }
+  for (const [p, why] of BULK_SPAM) if (re(p).test(all)) { add(4, why); break; }
 
   // Spam-tool fingerprints.
   const ph = (input.subject || "") + " " + (input.text || "") + " " + parsed.text;
@@ -216,7 +219,7 @@ export function scanOutbound(input: {
 
   // Links.
   // A brand's real site (dhl.com, paypal.com) is a normal link; paypal-help.xyz is not.
-  const genuineBrandSite = (host: string) => BRANDS.some((b) => !isCjk(b) && compact(registrable(host).split(".")[0]) === compact(b));
+  const genuineBrandSite = (host: string) => BRAND_COMPACT.some(([, c]) => compact(registrable(host).split(".")[0]) === c);
   const external = parsed.links.filter((l) => l.host && !own.has(registrable(l.host)) && !genuineBrandSite(l.host));
   const mismatch = parsed.links.find((l) => {
     const m = l.shown.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/);
@@ -227,7 +230,7 @@ export function scanOutbound(input: {
   if (ipLink) add(3, "Links to a bare IP address");
   const short = external.find((l) => SHORTENERS.has(l.host));
   if (short) add(2, `Uses a link shortener (${short.host})`);
-  const lookalike = external.find((l) => LOOKALIKE.test(l.host) || BRANDS.some((b) => !isCjk(b) && b.length > 3 && compact(l.host).includes(compact(b)) && !senderCompact.includes(compact(b))));
+  const lookalike = external.find((l) => LOOKALIKE.test(l.host) || BRAND_COMPACT.some(([b, c]) => b.length > 3 && compact(l.host).includes(c) && !senderCompact.includes(c)));
   if (lookalike) add(3, `Links to a look-alike domain (${lookalike.host})`);
   const lure = threat || verify || prize || !!nameBrand;
   if (lure && external.length && !lookalike && !short) add(2, `Links to an unrelated domain (${external[0].host}) alongside a lure`);

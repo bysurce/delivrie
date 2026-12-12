@@ -746,11 +746,16 @@ async function runCron() {
     for (const e of unscreened || []) await db.from("emails").update({ screening: screenEmail(e) }).eq("id", e.id);
   } catch (e) { console.error("screen backlog", e); }
   // 3a'. a spam-screening dry run requested by setting system_settings.spam_backtest = "run" (result stored beside it)
-  if ((await setting("spam_backtest")) === "run") {
-    await setSetting("spam_backtest", "running");
-    try { await setSetting("spam_backtest_result", JSON.stringify({ at: new Date().toISOString(), ...(await spamBacktest(30)) })); }
-    catch (e) { await setSetting("spam_backtest_result", JSON.stringify({ error: String(e) })); }
-    await setSetting("spam_backtest", "done");
+  const { data: bt } = await db.from("system_settings").select("key,value").in("key", ["spam_backtest", "spam_backtest_state"]);
+  const btv = Object.fromEntries((bt || []).map((r: Any) => [r.key, r.value]));
+  if (btv.spam_backtest === "run" || btv.spam_backtest === "running") {
+    try {
+      const prev = btv.spam_backtest === "running" ? JSON.parse(btv.spam_backtest_state || "null") : null;
+      const st = await spamBacktest(30, prev);
+      await setSetting("spam_backtest_state", JSON.stringify(st));
+      await setSetting("spam_backtest", st.done ? "done" : "running");
+      if (st.done) await setSetting("spam_backtest_result", JSON.stringify({ at: new Date().toISOString(), ...(await backtestReport(st)) }));
+    } catch (e) { await setSetting("spam_backtest", "error"); await setSetting("spam_backtest_result", JSON.stringify({ error: String(e) })); }
   }
   // 3b. make recent conversation emails searchable by meaning (new mail is embedded as it arrives; this catches the rest)
   await embedBacklog(40, Date.now() + 15_000).catch((e) => console.error("embed backlog", e));
@@ -1843,31 +1848,47 @@ route("POST", "/admin/spam/action", dash(async (_r, c, _p, _u, b) => {
   if (action === "release" && n) await db.from("emails").select("id").in("id", ids).eq("status", "queued").then(({ data }) => Promise.all((data || []).slice(0, 50).map((e: Any) => deliver(e.id).catch(() => {}))));
   return { updated: n };
 }));
-async function spamBacktest(daysIn: number) {
-  const days = Math.min(60, daysIn || 30);
-  const since = new Date(Date.now() - days * 864e5).toISOString();
-  const seen = new Set<string>(); const flagged: Any[] = []; const perTeam: Record<string, { scanned: number; review: number; block: number }> = {};
-  const domCache: Record<string, string[]> = {};
-  let scanned = 0;
-  for (let from = 0; from < 20000; from += 500) {
-    const { data } = await db.from("emails").select("id,team_id,from,subject,html,text,tags,broadcast_id,created_at").eq("direction", "outbound").gte("created_at", since).order("created_at", { ascending: false }).range(from, from + 499);
-    if (!data?.length) break;
+// Dry run of the spam scorer over recent outbound mail. Works in slices (100 emails at a time, ~12 seconds per call)
+// so it fits a function's memory and time; pass the returned state back in until done is true.
+type BacktestState = { days: number; before: string | null; scanned: number; flagged: Any[]; perTeam: Record<string, { scanned: number; review: number; block: number }>; seen: string[]; done: boolean };
+async function spamBacktest(daysIn: number, st?: BacktestState | null): Promise<BacktestState> {
+  const s: BacktestState = st && !st.done ? st : { days: Math.min(60, daysIn || 30), before: null, scanned: 0, flagged: [], perTeam: {}, seen: [], done: false };
+  const since = new Date(Date.now() - s.days * 864e5).toISOString();
+  const seen = new Set(s.seen); const domCache: Record<string, string[]> = {};
+  const t0 = Date.now();
+  while (Date.now() - t0 < 12_000) {
+    let q = db.from("emails").select("id,team_id,from,subject,html,text,tags,broadcast_id,created_at").eq("direction", "outbound").gte("created_at", since).order("created_at", { ascending: false }).limit(100);
+    if (s.before) q = q.lt("created_at", s.before);
+    const { data } = await q;
+    if (!data?.length) { s.done = true; break; }
     for (const e of data as Any[]) {
+      s.before = e.created_at;
       if ((e.tags || []).some((t: Any) => t?.name === "system")) continue;
       const key = `${e.team_id}|${e.from}|${e.subject}|${e.broadcast_id || ""}`;
       if (seen.has(key)) continue; seen.add(key);
       if (!domCache[e.team_id]) domCache[e.team_id] = ((await db.from("domains").select("name").eq("team_id", e.team_id)).data || []).map((d: Any) => d.name);
       const r = scanOutbound({ subject: e.subject, html: e.html, text: e.text, fromName: displayNameOf(e.from), fromDomain: domainOf(e.from || ""), ownDomains: domCache[e.team_id] });
-      scanned++;
-      const t = perTeam[e.team_id] ||= { scanned: 0, review: 0, block: 0 };
-      t.scanned++; if (r.verdict !== "clean") { t[r.verdict]++; flagged.push({ id: e.id, team_id: e.team_id, from: e.from, subject: e.subject, created_at: e.created_at, ...r }); }
+      s.scanned++;
+      const t = s.perTeam[e.team_id] ||= { scanned: 0, review: 0, block: 0 };
+      t.scanned++;
+      if (r.verdict !== "clean") { t[r.verdict]++; if (s.flagged.length < 400) s.flagged.push({ id: e.id, team_id: e.team_id, from: e.from, subject: e.subject, created_at: e.created_at, ...r }); }
     }
-    if (data.length < 500) break;
+    if (data.length < 100) { s.done = true; break; }
   }
-  const { data: teams } = await db.from("teams").select("id,name,created_at").in("id", Object.keys(perTeam));
-  return { days, scanned, flagged: flagged.sort((a, b) => b.score - a.score).slice(0, 300), teams: (teams || []).map((t: Any) => ({ ...t, ...perTeam[t.id] })).filter((t: Any) => t.review || t.block) };
+  s.seen = [...seen];
+  return s;
 }
-route("GET", "/admin/spam/backtest", dash(async (_r, c, _p, url) => { await staffOnly(c); return await spamBacktest(Number(url.searchParams.get("days")) || 30); }));
+async function backtestReport(s: BacktestState) {
+  const ids = Object.keys(s.perTeam);
+  const { data: teams } = ids.length ? await db.from("teams").select("id,name,created_at").in("id", ids) : { data: [] };
+  return { days: s.days, scanned: s.scanned, flagged: [...s.flagged].sort((a, b) => b.score - a.score).slice(0, 300), teams: (teams || []).map((t: Any) => ({ ...t, ...s.perTeam[t.id] })).filter((t: Any) => t.review || t.block) };
+}
+route("GET", "/admin/spam/backtest", dash(async (_r, c, _p, url) => {
+  await staffOnly(c);
+  let s: BacktestState | null = null;
+  for (let i = 0; i < 4 && !s?.done; i++) s = await spamBacktest(Number(url.searchParams.get("days")) || 30, s);
+  return { ...(await backtestReport(s!)), complete: s!.done };
+}));
 route("GET", "/admin/aws-move", dash(async (_r, c) => { await staffOnly(c); return await nextAccountReadiness(); }));
 route("POST", "/admin/aws-move/prepare", dash(async (_r, c, _p, _u, b) => { await staffOnly(c); return await prepareNextAccount({ offset: Number(b?.offset) || 0, limit: Number(b?.limit) || 200 }); }));
 route("POST", "/dashboard/ask", dash(async (_r, c, _p, _u, b) => askDelivrie(String(b?.question || ""), c.teamId)));
