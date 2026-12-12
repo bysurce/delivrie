@@ -1310,6 +1310,7 @@ route("POST", "/domains/claims", async (_r, c, _p, _u, b) => {
   const { data: existing } = await db.from("domains").select("id,team_id").eq("name", name).maybeSingle();
   if (!existing) throw bad(`${name} isn't on Delivrie yet. Add it as a new domain instead.`);
   if (name === AGENT_DOMAIN) notAgentDomain({ name });
+  await checkNewDomain(c, name); // same risky-domain and known-scam checks as adding a new domain
   if (existing.team_id === c.teamId) throw bad(`${name} is already in this team.`);
   await checkLimit(c, "domains", "domains", "custom domain");
   const { data: open } = await db.from("domain_claims").select("*").eq("team_id", c.teamId).eq("name", name).eq("status", "pending").gt("expires_at", new Date().toISOString()).maybeSingle();
