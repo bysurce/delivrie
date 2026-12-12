@@ -60,6 +60,10 @@ const BRANDS = [
   "日本郵便", "ゆうちょ", "ヤマト運輸", "佐川急便", "楽天", "三井住友", "三菱ufj", "みずほ", "国税庁", "えきねっと", "アマゾン",
 ];
 
+// Brands commonly mentioned in legitimate mail ("shipped with DHL", "paid with Visa", "Sign in with Google").
+// Banks, tax offices, telecoms and wallets aren't here: mail naming them in the subject from an unrelated domain is
+// almost always impersonation.
+const LOW_RISK_MENTION = new Set(["dhl", "fedex", "ups", "usps", "royal mail", "an post", "dpd", "gls", "evri", "hermes", "aramex", "amazon", "apple", "google", "gmail", "microsoft", "outlook", "facebook", "instagram", "whatsapp", "meta", "linkedin", "tiktok", "spotify", "stripe", "visa", "mastercard", "wise", "docusign", "dropbox", "adobe", "slack", "netflix", "steam", "nintendo", "roblox", "orange", "mtn", "airtel", "ing", "caf", "lcl", "uba", "sbi", "firs", "ctt", "sfr", "free mobile", "bouygues"]);
 const compact = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9぀-ヿ一-鿿]/g, "");
 const isCjk = (s: string) => /[぀-ヿ一-鿿]/.test(s);
 /** Whole-word match for Latin brand names (so "ups" doesn't match "groups", "ing" doesn't match "meeting"). */
@@ -76,6 +80,9 @@ const ACCOUNT_THREAT = [
   // fr
   L`\b(compte|carte|accès|acces|abonnement)\b[^.\n]{0,40}\b(suspendu|bloqué|bloque|restreint|désactivé|desactive|fermé|ferme|limité|limite|expiré|expire)`,
   L`\b(activité|activite|connexion|transaction)\b[^.\n]{0,20}\b(inhabituelle|suspecte|non autorisée|non autorisee)`,
+  L`\b(compte|espace|accès|acces|carte|service)\b[^.\n]{0,30}\b(sera|seront|va être|va etre)\b[^.\n]{0,15}\b(inactif|inactive|désactivé|desactive|suspendu|bloqué|bloque|supprimé|supprime|fermé|ferme|restreint|résilié|resilie)`,
+  L`\b(cuenta|conta|acceso|acesso)\b[^.\n]{0,30}\b(será|sera)\b[^.\n]{0,15}\b(suspendid|bloquead|desactivad|cancelad|inactiv)`,
+  L`\b(account|access|service)\b[^.\n]{0,30}\bwill be\b[^.\n]{0,15}\b(suspend|lock|disabl|deactivat|terminat|clos|restrict|delet)`,
   // es / pt
   L`\b(cuenta|tarjeta|conta|cartão|cartao)\b[^.\n]{0,40}\b(suspendid|bloquead|restringid|desactivad|cancelad|suspens)`,
   L`\b(actividad|atividade|acceso|acesso)\b[^.\n]{0,20}\b(inusual|sospechosa|suspeita|incomum|no autorizad|não autorizad)`,
@@ -89,7 +96,8 @@ const VERIFY_URGENT = [
   L`\b(verify|confirm|update|validate|reactivate|restore|re.?confirm)\b[^.\n]{0,40}\b(account|identity|payment|billing|card|bank|details|information|credentials)\b[\s\S]{0,200}\b(within\s+\d+\s*(hours?|hrs?|days?)|immediately|will be (suspend|lock|clos|terminat|delet|restrict|disabl)|failure to|avoid (suspension|closure|deactivation)|final (notice|warning|reminder)|urgent)`,
   // fr
   L`\b(mettre à jour|mettre a jour|mise à jour|mise a jour|vérifier|verifier|confirmer|valider|réactiver|reactiver)\b[^.\n]{0,60}\b(compte|informations|coordonnées|coordonnees|identité|identite|données|donnees|carte)`,
-  L`\b(obligatoire(ment)?|sous \d+\s*(h|heures|jours)|dans les \d+\s*(h|heures|jours)|sans action de votre part|faute de quoi|immédiatement|immediatement|dernier rappel|urgent)\b`,
+  L`\b(mise à jour|mise a jour|mettre à jour|demandes?)\b[^.\n]{0,50}\b(en attente|obligatoire(ment)?|requise?)\b[\s\S]{0,160}\b(maintenant|immédiatement|immediatement|sous \d+\s*(h|heures|jours)|pendant \d+\s*(h|heures|jours)|dans les \d+\s*(h|heures|jours)|faute de quoi|sans quoi|sera (inactif|suspendu|bloqué|désactivé))`,
+  L`\b(obligatoire(ment)?|sous \d+\s*(h|heures|jours)|dans les \d+\s*(h|heures|jours)|sans action de votre part|faute de quoi|dernier rappel)\b[\s\S]{0,200}\b(compte|espace|accès|acces|carte|informations)\b`,
   // es / pt
   L`\b(actualice|actualizar|verifique|verificar|confirme|confirmar|atualize|atualizar|confirmar seus)\b[^.\n]{0,60}\b(cuenta|datos|información|informacion|conta|dados|cadastro)`,
   // de / it / nl
@@ -137,13 +145,22 @@ const EVASION = [
 const CJK_EVASION = ["轉回收件匣", "移至收件匣", "移到收件匣", "移回收件匣", "移至收件箱", "移到收件箱", "非垃圾郵件", "受信トレイに移動"];
 const GENERIC_GREETING = [
   L`^\s*(dear (valued )?(customer|client|user|member|account holder|sir/?madam|beneficiary))`,
-  L`\b(cher\(e\) client\(e\)|chère cliente, cher client|cher client|chère cliente|estimado cliente|estimada cliente|prezado cliente|caro cliente|sehr geehrter kunde|beste klant)\b`,
+  L`(^|[^a-zà-ÿ])(cher\s*\(e\)\s*client\s*\(e\)|chère cliente, cher client|cher client|chère cliente|cher\(e\) membre|estimado cliente|estimada cliente|prezado cliente|caro cliente|sehr geehrter kunde|beste klant)(?![a-zà-ÿ])`,
 ];
 const CJK_GREETING = ["親愛的用戶", "親愛的會員", "亲爱的用户", "親愛的客戶", "お客様各位"];
 
-const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rebrand.ly", "shorturl.at", "rb.gy", "ow.ly", "s.id", "t.ly", "tiny.cc", "buff.ly", "lnkd.in", "shorte.st", "adf.ly", "bl.ink", "v.gd", "qr.ae", "goo.su", "clck.ru"]);
+const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rebrand.ly", "shorturl.at", "rb.gy", "ow.ly", "s.id", "t.ly", "tiny.cc", "buff.ly", "lnkd.in", "shorte.st", "adf.ly", "bl.ink", "v.gd", "qr.ae", "goo.su", "clck.ru", "redirise.com", "linktr.ee", "shorturl.gg", "u.to", "urlz.fr", "tiny.one", "rotf.lol", "surl.li", "link.space", "short.gy", "rebrandly.com", "bitly.com", "tinyurl.one", "x.gd", "n9.cl", "lnk.bio", "t.me"]);
 const RISKY_TLDS = new Set(["top", "xyz", "click", "shop", "icu", "buzz", "cyou", "sbs", "monster", "rest", "cfd", "lol", "quest", "bond", "zip", "mov", "work", "support", "live", "online", "site", "fun", "beauty", "hair", "skin"]);
 const LOOKALIKE = /(^|[.-])(secure|verify|verification|login|signin|account|update|support|billing|wallet|auth|confirm|service|helpdesk)[.-]|-(tw|hk|jp|fr|es|it|de|uk|us|ng|in|br|mx|cn)\.[a-z]{2,}$/i;
+
+// Phishing kits write accents as entities (mise &agrave; jour), so they're decoded before matching.
+const ENT: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', laquo: '"', raquo: '"', hellip: "...", ndash: "-", mdash: "-", euro: "€", copy: "©", reg: "®" };
+const ACC: Record<string, string> = { agrave: "à", aacute: "á", acirc: "â", atilde: "ã", auml: "ä", egrave: "è", eacute: "é", ecirc: "ê", euml: "ë", igrave: "ì", iacute: "í", icirc: "î", iuml: "ï", ograve: "ò", oacute: "ó", ocirc: "ô", otilde: "õ", ouml: "ö", ugrave: "ù", uacute: "ú", ucirc: "û", uuml: "ü", ccedil: "ç", ntilde: "ñ", szlig: "ß", oelig: "œ", aelig: "æ" };
+function decodeEntity(m: string, n: string): string {
+  if (n[0] === "#") { const cp = n[1] === "x" || n[1] === "X" ? parseInt(n.slice(2), 16) : parseInt(n.slice(1), 10); try { return String.fromCodePoint(cp); } catch { return " "; } }
+  const k = n.toLowerCase();
+  return ENT[k] ?? (ACC[k] ? (n[0] === n[0].toUpperCase() ? ACC[k].toUpperCase() : ACC[k]) : m);
+}
 
 /** Visible-ish text, link hosts, and links whose visible text names a different domain than they go to. */
 function fromHtml(html: string): { text: string; links: { host: string; shown: string }[] } {
@@ -159,7 +176,7 @@ function fromHtml(html: string): { text: string; links: { host: string; shown: s
     try { const host = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, ""); if (!links.some((l) => l.host === host)) links.push({ host, shown: "" }); } catch { /* skip */ }
   }
   const text = html.replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ");
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, n) => decodeEntity(m, n)).replace(/\s+/g, " ");
   return { text, links };
 }
 
@@ -199,7 +216,7 @@ export function scanOutbound(input: {
   const subjBrand = nameBrand ? undefined : BRANDS.find((b) => hasBrand(subject, b) && notOwn(b));
   const brand = nameBrand || subjBrand;
   if (nameBrand) add(3, `Sender name says "${nameBrand}" but it isn't sent from ${nameBrand}'s domain`);
-  else if (subjBrand) add(1, `Subject names "${subjBrand}"`);
+  else if (subjBrand) add(LOW_RISK_MENTION.has(subjBrand) ? 1 : 2, `Subject names "${subjBrand}" but it isn't sent from ${subjBrand}'s domain`);
 
   const threat = any(ACCOUNT_THREAT, all) || anyText(CJK_THREAT, all).length > 0;
   const verify = any(VERIFY_URGENT, all);

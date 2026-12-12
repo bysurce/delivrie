@@ -40,4 +40,23 @@ Deno.test("meeting words don't match ING / UPS brands", () => {
   assertEquals(v({ fromName: "Surce meetings", fromDomain: "surce.com", subject: "Meeting: groups sync", text: "Join the meeting" }), "clean");
 });
 
+// The real Dec 2026 campaign that got the shared account paused: short From name ("CA"), bank in the subject only,
+// accents as HTML entities, a link shortener.
+const caHtml = `<html><head><title></title></head><body><p>&nbsp;</p><p>Bonjour Cher(e) Client(e),</p><p>Vous avez de nouvelles demandes de mise &agrave; jour en attente.</p><p>Veuillez les effectuer maintenant, ou votre espace sera inactif pendant 48 heures.</p><a href="https://tinyurl.com/3u6aw4su">Continuer</a><p>Nous vous remercions Cordialement, Centre d&#39;assistance</p></body></html>`;
+Deno.test("Crédit Agricole 'CA' campaign (shortener) is blocked", () => {
+  assertEquals(v({ fromName: "CA", fromDomain: "ijcionline.my", subject: "Crédit Agricole: Informations techniques", html: caHtml }), "block");
+});
+Deno.test("Crédit Agricole 'CA' campaign (redirector) is blocked", () => {
+  assertEquals(v({ fromName: "CA", fromDomain: "drutgams.site", subject: "Crédit Agricole : Information sur votre compte", html: caHtml.replace("https://tinyurl.com/3u6aw4su", "https://redirise.com/yMg89y") }), "block");
+});
+Deno.test("same campaign with a neutral subject is still flagged", () => {
+  assertEquals(v({ fromName: "CA", fromDomain: "drutgams.site", subject: "test", html: caHtml }) !== "clean", true);
+});
+Deno.test("French SaaS update notice is clean", () => {
+  assertEquals(v({ fromName: "Qonto", fromDomain: "qonto.com", subject: "Mise à jour de nos conditions", html: `<p>Bonjour Marie,</p><p>Nous mettons à jour nos conditions générales à partir du 1er janvier. Aucune action n&#39;est requise de votre part.</p><a href="https://qonto.com/cgu">Lire les conditions</a>`, ownDomains: ["qonto.com"] }), "clean");
+});
+Deno.test("French order confirmation is clean", () => {
+  assertEquals(v({ fromName: "Boutique Lou", fromDomain: "boutiquelou.fr", subject: "Votre commande est confirmée", html: `<p>Cher client,</p><p>Merci pour votre commande n°4412. Elle sera expédiée sous 48 heures avec Colissimo.</p><a href="https://www.laposte.fr/outils/suivre-vos-envois">Suivre mon colis</a>` }), "clean");
+});
+
 if (fails) { console.log(fails, "failed"); (globalThis as any).process.exit(1); }
