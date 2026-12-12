@@ -256,6 +256,8 @@ export async function login(ctx) {
     if (enforced?.enforce) { setBusy(btn, false, "Log in"); toast(`${enforced.domain} requires single sign-on. Taking you to your identity provider.`, "info"); return startSso(enforced.domain); }
     const { error } = await sb.auth.signInWithPassword({ email: card.querySelector("#email").value.trim(), password: card.querySelector("#password").value });
     setBusy(btn, false, "Log in");
+    // A banned or stopped account can't sign in; send them to the review request form instead of a dead end.
+    if (error && /banned/i.test(error.message)) return ctx.navigate(`/review?email=${encodeURIComponent(card.querySelector("#email").value.trim())}`);
     if (error && /confirm/i.test(error.message)) {
       const email = card.querySelector("#email").value.trim();
       await sb.auth.resend({ type: "signup", email });

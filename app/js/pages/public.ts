@@ -67,3 +67,31 @@ export async function viewEmail(ctx) {
   root.innerHTML = `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title="${esc(d.subject || "Email")}" style="display:block;width:100%;height:100vh;border:0;background:#fff"></iframe>`;
   root.querySelector("iframe").srcdoc = (d.html || `<pre style="font:15px/1.6 -apple-system,sans-serif;white-space:pre-wrap;padding:24px;max-width:640px;margin:0 auto">${esc(d.text || "")}</pre>`).replace("<head>", '<head><base target="_blank">');
 }
+
+// delivrie.io/review: someone whose account was stopped asks for it back. Delivrie's admins get an email and decide in
+// Admin → Spam review; the person is emailed either way.
+export async function review(ctx) {
+  document.title = "Ask for a review";
+  const root = ctx.root;
+  const email = String(ctx.query.email || "");
+  root.innerHTML = shell(`<h2 style="margin:0 0 8px;font-size:20px">Ask for a review</h2>
+    <p style="color:#555;margin:0 0 18px;line-height:1.55">If your Delivrie account was stopped and you think that's a mistake, tell us what you send and who it goes to. A person on our team will look at it, usually within 24 hours, and email you either way.</p>
+    <form data-review style="display:grid;gap:12px">
+      <label style="display:grid;gap:6px;font-size:13px;color:#333">Email you signed up with<input name="email" type="email" required value="${esc(email)}" style="padding:10px 12px;border:1px solid #ddd;border-radius:8px;font:inherit;font-size:15px"></label>
+      <label style="display:grid;gap:6px;font-size:13px;color:#333">What do you send, to whom, and how did you get their addresses?<textarea name="message" rows="6" required minlength="20" style="padding:10px 12px;border:1px solid #ddd;border-radius:8px;font:inherit;font-size:15px;resize:vertical"></textarea></label>
+      <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <button type="submit" style="padding:12px;border:0;border-radius:8px;background:#111;color:#fff;font:600 15px inherit;cursor:pointer">Send for review</button>
+      <p data-msg role="status" style="margin:0;color:#555;font-size:14px"></p>
+    </form>`);
+  const f = root.querySelector("[data-review]") as HTMLFormElement;
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    const btn = f.querySelector("button") as HTMLButtonElement, msg = f.querySelector("[data-msg]") as HTMLElement;
+    btn.disabled = true; btn.textContent = "Sending…";
+    try {
+      await getJson("/public/review-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: d.get("email"), message: d.get("message"), website: d.get("website") }) });
+      f.innerHTML = `<p style="margin:0;color:#111;font-size:15px;line-height:1.55"><b>Thanks, we have it.</b> We'll email you at ${esc(String(d.get("email")))} once it's been reviewed.</p>`;
+    } catch (er) { msg.textContent = (er as Error).message; btn.disabled = false; btn.textContent = "Send for review"; }
+  });
+}

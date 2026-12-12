@@ -1055,7 +1055,7 @@ setAbuseDeps({
   // Every stopped account is told it's under review, whoever they are (genuine customers get their account back).
   notifyReview: async (t) => {
     const to = await teamAdminEmails(t.id);
-    if (to.length) await sendBrand(to, Mail.notice(`We're reviewing ${t.name}'s sending`, `Something written in ${t.name} on Delivrie reads like spam or a scam, so we stopped its sending straight away and signed everyone out while a person on our team reviews it. Nothing else was sent.\n\nIf it's legitimate, we'll restore the account and tell you what triggered the check, usually within 24 hours. If it isn't, the account stays closed.\n\nYou can speed this up by replying to this email with what you were sending and who it was going to.`), "deliverability");
+    if (to.length) await sendBrand(to, Mail.notice(`We're reviewing ${t.name}'s sending`, `Something written in ${t.name} on Delivrie reads like spam or a scam, so we stopped its sending straight away and signed everyone out while a person on our team reviews it. Nothing else was sent.\n\nIf it's legitimate, we'll restore the account and tell you what triggered the check, usually within 24 hours. If it isn't, the account stays closed.\n\nAsk for a review here, with what you were sending and who it was going to: https://delivrie.io/review`), "deliverability");
   },
 });
 // Content screening at send time (spam_guard.ts) stops accounts the same way abuse_guard.ts does at write time.
@@ -2032,6 +2032,37 @@ async function abuseDigest() {
   await alertAdmins("Abuse digest", lines.join("\n\n") + "\n\nAdd or remove patterns in Admin → Abuse rules.").catch(() => {});
 }
 
+// Review requests (delivrie.io/review): list and decide. Approving unbans everyone on the request's workspaces (their
+// network addresses, browsers and email are released with it) and turns sending back on.
+route("GET", "/admin/review-requests", dash(async (_r, c) => {
+  await staffOnly(c);
+  const { data } = await db.from("review_requests").select("*").order("created_at", { ascending: false }).limit(100);
+  const ids = [...new Set(((data || []) as Any[]).flatMap((r) => r.team_ids || []))];
+  const { data: teams } = ids.length ? await db.from("teams").select("id,name,plan_transactional,sending_paused_at,sending_paused_reason,created_at").in("id", ids) : { data: [] };
+  return { data: data || [], teams: teams || [] };
+}));
+route("POST", "/admin/review-requests/:id", dash(async (_r, c, p, _u, b) => {
+  await staffOnly(c);
+  const approve = b?.action === "approve";
+  if (!approve && b?.action !== "decline") throw bad("action must be approve or decline");
+  const note = String(b?.note || "").trim().slice(0, 2000);
+  const { data: r } = await db.from("review_requests").update({ status: approve ? "approved" : "declined", note: note || null, decided_at: new Date().toISOString(), decided_by: c.userId }).eq("id", p.id).eq("status", "pending").select("*").maybeSingle();
+  if (!r) throw new HttpError(409, "already_decided", "This request was already decided.");
+  if (approve) {
+    const teamIds: string[] = r.team_ids || [];
+    const { data: mm } = teamIds.length ? await db.from("team_members").select("user_id").in("team_id", teamIds) : { data: [] };
+    const users = new Set<string>([...(mm || []).map((m: Any) => m.user_id), ...(r.user_id ? [r.user_id] : [])]);
+    for (const id of users) await db.auth.admin.updateUserById(id, { ban_duration: "none" } as Any).catch(() => {});
+    if (teamIds.length) await db.from("teams").update({ sending_paused_at: null, sending_paused_reason: null }).in("id", teamIds);
+    // Their held emails go back in the queue marked as reviewed, so screening doesn't stop them again.
+    if (teamIds.length) { const { data: held } = await db.from("emails").select("id").in("team_id", teamIds).eq("status", "held").eq("held_reason", "spam").limit(5000); if (held?.length) await releaseSpam(held.map((e: Any) => e.id), "release"); }
+  }
+  await sendBrand([r.email], Mail.notice(approve ? "Your account is back" : "About your account review", approve
+    ? `We've reviewed your account and turned it back on. You can sign in and send again.${note ? `\n\n${note}` : ""}\n\nThanks for your patience. Delivrie checks every account's sending to keep everyone's mail out of spam folders.`
+    : `We've reviewed your account and are keeping it closed.${note ? `\n\n${note}` : ""}\n\nIf you think we got this wrong, reply to this email with more detail.`), "account").catch(() => {});
+  return { ok: true };
+}));
+
 // New-account limit: ask for more (dashboard) and decide (Admin → Spam review).
 route("POST", "/dashboard/limit-request", dash(async (_r, c, _p, _u, b) => {
   const reason = String(b?.reason || "").trim().slice(0, 2000);
@@ -2444,6 +2475,30 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     const only = url.searchParams.get("only");
     const body = only === "pages" ? { pages: cfg.pages, billing: cfg.billing } : cfg;
     return new Response(JSON.stringify(body), { headers: { ...CORS, "content-type": "application/json", "cache-control": "public, max-age=30, s-maxage=30, stale-while-revalidate=300" } });
+  }
+  if (path === "/public/review-request" && req.method === "POST") {
+    // delivrie.io/review: someone whose account was stopped asks for it back. Not blocked by IP bans (that's exactly
+    // who needs it), so it's tightly rate limited: 3 an hour from one address, 3 a day for one email.
+    const ip = clientIp(req);
+    let b: Any = {};
+    try { b = await req.json(); } catch { /* empty body */ }
+    const email = String(b?.email || "").trim().toLowerCase().slice(0, 254);
+    const message = String(b?.message || "").trim().slice(0, 4000);
+    if (b?.website) return json({ ok: true });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || message.length < 20) return json({ error: "Add the email you signed up with and a few lines about what you send." }, 400);
+    if ((ip && !(await rateHit(`review:${ip}`, 3600, 3))) || !(await rateHit(`review:${email}`, 86400, 3))) return json({ error: "We already have your request. We'll email you as soon as it's reviewed." }, 429);
+    const { data: u } = await db.rpc("admin_user_by_email", { p_email: email });
+    const user = (u || [])[0] || null;
+    const { data: mm } = user ? await db.from("team_members").select("team_id").eq("user_id", user.id) : { data: [] };
+    const teamIds = (mm || []).map((m: Any) => m.team_id);
+    const { data: teams } = teamIds.length ? await db.from("teams").select("id,name,plan_transactional,sending_paused_at,sending_paused_reason,created_at").in("id", teamIds) : { data: [] };
+    const { data: open } = await db.from("review_requests").select("id").eq("email", email).eq("status", "pending").maybeSingle();
+    if (open) return json({ ok: true });
+    await db.from("review_requests").insert({ email, message, user_id: user?.id || null, team_ids: teamIds, ip });
+    const acct = !user ? "No Delivrie account uses this email." : `${user.banned ? "Banned" : "Not banned"}. Workspaces:\n${(teams || []).map((t: Any) => `- ${t.name} (${t.plan_transactional}, created ${new Date(t.created_at).toDateString()})${t.sending_paused_at ? `: paused, ${t.sending_paused_reason || ""}` : ""}`).join("\n") || "- none"}`;
+    await alertAdmins(`Review request from ${email}`, `${email} asked for their account to be reviewed${ip ? ` (from ${ip})` : ""}.\n\nWhat they said:\n"${message}"\n\n${acct}\n\nApprove or decline it in Admin → Spam review. Approving unbans them and turns their sending back on.`).catch(() => {});
+    if (user) await sendBrand([email], Mail.notice("We got your review request", "Thanks. A person on our team will look at your account and what it sent, usually within 24 hours, and email you either way."), "account").catch(() => {});
+    return json({ ok: true });
   }
   if (path === "/public/sales-lead" && req.method === "POST") {
     // Contact-sales form on delivrie.io/contact-sales. Five an hour from one network address.

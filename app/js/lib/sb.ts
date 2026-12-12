@@ -107,7 +107,7 @@ export async function api(method: string, path: string, body?: unknown): Promise
 function suspended(msg?: string) {
   sb.auth.signOut().catch(() => {});
   try { localStorage.clear(); } catch { /* ignore */ }
-  document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#0b0b0b;color:#eee;text-align:center"><div style="max-width:420px"><h1 style="font-size:20px;margin:0 0 10px">Account suspended</h1><p style="color:#aaa;margin:0">${String(msg || "This account has been suspended. Contact support@delivrie.io if you think this is a mistake.").replace(/</g, "&lt;")}</p></div></div>`;
+  document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#0b0b0b;color:#eee;text-align:center"><div style="max-width:420px"><h1 style="font-size:20px;margin:0 0 10px">Account suspended</h1><p style="color:#aaa;margin:0">${String(msg || "This account has been suspended.").replace(/</g, "&lt;")}</p><p style="margin:18px 0 0"><a href="/review" style="color:#fff;background:#2a2b33;padding:10px 16px;border-radius:8px;text-decoration:none;display:inline-block">Ask for a review</a></p></div></div>`;
 }
 
 /** Throws a readable error from a Supabase response. */
