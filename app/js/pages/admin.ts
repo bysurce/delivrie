@@ -547,7 +547,7 @@ async function accountDrawer(teamId: string, reload: () => Promise<any>) {
       const section = (title: string, inner: string) => `<div class="card" style="margin-bottom:14px"><div class="card-pad" style="padding-bottom:6px"><b>${title}</b></div>${inner}</div>`;
       box.innerHTML = `
         <div class="row-flex" style="gap:8px;flex-wrap:wrap;margin-bottom:14px">
-          ${planBadge(t.plan_transactional || "free")} ${paused ? badge("Sending paused", "red") : badge("Sending on", "green")} ${t.volume_approved_at ? badge("Volume approved", "blue") : ""}
+          ${planBadge(t.plan_transactional || "free")} ${paused ? badge("Sending paused", "red") : badge("Sending on", "green")} ${t.volume_approved_at ? badge("Volume approved", "blue") : ""} ${t.trusted_at ? badge("Trusted sender", "green") : ""}
           <span class="dim" style="font-size:12.5px">Created ${esc(fmtDate(t.created_at))} · ${num(t.credits || 0)} credits · id <span class="mono">${esc(t.id)}</span></span>
         </div>
         ${paused ? `<div class="banner warn" style="margin-bottom:14px">${esc(t.sending_paused_reason || "Paused")}</div>` : ""}
@@ -556,6 +556,7 @@ async function accountDrawer(teamId: string, reload: () => Promise<any>) {
           <button class="btn btn-secondary btn-sm" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume sending" : "Pause sending"}</button>
           <button class="btn btn-secondary btn-sm" data-a="plan">Change plan</button>
           <button class="btn btn-secondary btn-sm" data-a="credits">Grant credits</button>
+          <button class="btn btn-secondary btn-sm" data-a="${t.trusted_at ? "untrust" : "trust"}" title="A trusted sender is never screened, held, paused or banned automatically">${t.trusted_at ? "Remove trusted sender" : "Mark as trusted sender"}</button>
           <button class="btn btn-secondary btn-sm" data-a="${t.volume_approved_at ? "reset_volume" : "approve_volume"}">${t.volume_approved_at ? "Put new-account limit back" : "Lift new-account limit"}</button>
           <button class="btn btn-secondary btn-sm" data-a="message">Message them</button>
           <button class="btn btn-secondary btn-sm" data-a="cancel_queued">Cancel queued mail</button>
@@ -598,7 +599,8 @@ async function accountDrawer(teamId: string, reload: () => Promise<any>) {
       } else if (k === "cancel_queued") {
         if (await confirmModal({ title: "Cancel all queued mail?", desc: "Queued, scheduled and held emails are canceled and never sent.", confirm: "Cancel mail", danger: true })) act(() => api("POST", `/admin/teams/${t.id}/action`, { action: "cancel_queued" }), "Queued mail canceled");
       } else {
-        act(() => api("POST", `/admin/teams/${t.id}/action`, { action: k }), k === "approve_volume" ? "New-account limit lifted" : "New-account limit put back");
+        if (k === "trust" && !(await confirmModal({ title: `Trust ${esc(t.name)}?`, desc: "Delivrie's automatic checks will never screen, hold, pause or ban this workspace. Its mail still goes through Amazon's own checks, and you can still ban it by hand.", confirm: "Mark as trusted" }))) return;
+        act(() => api("POST", `/admin/teams/${t.id}/action`, { action: k }), ({ approve_volume: "New-account limit lifted", reset_volume: "New-account limit put back", trust: "Marked as a trusted sender", untrust: "No longer a trusted sender" })[k] || "Done");
       }
     });
     on(box, "click", "[data-ban]", async (_e, b) => {

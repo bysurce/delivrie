@@ -41,12 +41,14 @@ async function isStaff(userId: string | null) {
 // arrives. Checking only the signed-in person missed API-key requests (no person), so an app's sign-in email once got
 // Delivrie's own workspace banned and every one of its keys switched off.
 const staffTeamCache = new Map<string, { at: number; staff: boolean }>();
+// Trusted workspaces (teams.trusted_at, set by Delivrie staff in Admin for senders they've vetted) get the same pass.
 export async function teamHasStaff(teamId: string | null | undefined) {
   if (!teamId) return false;
   const hit = staffTeamCache.get(teamId);
-  if (hit && Date.now() - hit.at < 300_000) return hit.staff;
-  const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", teamId);
-  let staff = false;
+  if (hit && Date.now() - hit.at < 60_000) return hit.staff;
+  const { data: tr } = await db.from("teams").select("trusted_at").eq("id", teamId).maybeSingle();
+  let staff = !!tr?.trusted_at;
+  const { data: mem } = staff ? { data: [] } : await db.from("team_members").select("user_id").eq("team_id", teamId);
   for (const m of mem || []) if (await isStaff(m.user_id)) { staff = true; break; }
   staffTeamCache.set(teamId, { at: Date.now(), staff });
   return staff;
@@ -79,7 +81,8 @@ export async function guardContent(c: Ctx, method: string, path: string, body: A
 }
 
 /** Bans, blocks, pauses and cancels (banTeam), tells the owners it's under review, alerts Delivrie, then refuses. */
-export async function stopForReview(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, t: Any, scan: OutboundScan, subject: string, path: string): Promise<never> {
+export async function stopForReview(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, t: Any, scan: OutboundScan, subject: string, path: string): Promise<void> {
+  if (await teamHasStaff(t?.id || c.teamId)) return; // trusted or staff workspace: never stopped
   // Owners are emailed before the ban so the address list is still readable the same way as for any pause.
   await deps?.notifyReview({ id: t.id, name: t.name }).catch(() => {});
   const banned = await banTeam(c, t, scan, `Scam content (${path})`);
@@ -138,7 +141,8 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
 
 /** Someone already banned, back under a new account (same browser, or found linked by the monitor): banned again on
  *  the spot, with their new email, browser and addresses, and without the "under review" email. */
-export async function banEvader(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, why: string): Promise<never> {
+export async function banEvader(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, why: string): Promise<void> {
+  if (await teamHasStaff(c.teamId)) return; // trusted or staff workspace: never banned
   if (await isStaff(c.userId)) throw new HttpError(403, "account_suspended", "This account has been suspended.");
   const { data: t } = await db.from("teams").select("id,name,created_at").eq("id", c.teamId).maybeSingle();
   const scan: OutboundScan = { verdict: "block", score: 10, reasons: [why] };
@@ -153,9 +157,13 @@ export async function banEvader(c: { userId: string | null; ip?: string; teamId:
 
 /** Behaviour that's off, found by the monitor (not by content): stopped for review exactly like scam content. */
 export async function stopForBehaviour(teamId: string, why: string, details: string) {
+  if (await teamHasStaff(teamId)) return; // trusted or staff workspace: never stopped
   const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", teamId).maybeSingle();
   if (!t) return;
   const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", t.id);
   for (const m of mem || []) if (await isStaff(m.user_id)) return; // our own workspaces: never auto-stopped
   await stopForReview({ userId: null, teamId: t.id, via: "monitor" }, t, { verdict: "block", score: 10, reasons: [why, details].filter(Boolean) }, "", `monitor: ${why}`).catch(() => {});
 }
+
+/** Staff or trusted workspace: never screened, held, stopped or banned automatically. */
+export const teamExempt = teamHasStaff;

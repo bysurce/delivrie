@@ -24,7 +24,7 @@ import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable }
 import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
-import { banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview } from "./abuse_guard.ts";
+import { banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview, teamExempt } from "./abuse_guard.ts";
 import { activeRules, domainIsKnownScam, forgetRules, learnFromBan } from "./abuse_rules.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
@@ -943,7 +943,7 @@ async function domainRegistered(name: string): Promise<Date | null> {
 async function checkNewDomain(c: Ctx, name: string) {
   if (!name || !c.userId && !c.apiKey) return;
   const { data: staff } = c.userId ? await db.from("platform_admins").select("user_id").eq("user_id", c.userId).maybeSingle() : { data: null };
-  if (staff) return;
+  if (staff || await teamExempt(c.teamId)) return;
   const label = name.split(".").slice(0, -1).join(".");
   const compactName = label.replace(/[^a-z0-9]/g, "");
   const brand = DOMAIN_BRANDS.find((b) => compactName.includes(b.replace(/-/g, "")));
@@ -2262,6 +2262,13 @@ route("POST", "/admin/teams/:id/action", dash(async (_r, c, p, _u, b) => {
     return { ok: true };
   }
   if (a === "cancel_queued") { const { data } = await db.from("emails").update({ status: "canceled", held_reason: null }).eq("team_id", p.id).eq("direction", "outbound").in("status", ["queued", "scheduled", "held"]).select("id"); return { canceled: data?.length || 0 }; }
+  // Trusted sender: never screened, held, stopped or banned automatically (abuse_guard.ts teamHasStaff).
+  if (a === "trust" || a === "untrust") {
+    await db.from("teams").update({ trusted_at: a === "trust" ? new Date().toISOString() : null, ...(a === "trust" ? { volume_approved_at: new Date().toISOString(), sending_paused_at: null, sending_paused_reason: null } : {}) }).eq("id", p.id);
+    if (a === "trust") await db.rpc("restore_after_unban", { p_teams: [p.id] }).then(() => {}, () => {});
+    await db.from("audit_logs").insert({ team_id: p.id, actor_type: "user", actor_id: c.userId, actor_label: c.email || "Delivrie staff", action: a === "trust" ? "account.trusted" : "account.untrusted", target_type: "team", target_id: p.id }).then(() => {}, () => {});
+    return { ok: true };
+  }
   if (a === "approve_volume") { await db.from("teams").update({ volume_approved_at: new Date().toISOString() }).eq("id", p.id); return { ok: true }; }
   if (a === "reset_volume") { await db.from("teams").update({ volume_approved_at: null }).eq("id", p.id); return { ok: true }; }
   if (a === "block_ip") { await db.from("blocked_ips").upsert({ ip: String(b?.ip), reason: "Blocked from Admin", expires_at: new Date(Date.now() + 90 * 864e5).toISOString() }); blocked.ips.add(String(b?.ip)); return { ok: true }; }
