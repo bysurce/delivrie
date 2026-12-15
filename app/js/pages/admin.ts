@@ -444,24 +444,32 @@ async function blocked(body) {
 
 // ---------------------------------------------------------------- teams
 async function teams(body) {
-  let q = "", page = 0, rows = [];
+  let q = "", page = 0, rows = [], trustedOnly = false;
   const size = 50;
-  body.innerHTML = `<div class="row-flex" style="margin-bottom:14px"><div class="input-wrap" style="max-width:320px;flex:1"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search teams" style="padding-left:30px"></div><span class="grow"></span><span class="dim" data-total></span></div><div data-list></div>`;
+  body.innerHTML = `<div class="row-flex" style="margin-bottom:14px"><div class="input-wrap" style="max-width:320px;flex:1"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search teams" style="padding-left:30px"></div><span class="grow"></span><button class="btn btn-ghost btn-sm" data-trusted-only aria-pressed="false">${icon("shield", 13)} Trusted senders</button><span class="dim" data-total></span></div><div data-list></div>`;
   const list = body.querySelector("[data-list]");
   const load = async () => {
-    const [r, paused] = await Promise.all([rpc("admin_teams", { p_search: q, p_limit: size, p_offset: page * size }), rpc("admin_paused_teams").catch(() => [])]);
+    const [r, paused, trusted] = await Promise.all([rpc("admin_teams", { p_search: q, p_limit: size, p_offset: page * size }), rpc("admin_paused_teams").catch(() => []), rpc("admin_trusted_teams").catch(() => [])]);
     const pmap = new Map((paused || []).map((x) => [x.id, x]));
-    rows = r.map((t) => ({ ...t, paused: pmap.get(t.id) || null }));
+    const tset = new Set((trusted || []).map((x) => x.id));
+    const tb = body.querySelector("[data-trusted-only]"); tb.innerHTML = `${icon("shield", 13)} Trusted senders (${(trusted || []).length})`; tb.classList.toggle("btn-secondary", trustedOnly); tb.classList.toggle("btn-ghost", !trustedOnly); tb.setAttribute("aria-pressed", String(trustedOnly));
+    rows = r.map((t) => ({ ...t, paused: pmap.get(t.id) || null, trusted: tset.has(t.id) }));
+    if (trustedOnly) {
+      list.innerHTML = (trusted || []).length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Team</th><th>Plan</th><th>Trusted since</th><th>Created</th></tr></thead><tbody>${trusted.map((t) => `<tr><td><button data-account="${t.id}" style="all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px">${esc(t.name)}</button></td><td>${planBadge(t.plan || "free")} ${badge("Trusted sender", "green")}</td><td class="muted">${fmtDate(t.trusted_at)}</td><td class="muted">${fmtDate(t.created_at)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="card">${emptyState({ icon: "shield", title: "No trusted senders yet", desc: "Open a workspace and choose Mark as trusted sender." })}</div>`;
+      body.querySelector("[data-total]").textContent = "";
+      return;
+    }
     const total = rows[0]?.total || 0;
     body.querySelector("[data-total]").textContent = `${num(total)} teams`;
     list.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Team</th><th>Plan</th><th class="r">Emails (30d)</th><th class="r">Members</th><th class="r">Domains</th><th class="r">Credits</th><th>Created</th><th></th></tr></thead><tbody>${rows.map((t) => `<tr>
         <td><button class="linkish" data-account="${t.id}" style="all:unset;cursor:pointer"><div style="text-decoration:underline;text-underline-offset:3px">${esc(t.name)}</div></button><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(t.owner_email || "")}</div></td>
-        <td>${t.paused ? `<span title="${esc(t.paused.sending_paused_reason || "")}">${badge("Sending paused", "red")}</span> ` : ""}${planBadge(t.plan)} ${t.plan_marketing && t.plan_marketing !== "free" ? badge("Mkt " + t.plan_marketing, "gray") : ""} ${t.billing_status === "past_due" ? badge("Past due", "red") : t.billing_status === "cancelling" ? badge("Cancelling", "orange") : ""}</td>
+        <td>${t.trusted ? `<span title="Never screened, held, paused or banned automatically">${badge("Trusted sender", "green")}</span> ` : ""}${t.paused ? `<span title="${esc(t.paused.sending_paused_reason || "")}">${badge("Sending paused", "red")}</span> ` : ""}${planBadge(t.plan)} ${t.plan_marketing && t.plan_marketing !== "free" ? badge("Mkt " + t.plan_marketing, "gray") : ""} ${t.billing_status === "past_due" ? badge("Past due", "red") : t.billing_status === "cancelling" ? badge("Cancelling", "orange") : ""}</td>
         <td class="r">${num(t.emails_30d)}</td><td class="r">${num(t.members)}</td><td class="r">${num(t.domains)}</td><td class="r">${num(t.credits)}</td>
         <td class="muted">${fmtDate(t.created_at)}</td>
         <td class="act">${can("admin") ? `<button class="ibtn" data-team="${t.id}" title="Manage">${icon("more")}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>${pagerHtml(page, total, size)}` : `<div class="card">${emptyState({ icon: "users", title: "No teams found" })}</div>`;
   };
   on(body, "input", "[data-q]", debounce(() => { q = body.querySelector("[data-q]").value.trim(); page = 0; load().catch(errToast); }, 300));
+  on(body, "click", "[data-trusted-only]", () => { trustedOnly = !trustedOnly; load().catch(errToast); });
   on(body, "click", "[data-page]", (_e, b) => { page = Number(b.dataset.page); load().catch(errToast); });
   on(body, "click", "[data-account]", (_e, b) => accountDrawer(b.dataset.account, load));
   on(body, "click", "[data-team]", async (_e, b) => {

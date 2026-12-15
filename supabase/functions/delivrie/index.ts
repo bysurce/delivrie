@@ -895,6 +895,8 @@ async function bounceBreaker(teamId: string) {
     }
   }
   if (!reason) return;
+  // Trusted or staff workspace: never paused. Delivrie's admins get told instead, since this affects Amazon's view of us.
+  if (await teamExempt(teamId)) { if (await rateHit(`trusted-bounce:${teamId}`, 86400, 1)) await alertAdmins(`Trusted sender ${t.name || teamId}: high bounces or complaints`, `${reason}\n\nThis workspace is a trusted sender, so it was NOT paused. Check it in Admin -> Workspaces.`).catch(() => {}); return; }
   // In its first 30 days an account has no track record to weigh this against: stopped for review like scam content.
   if (Date.now() - new Date(t.created_at).getTime() < 30 * 864e5) return stopForBehaviour(teamId, "Bounces or spam complaints in its first 30 days", reason);
   const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
@@ -908,6 +910,7 @@ async function bounceBreaker(teamId: string) {
 // (the pattern of the phishing accounts in November). Its sending is held until someone reviews it.
 const NEW_ACCOUNT_DOMAINS = 30;
 async function holdNewListBlast(c: Ctx, bodies: Any[]) {
+  if (await teamExempt(c.teamId)) return; // trusted or staff workspace
   const { data: t } = await db.from("teams").select("id,name,created_at,plan_transactional").eq("id", c.teamId).maybeSingle();
   if (!t || Date.now() - new Date(t.created_at).getTime() > 3 * 864e5) return;
   const fresh = new Set<string>();
@@ -982,6 +985,7 @@ async function abuseMonitor() {
 // of signing up. A Delivrie admin can lift it early (Admin → Workspaces → Approve volume).
 const NEW_ACCOUNT_CAPS: [number, number][] = [[3, 200], [7, 1000]];
 async function assertNewAccountVolume(c: Ctx, adding: number) {
+  if (await teamExempt(c.teamId)) return; // trusted or staff workspace
   const { data: t } = await db.from("teams").select("created_at,volume_approved_at").eq("id", c.teamId).maybeSingle();
   if (!t || t.volume_approved_at) return;
   // Delivrie's own workspaces (a staff member belongs to them) aren't limited.
@@ -1002,6 +1006,7 @@ async function assertNewAccountVolume(c: Ctx, adding: number) {
 // abuse is stopped by pausing bad accounts within seconds of the first spam/bounce signal (see bounceBreaker), not
 // by throttling everyone. Runs on the API/SMTP send path next to holdNewListBlast.
 async function holdDisposableSignup(c: Ctx) {
+  if (await teamExempt(c.teamId)) return; // trusted or staff workspace
   const { data: t } = await db.from("teams").select("id,name,created_at,created_by,sending_paused_at").eq("id", c.teamId).maybeSingle();
   if (!t || t.sending_paused_at || !t.created_by) return;
   // Only worth checking while the account is new; an aged account was already screened on its first sends.
@@ -1029,6 +1034,7 @@ async function holdDisposableSignup(c: Ctx) {
 function displayNameOf(from: string): string { return displayName(from); }
 function displayName(from: string): string { const m = String(from || "").match(/^\s*"?([^"<]*?)"?\s*</); return m ? m[1].trim() : ""; }
 async function holdPhishingContent(c: Ctx, bodies: Any[]) {
+  if (await teamExempt(c.teamId)) return; // trusted or staff workspace
   const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", c.teamId).maybeSingle();
   if (!t || t.sending_paused_at) return;
   if (Date.now() - new Date(t.created_at).getTime() > 14 * 864e5) return; // only unproven accounts
@@ -1111,6 +1117,7 @@ async function reputationWatch() {
       }
       continue;
     }
+    if (await teamExempt(r.team_id)) { if (await rateHit(`trusted-rep:${r.team_id}`, 86400, 1)) await alertAdmins(`Trusted sender over the bounce/complaint line`, `${reason}\n\nWorkspace ${r.team_id} is a trusted sender, so it was NOT paused. Check it in Admin -> Workspaces.`).catch(() => {}); continue; }
     const { data: t } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", r.team_id).is("sending_paused_at", null).select("id,name").maybeSingle();
     if (!t) continue; // already paused
     paused.push(t.id);
