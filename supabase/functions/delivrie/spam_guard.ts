@@ -35,9 +35,8 @@ export function displayName(from: string): string { const m = String(from || "")
 /** Returns true when the email was held and must not be sent. */
 export async function spamCheck(e: Any, team: { name?: string; created_at?: string } | null, content: { subject: string; html: string | null; text: string | null }): Promise<boolean> {
   if (e.screening?.released) return false;
-  // Only bulk mail is screened at send time: broadcasts, and API emails sent as part of a blast (marked bulk when
-  // they were accepted, see sendEmails). One-to-one app email (sign-ups, OTPs, resets, receipts) is never held.
-  if (!e.broadcast_id && !e.screening?.bulk) return false;
+  // Only broadcasts are screened at send time. Email sent through the API is never held.
+  if (!e.broadcast_id) return false;
   if (await teamHasStaff(e.team_id)) return false; // Delivrie's own workspaces are never held
   let scan = e.broadcast_id ? broadcastCache.get(e.broadcast_id) : undefined;
   if (!scan) {

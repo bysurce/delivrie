@@ -56,9 +56,7 @@ export async function teamHasStaff(teamId: string | null | undefined) {
   return staff;
 }
 
-// What counts as bulk. Only bulk sending is screened, held, capped or scored on its content: broadcasts always, and
-// API sending once it's clearly a blast (over 50 recipients in one request, or over 300 emails in an hour). One-to-one
-// email from an app (sign-up confirmations, OTP codes, password resets, receipts, invites) always goes out freely.
+// Bulk-send helpers (kept for reporting; API sending is no longer screened at any volume).
 export const BULK_PER_REQUEST = 50, BULK_PER_HOUR = 300;
 const bulkCache = new Map<string, { at: number; n: number }>();
 export async function isBulkSend(teamId: string, adding: number): Promise<boolean> {
@@ -81,11 +79,9 @@ export function recipientCount(body: Any): number {
 export async function guardContent(c: Ctx, method: string, path: string, body: Any) {
   if (method === "GET" || !GUARDED.test(path)) return;
   if (await isStaff(c.userId) || await teamHasStaff(c.teamId)) return;
-  // Only bulk sending is screened: broadcasts, and API sends that are clearly a blast. Everything else goes freely.
-  if (!/^\/broadcasts\b/.test(path)) {
-    if (!(method === "POST" && /^\/emails(\/batch)?$/.test(path))) return;
-    if (!(await isBulkSend(c.teamId, recipientCount(body)))) return;
-  }
+  // Only broadcasts are screened. Email sent through the API (an app's sign-ups, OTP codes, resets, receipts, and any
+  // other API sending) is never screened, held or capped.
+  if (!/^\/broadcasts\b/.test(path)) return;
   // Broadcasts and templates are saved straight from the dashboard; sending or publishing one screens what's stored.
   const stored = path.match(/^\/(broadcasts|templates)\/([^/]+)\/(send|publish)$/);
   if (stored) {
@@ -116,6 +112,16 @@ export async function assessTeam(teamId: string, o: { scan?: OutboundScan | null
   const risk = await computeRisk(teamId, o.scan || null, deps?.domainRegistered).catch((e) => { console.error("risk score", teamId, e); return null; });
   if (!risk || await teamHasStaff(teamId)) return { action: "ok", risk };
   const why = riskReasons(risk).slice(0, 8);
+  // The score only bans accounts that send broadcasts. One that sends only through the API is never banned by it:
+  // Delivrie's admins get the alert instead and decide.
+  const { count: bc } = risk.total >= BAN_AT ? await db.from("broadcasts").select("id", { count: "exact", head: true }).eq("team_id", teamId).gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()) : { count: 0 };
+  if (risk.total >= BAN_AT && !bc) {
+    if (await rateHit(`risk-watch:${teamId}`, 86400, 1)) {
+      const { data: t } = await db.from("teams").select("name").eq("id", teamId).maybeSingle();
+      await deps?.alertAdmins(`High risk ${t?.name || teamId}: ${risk.total}/100 (API only, not banned)`, `${t?.name || teamId} scored ${riskLine(risk)} after: ${o.event}.\n\nIt sends only through the API, so it was NOT banned automatically. Why it scored:\n- ${why.join("\n- ")}\n\nLook at it in Admin -> Workspaces, where you can ban it by hand.`).catch(() => {});
+    }
+    return { action: "watch", risk };
+  }
   if (risk.total >= BAN_AT) {
     const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", teamId).maybeSingle();
     if (!t) return { action: "ok", risk };
