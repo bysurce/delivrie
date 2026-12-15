@@ -37,10 +37,25 @@ async function isStaff(userId: string | null) {
   return !!data;
 }
 
+// Delivrie's own workspaces (any member is Delivrie staff) are never screened, stopped or banned, however the request
+// arrives. Checking only the signed-in person missed API-key requests (no person), so an app's sign-in email once got
+// Delivrie's own workspace banned and every one of its keys switched off.
+const staffTeamCache = new Map<string, { at: number; staff: boolean }>();
+export async function teamHasStaff(teamId: string | null | undefined) {
+  if (!teamId) return false;
+  const hit = staffTeamCache.get(teamId);
+  if (hit && Date.now() - hit.at < 300_000) return hit.staff;
+  const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", teamId);
+  let staff = false;
+  for (const m of mem || []) if (await isStaff(m.user_id)) { staff = true; break; }
+  staffTeamCache.set(teamId, { at: Date.now(), staff });
+  return staff;
+}
+
 /** Runs before every handler. Throws (after banning) when the content is a scam. */
 export async function guardContent(c: Ctx, method: string, path: string, body: Any) {
   if (method === "GET" || !GUARDED.test(path)) return;
-  if (await isStaff(c.userId)) return;
+  if (await isStaff(c.userId) || await teamHasStaff(c.teamId)) return;
   // Broadcasts and templates are saved straight from the dashboard; sending or publishing one screens what's stored.
   const stored = path.match(/^\/(broadcasts|templates)\/([^/]+)\/(send|publish)$/);
   if (stored) {
@@ -82,6 +97,7 @@ async function pauseTeam(teamId: string, reason: string) {
 
 /** Bans everyone in the workspace (and the acting person), blocks their addresses, stops all its mail. */
 export async function banTeam(c: { userId: string | null; ip?: string; teamId: string }, t: Any, scan: OutboundScan, why: string) {
+  if (await teamHasStaff(t.id)) { console.warn("refused to ban a Delivrie staff workspace", t.id, why); return { users: [], ips: 0, canceled: 0 }; }
   const reason = `Banned automatically: ${why}. ${scan.reasons.slice(0, 3).join("; ")}`.slice(0, 500);
   await pauseTeam(t.id, "This account has been suspended.");
   const { data: canceled } = await db.from("emails").update({ status: "canceled", held_reason: null }).eq("team_id", t.id).eq("direction", "outbound").in("status", ["queued", "scheduled"]).select("id"); // spam-held emails stay for Admin → Spam review
@@ -103,7 +119,9 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
   }
   // The address this request came from is always blocked too (for an API key, the scammer's server). The only
   // exception is an address Delivrie's own staff use, so a ban can never lock us out of the admin area.
-  if (c.ip) {
+  // Not for API-key requests: those come from the customer's server, often a shared cloud address (Supabase, Vercel,
+  // AWS) that other, honest customers send from too. The keys are already switched off above.
+  if (c.ip && (c as Any).via !== "api") {
     const { data: shared } = await db.from("account_ips").select("user_id").eq("ip", c.ip).limit(200);
     let staffIp = false;
     for (const sh of shared || []) if (await isStaff(sh.user_id)) { staffIp = true; break; }

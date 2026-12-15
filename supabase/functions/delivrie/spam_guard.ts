@@ -11,6 +11,7 @@
 import { type OutboundScan, scanOutbound } from "./outbound_scan.ts";
 import { type Any, db, domainOf, setting } from "./util.ts";
 import { activeRules, countHits } from "./abuse_rules.ts";
+import { teamHasStaff } from "./abuse_guard.ts";
 
 
 type PauseHook = (team: { id: string; name: string }, reason: string, scan: OutboundScan, sample: { subject: string; from: string }) => Promise<void>;
@@ -34,6 +35,7 @@ export function displayName(from: string): string { const m = String(from || "")
 /** Returns true when the email was held and must not be sent. */
 export async function spamCheck(e: Any, team: { name?: string; created_at?: string } | null, content: { subject: string; html: string | null; text: string | null }): Promise<boolean> {
   if (e.screening?.released) return false;
+  if (await teamHasStaff(e.team_id)) return false; // Delivrie's own workspaces are never held
   let scan = e.broadcast_id ? broadcastCache.get(e.broadcast_id) : undefined;
   if (!scan) {
     scan = scanOutbound({ subject: content.subject, html: content.html, text: content.text, fromName: displayName(e.from), fromDomain: domainOf(e.from), ownDomains: await teamDomains(e.team_id), rules: await activeRules() });
