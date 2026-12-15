@@ -148,6 +148,8 @@ const INTENT = [
 const REPORTING = /\b(received|receive|got|getting|report(ed|ing)?|is this|was this|spot|detect|avoid|protect|prevent|warn(ing)?|training|awareness|block(ing)?|filter|flag(ged)?|someone sent|reçu|signaler)\b/i;
 
 // Spam-tool fingerprints.
+// Delivrie's own merge tags: any {{var|fallback}}, and the variables it fills in on every broadcast.
+const MERGE_TAG = /\{\{\{?\s*(?:[a-z0-9_.]+\s*\|[^}]*|first_name|last_name|email|contact_id|unsubscribe_url|preferences_url|resend_unsubscribe_url)\s*\}?\}\}/gi;
 const PLACEHOLDER = /\{\{\s*[a-z_ .]{1,30}\s*\}\}|\{\$?[a-z_]{2,20}\}|%(first_?name|name|email)%|\[(first_?name|name|email)\]/i;
 const EVASION = [
   L`\b(move|drag)\b[^.\n]{0,25}\b(this (email|message)|it)\b[^.\n]{0,25}\binbox\b`, L`\bmark (this|it) as not spam\b`,
@@ -219,7 +221,7 @@ const anyText = (terms: string[], text: string) => terms.filter((t) => text.incl
 
 export function scanOutbound(input: {
   subject?: string | null; html?: string | null; text?: string | null;
-  fromName?: string | null; fromDomain?: string | null; ownDomains?: string[]; rules?: AbuseRule[];
+  fromName?: string | null; fromDomain?: string | null; ownDomains?: string[]; rules?: AbuseRule[]; templated?: boolean;
 }): OutboundScan {
   const subject = unmask(input.subject || "");
   const fromName = unmask(input.fromName || "");
@@ -269,7 +271,7 @@ export function scanOutbound(input: {
 
   // Spam-tool fingerprints.
   const ph = (input.subject || "") + " " + (input.text || "") + " " + parsed.text;
-  if (PLACEHOLDER.test(ph)) add(2, "Unfilled template placeholder (e.g. {{name}}) — typical of bulk-mailing tools");
+  if (!input.templated && PLACEHOLDER.test(ph.replace(MERGE_TAG, " "))) add(2, "Unfilled template placeholder (e.g. {{name}}) — typical of bulk-mailing tools");
   if (any(EVASION, all) || anyText(CJK_EVASION, all).length) add(3, "Tells the reader to move it out of spam / into the inbox");
   if (any(GENERIC_GREETING, body.slice(0, 400)) || anyText(CJK_GREETING, body.slice(0, 200)).length) add(1, "Generic “Dear customer” greeting");
 

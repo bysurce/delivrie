@@ -2055,6 +2055,7 @@ route("POST", "/admin/review-requests/:id", dash(async (_r, c, p, _u, b) => {
     const users = new Set<string>([...(mm || []).map((m: Any) => m.user_id), ...(r.user_id ? [r.user_id] : [])]);
     for (const id of users) await db.auth.admin.updateUserById(id, { ban_duration: "none" } as Any).catch(() => {});
     if (teamIds.length) await db.from("teams").update({ sending_paused_at: null, sending_paused_reason: null }).in("id", teamIds);
+    if (teamIds.length) await db.rpc("restore_after_unban", { p_teams: teamIds }).then(() => {}, (e: Any) => console.error("restore after unban", e));
     // Their held emails go back in the queue marked as reviewed, so screening doesn't stop them again.
     if (teamIds.length) { const { data: held } = await db.from("emails").select("id").in("team_id", teamIds).eq("status", "held").eq("held_reason", "spam").limit(5000); if (held?.length) await releaseSpam(held.map((e: Any) => e.id), "release"); }
   }
