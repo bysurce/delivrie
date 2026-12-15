@@ -9,9 +9,9 @@
 // Released emails carry screening.released = true and aren't screened again.
 
 import { type OutboundScan, scanOutbound } from "./outbound_scan.ts";
-import { type Any, db, domainOf, setting } from "./util.ts";
+import { type Any, db, domainOf, rateHit, setting } from "./util.ts";
 import { activeRules, countHits } from "./abuse_rules.ts";
-import { teamHasStaff } from "./abuse_guard.ts";
+import { assessTeam, teamHasStaff } from "./abuse_guard.ts";
 
 
 type PauseHook = (team: { id: string; name: string }, reason: string, scan: OutboundScan, sample: { subject: string; from: string }) => Promise<void>;
@@ -55,12 +55,10 @@ export async function spamCheck(e: Any, team: { name?: string; created_at?: stri
   const { data: held } = await db.from("emails").update({ status: "held", held_reason: "spam", screening }).eq("id", e.id).eq("status", "queued").select("id");
   if (!held?.length) return true;
 
-  const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", e.team_id).eq("held_reason", "spam").gte("created_at", new Date(Date.now() - 864e5).toISOString());
-  if ((count || 0) >= 1) {
-    const reason = "Sending is paused for a review: recent emails from this account look like spam or phishing, so they were held before sending. If they're legitimate, write to support@delivrie.io and we'll clear your account.";
-    const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", e.team_id).is("sending_paused_at", null).select("id,name").maybeSingle();
-    if (p && onPause) await onPause(p, reason, scan, { subject: content.subject, from: e.from }).catch((err) => console.error("spam pause notice failed", err));
-  }
+  // Holding the email protects its recipients; whether the account is banned is the risk score's call (risk.ts):
+  // 75+ bans, below that the account keeps sending and only its spam is held. Scored at most every 10 minutes per
+  // workspace, so a held broadcast of thousands doesn't score it thousands of times.
+  if (await rateHit(`risk-held:${e.team_id}`, 600, 1)) await assessTeam(e.team_id, { scan, event: `Emails held as spam ("${String(content.subject || "").slice(0, 80)}")` }).catch((err) => console.error("risk after hold", err));
   return true;
 }
 

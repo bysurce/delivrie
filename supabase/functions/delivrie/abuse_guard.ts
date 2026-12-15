@@ -17,9 +17,11 @@
 import { collectContent as collect, type OutboundScan, scanOutbound } from "./outbound_scan.ts";
 import { type Any, db, domainOf, HttpError } from "./util.ts";
 import { activeRules, countHits, learnFromBan } from "./abuse_rules.ts";
+import { BAN_AT, computeRisk, type Risk, riskLine, riskReasons, WATCH_AT } from "./risk.ts";
+import { rateHit } from "./util.ts";
 
 type Ctx = { teamId: string; userId: string | null; ip?: string; via: string; email?: string; apiKey?: Any };
-type Deps = { alertAdmins: (subject: string, text: string) => Promise<void>; onIpBlocked: (ip: string) => void; notifyReview: (team: { id: string; name: string }) => Promise<void> };
+type Deps = { alertAdmins: (subject: string, text: string) => Promise<void>; onIpBlocked: (ip: string) => void; notifyReview: (team: { id: string; name: string }) => Promise<void>; domainRegistered?: (name: string) => Promise<Date | null> };
 let deps: Deps | null = null;
 export function setAbuseDeps(d: Deps) { deps = d; }
 
@@ -75,9 +77,36 @@ export async function guardContent(c: Ctx, method: string, path: string, body: A
   const scan = scanOutbound({ subject, html, text: html ? null : text, fromName: displayName(from), fromDomain: domainOf(from || "") || undefined, ownDomains: (doms || []).map((d: Any) => d.name), rules: await activeRules(), templated });
   await countHits(scan.rules);
   if (scan.verdict === "clean") return;
-  const { data: t } = await db.from("teams").select("id,name,created_at,plan_transactional,parent_team_id").eq("id", c.teamId).maybeSingle();
-  if (!t) return;
-  await stopForReview(c, t, scan, subject, path);
+  // Flagged content alone doesn't ban: it's one of the four parts of the risk score (risk.ts). The account is banned
+  // only when the whole score reaches 75. Below that, the message carries on and the send-time screen holds it if it's
+  // spam (spam_guard.ts), so it never reaches anyone either way.
+  await assessTeam(c.teamId, { scan, event: `Content flagged in ${path}${subject ? ` ("${subject.slice(0, 80)}")` : ""}`, c, subject, path });
+}
+
+/** Score the workspace (risk.ts) and act on it: 75+ banned, 50–74 Delivrie's admins told once a day, below that nothing.
+ *  Trusted and staff workspaces are scored for the record only. Returns what happened. Throws only from the request
+ *  path (when `c` is given) after a ban, so the request that tipped it over is refused. */
+export async function assessTeam(teamId: string, o: { scan?: OutboundScan | null; event: string; c?: Ctx; subject?: string; path?: string } = { event: "" }): Promise<{ action: "banned" | "watch" | "ok"; risk: Risk | null }> {
+  const risk = await computeRisk(teamId, o.scan || null, deps?.domainRegistered).catch((e) => { console.error("risk score", teamId, e); return null; });
+  if (!risk || await teamHasStaff(teamId)) return { action: "ok", risk };
+  const why = riskReasons(risk).slice(0, 8);
+  if (risk.total >= BAN_AT) {
+    const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", teamId).maybeSingle();
+    if (!t) return { action: "ok", risk };
+    const scan: OutboundScan = { verdict: "block", score: risk.total, reasons: [`Risk score ${riskLine(risk)}`, ...why] };
+    const c = o.c || { userId: null, teamId, via: "monitor" } as Ctx;
+    if (o.c) await stopForReview(c, t, scan, o.subject || "", `risk score: ${o.event}`); // throws
+    else await stopForReview(c, t, scan, o.subject || "", `risk score: ${o.event}`).catch(() => {});
+    return { action: "banned", risk };
+  }
+  if (risk.total >= WATCH_AT) {
+    if (await rateHit(`risk-watch:${teamId}`, 86400, 1)) {
+      const { data: t } = await db.from("teams").select("name").eq("id", teamId).maybeSingle();
+      await deps?.alertAdmins(`Watch ${t?.name || teamId}: risk ${risk.total}/100`, `${t?.name || teamId} scored ${riskLine(risk)} after: ${o.event}.\n\nIt has NOT been banned (bans start at ${BAN_AT}). Why it scored:\n- ${why.join("\n- ")}\n\nLook at it in Admin -> Workspaces, where you can ban it, or mark it as a trusted sender.`).catch(() => {});
+    }
+    return { action: "watch", risk };
+  }
+  return { action: "ok", risk };
 }
 
 /** Bans, blocks, pauses and cancels (banTeam), tells the owners it's under review, alerts Delivrie, then refuses. */
@@ -133,7 +162,8 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
   // Everything this account sent becomes a rule, so the same ring can't come back with the same links or subjects.
   // Only when the ban was for scam content: a ban for behaviour alone (a volume spike, a link to a banned account)
   // says nothing about what they sent, and learning from it would brand a real sender's own domain as a scam.
-  const behaviourOnly = /\(monitor:/.test(why) || (c as Any).via === "monitor";
+  const contentShown = scan.reasons.some((r) => /^Screening score|known scam pattern/i.test(r));
+  const behaviourOnly = !contentShown && (/\((monitor|risk score):/.test(why) || (c as Any).via === "monitor");
   if (!behaviourOnly) await learnFromBan(t.id, t.name).catch((e) => console.error("learn from ban", e));
   await db.from("audit_logs").insert({ team_id: t.id, actor_type: "system", actor_label: "Delivrie", action: "account.banned", target_type: "team", target_id: t.id, target_label: t.name, metadata: { reason, score: scan.score, reasons: scan.reasons, users }, ip: c.ip || null }).then(() => {}, () => {});
   return { users, ips, canceled: canceled?.length || 0 };
@@ -142,27 +172,19 @@ export async function banTeam(c: { userId: string | null; ip?: string; teamId: s
 /** Someone already banned, back under a new account (same browser, or found linked by the monitor): banned again on
  *  the spot, with their new email, browser and addresses, and without the "under review" email. */
 export async function banEvader(c: { userId: string | null; ip?: string; teamId: string; via?: string; email?: string }, why: string): Promise<void> {
-  if (await teamHasStaff(c.teamId)) return; // trusted or staff workspace: never banned
-  if (await isStaff(c.userId)) throw new HttpError(403, "account_suspended", "This account has been suspended.");
-  const { data: t } = await db.from("teams").select("id,name,created_at").eq("id", c.teamId).maybeSingle();
-  const scan: OutboundScan = { verdict: "block", score: 10, reasons: [why] };
-  if (t) {
-    const r = await banTeam(c, t, scan, why);
-    await deps?.alertAdmins(`Banned ${t.name}: ${why.toLowerCase()}`, `${c.email || "An account"} in ${t.name}${c.ip ? ` (from ${c.ip})` : ""} was banned automatically: ${why}.\n\nBanned ${r.users.join(", ") || "no accounts"}, blocked ${r.ips} address(es), canceled ${r.canceled} queued email(s).`);
-  } else if (c.userId) {
-    await db.auth.admin.updateUserById(c.userId, { ban_duration: "87600h" } as Any);
-  }
-  throw new HttpError(403, "account_suspended", "This account has been suspended. Contact support@delivrie.io if you think this is a mistake.");
+  // Same browser or network as a banned account: a strong sign-up signal in the risk score, not a ban by itself.
+  if (await teamHasStaff(c.teamId)) return;
+  const r = await assessTeam(c.teamId, { event: why }).catch(() => ({ action: "ok" as const }));
+  if (r.action === "banned") throw new HttpError(403, "account_suspended", "This account has been suspended.");
 }
 
 /** Behaviour that's off, found by the monitor (not by content): stopped for review exactly like scam content. */
-export async function stopForBehaviour(teamId: string, why: string, details: string) {
-  if (await teamHasStaff(teamId)) return; // trusted or staff workspace: never stopped
-  const { data: t } = await db.from("teams").select("id,name,created_at,sending_paused_at").eq("id", teamId).maybeSingle();
-  if (!t) return;
-  const { data: mem } = await db.from("team_members").select("user_id").eq("team_id", t.id);
-  for (const m of mem || []) if (await isStaff(m.user_id)) return; // our own workspaces: never auto-stopped
-  await stopForReview({ userId: null, teamId: t.id, via: "monitor" }, t, { verdict: "block", score: 10, reasons: [why, details].filter(Boolean) }, "", `monitor: ${why}`).catch(() => {});
+export async function stopForBehaviour(teamId: string, why: string, details: string): Promise<"banned" | "watch" | "ok"> {
+  // A behaviour signal (volume jump, bounces, a risky domain, a link to a banned account) feeds the risk score; the
+  // score decides. Trusted and staff workspaces are never stopped.
+  if (await teamHasStaff(teamId)) return "ok";
+  const r = await assessTeam(teamId, { event: [why, details].filter(Boolean).join(": ") }).catch(() => ({ action: "ok" as const }));
+  return r.action;
 }
 
 /** Staff or trusted workspace: never screened, held, stopped or banned automatically. */

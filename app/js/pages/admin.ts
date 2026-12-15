@@ -449,11 +449,12 @@ async function teams(body) {
   body.innerHTML = `<div class="row-flex" style="margin-bottom:14px"><div class="input-wrap" style="max-width:320px;flex:1"><span class="lead">${icon("search", 13)}</span><input class="input" data-q placeholder="Search teams" style="padding-left:30px"></div><span class="grow"></span><button class="btn btn-ghost btn-sm" data-trusted-only aria-pressed="false">${icon("shield", 13)} Trusted senders</button><span class="dim" data-total></span></div><div data-list></div>`;
   const list = body.querySelector("[data-list]");
   const load = async () => {
-    const [r, paused, trusted] = await Promise.all([rpc("admin_teams", { p_search: q, p_limit: size, p_offset: page * size }), rpc("admin_paused_teams").catch(() => []), rpc("admin_trusted_teams").catch(() => [])]);
+    const [r, paused, trusted, risks] = await Promise.all([rpc("admin_teams", { p_search: q, p_limit: size, p_offset: page * size }), rpc("admin_paused_teams").catch(() => []), rpc("admin_trusted_teams").catch(() => []), rpc("admin_team_risks").catch(() => [])]);
     const pmap = new Map((paused || []).map((x) => [x.id, x]));
     const tset = new Set((trusted || []).map((x) => x.id));
     const tb = body.querySelector("[data-trusted-only]"); tb.innerHTML = `${icon("shield", 13)} Trusted senders (${(trusted || []).length})`; tb.classList.toggle("btn-secondary", trustedOnly); tb.classList.toggle("btn-ghost", !trustedOnly); tb.setAttribute("aria-pressed", String(trustedOnly));
-    rows = r.map((t) => ({ ...t, paused: pmap.get(t.id) || null, trusted: tset.has(t.id) }));
+    const rmap = new Map((risks || []).map((x) => [x.id, x.risk_score]));
+    rows = r.map((t) => ({ ...t, paused: pmap.get(t.id) || null, trusted: tset.has(t.id), risk: rmap.get(t.id) }));
     if (trustedOnly) {
       list.innerHTML = (trusted || []).length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Team</th><th>Plan</th><th>Trusted since</th><th>Created</th></tr></thead><tbody>${trusted.map((t) => `<tr><td><button data-account="${t.id}" style="all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px">${esc(t.name)}</button></td><td>${planBadge(t.plan || "free")} ${badge("Trusted sender", "green")}</td><td class="muted">${fmtDate(t.trusted_at)}</td><td class="muted">${fmtDate(t.created_at)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="card">${emptyState({ icon: "shield", title: "No trusted senders yet", desc: "Open a workspace and choose Mark as trusted sender." })}</div>`;
       body.querySelector("[data-total]").textContent = "";
@@ -461,9 +462,10 @@ async function teams(body) {
     }
     const total = rows[0]?.total || 0;
     body.querySelector("[data-total]").textContent = `${num(total)} teams`;
-    list.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Team</th><th>Plan</th><th class="r">Emails (30d)</th><th class="r">Members</th><th class="r">Domains</th><th class="r">Credits</th><th>Created</th><th></th></tr></thead><tbody>${rows.map((t) => `<tr>
+    list.innerHTML = rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Team</th><th>Plan</th><th class="r">Risk</th><th class="r">Emails (30d)</th><th class="r">Members</th><th class="r">Domains</th><th class="r">Credits</th><th>Created</th><th></th></tr></thead><tbody>${rows.map((t) => `<tr>
         <td><button class="linkish" data-account="${t.id}" style="all:unset;cursor:pointer"><div style="text-decoration:underline;text-underline-offset:3px">${esc(t.name)}</div></button><div class="dim" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(t.owner_email || "")}</div></td>
         <td>${t.trusted ? `<span title="Never screened, held, paused or banned automatically">${badge("Trusted sender", "green")}</span> ` : ""}${t.paused ? `<span title="${esc(t.paused.sending_paused_reason || "")}">${badge("Sending paused", "red")}</span> ` : ""}${planBadge(t.plan)} ${t.plan_marketing && t.plan_marketing !== "free" ? badge("Mkt " + t.plan_marketing, "gray") : ""} ${t.billing_status === "past_due" ? badge("Past due", "red") : t.billing_status === "cancelling" ? badge("Cancelling", "orange") : ""}</td>
+        <td class="r">${t.risk == null ? `<span class="dim">–</span>` : `<span title="${riskLabel(t.risk)}">${badge(String(t.risk), riskTone(t.risk))}</span>`}</td>
         <td class="r">${num(t.emails_30d)}</td><td class="r">${num(t.members)}</td><td class="r">${num(t.domains)}</td><td class="r">${num(t.credits)}</td>
         <td class="muted">${fmtDate(t.created_at)}</td>
         <td class="act">${can("admin") ? `<button class="ibtn" data-team="${t.id}" title="Manage">${icon("more")}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>${pagerHtml(page, total, size)}` : `<div class="card">${emptyState({ icon: "users", title: "No teams found" })}</div>`;
@@ -541,6 +543,25 @@ const planName = (p) => p.replace(/^\w/, (c) => c.toUpperCase());
 const AMOUNT_RE = /^\d{1,7}(\.\d{1,2})?$/;
 const cents = (v) => Math.round(Number(String(v).trim()) * 100);
 // ---------------------------------------------------------------- one account, everything about it (God mode)
+// Risk score (supabase/functions/delivrie/risk.ts): four parts of 25. 75+ is banned automatically, 50–74 is flagged.
+const riskTone = (n) => n == null ? "gray" : n >= 75 ? "red" : n >= 50 ? "yellow" : "green";
+const riskLabel = (n) => n == null ? "Not scored yet" : n >= 75 ? "Ban" : n >= 50 ? "Watch" : "Normal";
+function riskCard(t) {
+  const p = t.risk_parts || {}, total = t.risk_score;
+  const parts = [["volume", "Sending volume"], ["content", "Content"], ["signup", "Sign-up"], ["domain", "Domain ownership"]];
+  return `<div class="card card-pad risk-card" style="margin-bottom:14px">
+    <div class="row-flex" style="gap:10px;align-items:baseline;flex-wrap:wrap">
+      <b>Risk score</b><span class="risk-total">${total ?? "–"}<span class="dim">/100</span></span>${badge(riskLabel(total), riskTone(total))}
+      <span class="grow"></span>${t.risk_at ? `<span class="dim" style="font-size:12px">Checked ${esc(ago(t.risk_at))}</span>` : ""}
+      <button class="btn btn-ghost btn-sm" data-a="rescore">Recalculate</button>
+    </div>
+    <div class="risk-grid">${parts.map(([k, label]) => { const x = p[k] || { score: 0, reasons: [] }; return `<div class="risk-part">
+      <div class="row-flex"><span>${label}</span><span class="grow"></span><b>${x.score}</b><span class="dim">/25</span></div>
+      <div class="risk-meter ${riskTone(x.score * 4)}"><i style="width:${Math.min(100, x.score * 4)}%"></i></div>
+      ${(x.reasons || []).length ? x.reasons.map((r) => `<div class="risk-why">${esc(r)}</div>`).join("") : `<div class="risk-why dim">Nothing unusual</div>`}</div>`; }).join("")}</div>
+    <div class="dim" style="font-size:12px;margin-top:10px">Banned automatically at 75. At 50 to 74 you get an alert and the account keeps sending. ${t.trusted_at ? "This is a trusted sender, so the score is never acted on." : ""}</div>
+  </div>`;
+}
 async function accountDrawer(teamId: string, reload: () => Promise<any>) {
   const { drawer } = await import("../lib/ui.js");
   drawer({ title: "Account", wide: true, body: `<div class="row-flex"><span class="spinner"></span><span class="muted">Loading…</span></div>`, onMount: async (d, close) => {
@@ -571,6 +592,7 @@ async function accountDrawer(teamId: string, reload: () => Promise<any>) {
           <button class="btn btn-secondary btn-sm" data-a="revoke_keys">Switch off all API keys</button>
           <button class="btn btn-danger btn-sm" data-a="ban_all">Ban everyone</button>
         </div>
+        ${riskCard(t)}
         <div class="stat-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:14px">
           ${[["Last 24 hours", c.last_24h], ["Last 30 days", c.last_30d], ["All time", c.all], ["Bounced", c.bounced], ["Spam complaints", c.complained]].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${num(v || 0)}</div></div>`).join("")}
         </div>
@@ -608,7 +630,7 @@ async function accountDrawer(teamId: string, reload: () => Promise<any>) {
         if (await confirmModal({ title: "Cancel all queued mail?", desc: "Queued, scheduled and held emails are canceled and never sent.", confirm: "Cancel mail", danger: true })) act(() => api("POST", `/admin/teams/${t.id}/action`, { action: "cancel_queued" }), "Queued mail canceled");
       } else {
         if (k === "trust" && !(await confirmModal({ title: `Trust ${esc(t.name)}?`, desc: "Delivrie's automatic checks will never screen, hold, pause or ban this workspace. Its mail still goes through Amazon's own checks, and you can still ban it by hand.", confirm: "Mark as trusted" }))) return;
-        act(() => api("POST", `/admin/teams/${t.id}/action`, { action: k }), ({ approve_volume: "New-account limit lifted", reset_volume: "New-account limit put back", trust: "Marked as a trusted sender", untrust: "No longer a trusted sender" })[k] || "Done");
+        act(() => api("POST", `/admin/teams/${t.id}/action`, { action: k }), ({ rescore: "Risk score recalculated", approve_volume: "New-account limit lifted", reset_volume: "New-account limit put back", trust: "Marked as a trusted sender", untrust: "No longer a trusted sender" })[k] || "Done");
       }
     });
     on(box, "click", "[data-ban]", async (_e, b) => {

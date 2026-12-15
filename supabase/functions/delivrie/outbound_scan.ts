@@ -39,6 +39,9 @@ const BRANDS = [
   "coinbase", "binance", "metamask", "blockchain", "kraken", "crypto.com", "trust wallet", "ledger", "trezor",
   "visa", "mastercard", "american express", "amex", "stripe", "wise", "revolut", "western union", "moneygram",
   "dhl", "fedex", "ups", "usps", "royal mail", "an post", "dpd", "gls", "evri", "hermes", "aramex",
+  // toll roads and postal services used in toll / parcel scams (AU, US, CA)
+  "linkt", "e-zpass", "ezpass", "sunpass", "fastrak", "txtag", "peach pass", "i-pass", "the toll roads", "auspost",
+  "australia post", "canada post", "purolator", "mygov", "service nsw",
   // US / UK / IE banks and tax
   "wells fargo", "chase", "bank of america", "citibank", "capital one", "hsbc", "barclays", "lloyds", "natwest",
   "santander", "halifax", "monzo", "irs", "hmrc", "gov.uk", "revenue.ie",
@@ -258,6 +261,11 @@ export function scanOutbound(input: {
   // Not when the sentence is about receiving, reporting or defending against one ("I received a phishing email…").
   const intent = all.split(/[.!?\n]+/).some((sentence) => any(INTENT, sentence) && !REPORTING.test(sentence));
   if (intent) add(8, "Asks for a phishing / impersonation email");
+
+  // Money owed, demanded by someone else's name: "Outstanding vehicle charges", "Unpaid toll", "Overdue invoice".
+  const moneyLure = /\b(outstanding|unpaid|overdue|pending|unsettled|final)\b[^.\n]{0,30}\b(charges?|tolls?|balance|invoice|payment|fines?|penalt(y|ies)|fees?|bill)\b/i.test(subject + " " + body.slice(0, 3000));
+  if (moneyLure && brand) add(4, `Demands money owed, in the name of "${brand}"`);
+  else if (moneyLure) add(1, "Demands money owed (unpaid charges, fines or invoices)");
 
   const threat = any(ACCOUNT_THREAT, all) || anyText(CJK_THREAT, all).length > 0;
   const verify = any(VERIFY_URGENT, all);

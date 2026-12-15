@@ -903,3 +903,16 @@ body:has(.sc:not([hidden]):not(.sc-dash)) .toasts { bottom: 84px; }
   .drawer-body { padding: 14px; }
   .drawer .t td { max-width: 200px; }
 }
+
+/* Admin: risk score card (account panel) */
+.risk-card .risk-total { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.risk-card .risk-total .dim { font-size: 13px; font-weight: 400; margin-left: 1px; }
+.risk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.risk-part { min-width: 0; font-size: 13px; }
+.risk-part .row-flex { gap: 3px; align-items: baseline; }
+.risk-meter { height: 6px; border-radius: 3px; background: var(--surface-2, var(--border)); overflow: hidden; margin: 6px 0 8px; }
+.risk-meter i { display: block; height: 100%; border-radius: 3px; background: var(--fg-3); }
+.risk-meter.green i { background: #3fb77d; } .risk-meter.yellow i { background: #e3b341; } .risk-meter.red i { background: #e5484d; }
+.risk-why { font-size: 12px; line-height: 1.45; color: var(--fg-2); margin-top: 3px; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .risk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .risk-grid { grid-template-columns: 1fr; } }

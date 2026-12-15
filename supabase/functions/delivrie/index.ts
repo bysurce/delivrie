@@ -24,7 +24,8 @@ import { activateSso, assertSsoSession, deactivateSso, SSO_PLANS, ssoAvailable }
 import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
-import { banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview, teamExempt } from "./abuse_guard.ts";
+import { computeRisk } from "./risk.ts";
+import { assessTeam, banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview, teamExempt } from "./abuse_guard.ts";
 import { activeRules, domainIsKnownScam, forgetRules, learnFromBan } from "./abuse_rules.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
@@ -898,7 +899,9 @@ async function bounceBreaker(teamId: string) {
   // Trusted or staff workspace: never paused. Delivrie's admins get told instead, since this affects Amazon's view of us.
   if (await teamExempt(teamId)) { if (await rateHit(`trusted-bounce:${teamId}`, 86400, 1)) await alertAdmins(`Trusted sender ${t.name || teamId}: high bounces or complaints`, `${reason}\n\nThis workspace is a trusted sender, so it was NOT paused. Check it in Admin -> Workspaces.`).catch(() => {}); return; }
   // In its first 30 days an account has no track record to weigh this against: stopped for review like scam content.
-  if (Date.now() - new Date(t.created_at).getTime() < 30 * 864e5) return stopForBehaviour(teamId, "Bounces or spam complaints in its first 30 days", reason);
+  // Bounces and complaints feed the risk score (a ban only at 75). The pause below still applies: it protects every
+  // customer's deliverability, and it's lifted when the list is cleaned.
+  if (Date.now() - new Date(t.created_at).getTime() < 30 * 864e5 && (await stopForBehaviour(teamId, "Bounces or spam complaints in its first 30 days", reason)) === "banned") return;
   const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
   if (!p) return;
   console.log("bounce breaker paused", teamId, sent, bounced);
@@ -917,13 +920,9 @@ async function holdNewListBlast(c: Ctx, bodies: Any[]) {
   for (const b of bodies) for (const a of asArray(b?.to)) { const d = domainOf(a); if (d && !/test\.delivrie\.io$/.test(d)) fresh.add(d); }
   const { data: seen } = await db.rpc("team_recent_domains", { p_team: c.teamId, p_hours: 24 });
   if (Number(seen || 0) + fresh.size <= NEW_ACCOUNT_DOMAINS) return;
-  const reason = "New accounts sending to many different email domains in their first days are held for a quick review, to keep bought or scraped lists off Delivrie. Reply to this email with what you're sending and how the addresses were collected.";
-  const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
-  if (p) {
-    await notifyPaused(p, reason).catch((e) => console.error("hold notice failed", e));
-    await alertAdmins(`Held ${p.name} for review`, `${p.name} (created ${new Date(t.created_at).toUTCString()}) tried to email more than ${NEW_ACCOUNT_DOMAINS} different domains within its first 3 days. Sending is held.\n\nReview it in Admin -> Teams and resume it if it's legitimate.`).catch(() => {});
-  }
-  throw new HttpError(403, "sending_paused", "Sending is held for a quick review: new accounts emailing many different domains are checked first. Contact support@delivrie.io.");
+  // Not a pause on its own any more: a signal for the risk score (risk.ts), which bans at 75.
+  const r = await assessTeam(c.teamId, { event: `New account emailing ${Number(seen || 0) + fresh.size} different domains in its first days` });
+  if (r.action === "banned") throw new HttpError(403, "account_suspended", "Your account is under review. We've emailed you; if it's legitimate we'll restore it.");
 }
 
 // A sending domain that looks made for phishing stops the account for review before it's even added:
@@ -960,8 +959,12 @@ async function checkNewDomain(c: Ctx, name: string) {
     if (reg && Date.now() - reg.getTime() < 30 * 864e5) why = `Domain ${name} was registered ${Math.max(0, Math.round((Date.now() - reg.getTime()) / 864e5))} day(s) ago on a high-abuse ending (.${name.split(".").pop()})`;
   }
   if (!why) return;
-  await stopForBehaviour(c.teamId, why, "Caught when the domain was added.");
-  throw new HttpError(403, "account_suspended", "Your account is under review. We've emailed you; if it's legitimate we'll restore it.");
+  // A known scam domain or a brand's name is refused outright (refusing a domain isn't a ban). Anything else is
+  // allowed and counts in the risk score's domain part once it's added (POST /domains scores the workspace).
+  if (known || brand) {
+    waitUntil(stopForBehaviour(c.teamId, why, "Refused when the domain was added.").then(() => {}, () => {}));
+    throw new HttpError(422, "domain_not_allowed", known ? `${name} can't be used on Delivrie.` : `${name} uses the name of a well-known brand ("${brand}"), so it can't be added. Use your own domain.`);
+  }
 }
 
 // The monitor: runs every minute from the cron and looks at behaviour, at any account age, even after the new-account
@@ -970,6 +973,14 @@ async function checkNewDomain(c: Ctx, name: string) {
 //   - a sudden jump in volume: over 300 emails in the last hour and more than 6x its usual hourly rate for the past week;
 //   - linked to a banned account: signed in from a browser or network address of someone banned (ban evasion).
 async function abuseMonitor() {
+  // The risk score (risk.ts), refreshed for every workspace under 30 days old that sent mail in the last 10 minutes,
+  // at most once per 10 minutes each: volume, bounces and complaints build up as it sends.
+  const { data: active } = await db.from("emails").select("team_id").eq("direction", "outbound").gte("created_at", new Date(Date.now() - 6e5).toISOString()).limit(2000);
+  const ids = [...new Set((active || []).map((r: Any) => r.team_id))];
+  if (ids.length) {
+    const { data: young } = await db.from("teams").select("id").in("id", ids).gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).is("sending_paused_at", null).is("trusted_at", null);
+    for (const t of young || []) if (await rateHit(`risk-tick:${t.id}`, 600, 1)) await assessTeam(t.id, { event: "Routine check while sending" }).catch((e) => console.error("risk tick", t.id, e));
+  }
   const { data: spikes } = await db.rpc("monitor_volume_spikes");
   for (const r of (spikes || []) as Any[]) await stopForBehaviour(r.team_id, "Sudden jump in sending volume", `${r.last_hour} emails in the last hour against a usual ${Number(r.usual_hourly).toFixed(0)} an hour over the past week.`);
   const { data: linked } = await db.rpc("monitor_linked_to_banned");
@@ -1016,13 +1027,9 @@ async function holdDisposableSignup(c: Ctx) {
   if (!email) return;
   const { data: bad } = await db.rpc("email_is_disposable", { p_email: email });
   if (bad !== true) return;
-  const reason = "Your account was opened with a temporary (disposable) email address, so sending is held for a quick review. Write to support@delivrie.io from a permanent address and tell us what you're sending.";
-  const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
-  if (p) {
-    await notifyPaused(p, reason).catch((e) => console.error("disposable hold notice failed", e));
-    await alertAdmins(`Held ${p.name}: disposable signup`, `${p.name} was created with the disposable address ${email}. Sending is held.\n\nReview it in Admin -> Teams.`).catch(() => {});
-  }
-  throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
+  // Not a pause on its own any more: a signal for the risk score (risk.ts), which bans at 75.
+  const r = await assessTeam(c.teamId, { event: `Signed up with a disposable address (${email})` });
+  if (r.action === "banned") throw new HttpError(403, "account_suspended", "Your account is under review. We've emailed you; if it's legitimate we'll restore it.");
 }
 
 // Outbound content screening for unproven senders (under 14 days old): a pure pattern matcher (outbound_scan.ts) that
@@ -1046,18 +1053,15 @@ async function holdPhishingContent(c: Ctx, bodies: Any[]) {
     if (r.verdict !== "clean") { hit = r; break; }
   }
   if (!hit || (await setting("spam_guard")) === "observe") return;
-  const reason = "Sending is held for a quick review: this message looks like a phishing or scam template. If it's a legitimate email, write to support@delivrie.io and we'll clear your account.";
-  const { data: p } = await db.from("teams").update({ sending_paused_at: new Date().toISOString(), sending_paused_reason: reason }).eq("id", c.teamId).is("sending_paused_at", null).select("id,name").maybeSingle();
-  if (p) {
-    await notifyPaused(p, reason).catch((e) => console.error("phishing hold notice failed", e));
-    await alertAdmins(`Held ${p.name}: phishing-shaped content`, `${p.name} (new account) tried to send content flagged as phishing/scam (score ${hit.score}):\n- ${hit.reasons.join("\n- ")}\n\nReview it in Admin -> Teams and resume it if it's legitimate.`).catch(() => {});
-  }
-  throw new HttpError(403, "sending_paused", "Sending is held for a quick review. Contact support@delivrie.io.");
+  // Not a pause on its own any more: a signal for the risk score (risk.ts), which bans at 75.
+  const r = await assessTeam(c.teamId, { scan: hit as Any, event: `Phishing-shaped content from a new account: ${hit.reasons.slice(0, 2).join("; ")}` });
+  if (r.action === "banned") throw new HttpError(403, "account_suspended", "Your account is under review. We've emailed you; if it's legitimate we'll restore it.");
 }
 
 setAbuseDeps({
   alertAdmins: (s, t) => alertAdmins(s, t).catch(() => {}),
   onIpBlocked: (ip) => { blocked.ips.add(ip); },
+  domainRegistered: (name) => domainRegistered(name),
   // Every stopped account is told it's under review, whoever they are (genuine customers get their account back).
   notifyReview: async (t) => {
     const to = await teamAdminEmails(t.id);
@@ -1367,6 +1371,7 @@ route("POST", "/domains", async (_r, c, _p, _u, b) => {
   if (taken && taken.team_id !== c.teamId) throw new HttpError(409, "domain_in_use", `${want} is already added to another Delivrie team. If it's yours, claim it by proving you control its DNS.`);
   await checkNewDomain(c, want);
   const d = await createDomain(c.teamId, String(b?.name || ""), b?.region || "eu-west-1", b || {});
+  waitUntil(stopForBehaviour(c.teamId, `Added the domain ${d.name}`, "").then(() => {}, () => {}));
   await emit(c.teamId, "domain.created", { id: d.id, name: d.name, status: d.status, region: d.region });
   return domainOut(d);
 });
@@ -2270,6 +2275,7 @@ route("POST", "/admin/teams/:id/action", dash(async (_r, c, p, _u, b) => {
   }
   if (a === "cancel_queued") { const { data } = await db.from("emails").update({ status: "canceled", held_reason: null }).eq("team_id", p.id).eq("direction", "outbound").in("status", ["queued", "scheduled", "held"]).select("id"); return { canceled: data?.length || 0 }; }
   // Trusted sender: never screened, held, stopped or banned automatically (abuse_guard.ts teamHasStaff).
+  if (a === "rescore") { const risk = await computeRisk(p.id, null, domainRegistered); return { ok: true, risk }; }
   if (a === "trust" || a === "untrust") {
     await db.from("teams").update({ trusted_at: a === "trust" ? new Date().toISOString() : null, ...(a === "trust" ? { volume_approved_at: new Date().toISOString(), sending_paused_at: null, sending_paused_reason: null } : {}) }).eq("id", p.id);
     if (a === "trust") await db.rpc("restore_after_unban", { p_teams: [p.id] }).then(() => {}, () => {});
