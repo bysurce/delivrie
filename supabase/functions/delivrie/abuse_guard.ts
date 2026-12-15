@@ -56,10 +56,36 @@ export async function teamHasStaff(teamId: string | null | undefined) {
   return staff;
 }
 
+// What counts as bulk. Only bulk sending is screened, held, capped or scored on its content: broadcasts always, and
+// API sending once it's clearly a blast (over 50 recipients in one request, or over 300 emails in an hour). One-to-one
+// email from an app (sign-up confirmations, OTP codes, password resets, receipts, invites) always goes out freely.
+export const BULK_PER_REQUEST = 50, BULK_PER_HOUR = 300;
+const bulkCache = new Map<string, { at: number; n: number }>();
+export async function isBulkSend(teamId: string, adding: number): Promise<boolean> {
+  if (adding > BULK_PER_REQUEST) return true;
+  let hit = bulkCache.get(teamId);
+  if (!hit || Date.now() - hit.at > 30_000) {
+    const { count } = await db.from("emails").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("direction", "outbound").is("broadcast_id", null).gte("created_at", new Date(Date.now() - 36e5).toISOString());
+    hit = { at: Date.now(), n: count || 0 };
+    bulkCache.set(teamId, hit);
+  }
+  return hit.n + adding > BULK_PER_HOUR;
+}
+const addrCount = (v: Any) => Array.isArray(v) ? v.length : v ? String(v).split(",").filter((x) => x.trim()).length : 0;
+export function recipientCount(body: Any): number {
+  const list = Array.isArray(body) ? body : Array.isArray(body?.emails) ? body.emails : [body];
+  return list.reduce((n: number, b: Any) => n + Math.max(1, addrCount(b?.to) + addrCount(b?.cc) + addrCount(b?.bcc)), 0);
+}
+
 /** Runs before every handler. Throws (after banning) when the content is a scam. */
 export async function guardContent(c: Ctx, method: string, path: string, body: Any) {
   if (method === "GET" || !GUARDED.test(path)) return;
   if (await isStaff(c.userId) || await teamHasStaff(c.teamId)) return;
+  // Only bulk sending is screened: broadcasts, and API sends that are clearly a blast. Everything else goes freely.
+  if (!/^\/broadcasts\b/.test(path)) {
+    if (!(method === "POST" && /^\/emails(\/batch)?$/.test(path))) return;
+    if (!(await isBulkSend(c.teamId, recipientCount(body)))) return;
+  }
   // Broadcasts and templates are saved straight from the dashboard; sending or publishing one screens what's stored.
   const stored = path.match(/^\/(broadcasts|templates)\/([^/]+)\/(send|publish)$/);
   if (stored) {

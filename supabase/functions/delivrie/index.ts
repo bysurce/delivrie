@@ -25,7 +25,7 @@ import { screenEmail } from "./armor.ts";
 import { scanOutbound } from "./outbound_scan.ts";
 import { releaseSpam, setSpamPauseHook } from "./spam_guard.ts";
 import { computeRisk } from "./risk.ts";
-import { assessTeam, banEvader, guardContent, setAbuseDeps, stopForBehaviour, stopForReview, teamExempt } from "./abuse_guard.ts";
+import { assessTeam, banEvader, guardContent, isBulkSend, setAbuseDeps, stopForBehaviour, stopForReview, teamExempt } from "./abuse_guard.ts";
 import { activeRules, domainIsKnownScam, forgetRules, learnFromBan } from "./abuse_rules.ts";
 import { initAgent } from "./agent.ts";
 import { registerDedicated } from "./dedicated.ts";
@@ -558,13 +558,20 @@ async function sendEmails(c: Ctx, bodies: Any[], idem: string | null, batch = fa
     if (prev) return prev;
   }
   await assertNotPaused(c);
-  await assertNewAccountVolume(c, bodies.reduce((n: number, b: Any) => n + Math.max(1, asArray(b?.to).length), 0));
-  await holdNewListBlast(c, bodies);
-  await holdDisposableSignup(c);
-  await holdPhishingContent(c, bodies);
+  // One-to-one app email (sign-ups, OTP codes, password resets, receipts) goes out freely: no new-account caps, holds
+  // or content screening. Those apply only when this is bulk sending (abuse_guard.ts isBulkSend).
+  const recipients = bodies.reduce((n: number, b: Any) => n + Math.max(1, asArray(b?.to).length + asArray(b?.cc).length + asArray(b?.bcc).length), 0);
+  const bulk = await isBulkSend(c.teamId, recipients);
+  if (bulk) {
+    await assertNewAccountVolume(c, recipients);
+    await holdNewListBlast(c, bodies);
+    await holdDisposableSignup(c);
+    await holdPhishingContent(c, bodies);
+  }
   await checkQuota(c, bodies.length);
   const rows = [];
   for (let i = 0; i < bodies.length; i++) rows.push(await prepareEmail(c, bodies[i], keys ? keys[i] : null));
+  if (bulk) for (const r of rows as Any[]) r.screening = { ...(r.screening || {}), bulk: true };
   // The key's own limits, recipient rule and approval threshold (see guardrails.ts).
   await applyKeyRules(c.apiKey, c.teamId, rows);
   const { data, error } = await db.from("emails").insert(rows).select("id,status,team_id");
