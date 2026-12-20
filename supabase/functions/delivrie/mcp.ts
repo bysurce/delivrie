@@ -204,7 +204,11 @@ export async function handleMcp(req: Request, call: Call): Promise<Response> {
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...CORS, allow: "POST, DELETE" } });
   const msg = await req.json().catch(() => null);
   if (!msg) return new Response(JSON.stringify(rpcErr(null, -32700, "Parse error")), { status: 400, headers });
-  const SERVER_INFO = { name: "delivrie", title: "Delivrie", version: "1.1.1", websiteUrl: "https://delivrie.io" };
+  // icons: what Claude, ChatGPT and other clients show for Delivrie (MCP Implementation.icons).
+  const SERVER_INFO = { name: "delivrie", title: "Delivrie", version: "1.2.0", websiteUrl: "https://delivrie.io", icons: [
+    { src: "https://delivrie.io/assets/delivrie-icon.png", mimeType: "image/png", sizes: ["512x512"] },
+    { src: "https://delivrie.io/assets/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+  ] };
   const handle = async (m: Any) => {
     if (m.id === undefined) return null; // notification
     // 2026-07-28: the version comes with each request; results say they're complete and who answered.
@@ -219,7 +223,7 @@ export async function handleMcp(req: Request, call: Call): Promise<Response> {
       case "server/discover": return rpc(m.id, { supportedVersions: SUPPORTED, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
       case "initialize": {
         const want = m.params?.protocolVersion;
-        return rpc(m.id, { protocolVersion: HANDSHAKE.includes(want) ? want : HANDSHAKE[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "delivrie", title: "Delivrie", version: "1.1.1", websiteUrl: "https://delivrie.io" }, instructions: INSTRUCTIONS });
+        return rpc(m.id, { protocolVersion: HANDSHAKE.includes(want) ? want : HANDSHAKE[0], capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
       }
       case "ping": return rpc(m.id, {});
       case "tools/list": return rpc(m.id, { tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } })), ttlMs: 3_600_000, cacheScope: "private" });
