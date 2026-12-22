@@ -1,0 +1,50 @@
+Delivrie
+Copyright (c) 2026 Surce Inc
+
+This repository contains two kinds of material under different terms.
+
+1. Open-source parts (MIT License)
+
+The following directories are licensed under the MIT License, set out in
+full below:
+
+  - integrations/agent-plugin/   (the Delivrie plugin for Cursor, Claude
+                                  and other coding agents)
+  - integrations/n8n/
+  - integrations/zapier/
+  - skills/
+  - sdk/                         (each SDK also carries its own LICENSE)
+
+MIT License
+
+Copyright (c) 2026 Surce Inc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. Everything else (all rights reserved)
+
+All other files in this repository, including the Delivrie platform code
+(app/, supabase/, smtp/, pages/, tools/, scripts/, web.ts and the remaining
+integrations), the documentation and content, and the Delivrie name, logos
+and other brand assets (assets/), are Copyright (c) 2026 Surce Inc. All
+rights reserved. They are published for reference only, and no licence to
+use, copy, modify or distribute them is granted except as Surce Inc agrees
+in writing.
+
+Questions: support@delivrie.io
