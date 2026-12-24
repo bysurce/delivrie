@@ -228,7 +228,9 @@ export function registerStaffMail(route: Route, d: Deps) {
     const address = `${local}@${dom.name}`;
     const name = String(b?.name || "").replace(/[\r\n<>"]/g, "").trim().slice(0, 80);
     if (!name) throw bad("Enter the person's name (or the mailbox's, like Support)");
-    const problem = passwordProblem(b?.password);
+    // No password: the mailbox only keeps and forwards mail until an admin sets one.
+    const hasPw = b?.password !== undefined && b?.password !== null && b?.password !== "";
+    const problem = hasPw ? passwordProblem(b.password) : null;
     if (problem) throw bad(problem);
     const forward = addrList(b?.forward_to, "Forward to").map((a) => emailOnly(a).toLowerCase()).filter((a) => a !== address);
     const { data: taken } = await db.from("staff_mailboxes").select("id").eq("address", address).maybeSingle();
@@ -241,8 +243,10 @@ export function registerStaffMail(route: Route, d: Deps) {
       if (error) throw bad(error.message);
       ib = made;
     }
-    const { data: row, error } = await db.from("staff_mailboxes").insert({ team_id: dom.team_id, inbox_id: ib!.id, address, password_hash: await hashPassword(String(b.password)), password_set_at: new Date().toISOString(), must_change: b?.must_change !== false, forward_to: forward, created_by: c.userId }).select("*").single();
+    const { data: row, error } = await db.from("staff_mailboxes").insert({ team_id: dom.team_id, inbox_id: ib!.id, address, password_hash: hasPw ? await hashPassword(String(b.password)) : null, password_set_at: hasPw ? new Date().toISOString() : null, must_change: b?.must_change !== false, forward_to: forward, created_by: c.userId }).select("*").single();
     if (error) throw bad(error.message);
+    const { data: full } = await db.from("domains").select("receiving_mode,receiving_addresses").eq("id", dom.id).single();
+    if (full?.receiving_mode === "specific" && !(full.receiving_addresses || []).includes(address)) await db.from("domains").update({ receiving_addresses: [...(full.receiving_addresses || []), address] }).eq("id", dom.id);
     return (await adminOut([row]))[0];
   }));
   route("PATCH", "/admin/staff-mail/:id", d.dash(async (_r: Request, c: Any, p: Any, _u: URL, b: Any) => {

@@ -453,10 +453,10 @@ async function staffMail(body) {
       <div class="row-flex" style="margin-bottom:14px"><span class="grow"></span><button class="btn btn-primary btn-sm" data-new>${icon("plus", 13)} New mailbox</button></div>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Mailbox</th><th>Status</th><th>Forwards a copy to</th><th>Last sign-in</th><th></th></tr></thead><tbody>${rows.map((m) => `<tr>
         <td><div>${esc(m.name)}</div><div class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(m.address)}</div></td>
-        <td>${m.disabled ? badge("Turned off", "red") : m.must_change_password ? badge("Temporary password", "orange") : badge("Active", "green")}${m.signed_in_sessions ? ` <span class="dim">${num(m.signed_in_sessions)} signed in</span>` : ""}</td>
+        <td>${m.disabled ? badge("Turned off", "red") : !m.has_password ? badge("Forwarding only", "gray") : m.must_change_password ? badge("Temporary password", "orange") : badge("Active", "green")}${m.signed_in_sessions ? ` <span class="dim">${num(m.signed_in_sessions)} signed in</span>` : ""}</td>
         <td class="muted">${m.forward_to.length ? esc(m.forward_to.join(", ")) : "—"}</td>
         <td class="muted">${m.last_login_at ? ago(m.last_login_at) : "Never"}</td>
-        <td style="text-align:right;white-space:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${m.id}">Edit</button><button class="btn btn-ghost btn-sm" data-reset="${m.id}">Reset password</button><button class="btn btn-ghost btn-sm" data-toggle="${m.id}" data-off="${m.disabled ? "1" : ""}">${m.disabled ? "Turn on" : "Turn off"}</button></td></tr>`).join("")}</tbody></table></div>`
+        <td style="text-align:right;white-space:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${m.id}">Edit</button><button class="btn btn-ghost btn-sm" data-reset="${m.id}">${m.has_password ? "Reset password" : "Set password"}</button><button class="btn btn-ghost btn-sm" data-toggle="${m.id}" data-off="${m.disabled ? "1" : ""}">${m.disabled ? "Turn on" : "Turn off"}</button></td></tr>`).join("")}</tbody></table></div>`
         : `<div class="card">${emptyState({ icon: "mail", title: "No mailboxes yet", desc: "Create one for each person or shared address (support@, billing@…)." })}</div>`}`;
     body._rows = rows;
   };
@@ -467,11 +467,11 @@ async function staffMail(body) {
       fields: [
         { name: "local", label: "Address", placeholder: "firstname", hint: "Before the @. Lowercase letters, numbers, dots or dashes." },
         { name: "name", label: "Name", placeholder: "Ada Obi, or Support" },
-        { name: "password", label: "Temporary password", type: "password", autocomplete: "new-password", hint: pwHint },
+        { name: "password", label: "Temporary password", type: "password", autocomplete: "new-password", optional: true, hint: `${pwHint} Leave empty for an address that only keeps and forwards mail.` },
         { name: "forward_to", label: "Also forward a copy to", optional: true, placeholder: "someone@gmail.com", hint: "Comma-separated. Useful for shared addresses while people move over." },
       ],
-      validate: (v) => !!v.local && !!v.name && (v.password || "").length >= 10,
-      onSubmit: async (v) => { await api("POST", "/admin/staff-mail", { ...v, forward_to: v.forward_to || [] }); toast("Mailbox created", "ok"); },
+      validate: (v) => !!v.local && !!v.name && (!v.password || v.password.length >= 10),
+      onSubmit: async (v) => { await api("POST", "/admin/staff-mail", { ...v, password: v.password || null, forward_to: v.forward_to || [] }); toast("Mailbox created", "ok"); },
     });
     await load();
   });
