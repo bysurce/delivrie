@@ -42,6 +42,7 @@ import { emailPreviews } from "../_shared/email-previews.ts";
 import { publicStatus, runStatusChecks } from "./status.ts";
 import { nextAccountReadiness, prepareNextAccount } from "./account_move.ts";
 import { runChangelog } from "./changelog.ts";
+import { MAIL_SESSION_ROUTES, registerStaffMail, staffMailPublic } from "./staff_mail.ts";
 import { applyKeyRules, checkBroadcastApproval, hasGuardrails, KEY_COLUMNS, keyRulesFrom, needPerson, releaseHeld, setSendingHeld } from "./guardrails.ts";
 
 interface Ctx { viewOnly?: boolean; teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string; inboxScope?: string[] | null; podId?: string | null }
@@ -1474,7 +1475,7 @@ route("GET", "/audit-logs", async (_r, c, _p, url) => {
 });
 
 // api keys
-route("GET", "/api-keys", async (_r, c) => { needFull(c); const { data } = await db.from("api_keys").select(KEY_COLUMNS).eq("team_id", c.teamId).order("created_at", { ascending: false }); return list(data || []); });
+route("GET", "/api-keys", async (_r, c) => { needFull(c); const { data } = await db.from("api_keys").select(KEY_COLUMNS).eq("team_id", c.teamId).eq("mail_session", false).order("created_at", { ascending: false }); return list(data || []); });
 route("POST", "/api-keys", async (_r, c, _p, _u, b) => {
   needFull(c);
   const name = String(b?.name || "").trim();
@@ -1944,6 +1945,8 @@ const staffOnly = async (c: Ctx) => {
   const { data } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).in("role", ["owner", "admin"]).maybeSingle() : { data: null };
   if (!data) throw forbidden("Only Delivrie owners and admins can do this");
 };
+// Staff mail (mail.delivrie.io): Delivrie employees' own mailboxes (staff_mail.ts).
+registerStaffMail(route, { sendEmails, dash, staffOnly });
 route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
 route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
 // Moving sending to the new AWS account (account_move.ts): readiness, then set up every domain there. Owners and admins only.
@@ -2769,6 +2772,8 @@ async function handle(req: Request): Promise<Response> {
       return json({ data: out });
     }
     if (path === "/docs") return json({ docs: DOCS });
+    const staffLogin = await staffMailPublic(req, path, clientIp(req));
+    if (staffLogin) return json(staffLogin);
     const oauth = await oauthPublic(req, path);
     if (oauth) return oauth;
     const pub = await publicRoutes(req, path, url);
@@ -3091,7 +3096,10 @@ async function dispatch(req: Request, c: Ctx, method: string, path: string, body
     const match = path.match(re);
     if (!match) continue;
     const params = Object.fromEntries(keys.map((k, i) => [k, match[i + 1]]));
-    if (c.inboxScope && !INBOX_KEY_ROUTES.some(([mm, r]) => (mm === "*" || mm === method) && r.test(path))) {
+    // A staff mail sign-in (mail.delivrie.io) only reads and answers its own mail.
+    if (c.apiKey?.mail_session) {
+      if (!MAIL_SESSION_ROUTES.some(([mm, r]) => (mm === "*" || mm === method) && r.test(path)) && !(method === "POST" && path === "/emails")) throw new HttpError(403, "restricted_api_key", "Mail sign-ins can only read and send this mailbox's mail.");
+    } else if (c.inboxScope && !INBOX_KEY_ROUTES.some(([mm, r]) => (mm === "*" || mm === method) && r.test(path))) {
       throw new HttpError(403, "restricted_api_key", c.podId ? "This API key is limited to one pod. It can use /inboxes, /inbox/*, its pod, and send or read emails from its inboxes' addresses." : "This API key is limited to one inbox. It can use /inboxes, /inbox/*, and send or read emails from its address.");
     }
     if (c.scopes && !scopeAllows(c.scopes, method, path)) { waitUntil(agentBlocked(c, method, path, "Not in the app’s approved scopes")); throw new HttpError(403, "insufficient_scope", `This connected app wasn't given access to ${method} ${path}. Reconnect it and approve the ${method === "GET" ? "read" : path.startsWith("/emails") ? "send" : "manage"} scope.`); }

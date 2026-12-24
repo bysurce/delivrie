@@ -84,6 +84,8 @@ export default async function middleware(request) {
     if (/\/(webhook|webhooks\/[a-z]+|cron(\/[a-z]+)?|ses|status\/run)\/?$/.test(url.pathname)) return new Response(null, { headers: { 'x-middleware-next': '1' } });
     return billing(request);
   }
+  // mail.delivrie.io is Delivrie Mail, the staff web mail app: every page there is the app.
+  if (url.hostname === 'mail.delivrie.io') return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/mail/index.html', url).toString() } });
   // Delivrie Wrapped: the share page carries the developer's own title and card, so X and LinkedIn show their year.
   const wm = /^\/wrapped(?:\/([A-Za-z0-9-]{1,39}))?\/?$/.exec(url.pathname);
   if (wm) return wrappedPage(url, wm[1]);

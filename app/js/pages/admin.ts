@@ -9,7 +9,7 @@ import { abuseRules, customerMessages, noticesTab } from "./admin-god.js";
 // Roles: owner (everything, manages admins), admin (everything else), viewer (read-only usage oversight).
 // The database enforces this; the page only hides what a role can't use.
 // "support" (answer customers) and "everyone" (any admin role) sit outside the viewer < admin < owner ladder.
-const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["spam", "Spam review", "admin"], ["rules", "Abuse rules", "admin"], ["messages", "Message customers", "admin"], ["notices", "Banners", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
+const TABS = [["overview", "Overview", "viewer"], ["users", "Users", "viewer"], ["teams", "Teams", "viewer"], ["domains", "Domains", "viewer"], ["blocked", "Blocked IPs", "admin"], ["spam", "Spam review", "admin"], ["rules", "Abuse rules", "admin"], ["messages", "Message customers", "admin"], ["notices", "Banners", "admin"], ["revenue", "Revenue", "viewer"], ["support", "Support", "support"], ["leaderboard", "Leaderboard", "everyone"], ["inbox", "Inbox", "admin"], ["staff-mail", "Staff mail", "admin"], ["dedicated-ips", "Dedicated IPs", "viewer"], ["website", "Website", "admin"], ["aws-move", "AWS account move", "admin"], ["admins", "Admins", "owner"]];
 const RANK = { support: 0, viewer: 1, admin: 2, owner: 3 };
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", viewer: "Usage viewer", support: "Support" };
 let ROLE = null;
@@ -33,10 +33,10 @@ export default async function admin(ctx) {
   if (!ROLE) { root.innerHTML = ""; ctx.navigate("/emails", { replace: true }); return; }
   const tab = ctx.params.tab || (ROLE === "support" ? "support" : "overview");
   // Figma Admin 774:69: its own sidebar (grouped like the customer app), a header bar per page, then the page.
-  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["spam", "rules", "blocked", "dedicated-ips"]], ["Communicate", ["messages", "notices"]], ["Money", ["revenue"]], ["Support", ["support", "inbox"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
-  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", spam: "Spam review", rules: "Abuse rules", messages: "Message customers", notices: "Banners", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
-  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", spam: "alert", rules: "shield", messages: "mail", notices: "bell", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
-  const TITLE = { overview: "Platform overview" };
+  const GROUPS: [string | null, string[]][] = [[null, ["overview"]], ["Customers", ["teams", "domains", "users"]], ["Trust & safety", ["spam", "rules", "blocked", "dedicated-ips"]], ["Communicate", ["messages", "notices"]], ["Money", ["revenue"]], ["Support", ["support", "inbox", "staff-mail"]], ["Platform", ["leaderboard", "website", "aws-move", "admins"]]];
+  const NAME = { overview: "Overview", domains: "Domains", teams: "Workspaces", users: "Users", blocked: "Blocked IPs", spam: "Spam review", rules: "Abuse rules", messages: "Message customers", notices: "Banners", "dedicated-ips": "Dedicated IPs", revenue: "Billing", support: "Support", inbox: "Inbox", "staff-mail": "Staff mail", leaderboard: "Leaderboard", website: "Website", "aws-move": "AWS account move", admins: "Admins" };
+  const ICON = { overview: "chart", domains: "globe", teams: "layers", users: "users", blocked: "shield", spam: "alert", rules: "shield", messages: "mail", notices: "bell", "dedicated-ips": "globe", revenue: "card", support: "help", inbox: "inbox", "staff-mail": "mail", leaderboard: "list", website: "globe", "aws-move": "layers", admins: "key" };
+  const TITLE = { overview: "Platform overview", "staff-mail": "Staff mail (mail.delivrie.io)" };
   const vis = (k) => { const t = TABS.find((x) => x[0] === k); return t && can(t[2]); };
   const nav = GROUPS.map(([g, ks]) => { const items = ks.filter(vis); if (!items.length) return ""; return (g ? `<div class="nav-sec">${g}</div>` : "") + items.map((k) => `<a class="nav-item${k === tab ? " on" : ""}" href="/admin/${k === "overview" ? "" : k}" data-ic="${ICON[k]}">${icon(ICON[k], 15)}<span>${NAME[k]}</span>${k === "support" ? "<span data-support-count></span>" : ""}</a>`).join(""); }).join("");
   root.innerHTML = `<div class="shell admin-shell">
@@ -62,7 +62,7 @@ export default async function admin(ctx) {
   }
 
   if (can("support")) api("GET", "/support/admin/unread").then((r) => { const n = r.waiting || r.unread_threads; const a = root.querySelector("[data-support-count]"); if (a && n) a.innerHTML = ` <span class="badge yellow" style="margin-left:4px" title="${r.waiting ? `${r.waiting} waiting to be accepted` : "unread"}">${n}</span>`; }).catch(() => {});
-  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, spam: spamReview, rules: abuseRules, messages: customerMessages, notices: noticesTab, "aws-move": awsMove, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
+  const fn = { overview, domains: adminDomains, users, teams, blocked, revenue, support, leaderboard, inbox, website, admins, spam: spamReview, rules: abuseRules, messages: customerMessages, notices: noticesTab, "aws-move": awsMove, "staff-mail": staffMail, "dedicated-ips": (b) => adminDedicated(b, can("admin")) }[tab];
   const need = TABS.find((t) => t[0] === tab)?.[2];
   if (!fn || !need || !can(need)) return ctx.navigate(ROLE === "support" ? "/admin/support" : "/admin", { replace: true });
   try { await fn(body, ctx); } catch (e) { errToast(e); body.innerHTML = `<div class="card">${emptyState({ icon: "alert", title: "Couldn't load", desc: esc(e.message) })}</div>`; }
@@ -438,6 +438,68 @@ async function blocked(body) {
   };
   on(body, "click", "[data-unblock]", async (_e, b) => {
     try { await rpc("admin_unblock_ip", { p_ip: b.dataset.unblock }); toast("Unblocked", "ok"); await load(); } catch (e) { errToast(e); }
+  });
+  await load();
+}
+
+// ---------------------------------------------------------------- staff mail
+// Mailboxes for Delivrie employees (name@delivrie.io) with their own password, used at mail.delivrie.io.
+async function staffMail(body) {
+  const pwHint = "At least 10 characters. They'll be asked to choose their own the first time they sign in.";
+  const load = async () => {
+    const r = await api("GET", "/admin/staff-mail");
+    const rows = r.data || [];
+    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Each mailbox is an @${esc(r.domain)} address with its own password. People sign in at <a href="https://mail.delivrie.io" target="_blank" rel="noopener" style="text-decoration:underline">mail.delivrie.io</a> to read, reply and send. Receiving: <b>${esc(r.receiving)}</b>.</p>
+      <div class="row-flex" style="margin-bottom:14px"><span class="grow"></span><button class="btn btn-primary btn-sm" data-new>${icon("plus", 13)} New mailbox</button></div>
+      ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Mailbox</th><th>Status</th><th>Forwards a copy to</th><th>Last sign-in</th><th></th></tr></thead><tbody>${rows.map((m) => `<tr>
+        <td><div>${esc(m.name)}</div><div class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(m.address)}</div></td>
+        <td>${m.disabled ? badge("Turned off", "red") : m.must_change_password ? badge("Temporary password", "orange") : badge("Active", "green")}${m.signed_in_sessions ? ` <span class="dim">${num(m.signed_in_sessions)} signed in</span>` : ""}</td>
+        <td class="muted">${m.forward_to.length ? esc(m.forward_to.join(", ")) : "—"}</td>
+        <td class="muted">${m.last_login_at ? ago(m.last_login_at) : "Never"}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${m.id}">Edit</button><button class="btn btn-ghost btn-sm" data-reset="${m.id}">Reset password</button><button class="btn btn-ghost btn-sm" data-toggle="${m.id}" data-off="${m.disabled ? "1" : ""}">${m.disabled ? "Turn on" : "Turn off"}</button></td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="card">${emptyState({ icon: "mail", title: "No mailboxes yet", desc: "Create one for each person or shared address (support@, billing@…)." })}</div>`}`;
+    body._rows = rows;
+  };
+  const find = (id) => (body._rows || []).find((m) => m.id === id);
+  on(body, "click", "[data-new]", async () => {
+    await formModal({
+      title: "New mailbox", submit: "Create mailbox",
+      fields: [
+        { name: "local", label: "Address", placeholder: "firstname", hint: "Before the @. Lowercase letters, numbers, dots or dashes." },
+        { name: "name", label: "Name", placeholder: "Ada Obi, or Support" },
+        { name: "password", label: "Temporary password", type: "password", autocomplete: "new-password", hint: pwHint },
+        { name: "forward_to", label: "Also forward a copy to", optional: true, placeholder: "someone@gmail.com", hint: "Comma-separated. Useful for shared addresses while people move over." },
+      ],
+      validate: (v) => !!v.local && !!v.name && (v.password || "").length >= 10,
+      onSubmit: async (v) => { await api("POST", "/admin/staff-mail", { ...v, forward_to: v.forward_to || [] }); toast("Mailbox created", "ok"); },
+    });
+    await load();
+  });
+  on(body, "click", "[data-edit]", async (_e, b) => {
+    const m = find(b.dataset.edit); if (!m) return;
+    await formModal({
+      title: `Edit ${m.address}`,
+      fields: [{ name: "name", label: "Name", value: m.name }, { name: "forward_to", label: "Also forward a copy to", optional: true, value: m.forward_to.join(", "), hint: "Comma-separated. Leave empty to stop forwarding." }],
+      validate: (v) => !!v.name,
+      onSubmit: async (v) => { await api("PATCH", `/admin/staff-mail/${m.id}`, { name: v.name, forward_to: v.forward_to || [] }); toast("Saved", "ok"); },
+    });
+    await load();
+  });
+  on(body, "click", "[data-reset]", async (_e, b) => {
+    const m = find(b.dataset.reset); if (!m) return;
+    await formModal({
+      title: `Reset password for ${m.address}`, desc: "They'll be signed out everywhere and asked to choose their own password next time.", submit: "Reset password",
+      fields: [{ name: "password", label: "Temporary password", type: "password", autocomplete: "new-password", hint: pwHint }],
+      validate: (v) => (v.password || "").length >= 10,
+      onSubmit: async (v) => { await api("PATCH", `/admin/staff-mail/${m.id}`, { password: v.password }); toast("Password reset", "ok"); },
+    });
+    await load();
+  });
+  on(body, "click", "[data-toggle]", async (_e, b) => {
+    const m = find(b.dataset.toggle); if (!m) return;
+    const off = !b.dataset.off;
+    if (off && !(await confirmModal({ title: `Turn off ${m.address}?`, desc: "They're signed out and can't sign in. Mail to the address is still kept, so you can turn it back on.", confirm: "Turn off" }))) return;
+    try { await api("PATCH", `/admin/staff-mail/${m.id}`, { disabled: off }); toast(off ? "Turned off" : "Turned on", "ok"); await load(); } catch (e) { errToast(e); }
   });
   await load();
 }

@@ -1,0 +1,284 @@
+// Staff mail (mail.delivrie.io): the internal web mail app for Delivrie employees. Not a customer product.
+//
+// A mailbox is an inbox in Delivrie's own team (name@delivrie.io) with a password that an admin sets
+// (Admin → Staff mail). Signing in at mail.delivrie.io checks the password and creates a sign-in session: an API key
+// limited to that one inbox and marked mail_session, hidden from the API keys page and expiring after 30 days. The
+// app then uses the ordinary inbox routes (threads, replies, drafts, search) plus the /staff-mail routes below
+// (sent mail, one email with its attachments, sending with reply headers, password and signature).
+import { type Any, bad, db, emailOnly, forbidden, HttpError, notFound, randomToken, rateHit, sha256 } from "./util.ts";
+import { EMAIL_RE } from "./mime.ts";
+import { attachmentLinks } from "./attachments.ts";
+
+// deno-lint-ignore no-explicit-any
+type Route = (method: string, path: string, h: (req: Request, c: Any, p: Record<string, string>, url: URL, body: Any) => Promise<any>) => void;
+interface Deps {
+  sendEmails: (c: Any, bodies: Any[], idem: string | null) => Promise<{ id: string; status?: string }[]>;
+  dash: (h: Any) => Any;
+  staffOnly: (c: Any) => Promise<void>;
+}
+
+/** The domain staff mailboxes live on. */
+export const STAFF_MAIL_DOMAIN = (Deno.env.get("STAFF_MAIL_DOMAIN") || "delivrie.io").toLowerCase();
+const SESSION_DAYS = 30;
+const ITERATIONS = 150_000;
+const enc = new TextEncoder();
+const b64 = (a: Uint8Array) => btoa(String.fromCharCode(...a));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+// ------------------------------------------------------------------ passwords
+async function derive(pw: string, salt: Uint8Array, iterations: number) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt as BufferSource, iterations }, key, 256));
+}
+/** pbkdf2$<iterations>$<salt>$<hash>, all base64. */
+export async function hashPassword(pw: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${ITERATIONS}$${b64(salt)}$${b64(await derive(pw, salt, ITERATIONS))}`;
+}
+export async function checkPassword(pw: string, stored: string | null) {
+  const [kind, it, salt, hash] = String(stored || "").split("$");
+  if (kind !== "pbkdf2" || !it || !salt || !hash) { await derive(pw, new Uint8Array(16), ITERATIONS); return false; }
+  const got = await derive(pw, unb64(salt), Number(it)), want = unb64(hash);
+  if (got.length !== want.length) return false;
+  let diff = 0; for (let i = 0; i < got.length; i++) diff |= got[i] ^ want[i];
+  return diff === 0;
+}
+/** Why a new password isn't good enough, or null. */
+export function passwordProblem(pw: unknown): string | null {
+  const s = String(pw ?? "");
+  if (s.length < 10) return "Use at least 10 characters for the password";
+  if (s.length > 200) return "Use at most 200 characters for the password";
+  if (/^(.)\1+$/.test(s) || /^(password|1234567890|qwertyuiop)/i.test(s)) return "Choose a password that's harder to guess";
+  return null;
+}
+
+// ------------------------------------------------------------------ sessions
+async function newSession(mb: Any, userAgent: string) {
+  const token = "dlv_" + randomToken(24);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400e3).toISOString();
+  const device = /iphone|ipad/i.test(userAgent) ? "iPhone" : /android/i.test(userAgent) ? "Android" : /mac os/i.test(userAgent) ? "Mac" : /windows/i.test(userAgent) ? "Windows" : "browser";
+  const { error } = await db.from("api_keys").insert({
+    team_id: mb.team_id, name: `Mail sign-in: ${mb.address} (${device})`, prefix: token.slice(0, 8), key_hash: await sha256(token),
+    permission: "full", inbox_id: mb.inbox_id, expires_at: expires, mail_session: true,
+  });
+  if (error) throw new HttpError(500, "internal_error", "Couldn't start the session. Try again.");
+  return { token, expires_at: expires };
+}
+/** Ends a mailbox's sessions (all, or all but one): they stop working at once. Nothing is deleted. */
+async function endSessions(inboxId: string, exceptKeyId: string | null = null) {
+  const now = new Date().toISOString();
+  let q = db.from("api_keys").update({ expires_at: now }).eq("inbox_id", inboxId).eq("mail_session", true).gt("expires_at", now);
+  if (exceptKeyId) q = q.neq("id", exceptKeyId);
+  await q;
+}
+
+/** POST /staff-mail/login, before authentication. Returns null for any other path. */
+export async function staffMailPublic(req: Request, path: string, ip: string | undefined) {
+  if (path !== "/staff-mail/login") return null;
+  if (req.method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST");
+  const b = await req.json().catch(() => ({}));
+  const address = String(b?.email || "").trim().toLowerCase();
+  const pw = String(b?.password || "");
+  if (!EMAIL_RE.test(address) || !pw) throw bad("Enter your email address and password");
+  // 30 tries per network and 10 per mailbox every 15 minutes.
+  if (!(await rateHit(`mail-login-ip:${ip || "unknown"}`, 900, 30)) || !(await rateHit(`mail-login:${address}`, 900, 10)))
+    throw new HttpError(429, "too_many_attempts", "Too many sign-in attempts. Wait 15 minutes and try again.");
+  const { data: mb } = await db.from("staff_mailboxes").select("*").eq("address", address).maybeSingle();
+  const ok = await checkPassword(pw, mb?.password_hash || null);
+  if (!mb || !ok) throw new HttpError(401, "invalid_login", "That email and password don't match. Ask an admin to reset your password if you've forgotten it.");
+  if (mb.disabled_at) throw new HttpError(403, "mailbox_disabled", "This mailbox has been turned off. Ask a Delivrie admin.");
+  const s = await newSession(mb, req.headers.get("user-agent") || "");
+  await db.from("staff_mailboxes").update({ last_login_at: new Date().toISOString() }).eq("id", mb.id);
+  return { ...s, mailbox: await mailboxOut(mb) };
+}
+
+// ------------------------------------------------------------------ shapes
+async function mailboxOut(mb: Any) {
+  const { data: i } = await db.from("inboxes").select("name,display_name,signature_text").eq("id", mb.inbox_id).maybeSingle();
+  return { object: "staff_mailbox", id: mb.id, address: mb.address, name: i?.display_name || i?.name || mb.address, signature: i?.signature_text || "", must_change_password: !!mb.must_change };
+}
+/** The signed-in mailbox: only a mail session key gets one. */
+async function me(c: Any) {
+  if (!c.apiKey?.mail_session || !c.apiKey?.inbox_id) throw forbidden("Sign in at mail.delivrie.io to use this");
+  const { data: mb } = await db.from("staff_mailboxes").select("*").eq("inbox_id", c.apiKey.inbox_id).maybeSingle();
+  if (!mb) throw new HttpError(401, "invalid_api_key", "Session expired. Sign in again.");
+  if (mb.disabled_at) throw new HttpError(401, "mailbox_disabled", "This mailbox has been turned off. Ask a Delivrie admin.");
+  return mb;
+}
+const textOf = (e: Any) => String(e.text || String(e.html || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")).replace(/\s+/g, " ").trim();
+/** An email this mailbox may see: received in its threads, or sent from its address. */
+async function mine(mb: Any, id: string) {
+  if (!isUuid(id)) throw notFound("Email");
+  const { data: e } = await db.from("emails").select("*").eq("team_id", mb.team_id).eq("id", id).maybeSingle();
+  if (!e) throw notFound("Email");
+  if (e.direction === "inbound") {
+    const { data: t } = e.thread_id ? await db.from("inbox_threads").select("inbox_id").eq("id", e.thread_id).maybeSingle() : { data: null };
+    if (t?.inbox_id !== mb.inbox_id) throw notFound("Email");
+  } else if (emailOnly(String(e.from || "")).toLowerCase() !== mb.address) throw notFound("Email");
+  return e;
+}
+const addrList = (v: unknown, field: string) => {
+  const list = (Array.isArray(v) ? v : typeof v === "string" && v.trim() ? v.split(/[,;]/) : []).map((x) => String(x).trim()).filter(Boolean);
+  for (const a of list) if (!EMAIL_RE.test(emailOnly(a))) throw bad(`${a} in ${field} isn't a valid email address`);
+  return list.slice(0, 50);
+};
+
+// ------------------------------------------------------------------ routes
+export function registerStaffMail(route: Route, d: Deps) {
+  route("GET", "/staff-mail/me", async (_r, c) => {
+    const mb = await me(c);
+    const counts: Record<string, number> = {};
+    await Promise.all(["open", "spam"].map(async (s) => {
+      const { count } = await db.from("inbox_threads").select("id", { count: "exact", head: true }).eq("inbox_id", mb.inbox_id).eq("status", s).eq("unread", true);
+      counts[s] = count || 0;
+    }));
+    return { ...(await mailboxOut(mb)), unread: counts };
+  });
+  route("PATCH", "/staff-mail/me", async (_r, c, _p, _u, b) => {
+    const mb = await me(c);
+    const patch: Any = {};
+    if (b?.name !== undefined) { const n = String(b.name || "").replace(/[\r\n<>"]/g, "").trim().slice(0, 80); if (!n) throw bad("Enter your name"); patch.display_name = n; }
+    if (b?.signature !== undefined) patch.signature_text = String(b.signature || "").slice(0, 1000) || null;
+    if (!Object.keys(patch).length) throw bad("Nothing to change");
+    await db.from("inboxes").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", mb.inbox_id);
+    return await mailboxOut(mb);
+  });
+  route("POST", "/staff-mail/logout", async (_r, c) => {
+    await me(c);
+    await db.from("api_keys").update({ expires_at: new Date().toISOString() }).eq("id", c.apiKey.id);
+    return { object: "staff_mailbox", signed_out: true };
+  });
+  route("POST", "/staff-mail/password", async (_r, c, _p, _u, b) => {
+    const mb = await me(c);
+    if (!(await checkPassword(String(b?.current || ""), mb.password_hash))) throw new HttpError(401, "invalid_login", "Your current password isn't right");
+    const problem = passwordProblem(b?.new);
+    if (problem) throw bad(problem);
+    if (String(b.new) === String(b.current)) throw bad("Choose a password different from your current one");
+    await db.from("staff_mailboxes").update({ password_hash: await hashPassword(String(b.new)), password_set_at: new Date().toISOString(), must_change: false }).eq("id", mb.id);
+    await endSessions(mb.inbox_id, c.apiKey.id); // signed out everywhere else
+    return { object: "staff_mailbox", password_changed: true };
+  });
+  // Sent mail: everything sent from this address, newest first (new emails and replies).
+  route("GET", "/staff-mail/sent", async (_r, c, _p, url) => {
+    const mb = await me(c);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 100);
+    let q = db.from("emails").select("id,to,cc,subject,text,html,status,created_at,thread_id").eq("team_id", mb.team_id).eq("direction", "outbound")
+      .ilike("from", `%${mb.address}%`).order("created_at", { ascending: false }).limit(limit);
+    const before = url.searchParams.get("before");
+    if (before && !isNaN(Date.parse(before))) q = q.lt("created_at", new Date(before).toISOString());
+    const search = String(url.searchParams.get("q") || "").replace(/[,%()*\\:"]/g, " ").trim().slice(0, 100);
+    if (search) q = q.or(`subject.ilike.%${search}%,text.ilike.%${search}%`);
+    const { data } = await q;
+    return { object: "list", data: (data || []).map((e: Any) => ({ id: e.id, to: e.to, cc: e.cc, subject: e.subject, snippet: textOf(e).slice(0, 160), status: e.status, thread_id: e.thread_id, created_at: e.created_at })) };
+  });
+  // One email in full (HTML included) with links to download its attachments.
+  route("GET", "/staff-mail/emails/:id", async (_r, c, p) => {
+    const mb = await me(c);
+    const e = await mine(mb, p.id);
+    return { object: "email", id: e.id, direction: e.direction, from: e.from, to: e.to, cc: e.cc, bcc: e.direction === "outbound" ? e.bcc : null, reply_to: e.reply_to, subject: e.subject, html: e.html, text: e.text, status: e.status, thread_id: e.thread_id, created_at: e.created_at, message_id: e.headers?.["message-id"] || null, screening: e.screening && e.screening.verdict !== "safe" ? { verdict: e.screening.verdict, reasons: e.screening.reasons || [] } : null, attachments: await attachmentLinks(e) };
+  });
+  // Send a new email, a reply or a forward from this mailbox. reply_to_email_id threads it with that email.
+  route("POST", "/staff-mail/send", async (_r, c, _p, _u, b) => {
+    const mb = await me(c);
+    const to = addrList(b?.to, "To"), cc = addrList(b?.cc, "Cc"), bcc = addrList(b?.bcc, "Bcc");
+    if (!to.length) throw bad("Add at least one recipient");
+    const subject = String(b?.subject || "").replace(/[\r\n]+/g, " ").trim().slice(0, 300);
+    const text = String(b?.text || "");
+    if (!text.trim() && !b?.html) throw bad("Write a message");
+    const headers: Record<string, string> = {};
+    if (b?.reply_to_email_id) {
+      const orig = await mine(mb, String(b.reply_to_email_id));
+      const mid = orig.headers?.["message-id"];
+      if (mid) { headers["In-Reply-To"] = mid; headers["References"] = [orig.headers?.references, mid].filter(Boolean).join(" ").trim(); }
+    }
+    const atts = Array.isArray(b?.attachments) ? b.attachments.slice(0, 20).map((a: Any) => ({ filename: String(a?.filename || "file").slice(0, 200), content: String(a?.content || ""), ...(a?.content_type ? { content_type: String(a.content_type) } : {}) })) : [];
+    const html = b?.html ? String(b.html) : `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;line-height:1.55;color:#1f1d1e;white-space:pre-wrap">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`;
+    const [out] = await d.sendEmails(c, [{ from: mb.address, to, ...(cc.length ? { cc } : {}), ...(bcc.length ? { bcc } : {}), subject: subject || "(no subject)", text, html, headers, ...(atts.length ? { attachments: atts } : {}), tags: [{ name: "source", value: "staff_mail" }] }], null);
+    return { object: "email", id: out.id, ...(out.status ? { status: out.status } : {}) };
+  });
+
+  // ---------------------------------------------------------------- admin: Admin → Staff mail
+  const adminOut = async (rows: Any[]) => {
+    const ids = rows.map((r) => r.inbox_id);
+    const { data: ibs } = ids.length ? await db.from("inboxes").select("id,name,display_name").in("id", ids) : { data: [] };
+    const now = new Date().toISOString();
+    const { data: sess } = ids.length ? await db.from("api_keys").select("inbox_id").in("inbox_id", ids).eq("mail_session", true).gt("expires_at", now) : { data: [] };
+    return rows.map((r) => {
+      const i = (ibs || []).find((x: Any) => x.id === r.inbox_id);
+      return { id: r.id, address: r.address, name: i?.display_name || i?.name || r.address, has_password: !!r.password_hash, must_change_password: r.must_change, disabled: !!r.disabled_at, forward_to: r.forward_to || [], last_login_at: r.last_login_at, signed_in_sessions: (sess || []).filter((s: Any) => s.inbox_id === r.inbox_id).length, created_at: r.created_at };
+    });
+  };
+  const staffDomain = async () => {
+    const { data } = await db.from("domains").select("id,team_id,name,status,receiving_enabled,receiving_subdomain").eq("name", STAFF_MAIL_DOMAIN).limit(1).maybeSingle();
+    if (!data) throw new HttpError(503, "not_configured", `${STAFF_MAIL_DOMAIN} isn't set up as a domain`);
+    return data;
+  };
+  route("GET", "/admin/staff-mail", d.dash(async (_r: Request, c: Any) => {
+    await d.staffOnly(c);
+    const dom = await staffDomain();
+    const { data } = await db.from("staff_mailboxes").select("*").eq("team_id", dom.team_id).order("address");
+    return { object: "list", domain: dom.name, receiving: dom.receiving_enabled ? (dom.receiving_subdomain ? `in.${dom.name} only (mail for @${dom.name} still goes elsewhere)` : "all mail") : "off", data: await adminOut(data || []) };
+  }));
+  route("POST", "/admin/staff-mail", d.dash(async (_r: Request, c: Any, _p: Any, _u: URL, b: Any) => {
+    await d.staffOnly(c);
+    const dom = await staffDomain();
+    const local = String(b?.local || b?.address || "").trim().toLowerCase().replace(new RegExp(`@${STAFF_MAIL_DOMAIN.replace(/\./g, "\\.")}$`), "");
+    if (!/^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/.test(local)) throw bad("Use letters, numbers, dots, dashes or underscores for the address (before the @)");
+    const address = `${local}@${dom.name}`;
+    const name = String(b?.name || "").replace(/[\r\n<>"]/g, "").trim().slice(0, 80);
+    if (!name) throw bad("Enter the person's name (or the mailbox's, like Support)");
+    const problem = passwordProblem(b?.password);
+    if (problem) throw bad(problem);
+    const forward = addrList(b?.forward_to, "Forward to").map((a) => emailOnly(a).toLowerCase()).filter((a) => a !== address);
+    const { data: taken } = await db.from("staff_mailboxes").select("id").eq("address", address).maybeSingle();
+    if (taken) throw new HttpError(409, "already_exists", `${address} already has a mailbox`);
+    // Reuse an inbox that already has this address in Delivrie's team, else make one.
+    let { data: ib } = await db.from("inboxes").select("id,team_id").eq("address", address).maybeSingle();
+    if (ib && ib.team_id !== dom.team_id) throw new HttpError(409, "already_exists", `${address} is used by another workspace`);
+    if (!ib) {
+      const { data: made, error } = await db.from("inboxes").insert({ team_id: dom.team_id, domain_id: dom.id, address, name, display_name: name, description: "Staff mail (mail.delivrie.io)", created_by: c.userId }).select("id,team_id").single();
+      if (error) throw bad(error.message);
+      ib = made;
+    }
+    const { data: row, error } = await db.from("staff_mailboxes").insert({ team_id: dom.team_id, inbox_id: ib!.id, address, password_hash: await hashPassword(String(b.password)), password_set_at: new Date().toISOString(), must_change: b?.must_change !== false, forward_to: forward, created_by: c.userId }).select("*").single();
+    if (error) throw bad(error.message);
+    return (await adminOut([row]))[0];
+  }));
+  route("PATCH", "/admin/staff-mail/:id", d.dash(async (_r: Request, c: Any, p: Any, _u: URL, b: Any) => {
+    await d.staffOnly(c);
+    if (!isUuid(p.id)) throw notFound("Mailbox");
+    const { data: mb } = await db.from("staff_mailboxes").select("*").eq("id", p.id).maybeSingle();
+    if (!mb) throw notFound("Mailbox");
+    const patch: Any = {};
+    if (b?.password !== undefined) {
+      const problem = passwordProblem(b.password);
+      if (problem) throw bad(problem);
+      Object.assign(patch, { password_hash: await hashPassword(String(b.password)), password_set_at: new Date().toISOString(), must_change: b?.must_change !== false });
+    }
+    if (typeof b?.disabled === "boolean") patch.disabled_at = b.disabled ? (mb.disabled_at || new Date().toISOString()) : null;
+    if (b?.forward_to !== undefined) patch.forward_to = addrList(b.forward_to, "Forward to").map((a) => emailOnly(a).toLowerCase()).filter((a) => a !== mb.address);
+    if (b?.name !== undefined) {
+      const n = String(b.name || "").replace(/[\r\n<>"]/g, "").trim().slice(0, 80);
+      if (!n) throw bad("Enter a name");
+      await db.from("inboxes").update({ name: n, display_name: n, updated_at: new Date().toISOString() }).eq("id", mb.inbox_id);
+    }
+    if (Object.keys(patch).length) await db.from("staff_mailboxes").update(patch).eq("id", mb.id);
+    // A new password or a turned-off mailbox signs it out everywhere.
+    if (patch.password_hash || patch.disabled_at) await endSessions(mb.inbox_id);
+    const { data: row } = await db.from("staff_mailboxes").select("*").eq("id", mb.id).single();
+    return (await adminOut([row]))[0];
+  }));
+}
+
+/** Extra forwarding addresses for a staff mailbox (send.ts adds them to the domain's own). */
+export async function staffForwards(teamId: string, rcpt: string): Promise<string[]> {
+  const { data } = await db.from("staff_mailboxes").select("forward_to,disabled_at").eq("team_id", teamId).eq("address", emailOnly(rcpt).toLowerCase()).maybeSingle();
+  return data?.forward_to || [];
+}
+
+/** What a mail session key may call: the inbox routes it needs, and nothing that changes the inbox's settings. */
+export const MAIL_SESSION_ROUTES: [string, RegExp][] = [
+  ["*", /^\/staff-mail\//], ["GET", /^\/inbox\/threads$/], ["GET", /^\/inbox\/threads\/[^/]+$/], ["PATCH", /^\/inbox\/threads\/[^/]+$/],
+  ["POST", /^\/inbox\/threads\/[^/]+\/reply$/], ["GET", /^\/inbox\/search$/], ["GET", /^\/inbox\/labels$/], ["*", /^\/inbox\/drafts(\/[^/]+(\/send)?)?$/],
+];

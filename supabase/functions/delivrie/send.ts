@@ -11,6 +11,7 @@ import { addGlobalSuppression, screenRecipients } from "./hygiene.ts";
 import { TENANTS_ENABLED, tenantForSend, forgetTenantDomain } from "./tenants.ts";
 import { storeAttachments } from "./attachments.ts";
 import { spamCheck } from "./spam_guard.ts";
+import { staffForwards } from "./staff_mail.ts";
 
 export const TEST_ADDRESSES: Record<string, string> = {
   "delivered@test.delivrie.io": "success@simulator.amazonses.com",
@@ -388,7 +389,9 @@ const FORWARD_MAX_BYTES = 10 * 1024 * 1024;
 // Gmail inbox). The copy comes from the address that received it, so it passes SPF, DKIM and DMARC, and its
 // Reply-To is the original sender, so a reply from the mail app goes straight back to them.
 async function autoForward(d: Any, e: Any, rcpt: string, parsed: Any, msg: Any) {
-  const to: string[] = (d.receiving_forward_to || []).filter((a: string) => EMAIL_RE.test(a));
+  // The domain's forwarding addresses, plus a staff mailbox's own (staff_mail.ts).
+  const extra = await staffForwards(d.team_id, rcpt).catch(() => [] as string[]);
+  const to: string[] = [...new Set([...(d.receiving_forward_to || []), ...extra])].filter((a: string) => EMAIL_RE.test(a));
   if (!to.length) return;
   const skip = async (reason: string) => { await db.from("email_events").insert({ email_id: e.id, team_id: d.team_id, type: "forward_skipped", data: { reason, to } }); };
   // Never relay spam or viruses, and never forward a forward (two domains forwarding to each other would loop).
