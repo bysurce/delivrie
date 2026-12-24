@@ -282,7 +282,7 @@ export function registerStaffMail(route: Route, d: Deps) {
       if (error) throw bad(error.message);
       ib = made;
     }
-    const { data: row, error } = await db.from("staff_mailboxes").insert({ team_id: dom.team_id, inbox_id: ib!.id, address, password_hash: hasPw ? await hashPassword(String(b.password)) : null, password_set_at: hasPw ? new Date().toISOString() : null, must_change: b?.must_change !== false, forward_to: forward, is_admin: b?.is_admin === true, created_by: by.userId || null }).select("*").single();
+    const { data: row, error } = await db.from("staff_mailboxes").insert({ team_id: dom.team_id, inbox_id: ib!.id, address, password_hash: hasPw ? await hashPassword(String(b.password)) : null, password_set_at: hasPw ? new Date().toISOString() : null, must_change: b?.must_change === true, forward_to: forward, is_admin: b?.is_admin === true, created_by: by.userId || null }).select("*").single();
     if (error) throw bad(error.message);
     const { data: full } = await db.from("domains").select("receiving_mode,receiving_addresses").eq("id", dom.id).single();
     if (full?.receiving_mode === "specific" && !(full.receiving_addresses || []).includes(address)) await db.from("domains").update({ receiving_addresses: [...(full.receiving_addresses || []), address] }).eq("id", dom.id);
@@ -299,7 +299,7 @@ export function registerStaffMail(route: Route, d: Deps) {
     if (b?.password !== undefined) {
       const problem = passwordProblem(b.password);
       if (problem) throw bad(problem);
-      Object.assign(patch, { password_hash: await hashPassword(String(b.password)), password_set_at: new Date().toISOString(), must_change: b?.must_change !== false });
+      Object.assign(patch, { password_hash: await hashPassword(String(b.password)), password_set_at: new Date().toISOString(), must_change: b?.must_change === true });
     }
     if (typeof b?.disabled === "boolean") patch.disabled_at = b.disabled ? (mb.disabled_at || new Date().toISOString()) : null;
     if (typeof b?.is_admin === "boolean") patch.is_admin = b.is_admin;

@@ -502,10 +502,10 @@ async function accounts() {
   const draw = () => {
     const body = $(".acc-body", box);
     if (!rows.length) { body.innerHTML = `<div class="empty">No accounts yet. Create one for each person or shared address.</div>`; return; }
-    body.innerHTML = `<p class="note acc-intro">Everyone signs in at <b>mail.delivrie.io</b> with their address and password. New accounts get a temporary password: send them their login details, and they choose their own the first time they sign in.</p>
+    body.innerHTML = `<p class="note acc-intro">Everyone signs in at <b>mail.delivrie.io</b> with their address and password. The password you set is theirs until you reset it (for example if they forget it). Send them their login details privately.</p>
       <div class="acc-list">${rows.map((m) => `<div class="acc-row" data-id="${esc(m.id)}">
         <div class="acc-who"><b>${esc(m.name)}</b>${m.id === me.id ? ' <span class="note">(you)</span>' : ""}<span>${esc(m.address)}</span></div>
-        <div class="acc-tags">${m.disabled ? badgeHtml("Turned off", "red") : !m.has_password ? badgeHtml("No login yet") : m.must_change_password ? badgeHtml("Temporary password", "amber") : badgeHtml("Active", "green")}${m.is_admin ? badgeHtml("Mail admin", "blue") : ""}${m.forward_to.length ? `<span class="note">Copies to ${esc(m.forward_to.join(", "))}</span>` : ""}</div>
+        <div class="acc-tags">${m.disabled ? badgeHtml("Turned off", "red") : !m.has_password ? badgeHtml("No login yet") : m.must_change_password ? badgeHtml("Active", "green") : badgeHtml("Active", "green")}${m.is_admin ? badgeHtml("Mail admin", "blue") : ""}${m.forward_to.length ? `<span class="note">Copies to ${esc(m.forward_to.join(", "))}</span>` : ""}</div>
         <div class="acc-when note">${m.last_login_at ? `Signed in ${esc(when(m.last_login_at))}` : "Never signed in"}</div>
         <div class="acc-acts"><button class="btn" type="button" data-pw>${m.has_password ? "Reset password" : "Give login"}</button><button class="btn ghost" type="button" data-edit>Edit</button></div>
       </div>`).join("")}</div>`;
@@ -541,11 +541,11 @@ function dialog(html: string, onSubmit: (fd: FormData, form: HTMLFormElement) =>
 }
 
 function loginDetails(address: string, password: string, name: string) {
-  const text = `Your Delivrie Mail login\n\nSign in at: https://mail.delivrie.io\nEmail: ${address}\nTemporary password: ${password}\n\nYou'll be asked to choose your own password the first time you sign in.`;
+  const text = `Your Delivrie Mail login\n\nSign in at: https://mail.delivrie.io\nEmail: ${address}\nPassword: ${password}\n\nIf you forget it, ask a mail admin to reset it.`;
   const bg = h(`<div class="dlg-bg"><div class="dlg" role="dialog" aria-label="Login details">
     <h3>Login details for ${esc(name)}</h3>
     <p class="note">Send these to them privately (in person, a call or a direct message). This password isn't shown again.</p>
-    <div class="creds"><div><span>Sign in at</span><b>mail.delivrie.io</b></div><div><span>Email</span><b>${esc(address)}</b></div><div><span>Temporary password</span><b class="pw">${esc(password)}</b></div></div>
+    <div class="creds"><div><span>Sign in at</span><b>mail.delivrie.io</b></div><div><span>Email</span><b>${esc(address)}</b></div><div><span>Password</span><b class="pw">${esc(password)}</b></div></div>
     <div class="acts"><button class="btn" type="button" data-copy>Copy details</button><button class="btn primary" type="button" data-x>Done</button></div>
   </div></div>`);
   document.body.append(bg);
@@ -585,12 +585,12 @@ function newAccount(reload: () => void) {
 // How a person gets in: a one-time setup link emailed to an address they can read, or a temporary password to pass on.
 function accessFields(pw: string, sendTo = "") {
   return `<fieldset class="how"><legend class="note">How will they get in?</legend>
-    <label class="chk"><input type="radio" name="how" value="link" checked> Email them a setup link (they choose their own password)</label>
-    <label class="chk"><input type="radio" name="how" value="password"> Give them a temporary password</label>
+    <label class="chk"><input type="radio" name="how" value="password" checked> Set their password</label>
+    <label class="chk"><input type="radio" name="how" value="link"> Email them a setup link (they choose their own password)</label>
     <label class="chk"><input type="radio" name="how" value="none"> Not yet (the address just keeps and forwards mail)</label>
   </fieldset>
-  <label class="f" data-how="link">Send the link to (their personal or work email)<input class="t" name="send_to" type="email" value="${esc(sendTo)}" placeholder="ada@gmail.com"></label>
-  <label class="f" data-how="password" hidden>Temporary password<span class="addr-in"><input class="t" name="password" value="${pw}" autocomplete="off" spellcheck="false"><button class="btn" type="button" data-gen>New</button></span></label>`;
+  <label class="f" data-how="link" hidden>Send the link to (their personal or work email)<input class="t" name="send_to" type="email" value="${esc(sendTo)}" placeholder="ada@gmail.com"></label>
+  <label class="f" data-how="password">Password (at least 10 characters)<span class="addr-in"><input class="t" name="password" value="${pw}" autocomplete="off" spellcheck="false"><button class="btn" type="button" data-gen>New</button></span></label>`;
 }
 function wireAccess(form: HTMLFormElement) {
   const sync = () => { const v = (form.querySelector("input[name=how]:checked") as HTMLInputElement)?.value; form.querySelectorAll("[data-how]").forEach((el) => (el as HTMLElement).hidden = (el as HTMLElement).dataset.how !== v); };
@@ -602,7 +602,7 @@ function wireAccess(form: HTMLFormElement) {
 function resetPassword(m: Any, reload: () => void) {
   const pw = genPassword();
   const form = dialog(`<h3>${m.has_password ? "Reset password" : "Give login"} for ${esc(m.address)}</h3>
-    <p class="note">${m.has_password ? "Their current password stops working once they set the new one (with a temporary password: straight away, and they're signed out everywhere)." : "They choose their own password when they first sign in."}</p>
+    <p class="note">${m.has_password ? "Their old password stops working and they're signed out everywhere." : "This becomes their password for mail.delivrie.io."}</p>
     ${accessFields(pw, m.forward_to[0] || "")}`,
     async (fd) => {
       if (fd.get("how") === "none") return;
