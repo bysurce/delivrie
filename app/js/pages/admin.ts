@@ -449,14 +449,14 @@ async function staffMail(body) {
   const load = async () => {
     const r = await api("GET", "/admin/staff-mail");
     const rows = r.data || [];
-    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Each mailbox is an @${esc(r.domain)} address with its own password. People sign in at <a href="https://mail.delivrie.io" target="_blank" rel="noopener" style="text-decoration:underline">mail.delivrie.io</a> to read, reply and send. Receiving: <b>${esc(r.receiving)}</b>.</p>
+    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Day-to-day, mail admins manage accounts inside Delivrie Mail (Accounts). Use this page to name the first mail admin. Each mailbox is an @${esc(r.domain)} address with its own password. People sign in at <a href="https://mail.delivrie.io" target="_blank" rel="noopener" style="text-decoration:underline">mail.delivrie.io</a> to read, reply and send. Receiving: <b>${esc(r.receiving)}</b>.</p>
       <div class="row-flex" style="margin-bottom:14px"><span class="grow"></span><button class="btn btn-primary btn-sm" data-new>${icon("plus", 13)} New mailbox</button></div>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Mailbox</th><th>Status</th><th>Forwards a copy to</th><th>Last sign-in</th><th></th></tr></thead><tbody>${rows.map((m) => `<tr>
         <td><div>${esc(m.name)}</div><div class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(m.address)}</div></td>
-        <td>${m.disabled ? badge("Turned off", "red") : !m.has_password ? badge("Forwarding only", "gray") : m.must_change_password ? badge("Temporary password", "orange") : badge("Active", "green")}${m.signed_in_sessions ? ` <span class="dim">${num(m.signed_in_sessions)} signed in</span>` : ""}</td>
+        <td>${m.is_admin ? badge("Mail admin", "blue") + " " : ""}${m.disabled ? badge("Turned off", "red") : !m.has_password ? badge("Forwarding only", "gray") : m.must_change_password ? badge("Temporary password", "orange") : badge("Active", "green")}${m.signed_in_sessions ? ` <span class="dim">${num(m.signed_in_sessions)} signed in</span>` : ""}</td>
         <td class="muted">${m.forward_to.length ? esc(m.forward_to.join(", ")) : "—"}</td>
         <td class="muted">${m.last_login_at ? ago(m.last_login_at) : "Never"}</td>
-        <td style="text-align:right;white-space:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${m.id}">Edit</button><button class="btn btn-ghost btn-sm" data-reset="${m.id}">${m.has_password ? "Reset password" : "Set password"}</button><button class="btn btn-ghost btn-sm" data-toggle="${m.id}" data-off="${m.disabled ? "1" : ""}">${m.disabled ? "Turn on" : "Turn off"}</button></td></tr>`).join("")}</tbody></table></div>`
+        <td style="text-align:right;white-space:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${m.id}">Edit</button><button class="btn btn-ghost btn-sm" data-link="${m.id}">Send setup link</button><button class="btn btn-ghost btn-sm" data-reset="${m.id}">${m.has_password ? "Reset password" : "Set password"}</button><button class="btn btn-ghost btn-sm" data-toggle="${m.id}" data-off="${m.disabled ? "1" : ""}">${m.disabled ? "Turn on" : "Turn off"}</button></td></tr>`).join("")}</tbody></table></div>`
         : `<div class="card">${emptyState({ icon: "mail", title: "No mailboxes yet", desc: "Create one for each person or shared address (support@, billing@…)." })}</div>`}`;
     body._rows = rows;
   };
@@ -479,11 +479,20 @@ async function staffMail(body) {
     const m = find(b.dataset.edit); if (!m) return;
     await formModal({
       title: `Edit ${m.address}`,
-      fields: [{ name: "name", label: "Name", value: m.name }, { name: "forward_to", label: "Also forward a copy to", optional: true, value: m.forward_to.join(", "), hint: "Comma-separated. Leave empty to stop forwarding." }],
+      fields: [{ name: "name", label: "Name", value: m.name }, { name: "forward_to", label: "Also forward a copy to", optional: true, value: m.forward_to.join(", "), hint: "Comma-separated. Leave empty to stop forwarding." }, { name: "is_admin", label: "Mail admin: manages accounts inside mail.delivrie.io", type: "toggle", value: m.is_admin }],
       validate: (v) => !!v.name,
-      onSubmit: async (v) => { await api("PATCH", `/admin/staff-mail/${m.id}`, { name: v.name, forward_to: v.forward_to || [] }); toast("Saved", "ok"); },
+      onSubmit: async (v) => { await api("PATCH", `/admin/staff-mail/${m.id}`, { name: v.name, forward_to: v.forward_to || [], is_admin: !!v.is_admin }); toast("Saved", "ok"); },
     });
     await load();
+  });
+  on(body, "click", "[data-link]", async (_e, b) => {
+    const m = find(b.dataset.link); if (!m) return;
+    await formModal({
+      title: `Send a setup link for ${m.address}`, desc: "They get a one-time link (valid 72 hours) to choose their own password and sign in at mail.delivrie.io.", submit: "Send link",
+      fields: [{ name: "send_to", label: "Send it to", type: "email", value: m.forward_to[0] || "", placeholder: "their personal or work email" }],
+      validate: (v) => /@/.test(v.send_to || ""),
+      onSubmit: async (v) => { const r = await api("POST", `/admin/staff-mail/${m.id}/setup-link`, { send_to: v.send_to }); toast(`Setup link sent to ${r.sent_to}`, "ok"); },
+    });
   });
   on(body, "click", "[data-reset]", async (_e, b) => {
     const m = find(b.dataset.reset); if (!m) return;

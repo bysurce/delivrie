@@ -32,6 +32,7 @@ const ICON: Record<string, string> = {
   back: '<path d="M15 5 8 12l7 7"/>',
   clip: '<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
 };
 const icon = (n: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -115,6 +116,41 @@ function renderSetPassword(current: string) {
   });
 }
 
+// A one-time setup link from a mail admin: choose a password, then straight in.
+async function renderSetup(code: string) {
+  document.title = "Set up your login · Delivrie Mail";
+  app.className = ""; app.innerHTML = "";
+  let address = "";
+  try { address = (await api("/staff-mail/setup", { method: "POST", body: { token: code, check: true } })).address; }
+  catch (e) { history.replaceState(null, "", "/"); renderSignIn((e as Error).message); return; }
+  const f = h(`<div class="signin"><form novalidate>
+    <img class="mark" src="/assets/mark.svg" alt="">
+    <h1>Welcome to Delivrie Mail</h1>
+    <p class="sub">Choose a password for <b>${esc(address)}</b>. You'll use it to sign in at mail.delivrie.io.</p>
+    <input type="email" name="email" value="${esc(address)}" autocomplete="username" hidden>
+    <label class="f">Password<input class="t" name="p1" type="password" autocomplete="new-password" required></label>
+    <label class="f">Type it again<input class="t" name="p2" type="password" autocomplete="new-password" required></label>
+    <p class="note">At least 10 characters.</p>
+    <p class="err" aria-live="polite"></p>
+    <button class="btn primary big" type="submit">Save and open my mail</button>
+  </form></div>`);
+  app.append(f);
+  const form = f.querySelector("form")!;
+  ($("input[name=p1]", form) as HTMLInputElement).focus();
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(form), err = $(".err", form), btn = $("button", form) as HTMLButtonElement;
+    if (fd.get("p1") !== fd.get("p2")) { err.textContent = "The two passwords don't match"; return; }
+    btn.disabled = true; err.textContent = "";
+    try {
+      const r = await api("/staff-mail/setup", { method: "POST", body: { token: code, password: fd.get("p1") } });
+      saveToken(r.token); me = r.mailbox;
+      history.replaceState(null, "", "/#/inbox");
+      start();
+    } catch (e) { err.textContent = (e as Error).message; btn.disabled = false; }
+  });
+}
+
 // ------------------------------------------------------------------ the app
 const FOLDERS = [
   { id: "inbox", label: "Inbox", status: "open", icon: "inbox" },
@@ -137,6 +173,7 @@ async function start() {
       <div class="brand"><img src="/assets/mark.svg" alt="">Delivrie Mail</div>
       <button class="btn primary compose" type="button" data-compose>Compose</button>
       <div class="folders">${FOLDERS.map((f) => `<a class="folder" href="#/${f.id}" data-folder="${f.id}">${icon(f.icon)}<span>${f.label}</span><span class="n"></span></a>`).join("")}</div>
+      ${me.is_admin ? `<div class="side-sec">Admin</div><a class="folder" href="#/accounts" data-folder="accounts">${icon("users")}<span>Accounts</span></a>` : ""}
       <div class="who"><b class="nm"></b><span class="ad"></span><div class="row"><button class="btn" type="button" data-settings>Settings</button><button class="btn" type="button" data-signout>Sign out</button></div></div>
     </nav>
     <section class="list" aria-label="Messages">
@@ -147,6 +184,7 @@ async function start() {
       <div class="rows"></div>
     </section>
     <section class="read" aria-label="Message"><div class="placeholder">Select a conversation to read it</div></section>
+    <section class="accounts" aria-label="Accounts" hidden></section>
     <button class="btn primary fab" type="button" data-compose>Compose</button>
   </div>`);
   app.append(shell);
@@ -179,6 +217,15 @@ async function counts() {
 
 function route() {
   const [, f, id] = (location.hash || "#/inbox").split("/");
+  const acct = f === "accounts" && me.is_admin;
+  shell.classList.toggle("acct", acct);
+  ($(".accounts", shell) as HTMLElement).hidden = !acct;
+  if (acct) {
+    shell.querySelectorAll(".folder").forEach((a) => a.classList.toggle("on", (a as HTMLElement).dataset.folder === "accounts"));
+    document.title = "Accounts · Delivrie Mail";
+    accounts();
+    return;
+  }
   const folder = FOLDERS.some((x) => x.id === f) ? f : "inbox";
   const changed = folder !== state.folder || !state.rows.length;
   state.folder = folder;
@@ -438,6 +485,157 @@ function confirmDiscard() {
   return !typed || confirm("Discard this message?");
 }
 
+// ------------------------------------------------------------------ accounts (mail admins only)
+const DOMAIN = "delivrie.io";
+function genPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const r = crypto.getRandomValues(new Uint32Array(12));
+  const chars = Array.from(r, (n) => abc[n % abc.length]).join("");
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+}
+function badgeHtml(text: string, tone = "") { return `<span class="tag${tone ? ` ${tone}` : ""}">${esc(text)}</span>`; }
+
+async function accounts() {
+  const box = $(".accounts", shell);
+  box.innerHTML = `<div class="acc-head"><button class="btn ghost mtop" type="button" data-menu aria-label="Folders">${icon("menu")}</button><h2>Accounts</h2><span class="sp"></span><button class="btn primary" type="button" data-new>New account</button></div><div class="acc-body"><div class="empty">Loading…</div></div>`;
+  let rows: Any[] = [];
+  const draw = () => {
+    const body = $(".acc-body", box);
+    if (!rows.length) { body.innerHTML = `<div class="empty">No accounts yet. Create one for each person or shared address.</div>`; return; }
+    body.innerHTML = `<p class="note acc-intro">Everyone signs in at <b>mail.delivrie.io</b> with their address and password. New accounts get a temporary password: send them their login details, and they choose their own the first time they sign in.</p>
+      <div class="acc-list">${rows.map((m) => `<div class="acc-row" data-id="${esc(m.id)}">
+        <div class="acc-who"><b>${esc(m.name)}</b>${m.id === me.id ? ' <span class="note">(you)</span>' : ""}<span>${esc(m.address)}</span></div>
+        <div class="acc-tags">${m.disabled ? badgeHtml("Turned off", "red") : !m.has_password ? badgeHtml("No login yet") : m.must_change_password ? badgeHtml("Temporary password", "amber") : badgeHtml("Active", "green")}${m.is_admin ? badgeHtml("Mail admin", "blue") : ""}${m.forward_to.length ? `<span class="note">Copies to ${esc(m.forward_to.join(", "))}</span>` : ""}</div>
+        <div class="acc-when note">${m.last_login_at ? `Signed in ${esc(when(m.last_login_at))}` : "Never signed in"}</div>
+        <div class="acc-acts"><button class="btn" type="button" data-pw>${m.has_password ? "Reset password" : "Give login"}</button><button class="btn ghost" type="button" data-edit>Edit</button></div>
+      </div>`).join("")}</div>`;
+  };
+  const load = async () => { try { rows = (await api("/staff-mail/accounts")).data; draw(); } catch (e) { $(".acc-body", box).innerHTML = `<div class="empty">${esc((e as Error).message)}</div>`; } };
+  box.onclick = (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.closest("[data-new]")) return newAccount(load);
+    const row = t.closest(".acc-row") as HTMLElement | null;
+    const m = row && rows.find((x) => x.id === row.dataset.id);
+    if (!m) return;
+    if (t.closest("[data-pw]")) resetPassword(m, load);
+    else if (t.closest("[data-edit]")) editAccount(m, load);
+  };
+  await load();
+}
+
+function dialog(html: string, onSubmit: (fd: FormData, form: HTMLFormElement) => Promise<boolean | void>) {
+  const bg = h(`<div class="dlg-bg"><form class="dlg" novalidate>${html}<p class="err" aria-live="polite"></p><div class="acts"><button class="btn" type="button" data-x>Cancel</button><button class="btn primary" type="submit" data-ok></button></div></form></div>`);
+  const form = bg.querySelector("form") as HTMLFormElement;
+  document.body.append(bg);
+  const close = () => bg.remove();
+  bg.addEventListener("click", (ev) => { if (ev.target === bg || (ev.target as HTMLElement).closest("[data-x]")) close(); });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = $("[data-ok]", form) as HTMLButtonElement, err = $(".err", form);
+    btn.disabled = true; err.textContent = "";
+    try { if ((await onSubmit(new FormData(form), form)) !== false) close(); } catch (e) { err.textContent = (e as Error).message; }
+    btn.disabled = false;
+  });
+  (form.querySelector("input,textarea") as HTMLInputElement | null)?.focus();
+  return form;
+}
+
+function loginDetails(address: string, password: string, name: string) {
+  const text = `Your Delivrie Mail login\n\nSign in at: https://mail.delivrie.io\nEmail: ${address}\nTemporary password: ${password}\n\nYou'll be asked to choose your own password the first time you sign in.`;
+  const bg = h(`<div class="dlg-bg"><div class="dlg" role="dialog" aria-label="Login details">
+    <h3>Login details for ${esc(name)}</h3>
+    <p class="note">Send these to them privately (in person, a call or a direct message). This password isn't shown again.</p>
+    <div class="creds"><div><span>Sign in at</span><b>mail.delivrie.io</b></div><div><span>Email</span><b>${esc(address)}</b></div><div><span>Temporary password</span><b class="pw">${esc(password)}</b></div></div>
+    <div class="acts"><button class="btn" type="button" data-copy>Copy details</button><button class="btn primary" type="button" data-x>Done</button></div>
+  </div></div>`);
+  document.body.append(bg);
+  bg.addEventListener("click", async (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.closest("[data-copy]")) { try { await navigator.clipboard.writeText(text); toast("Copied"); } catch { toast("Couldn't copy: select the details and copy them"); } }
+    if (t.closest("[data-x]")) bg.remove();
+  });
+}
+
+function newAccount(reload: () => void) {
+  const pw = genPassword();
+  const form = dialog(`<h3>New account</h3>
+    <label class="f">Name<input class="t" name="name" maxlength="80" placeholder="Ada Obi, or Support" required></label>
+    <label class="f">Email address<span class="addr-in"><input class="t" name="local" placeholder="ada" autocomplete="off" autocapitalize="off" spellcheck="false" required><span>@${DOMAIN}</span></span></label>
+    ${accessFields(pw)}
+    <label class="f">Also send a copy of their mail to (optional)<input class="t" name="forward_to" placeholder="someone@gmail.com"></label>
+    <label class="chk"><input type="checkbox" name="is_admin"> Mail admin (can manage accounts)</label>`,
+    async (fd) => {
+      const how = fd.get("how"), password = how === "password" ? String(fd.get("password") || "").trim() : "";
+      if (how === "link" && !String(fd.get("send_to") || "").trim()) throw new Error("Enter the email address to send the setup link to");
+      const r = await api("/staff-mail/accounts", { method: "POST", body: { name: fd.get("name"), local: fd.get("local"), password: password || null, forward_to: String(fd.get("forward_to") || "").split(/[,\s]+/).filter(Boolean), is_admin: fd.get("is_admin") === "on" } });
+      reload();
+      if (how === "link") { const x = await api(`/staff-mail/accounts/${r.id}/setup-link`, { method: "POST", body: { send_to: fd.get("send_to") } }); toast(`Setup link sent to ${x.sent_to}`); }
+      else if (password) loginDetails(r.address, password, r.name);
+      else toast(`${r.address} created. It keeps and forwards mail until you give it a login.`);
+    });
+  wireAccess(form);
+  $("[data-ok]", form).textContent = "Create account";
+  // A name fills in the address: "Ada Obi" → ada.obi
+  const nm = form.elements.namedItem("name") as HTMLInputElement, lc = form.elements.namedItem("local") as HTMLInputElement;
+  let touched = false;
+  lc.addEventListener("input", () => { touched = true; });
+  nm.addEventListener("input", () => { if (!touched) lc.value = nm.value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 .-]/g, "").trim().replace(/\s+/g, "."); });
+}
+
+// How a person gets in: a one-time setup link emailed to an address they can read, or a temporary password to pass on.
+function accessFields(pw: string, sendTo = "") {
+  return `<fieldset class="how"><legend class="note">How will they get in?</legend>
+    <label class="chk"><input type="radio" name="how" value="link" checked> Email them a setup link (they choose their own password)</label>
+    <label class="chk"><input type="radio" name="how" value="password"> Give them a temporary password</label>
+    <label class="chk"><input type="radio" name="how" value="none"> Not yet (the address just keeps and forwards mail)</label>
+  </fieldset>
+  <label class="f" data-how="link">Send the link to (their personal or work email)<input class="t" name="send_to" type="email" value="${esc(sendTo)}" placeholder="ada@gmail.com"></label>
+  <label class="f" data-how="password" hidden>Temporary password<span class="addr-in"><input class="t" name="password" value="${pw}" autocomplete="off" spellcheck="false"><button class="btn" type="button" data-gen>New</button></span></label>`;
+}
+function wireAccess(form: HTMLFormElement) {
+  const sync = () => { const v = (form.querySelector("input[name=how]:checked") as HTMLInputElement)?.value; form.querySelectorAll("[data-how]").forEach((el) => (el as HTMLElement).hidden = (el as HTMLElement).dataset.how !== v); };
+  form.addEventListener("change", (ev) => { if ((ev.target as HTMLInputElement).name === "how") sync(); });
+  form.addEventListener("click", (ev) => { if ((ev.target as HTMLElement).closest("[data-gen]")) (form.elements.namedItem("password") as HTMLInputElement).value = genPassword(); });
+  sync();
+}
+
+function resetPassword(m: Any, reload: () => void) {
+  const pw = genPassword();
+  const form = dialog(`<h3>${m.has_password ? "Reset password" : "Give login"} for ${esc(m.address)}</h3>
+    <p class="note">${m.has_password ? "Their current password stops working once they set the new one (with a temporary password: straight away, and they're signed out everywhere)." : "They choose their own password when they first sign in."}</p>
+    ${accessFields(pw, m.forward_to[0] || "")}`,
+    async (fd) => {
+      if (fd.get("how") === "none") return;
+      if (fd.get("how") === "link") {
+        const x = await api(`/staff-mail/accounts/${m.id}/setup-link`, { method: "POST", body: { send_to: fd.get("send_to") } });
+        toast(`Setup link sent to ${x.sent_to}`); reload(); return;
+      }
+      const password = String(fd.get("password") || "").trim();
+      await api(`/staff-mail/accounts/${m.id}`, { method: "PATCH", body: { password } });
+      reload();
+      if (m.id === me.id) { toast("Password changed. Sign in again."); setTimeout(signOutLocal, 1200); return; }
+      loginDetails(m.address, password, m.name);
+    });
+  $("[data-ok]", form).textContent = m.has_password ? "Reset password" : "Give login";
+  wireAccess(form);
+}
+
+function editAccount(m: Any, reload: () => void) {
+  const self = m.id === me.id;
+  const form = dialog(`<h3>Edit ${esc(m.address)}</h3>
+    <label class="f">Name<input class="t" name="name" maxlength="80" value="${esc(m.name)}"></label>
+    <label class="f">Also send a copy of their mail to (optional)<input class="t" name="forward_to" value="${esc(m.forward_to.join(", "))}" placeholder="someone@gmail.com"></label>
+    <label class="chk"><input type="checkbox" name="is_admin" ${m.is_admin ? "checked" : ""} ${self ? "disabled" : ""}> Mail admin (can manage accounts)</label>
+    <label class="chk"><input type="checkbox" name="disabled" ${m.disabled ? "checked" : ""} ${self ? "disabled" : ""}> Turned off (can't sign in; mail to the address is still kept)</label>`,
+    async (fd) => {
+      const body: Any = { name: fd.get("name"), forward_to: String(fd.get("forward_to") || "").split(/[,\s]+/).filter(Boolean) };
+      if (!self) { body.is_admin = fd.get("is_admin") === "on"; body.disabled = fd.get("disabled") === "on"; }
+      await api(`/staff-mail/accounts/${m.id}`, { method: "PATCH", body });
+      toast("Saved"); reload();
+    });
+  $("[data-ok]", form).textContent = "Save";
+}
+
 // ------------------------------------------------------------------ settings
 function settings() {
   const bg = h(`<div class="dlg-bg"><form class="dlg" novalidate aria-label="Settings">
@@ -475,4 +673,6 @@ function settings() {
 }
 
 // ------------------------------------------------------------------ go
-if (token) start(); else renderSignIn();
+const setupMatch = /^#\/setup\/([A-Za-z0-9_-]{20,})$/.exec(location.hash);
+if (setupMatch) renderSetup(setupMatch[1]);
+else if (token) start(); else renderSignIn();
