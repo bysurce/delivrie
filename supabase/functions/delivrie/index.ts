@@ -2,7 +2,7 @@ import { safeFetch, UnsafeUrl, webhookEndpoint } from "./safefetch.ts";
 import { snsProblem } from "./sns.ts";
 import { mfaAccountRoute, mfaPendingResets, mfaResetCron, mfaResetPublic, mfaStaffReset } from "./mfa.ts";
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
-import { cfOauthConfigured, cfOauthRequest, CfOauthError, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
+import { cfOauthConfigured, cfOauthRequest, CfOauthError, checkReturnTo, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, setSetting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
@@ -1415,10 +1415,10 @@ route("POST", "/domains/:id/cloudflare", async (_r, c, p, _u, b) => {
 // Whether "Sign in with Cloudflare" is available (both OAuth secrets set). The dashboard shows the button if so.
 route("GET", "/domains/cloudflare/oauth", async () => ({ configured: cfOauthConfigured() }));
 // Start the OAuth flow for a domain: returns the Cloudflare authorize URL for the browser to open.
-route("POST", "/domains/:id/cloudflare/authorize", async (_r, c, p) => {
+route("POST", "/domains/:id/cloudflare/authorize", async (_r, c, p, _u, b) => {
   needFull(c);
   const d = notAgentDomain(await getDomain(c, p.id));
-  return await createCfOauthRequest(c.teamId, c.userId, d.id);
+  return await createCfOauthRequest(c.teamId, c.userId, d.id, checkReturnTo(b?.return_to));
 });
 // The dashboard reads the outcome of an OAuth setup for its own team after Cloudflare sends the browser back.
 route("GET", "/domains/cloudflare/result", async (_r, c, _p, url) => {
@@ -2456,7 +2456,11 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
   if (path === "/domains/cloudflare/callback" && req.method === "GET") {
     const state = url.searchParams.get("state") || "";
     const reqRow = await cfOauthRequest(state);
-    const to = (qs: string, id?: string) => new Response(null, { status: 302, headers: { ...CORS, location: `${APP_URL}/domains${id ? "/" + id : ""}?${qs}` } });
+    const to = (qs: string, id?: string) => {
+      // A partner app that started the sign-in gets the browser back on its own page (checked when it was started).
+      const back = reqRow?.return_to ? `${reqRow.return_to}${reqRow.return_to.includes("?") ? "&" : "?"}${qs}` : `${APP_URL}/domains${id ? "/" + id : ""}?${qs}`;
+      return new Response(null, { status: 302, headers: { ...CORS, location: back } });
+    };
     if (!reqRow) return to("cf_error=expired");
     if (url.searchParams.get("error")) { await storeCfResult(state, { status: "error", error: "cancelled" }); return to("cf_error=denied", reqRow.domain_id); }
     try {

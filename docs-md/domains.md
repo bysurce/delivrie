@@ -58,6 +58,8 @@ Records are only ever **added**. Nothing already in your DNS is changed or delet
 
 You can do the same with the API: send `{ "api_token": "…" }` to `POST /domains/:id/cloudflare`. The response includes a `cloudflare` object that lists which records were `created`, which already `existing`, and which were `skipped` and why.
 
+Apps that set up domains for their own customers can use Sign in with Cloudflare too: `POST /domains/:id/cloudflare/authorize` with `{ "return_to": "https://your-app/page" }` returns `{ url, state }`. Send the browser to `url`; after Cloudflare it comes back to `return_to` with `?cf=<state>` (or `?cf_error=<reason>`), and `GET /domains/cloudflare/result?state=<state>` returns what was added. `return_to` must be an https address on an approved partner site.
+
 ## Entering records at your DNS provider
 
 Most providers add your root domain to the name automatically. If your DNS zone is `acme.com`, enter only the part before it:

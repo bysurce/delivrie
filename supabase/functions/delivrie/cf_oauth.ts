@@ -8,6 +8,8 @@
 //      (exchangeCfCode), uses the resulting access token exactly like a pasted token (add-only DNS), stores the
 //      outcome (storeCfResult), and redirects back to the dashboard.
 //   3. the dashboard reads the outcome for its own team (readCfResult) and shows it.
+// A partner app can pass return_to (an https address on CLOUDFLARE_RETURN_HOSTS): the browser then goes back there with
+// ?cf=<state> or ?cf_error=<reason>, and the partner reads the outcome with GET /domains/cloudflare/result.
 // The access token is used once for that one setup and never stored. Turned on only when both secrets are set, so the
 // pasted-token flow keeps working until then.
 import { type Any, APP_URL, db, HttpError, randomToken } from "./util.ts";
@@ -24,6 +26,20 @@ const REDIRECT = Deno.env.get("CLOUDFLARE_OAUTH_REDIRECT") || `${APP_URL}/api/do
 
 export const cfOauthConfigured = () => !!CLIENT_ID;
 
+// Partner apps (Encirco) may start the sign-in and have the browser come back to their own page. Only https
+// addresses on these hosts are accepted, so the callback can't be used to send people anywhere else.
+const RETURN_HOSTS = (Deno.env.get("CLOUDFLARE_RETURN_HOSTS") || "encir.co,www.encir.co").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+export function checkReturnTo(v: unknown): string | null {
+  if (v == null || v === "") return null;
+  let u: URL;
+  try { u = new URL(String(v)); } catch { throw new HttpError(422, "validation_error", "return_to must be a full https address"); }
+  if (u.protocol !== "https:" || !RETURN_HOSTS.includes(u.hostname.toLowerCase()) || u.username || u.password) {
+    throw new HttpError(422, "validation_error", "return_to must be an https address on an approved partner site");
+  }
+  u.hash = "";
+  return u.toString();
+}
+
 export class CfOauthError extends Error {
   reason: string;
   constructor(reason: string, message: string) { super(message); this.reason = reason; }
@@ -36,18 +52,18 @@ function b64url(bytes: Uint8Array) {
 }
 
 /** Starts an authorization: stores the PKCE verifier against a fresh state, returns where to send the browser. */
-export async function createCfOauthRequest(teamId: string, userId: string | null, domainId: string): Promise<{ url: string }> {
+export async function createCfOauthRequest(teamId: string, userId: string | null, domainId: string, returnTo: string | null = null): Promise<{ url: string; state: string }> {
   if (!cfOauthConfigured()) throw new HttpError(422, "cloudflare_oauth_unavailable", "Signing in with Cloudflare isn't set up yet. Paste an API token instead.");
   const state = randomToken(24);
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-  await db.from("cf_oauth_requests").insert({ state, team_id: teamId, user_id: userId, domain_id: domainId, code_verifier: verifier });
+  await db.from("cf_oauth_requests").insert({ state, team_id: teamId, user_id: userId, domain_id: domainId, code_verifier: verifier, return_to: returnTo });
   const q = new URLSearchParams({
     response_type: "code", client_id: CLIENT_ID, redirect_uri: REDIRECT, state,
     code_challenge: challenge, code_challenge_method: "S256",
   });
   if (SCOPES) q.set("scope", SCOPES);
-  return { url: `${AUTHORIZE}?${q.toString()}` };
+  return { url: `${AUTHORIZE}?${q.toString()}`, state };
 }
 
 /** The pending request for a state (only while it's still pending). */
