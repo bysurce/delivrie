@@ -239,6 +239,17 @@ export async function ensureAccountSuppression() {
   }
 }
 
+/** Puts one address on SES's account-level suppression list in every sending region (Admin: stop emailing an address). */
+export async function sesSuppress(email: string, reason: "BOUNCE" | "COMPLAINT" = "BOUNCE") {
+  if (!hasAws()) throw new Error("AWS isn't set up");
+  const out: Record<string, string> = {};
+  for (const region of await sendingRegions()) {
+    out[region] = await sesv2(creds(), region, "PUT", "/v2/email/suppression/addresses", { EmailAddress: email, Reason: reason })
+      .then(() => "suppressed", (e) => `failed: ${(e as Error).message}`.slice(0, 200));
+  }
+  return out;
+}
+
 async function cleanupSes(c: AwsCreds, d: Any) {
   await sesv2(c, d.region, "DELETE", `/v2/email/identities/${encodeURIComponent(d.name)}`).catch(() => {});
   await sesv2(c, d.region, "DELETE", `/v2/email/configuration-sets/dlv-${d.id}`).catch(() => {});

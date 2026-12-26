@@ -5,7 +5,7 @@ import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { cfOauthConfigured, cfOauthRequest, CfOauthError, checkReturnTo, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, setSetting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
-import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
+import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, sesSuppress, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { checkInboxSend, inboxForAddress, withDisplayName, withSignature } from "./inbox-rules.ts";
@@ -2262,6 +2262,17 @@ route("GET", "/admin/teams/:id/detail", dash(async (_r, c, p) => {
     ips: ((ips.data || []) as Any[]).map((x) => ({ ...x, blocked: blockedIps.has(x.ip), email: uById[x.user_id]?.email })), devices: devices.data || [],
     limit_requests: reqs.data || [], stops: stops.data || [], counts: counts.data || {},
   };
+}));
+// Stop emailing an address everywhere: Delivrie's own suppression list and Amazon SES's, in every sending region.
+route("POST", "/admin/suppress-address", dash(async (_r, c, _p, _u, b) => {
+  await staffOnly(c);
+  const email = emailOnly(String(b?.email || "")).toLowerCase();
+  if (!EMAIL_RE.test(email)) throw bad("Enter a valid email address");
+  const team = String(b?.team_id || "");
+  if (team) await db.from("suppressions").upsert({ team_id: team, email, reason: "bounce" }, { onConflict: "team_id,email", ignoreDuplicates: true });
+  const ses = await sesSuppress(email, b?.reason === "complaint" ? "COMPLAINT" : "BOUNCE");
+  await db.from("audit_logs").insert({ team_id: team || null, actor_type: "user", actor_id: c.userId, actor_label: c.email || "Delivrie staff", action: "address.suppressed", target_type: "email", target_id: email }).then(() => {}, () => {});
+  return { email, ses };
 }));
 route("POST", "/admin/teams/:id/action", dash(async (_r, c, p, _u, b) => {
   await staffOnly(c);
