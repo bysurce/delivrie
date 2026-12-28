@@ -1605,6 +1605,7 @@ html:has(.w-docs), html:has(.w-docs) body { background: #0a0b0d; }
 .w-vs th, .w-vs td { padding: 16px 22px; text-align: left; vertical-align: top; font-weight: 400; border-top: 1px solid var(--w-line); }
 .w-vs thead th, .w-vs thead td { border-top: 0; padding-top: 22px; padding-bottom: 18px; }
 .w-vs thead img { display: block; height: auto; max-height: 18px; width: auto; }
+.w-vs thead .nm { display: block; font-size: 17px; line-height: 18px; font-weight: 500; color: var(--w-text); opacity: .85; }
 .w-vs thead th:not(.us) img { opacity: .85; filter: grayscale(1) brightness(1.6); }
 .w-vs tbody th { width: 30%; font-size: 14px; color: var(--w-text); }
 .w-vs tbody th > span { display: block; }

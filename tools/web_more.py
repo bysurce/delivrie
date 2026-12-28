@@ -1,3 +1,4 @@
+import os
 """The rest of the website in the new dark design: about, careers, brand, blog and posts, status, contact sales, support,
 the Resend and Brevo alternative pages, the three-way comparison and the 404 page.
 
@@ -278,7 +279,8 @@ def support_body():
 
 # ================================================================ Resend / Brevo alternatives
 def _vs_table(cols, rows, explain=False):
-    head = "".join(f'<th scope="col" class="{"us" if i == 0 else ""}"><img src="{src}" alt="{E(n)}" height="{h}"></th>' for i, (n, src, h) in enumerate(cols))
+    logo = lambda n, src, h: f'<img src="{src}" alt="{E(n)}" height="{h}">' if src else f'<span class="nm">{E(n)}</span>'
+    head = "".join(f'<th scope="col" class="{"us" if i == 0 else ""}">{logo(n, src, h)}</th>' for i, (n, src, h) in enumerate(cols))
     body = ""
     for i, r in enumerate(rows):
         label, vals = r[0], r[1:1 + len(cols)]
@@ -299,7 +301,8 @@ def alt_body(key, a):
     hero = phero(f"{n} alternative", h1, E(a["lede"]),
                  btns(("Start free", "/signup", "primary"), ("Compare all four", "/compare", "secondary")), (580, 450, 482))
     rows = [(x[0], E(x[1]), E(x[2])) for x in a["rows"]]
-    table = blk(f"Delivrie vs {E(n)}", _vs_table([US, (n, f"/assets/compare/{key}.png", 17)], rows),
+    src = f"/assets/compare/{key}.png" if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "compare", f"{key}.png")) else None
+    table = blk(f"Delivrie vs {E(n)}", _vs_table([US, (n, src, 17)], rows),
                 sub=f'Prices in US dollars, from {E(n)}’s website on {a.get("checked", "13 November 2026")}. They can change.')
     why = blk(f"Why teams move from {E(n)}", cards(a["why"], "w-cards four"))
     b = a["better"]
@@ -364,7 +367,11 @@ def compare_body():
     more = blk("Read the full comparison", linkcards([
         ("split", "Delivrie vs Resend", "Same API shape, keys built for agents, and less at most volumes. Where Resend wins too.", "/resend-alternative", "Resend alternative"),
         ("split", "Delivrie vs Brevo", "An email API for developers instead of a marketing suite, at a third of the price.", "/brevo-alternative", "Brevo alternative"),
-        ("split", "Delivrie vs AgentMail", "Inboxes for your agents plus your product’s email, with guardrails, for a fraction of the price.", "/agentmail-alternative", "AgentMail alternative")]), cls="three")
+        ("split", "Delivrie vs AgentMail", "Inboxes for your agents plus your product’s email, with guardrails, for a fraction of the price.", "/agentmail-alternative", "AgentMail alternative"),
+        ("split", "Delivrie vs SendGrid", "Less under 50,000 and over 100,000 emails a month, no 60-day trial cut-off, and keys built for agents.", "/sendgrid-alternative", "SendGrid alternative"),
+        ("split", "Delivrie vs Mailgun", "Under half the price at most volumes, an inbox on every plan, and logs kept 30 days instead of 1.", "/mailgun-alternative", "Mailgun alternative"),
+        ("split", "Delivrie vs Postmark", "Fast transactional email plus broadcasts, automations and an inbox, at a third of the overage price or less.", "/postmark-alternative", "Postmark alternative"),
+        ("split", "Delivrie vs Loops", "Product email and newsletters priced by email, not contacts, with an API, SMTP and an MCP server.", "/loops-alternative", "Loops alternative")]))
     return hero + table + more + faq(COMPARE_FAQ)
 
 

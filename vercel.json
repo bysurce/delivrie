@@ -73,7 +73,7 @@
       "destination": "/pages/product/:page.html"
     },
     {
-      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative)",
+      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative|sendgrid-alternative|mailgun-alternative|postmark-alternative|loops-alternative)",
       "destination": "/pages/:page.html"
     },
     {
@@ -325,6 +325,66 @@
     {
       "source": "/delivrie-vs-resend",
       "destination": "/resend-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/sendgrid",
+      "destination": "/sendgrid-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/sendgrid-vs-delivrie",
+      "destination": "/sendgrid-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-sendgrid",
+      "destination": "/sendgrid-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/mailgun",
+      "destination": "/mailgun-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/mailgun-vs-delivrie",
+      "destination": "/mailgun-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-mailgun",
+      "destination": "/mailgun-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/postmark",
+      "destination": "/postmark-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/postmark-vs-delivrie",
+      "destination": "/postmark-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-postmark",
+      "destination": "/postmark-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/loops",
+      "destination": "/loops-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/loops-vs-delivrie",
+      "destination": "/loops-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-loops",
+      "destination": "/loops-alternative",
       "permanent": true
     },
     {
