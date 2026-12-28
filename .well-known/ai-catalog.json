@@ -1,0 +1,16 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Delivrie",
+    "identifier": "delivrie.io"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:delivrie.io:email:mcp",
+      "displayName": "Delivrie",
+      "type": "application/mcp-server-card+json",
+      "url": "https://delivrie.io/.well-known/mcp/server-card.json",
+      "description": "Email API and MCP server for AI agents: send transactional email, broadcasts and automations, and answer an inbox. Remote, streamable HTTP, OAuth sign-in."
+    }
+  ]
+}
