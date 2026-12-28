@@ -4,7 +4,7 @@ import { mfaAccountRoute, mfaPendingResets, mfaResetCron, mfaResetPublic, mfaSta
 import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { cfOauthConfigured, cfOauthRequest, CfOauthError, checkReturnTo, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
 import { AUDITED, auditAction } from "./audit.ts";
-import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, setSetting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
+import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, freeTrialUntil, FREE_TRIAL_EMAILS, FREE_TRIAL_DAILY, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, setSetting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
 import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, sesSuppress, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
@@ -355,7 +355,7 @@ async function checkQuota(c: Ctx, n: number) {
   if (!ENFORCE_LIMITS) return;
   // A sub-account sends on its parent's plan: the allowance, cap and credits are the parent's, shared by all of them.
   const fam = await family(c.teamId);
-  const { data: t } = await db.from("teams").select("plan_transactional,billing,credits").eq("id", fam.root).single();
+  const { data: t } = await db.from("teams").select("plan_transactional,billing,credits,created_at").eq("id", fam.root).single();
   const plan = t?.plan_transactional || "free";
   const L = LIMITS[plan] || LIMITS.free;
   const name = plan.charAt(0).toUpperCase() + plan.slice(1);
@@ -377,6 +377,18 @@ async function checkQuota(c: Ctx, n: number) {
     const cost = Math.ceil(over / 1000) * L.overage[cur];
     if (cost > cap) throw new HttpError(429, "spending_cap_reached", `This send would take overage past your spending cap. Raise or remove the cap in Billing.`);
     return;
+  }
+
+  // First month free: up to FREE_TRIAL_EMAILS since the workspace was made, at most FREE_TRIAL_DAILY a day, then credits.
+  if (freeTrialUntil(t)) {
+    const used = await count(t!.created_at), today = await count(day);
+    if (used + n <= FREE_TRIAL_EMAILS && today + n <= FREE_TRIAL_DAILY) return;
+    if (Number(t?.credits || 0) >= n) {
+      const { data: ok } = await db.rpc("use_credits", { p_team: fam.root, p_n: n });
+      if (ok) return;
+    }
+    if (today + n > FREE_TRIAL_DAILY) { quotaHit(fam.root); throw new HttpError(429, "daily_quota_exceeded", `Your free first month allows ${FREE_TRIAL_DAILY.toLocaleString("en-US")} emails a day. It resets at midnight UTC, or upgrade to Basic for no daily limit.`); }
+    throw new HttpError(429, "monthly_quota_exceeded", `You've used the ${FREE_TRIAL_EMAILS.toLocaleString("en-US")} free emails in your first month. Upgrade to Basic ($4 a month for 8,000) or buy credits in Billing.`);
   }
 
   // Free plan: daily and monthly allowance first, then pay-as-you-go credits.
@@ -1678,7 +1690,7 @@ route("GET", "/dashboard/status", dash(async (_r, c) => {
   const { data: adm } = c.userId ? await db.from("platform_admins").select("role").eq("user_id", c.userId).neq("role", "support").maybeSingle() : { data: null };
   const aws = adm ? full : { configured: !!full?.configured, sending: full?.configured ? full?.sending !== false : false };
   return { credits: t?.credits || 0, aws, system_from: SYSTEM_FROM ? senderFrom(SYSTEM_FROM) : null, regions: (await sendingRegions()).map((id) => ({ id, label: regionLabel(id) })), limits_enforced: ENFORCE_LIMITS, plan: t?.plan_transactional || "free", limits: LIMITS[t?.plan_transactional || "free"] || LIMITS.free,
-    sandbox: sandboxed(t), free_grace_until: (t?.plan_transactional || "free") === "free" && t?.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END) ? FREE_GRACE_END : null };
+    sandbox: sandboxed(t), free_trial_until: freeTrialUntil(t), free_trial_emails: FREE_TRIAL_EMAILS, free_grace_until: (t?.plan_transactional || "free") === "free" && t?.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END) ? FREE_GRACE_END : null };
 }));
 // Admin → Domains (Figma Admin, Customers → Domains): every domain on Delivrie with its workspace, status and 30-day
 // numbers. Platform admins only.

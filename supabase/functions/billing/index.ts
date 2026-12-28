@@ -78,6 +78,13 @@ const MARKETING_CONTACTS: Record<string, number> = { free: 1_000, growth: 5_000,
 // Free became a sandbox on SANDBOX_START; workspaces made before keep the old Free plan until FREE_GRACE_END.
 // Keep in step with supabase/functions/delivrie/util.ts.
 const SANDBOX_START = "2026-12-05T14:00:00Z", FREE_GRACE_END = "2027-01-04T14:00:00Z";
+// First month free (same rule as the delivrie function's util.ts): 30 days from the workspace's creation, 4,000 emails, 1,000 a day.
+const FREE_TRIAL_DAYS = 30, FREE_TRIAL_EMAILS = 4000, FREE_TRIAL_DAILY = 1000;
+const trialUntil = (plan: string, created?: string | null) => {
+  if (plan !== "free" || !created) return null;
+  const end = Date.parse(created) + FREE_TRIAL_DAYS * 864e5;
+  return Date.now() < end ? new Date(end).toISOString() : null;
+};
 export const INCLUDED_CONTACTS: Record<string, number> = { free: 1_000, basic: 2_500, starter: 5_000, pro: 10_000, scale: 25_000 };
 const included = (plan: string) => INCLUDED_CONTACTS[plan] ?? 1_000;
 const contactLimit = (plan: string, marketing: string) => included(plan) + (marketing && marketing !== "free" ? MARKETING_CONTACTS[marketing] || 0 : 0);
@@ -569,7 +576,7 @@ async function summary(teamId: string, admin: boolean, country?: string | null) 
     credit_rate: CREDIT_RATE,
     min_topup: MIN_TOPUP,
     vat_rate: 0,
-    usage: { month: used, today, included: PLANS[plan]?.emails ?? (plan === "free" ? 4000 : 0), day_limit: L.day, contacts: contactsQ.count || 0, ...ov, currency: cur },
+    usage: { month: used, today, included: PLANS[plan]?.emails ?? (plan === "free" ? (trialUntil(plan, t.created_at) ? FREE_TRIAL_EMAILS : 4000) : 0), day_limit: trialUntil(plan, t.created_at) ? FREE_TRIAL_DAILY : L.day, contacts: contactsQ.count || 0, ...ov, currency: cur },
     period: { start: from.toISOString(), end: new Date(to.getTime() - 1).toISOString(), day: dayN, days: daysIn, projected, projected_over: projOver.over, projected_cost: projOver.cost },
     daily: (daily as Any[]).map((r) => ({ day: r.day, n: Number(r.n) })),
     limits: {
@@ -582,7 +589,8 @@ async function summary(teamId: string, admin: boolean, country?: string | null) 
     customer_since: t.created_at,
     plan_since: b.plan_since || firstPlanInvoice || (plan === "free" ? t.created_at : null),
     free_grace_until: plan === "free" && t.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END) ? FREE_GRACE_END : null,
-    sandbox: plan === "free" && !(t.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END)),
+    free_trial_until: trialUntil(plan, t.created_at),
+    sandbox: plan === "free" && !trialUntil(plan, t.created_at) && !(t.created_at && t.created_at < SANDBOX_START && Date.now() < Date.parse(FREE_GRACE_END)),
     auto_topup: { enabled: false, pack: 1, threshold: DEFAULT_THRESHOLD[cur], ...(b.auto_topup || {}) },
     alerts: { p80: true, p100: true, credits_low: true, cap: true, ...(b.alerts || {}) },
     spend_cap: b.spend_cap || null,

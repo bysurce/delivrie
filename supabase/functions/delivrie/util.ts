@@ -198,8 +198,19 @@ export async function assertContactRoom(teamId: string, adding: number) {
 export const SANDBOX_START = "2026-12-05T14:00:00Z";
 export const FREE_GRACE_END = "2027-01-04T14:00:00Z";
 /** Free workspaces are sandboxes, except ones made before the change while their 30 days of notice run. */
+// First month free: a new Free workspace sends from its own domain to anyone for FREE_TRIAL_DAYS after it's made,
+// up to FREE_TRIAL_EMAILS in that time (counted from the day it was made, not the calendar month). Then it's a sandbox.
+export const FREE_TRIAL_DAYS = 30;
+export const FREE_TRIAL_EMAILS = 4000;
+export const FREE_TRIAL_DAILY = 1000;
+export function freeTrialUntil(t: { plan_transactional?: string | null; created_at?: string | null } | null): string | null {
+  if ((t?.plan_transactional || "free") !== "free" || !t?.created_at) return null;
+  const end = Date.parse(t.created_at) + FREE_TRIAL_DAYS * 86400_000;
+  return Date.now() < end ? new Date(end).toISOString() : null;
+}
 export function sandboxed(t: { plan_transactional?: string | null; created_at?: string | null } | null) {
   if ((t?.plan_transactional || "free") !== "free") return false;
+  if (freeTrialUntil(t)) return false;
   const legacy = t?.created_at && t.created_at < SANDBOX_START;
   return !(legacy && Date.now() < Date.parse(FREE_GRACE_END));
 }
