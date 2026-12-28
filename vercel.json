@@ -73,7 +73,7 @@
       "destination": "/pages/product/:page.html"
     },
     {
-      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative|sendgrid-alternative|mailgun-alternative|postmark-alternative|loops-alternative|amazon-ses-alternative|mailtrap-alternative|mailjet-alternative|mailersend-alternative|mailchimp-transactional-alternative|elastic-email-alternative|plunk-alternative|customer-io-alternative)",
+      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative|sendgrid-alternative|mailgun-alternative|postmark-alternative|loops-alternative|amazon-ses-alternative|mailtrap-alternative|mailjet-alternative|mailersend-alternative|mailchimp-transactional-alternative|elastic-email-alternative|plunk-alternative|customer-io-alternative|smtp2go-alternative|sparkpost-alternative|zeptomail-alternative)",
       "destination": "/pages/:page.html"
     },
     {
@@ -580,6 +580,66 @@
     {
       "source": "/delivrie-vs-customerio",
       "destination": "/customer-io-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/smtp2go",
+      "destination": "/smtp2go-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/smtp2go-vs-delivrie",
+      "destination": "/smtp2go-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-smtp2go",
+      "destination": "/smtp2go-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/sparkpost",
+      "destination": "/sparkpost-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/sparkpost-vs-delivrie",
+      "destination": "/sparkpost-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-sparkpost",
+      "destination": "/sparkpost-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/bird-email",
+      "destination": "/sparkpost-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/bird-email-vs-delivrie",
+      "destination": "/sparkpost-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-bird-email",
+      "destination": "/sparkpost-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/zeptomail",
+      "destination": "/zeptomail-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/zeptomail-vs-delivrie",
+      "destination": "/zeptomail-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-zeptomail",
+      "destination": "/zeptomail-alternative",
       "permanent": true
     }
   ]

@@ -60,6 +60,15 @@ P = {
     "is": "an email platform for SaaS companies, built around newsletters and lifecycle email, priced by contacts.",
     "pros": ["Unlimited sends on Growth, so small lists emailed often cost less", "A free plan for up to 1,000 contacts", "A visual editor made for marketers"],
     "pick": "you have a small list that you email very often, or your marketers want a visual editor first"},
+  "Mailchimp": {"slug": "mailchimp", "alt": "/mailchimp-transactional-alternative", "checked": "28 December 2026",
+    "Free plan": "Free under 250 contacts", "10,000 emails": "Priced by contacts", "20,000 emails": "Priced by contacts",
+    "50,000 emails": "Priced by contacts", "100,000 emails": "Priced by contacts",
+    "Extra emails, per 1,000": "Plans send 10 to 15 times your contact count a month; overages past that",
+    "Logs and content kept": NA, "Receiving email": NA, "Newsletters and broadcasts": "Yes, its core product: Essentials from $13, Standard from $20, Premium from $350 a month",
+    "SMTP relay": "Through Mailchimp Transactional, a paid add-on", "MCP server": NA,
+    "is": "the best-known email marketing platform, from Intuit.",
+    "pros": ["A mature campaign builder, templates and automations for marketers", "Over 300 integrations", "A large ecosystem of agencies and tutorials"],
+    "pick": "your marketing team wants the most familiar email marketing tool with a large integration ecosystem"},
 }
 
 US = {"Free plan": "First month free: 4,000 emails to anyone, 500 a day", "10,000 emails": "$4.90 (Basic + 2,000 extra)", "20,000 emails": "$10 (Starter)",
@@ -69,7 +78,7 @@ US = {"Free plan": "First month free: 4,000 emails to anyone, 500 a day", "10,00
 ROWS = list(US.keys())
 
 PAIRS = [("Resend", "SendGrid"), ("Resend", "Postmark"), ("SendGrid", "Mailgun"), ("Postmark", "SendGrid"), ("Amazon SES", "SendGrid"),
-         ("Resend", "Amazon SES"), ("Mailgun", "Postmark"), ("Resend", "Loops"), ("Resend", "Brevo")]
+         ("Resend", "Amazon SES"), ("Mailgun", "Postmark"), ("Resend", "Loops"), ("Resend", "Brevo"), ("Brevo", "Mailchimp")]
 
 
 def _post(a, b):

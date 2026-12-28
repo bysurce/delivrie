@@ -43,10 +43,13 @@
   <url><loc>https://delivrie.io/resend-alternative</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://delivrie.io/security</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://delivrie.io/sendgrid-alternative</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://delivrie.io/smtp2go-alternative</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://delivrie.io/sparkpost-alternative</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://delivrie.io/status</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://delivrie.io/subprocessors</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://delivrie.io/support</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://delivrie.io/terms</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://delivrie.io/zeptomail-alternative</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://delivrie.io/blog/abandoned-cart-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/account-deletion-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/account-notification-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -54,6 +57,7 @@
   <url><loc>https://delivrie.io/blog/amazon-ses-vs-sendgrid</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/appointment-reminder-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/booking-confirmation-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://delivrie.io/blog/brevo-vs-mailchimp</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/delivery-notification-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/delivery-receipt-email</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://delivrie.io/blog/dmarc-in-10-minutes</loc><lastmod>2026-12-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
