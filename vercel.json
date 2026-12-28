@@ -73,7 +73,7 @@
       "destination": "/pages/product/:page.html"
     },
     {
-      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative)",
+      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative)",
       "destination": "/pages/:page.html"
     },
     {
@@ -304,6 +304,26 @@
     },
     {
       "source": "/resend-vs-delivrie",
+      "destination": "/resend-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/agentmail",
+      "destination": "/agentmail-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/agentmail-vs-delivrie",
+      "destination": "/agentmail-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-agentmail",
+      "destination": "/agentmail-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-resend",
       "destination": "/resend-alternative",
       "permanent": true
     },

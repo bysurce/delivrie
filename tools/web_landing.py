@@ -108,7 +108,7 @@ def hero():
   <div class="w-hero-in">
     <div class="copy">
       <h1>Email API and skills<br>for your <span class="w-rot" data-words="agents,team,customers,business">agents</span>_</h1>
-      <p class="lede">Send, receive and automate email with one API. Set it up from your coding agent in a minute.</p>
+      <p class="lede">Delivrie lets you send, receive and automate email with one API. Set it up from your coding agent in a minute.</p>
       <div class="btns"><a class="w-btn primary" href="/signup">Start for free</a><a class="w-btn secondary" href="/docs">Read the docs</a></div>
       <div class="avail"><span class="w-eyebrow w-d">Available in</span>{marks}<span class="also w-m">Also in Cursor and Codex</span></div>
     </div>

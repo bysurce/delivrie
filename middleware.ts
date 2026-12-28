@@ -11,7 +11,7 @@ export const config = {
 // Pages that can be switched off in Admin → Website.
 const SWITCHABLE = [
   '/pricing', '/compare', '/vs', '/about', '/customers', '/careers', '/brand', '/changelog', '/blog', '/status',
-  '/contact-sales', '/dpa', '/acceptable-use', '/cookies', '/subprocessors', '/security', '/resend-alternative', '/brevo-alternative',
+  '/contact-sales', '/dpa', '/acceptable-use', '/cookies', '/subprocessors', '/security', '/resend-alternative', '/brevo-alternative', '/agentmail-alternative',
 ];
 const switchable = (path) => SWITCHABLE.some((p) => path === p || path.startsWith(p + '/'));
 

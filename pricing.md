@@ -26,9 +26,9 @@ Prices in US dollars, before tax. Updated 2026-12-05. Machine-readable: https://
 
 Yearly billing gives 2 months free.
 
-## Test Basic for free
+## Your first month is free
 
-Before you pay, test free with no card: up to 4,000 test emails a month (133 a day) to your own team and the test addresses, from a shared Delivrie sender. Choose a plan when you send to real users.
+New workspaces get their first month free, with no card: up to 4,000 emails to anyone from your own domain, 500 a day. After that, test free with up to 4,000 test emails a month (133 a day) to your own team and the test addresses, and choose a plan when you send to real users.
 
 ## Pay as you go
 

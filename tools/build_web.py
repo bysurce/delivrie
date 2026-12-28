@@ -16,10 +16,19 @@ import web_product2 as P2
 
 def landing():
     body = L.hero() + L.works() + L.stack() + L.skills() + L.guardrails() + L.teams() + W.ask_llms()
-    org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": "Delivrie", "legalName": "Surce Inc", "url": SITE, "logo": f"{SITE}/assets/delivrie-icon.png"}
+    # sameAs ties Delivrie's own profiles to delivrie.io, so search engines treat this site as the official one.
+    org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API", "delivrie.io"],
+           "legalName": "Surce Inc", "url": SITE, "logo": f"{SITE}/assets/delivrie-icon.png",
+           "description": "Delivrie is an email API, SMTP relay and MCP server for developers and AI agents: send transactional email, broadcasts and automations, and receive email, with one API.",
+           "foundingDate": "2026", "parentOrganization": {"@type": "Organization", "name": "Surce Inc", "url": "https://surce.co"},
+           "sameAs": ["https://www.linkedin.com/company/delivrie", "https://x.com/delivrie", "https://www.youtube.com/@Delivrie", "https://github.com/bysurce/delivrie",
+                      "https://www.npmjs.com/package/delivrie", "https://pypi.org/project/delivrie/", "https://peerlist.io/chidera/project/delivrie", "https://surce.co"]}
+    app = {"@type": "SoftwareApplication", "@id": f"{SITE}/#app", "name": "Delivrie", "url": SITE, "applicationCategory": "DeveloperApplication", "operatingSystem": "Web",
+           "description": "Email API and skills for your agents: send, receive and automate email from your app or your coding agent.", "publisher": {"@id": f"{SITE}/#org"},
+           "offers": {"@type": "Offer", "price": "4", "priceCurrency": "USD", "url": f"{SITE}/pricing"}}
     site = {"@type": "WebSite", "@id": f"{SITE}/#site", "url": SITE, "name": "Delivrie", "alternateName": ["Delivrie Email", "Delivrie Email API"], "publisher": {"@id": f"{SITE}/#org"}}
     page("/", "Delivrie | Email API and skills for your agents", "Send transactional email, broadcasts and automations from your app or your coding agent, with an MCP server, SMTP relay and guardrails, all with one API.",
-         body, jsonld=[org, site], full_title=True, extra_script=ASK_AI)
+         body, jsonld=[org, app, site], full_title=True, extra_script=ASK_AI)
 
 # The docs' Ask AI panel, on the home and pricing pages too (app/js/site-ai.ts).
 ASK_AI = '\n<script type="module" src="/app/js/site-ai.js?v=1"></script>'
@@ -33,7 +42,7 @@ def pricing():
     problems = check_skills.check()
     if problems:
         raise SystemExit("Skill check failed:\n" + "\n".join(problems))
-    page("/pricing", "Pricing: email API plans from $4 a month", "Plans from $4 a month for 8,000 emails, and you can test on Basic for free before you pay. Starter $10, Pro $20, Scale $80. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.",
+    page("/pricing", "Pricing: email API plans from $4 a month", "Your first month is free, with 4,000 emails to real users. Then plans from $4 a month for 8,000 emails. Starter $10, Pro $20, Scale $80. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.",
          PR.body(), jsonld=PR.jsonld(SITE), extra_script=ASK_AI)
 
 def product():

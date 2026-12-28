@@ -34,14 +34,14 @@ const isOff = (p) => off[p] === false || off["/" + p.split("/")[1]] === false;
 // ---------------------------------------------------------------- public pages
 const pages = {
   "/": "Delivrie", "/pricing": "Pricing", "/compare": "Resend vs Brevo vs Delivrie", "/resend-alternative": "Resend alternative",
-  "/brevo-alternative": "Brevo alternative", "/about": "About", "/careers": "Careers", "/brand": "Brand", "/changelog": "SMTP relay on ports 587 and 465",
+  "/brevo-alternative": "Brevo alternative", "/agentmail-alternative": "AgentMail alternative", "/about": "About", "/careers": "Careers", "/brand": "Brand", "/changelog": "SMTP relay on ports 587 and 465",
   "/blog": "Blog", "/status": "Status", "/contact-sales": "Talk to our team", "/support": "How can we help?", "/terms": "Terms",
   "/privacy": "Privacy", "/dpa": "Data Processing", "/acceptable-use": "Acceptable Use", "/cookies": "Cookie", "/subprocessors": "Subprocessors",
   "/security": "Security", "/customers": "Customers",
 };
 // Pages in the redesign (tools/build_web.py) load /web.js; the rest still load /site-config.js.
 const redesigned = new Set(["/", "/pricing", "/changelog", "/customers", "/terms", "/privacy", "/dpa", "/acceptable-use", "/cookies", "/subprocessors", "/security",
-  "/compare", "/resend-alternative", "/brevo-alternative", "/about", "/careers", "/brand", "/blog", "/status", "/contact-sales", "/support"]);
+  "/compare", "/resend-alternative", "/brevo-alternative", "/agentmail-alternative", "/about", "/careers", "/brand", "/blog", "/status", "/contact-sales", "/support"]);
 for (const [p, txt] of Object.entries(pages)) await check(p, isOff(p) ? { status: 404 } : { contains: [txt, redesigned.has(p) ? "/web.js" : "/site-config.js"] });
 for (const [p, txt] of Object.entries({ "/product/agents": "Give your coding agent", "/product/emails": "Transactional email", "/product/templates": "Design once", "/product/broadcasts": "Newsletters people", "/product/automations": "Emails that send", "/product/inbox": "An inbox your team", "/legal": "Legal and trust" })) await check(p, { contains: [txt, "/web.js"] });
 const posts = fs.readdirSync(new URL("../pages/blog/", import.meta.url)).filter((f) => f.endsWith(".html")).map((f) => "/blog/" + f.slice(0, -5));

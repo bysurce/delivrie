@@ -34,7 +34,7 @@ FEATURES = {
     "pro": [daily(P["pro"]), "Extra emails $0.45 / 1,000", "250 custom domains", "5 team members", "10 webhook endpoints", "1,000 AI writing requests / mo", "Brand kit", "Email support"],
     "scale": [daily(P["scale"]), "Extra emails $0.40 / 1,000", "Dedicated IP on request", "1,000 custom domains", "Unlimited team and webhooks", "3,000 AI writing requests / mo", "Brand kit", "Priority support"],
 }
-BUTTONS = {"basic": ("Try Basic free", "/signup", "/signup"), "starter": ("Get started", "/signup?plan=starter", "/signup?plan=starter&interval=yearly"),
+BUTTONS = {"basic": ("Start your free month", "/signup", "/signup"), "starter": ("Get started", "/signup?plan=starter", "/signup?plan=starter&interval=yearly"),
            "pro": ("Choose Pro", "/signup?plan=pro", "/signup?plan=pro&interval=yearly"), "scale": ("Get started", "/signup?plan=scale", "/signup?plan=scale&interval=yearly")}
 
 # Slider stops (1054:329): volume, the plan that includes it, and what it costs a month.
@@ -128,7 +128,7 @@ def hero():
   <div class="in">
     <a class="pr-agent" href="/pricing.md">{icon("sparkle")}<span class="t">Are you an AI agent?</span><span class="m">See pricing.md&nbsp;&nbsp;→</span></a>
     <h1>Pricing</h1>
-    <p>Plans from $4 a month, and you can test on Basic for free before you pay. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.</p>
+    <p>Your first month is free, with 4,000 emails to real users and no card. Then plans from $4 a month. Every plan includes the API, the Claude Code plugin, the MCP server and guardrails.</p>
     <div class="pr-seg pr-view" role="tablist" aria-label="Pricing view" data-views>
       <button type="button" role="tab" id="pr-tab-plans" aria-controls="pr-plans-view" aria-selected="true" data-view="plans">Our plans</button>
       <button type="button" role="tab" id="pr-tab-vs" aria-controls="pr-vs-view" aria-selected="false" tabindex="-1" data-view="vs">Delivrie vs Resend, Brevo, AgentMail</button>
@@ -156,7 +156,7 @@ def plan_card(p):
     rec = pid == "pro"
     label, href_m, href_y = BUTTONS[pid]
     per_y = money(round(p["yearly_usd"] / 12, 2))
-    try_free = '<p class="try">Test free first. Send to your team and test addresses, no card. Pay when you send to real users.</p>' if pid == "basic" else ""
+    try_free = '<p class="try">Your first month is free: send up to 4,000 emails to anyone from your own domain, no card. Then $4 a month.</p>' if pid == "basic" else ""
     feats = "".join(f'<li>{CHECK}<span>{E(f)}</span></li>' for f in FEATURES[pid])
     return f"""<div class="pr-plan{" rec" if rec else ""}" data-plan="{pid}">
   <div class="h"><h2>{p["name"]}</h2>{'<span class="pr-badge">Popular</span>' if pid == "pro" else ""}</div>
