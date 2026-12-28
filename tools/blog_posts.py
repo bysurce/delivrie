@@ -153,7 +153,7 @@ POSTS = [
                  ["Inbox", "<code>list_inbox_threads</code>, <code>get_inbox_thread</code>, <code>create_draft</code>, <code>reply_to_thread</code>", "read, send"],
                  ["Templates and broadcasts", "<code>create_template</code>, <code>create_broadcast</code>, <code>list_broadcasts</code>", "manage"],
                  ["Contacts and automations", "<code>create_contact</code>, <code>create_segment</code>, <code>create_automation</code>", "manage"]])),
-     ("p", "There are about a hundred tools in all. The full, current list is on the <a href=\"/docs/mcp\">MCP server page</a>."),
+     ("p", "There are 106 tools in all. The full, current list is on the <a href=\"/docs/mcp\">MCP server page</a>, and you can browse them with their quality score on <a href=\"https://glama.ai/mcp/connectors/io.github.bysurce/delivrie\">Delivrie's Glama listing</a>."),
      ("h", "Things to try"),
      ("ul", ["“Send a test email to delivered@test.delivrie.io saying hello, then tell me when it's delivered.”",
              "“Why did the last email to bounced@test.delivrie.io fail?”",
