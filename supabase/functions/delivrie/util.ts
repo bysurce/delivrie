@@ -202,7 +202,7 @@ export const FREE_GRACE_END = "2027-01-04T14:00:00Z";
 // up to FREE_TRIAL_EMAILS in that time (counted from the day it was made, not the calendar month). Then it's a sandbox.
 export const FREE_TRIAL_DAYS = 30;
 export const FREE_TRIAL_EMAILS = 4000;
-export const FREE_TRIAL_DAILY = 1000;
+export const FREE_TRIAL_DAILY = 500;
 export function freeTrialUntil(t: { plan_transactional?: string | null; created_at?: string | null } | null): string | null {
   if ((t?.plan_transactional || "free") !== "free" || !t?.created_at) return null;
   const end = Date.parse(t.created_at) + FREE_TRIAL_DAYS * 86400_000;

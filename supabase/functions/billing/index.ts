@@ -78,8 +78,8 @@ const MARKETING_CONTACTS: Record<string, number> = { free: 1_000, growth: 5_000,
 // Free became a sandbox on SANDBOX_START; workspaces made before keep the old Free plan until FREE_GRACE_END.
 // Keep in step with supabase/functions/delivrie/util.ts.
 const SANDBOX_START = "2026-12-05T14:00:00Z", FREE_GRACE_END = "2027-01-04T14:00:00Z";
-// First month free (same rule as the delivrie function's util.ts): 30 days from the workspace's creation, 4,000 emails, 1,000 a day.
-const FREE_TRIAL_DAYS = 30, FREE_TRIAL_EMAILS = 4000, FREE_TRIAL_DAILY = 1000;
+// First month free (same rule as the delivrie function's util.ts): 30 days from the workspace's creation, 4,000 emails, 500 a day.
+const FREE_TRIAL_DAYS = 30, FREE_TRIAL_EMAILS = 4000, FREE_TRIAL_DAILY = 500;
 const trialUntil = (plan: string, created?: string | null) => {
   if (plan !== "free" || !created) return null;
   const end = Date.parse(created) + FREE_TRIAL_DAYS * 864e5;
