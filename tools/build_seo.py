@@ -345,7 +345,7 @@ def sitemap(doc_paths):
              ("/signup", "0.8", "monthly"), ("/login", "0.6", "monthly"),
              # The plain-text facts AI assistants read (see llms.txt's "At a glance").
              ("/llms.txt", "0.9", "weekly"), ("/llms-full.txt", "0.6", "weekly"), ("/pricing.md", "0.8", "weekly")]
-    hi = ("resend-alternative", "brevo-alternative", "agentmail-alternative", "sendgrid-alternative", "mailgun-alternative", "postmark-alternative", "loops-alternative")
+    hi = ("resend-alternative", "brevo-alternative", "agentmail-alternative", "sendgrid-alternative", "mailgun-alternative", "postmark-alternative", "loops-alternative", "amazon-ses-alternative", "mailtrap-alternative", "mailjet-alternative", "mailersend-alternative", "mailchimp-transactional-alternative", "elastic-email-alternative", "plunk-alternative", "customer-io-alternative")
     for f in sorted(os.listdir(os.path.join(ROOT, "pages"))):
         if f.endswith(".html"): pages.append(("/" + f[:-5], "0.9" if f[:-5] in hi else "0.5" if f[:-5] in ("terms", "privacy", "dpa", "cookies", "subprocessors", "acceptable-use") else "0.7", "monthly"))
     for f in sorted(os.listdir(os.path.join(ROOT, "pages", "blog"))):

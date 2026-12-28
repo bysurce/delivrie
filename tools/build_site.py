@@ -679,3 +679,6 @@ if __name__ == "__main__":
     alternative("resend"); alternative("brevo"); alternative("agentmail")
     for f in ("index.html", "pricing.html", "pricing-classic.html"): refresh_shell(f)
     print("built", sum(len(fs) for _, _, fs in os.walk(os.path.join(ROOT, "pages"))), "pages")
+
+from alts_more import MORE as _MORE_ALTS
+ALTS.update(_MORE_ALTS)

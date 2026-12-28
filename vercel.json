@@ -73,7 +73,7 @@
       "destination": "/pages/product/:page.html"
     },
     {
-      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative|sendgrid-alternative|mailgun-alternative|postmark-alternative|loops-alternative)",
+      "source": "/:page(hello|terms|privacy|dpa|acceptable-use|cookies|subprocessors|security|about|customers|careers|brand|changelog|blog|status|contact-sales|support|legal|resend-alternative|brevo-alternative|agentmail-alternative|sendgrid-alternative|mailgun-alternative|postmark-alternative|loops-alternative|amazon-ses-alternative|mailtrap-alternative|mailjet-alternative|mailersend-alternative|mailchimp-transactional-alternative|elastic-email-alternative|plunk-alternative|customer-io-alternative)",
       "destination": "/pages/:page.html"
     },
     {
@@ -400,6 +400,186 @@
     {
       "source": "/docs/make.md",
       "destination": "/docs/zapier.md",
+      "permanent": true
+    },
+    {
+      "source": "/vs/amazon-ses",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/amazon-ses-vs-delivrie",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-amazon-ses",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/ses",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/ses-vs-delivrie",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-ses",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/aws-ses",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/aws-ses-vs-delivrie",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-aws-ses",
+      "destination": "/amazon-ses-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/mailtrap",
+      "destination": "/mailtrap-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/mailtrap-vs-delivrie",
+      "destination": "/mailtrap-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-mailtrap",
+      "destination": "/mailtrap-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/mailjet",
+      "destination": "/mailjet-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/mailjet-vs-delivrie",
+      "destination": "/mailjet-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-mailjet",
+      "destination": "/mailjet-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/mailersend",
+      "destination": "/mailersend-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/mailersend-vs-delivrie",
+      "destination": "/mailersend-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-mailersend",
+      "destination": "/mailersend-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/mandrill",
+      "destination": "/mailchimp-transactional-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/mandrill-vs-delivrie",
+      "destination": "/mailchimp-transactional-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-mandrill",
+      "destination": "/mailchimp-transactional-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/mailchimp-transactional",
+      "destination": "/mailchimp-transactional-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/mailchimp-transactional-vs-delivrie",
+      "destination": "/mailchimp-transactional-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-mailchimp-transactional",
+      "destination": "/mailchimp-transactional-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/elastic-email",
+      "destination": "/elastic-email-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/elastic-email-vs-delivrie",
+      "destination": "/elastic-email-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-elastic-email",
+      "destination": "/elastic-email-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/plunk",
+      "destination": "/plunk-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/plunk-vs-delivrie",
+      "destination": "/plunk-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-plunk",
+      "destination": "/plunk-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/customer-io",
+      "destination": "/customer-io-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/customer-io-vs-delivrie",
+      "destination": "/customer-io-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-customer-io",
+      "destination": "/customer-io-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/vs/customerio",
+      "destination": "/customer-io-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/customerio-vs-delivrie",
+      "destination": "/customer-io-alternative",
+      "permanent": true
+    },
+    {
+      "source": "/delivrie-vs-customerio",
+      "destination": "/customer-io-alternative",
       "permanent": true
     }
   ]

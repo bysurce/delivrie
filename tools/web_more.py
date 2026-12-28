@@ -124,7 +124,7 @@ def brand_body():
 
 
 # ================================================================ Blog
-BLOG_ICON = {"guides": "check-circle", "ai": "sparkle", "agents": "sparkle", "product": "inbox", "engineering": "code", "deliverability": "check-circle", "company": "lock"}
+BLOG_ICON = {"guides": "check-circle", "ai": "sparkle", "agents": "sparkle", "product": "inbox", "engineering": "code", "deliverability": "check-circle", "company": "lock", "compare": "split", "email types": "mail"}
 
 def _cover(p, h):
     """Figma 9.1 post cover: the hero's warm wash and horizon, with the topic's icon in a tile."""
@@ -390,7 +390,8 @@ def compare_body():
         ("split", "Delivrie vs SendGrid", "Less under 50,000 and over 100,000 emails a month, no 60-day trial cut-off, and keys built for agents.", "/sendgrid-alternative", "SendGrid alternative"),
         ("split", "Delivrie vs Mailgun", "Under half the price at most volumes, an inbox on every plan, and logs kept 30 days instead of 1.", "/mailgun-alternative", "Mailgun alternative"),
         ("split", "Delivrie vs Postmark", "Fast transactional email plus broadcasts, automations and an inbox, at a third of the overage price or less.", "/postmark-alternative", "Postmark alternative"),
-        ("split", "Delivrie vs Loops", "Product email and newsletters priced by email, not contacts, with an API, SMTP and an MCP server.", "/loops-alternative", "Loops alternative")]))
+        ("split", "Delivrie vs Loops", "Product email and newsletters priced by email, not contacts, with an API, SMTP and an MCP server.", "/loops-alternative", "Loops alternative")]
+        + [("split", f"Delivrie vs {n}", d, f"/{slug}", f"{n} alternative") for n, d, slug in __import__("alts_more").LINKS]))
     return hero + table + more + faq(COMPARE_FAQ)
 
 

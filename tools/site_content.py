@@ -212,4 +212,7 @@ POSTS = [
             ("h", "Watch the limits"),
             ("p", "Agents share your plan’s allowance. A spending cap in Billing stops a runaway loop from running up overage. Set it up in a minute with the <a href=\"/docs/mcp\">MCP guide</a>.")]},
 ]
-POSTS = _NEW_POSTS + POSTS
+from blog_gaps import POSTS as _GAP_POSTS
+from blog_vs import POSTS as _VS_POSTS
+from blog_types import POSTS as _TYPE_POSTS
+POSTS = _NEW_POSTS + _GAP_POSTS + _VS_POSTS + _TYPE_POSTS + POSTS

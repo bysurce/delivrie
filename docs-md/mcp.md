@@ -72,7 +72,7 @@ Remote · OAuth. terminal:
 code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/mcp"}'
 ```
 
-## Tools (96)
+## Tools (106)
 
 | Tool | What it does | Scope |
 | --- | --- | --- |
@@ -84,6 +84,16 @@ code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/
 | `cancel_email` | Cancel an email that is scheduled and not yet sent | send |
 | `list_received_emails` | Emails that arrived on your receiving domains, newest first | read |
 | `forward_email` | Forward an email (usually a received one) to other people, with an optional note | send |
+| `list_pods` | Pods: groups of inboxes kept apart, such as one per customer of your product or one per environment | read |
+| `create_pod` | Create a pod (a group of inboxes) to give its owner a key limited to it | manage |
+| `delete_pod` | Delete an empty pod | manage |
+| `search_inbox` | Find conversations by what they're about, not exact words, such as customers asking for a refund | read |
+| `get_live_events` | Recent events: new mail in inboxes, deliveries, bounces and more, since the last event you saw | read |
+| `extract_email_data` | Turn one email into structured data from the fields you ask for or a JSON Schema | read |
+| `list_calendar_events` | Meeting invites received in the Inbox, upcoming first, with their status | read |
+| `respond_to_invite` | Accept, decline or tentatively accept a meeting invite, so the organizer's calendar updates | send |
+| `get_pricing` | Delivrie's published plans, limits, overage rates, contacts add-ons and credits | read |
+| `recommend_plan` | Which plan fits, from your last 30 days of sending or the numbers you give, with each plan's estimated cost | read |
 | `list_inboxes` | Inboxes on your receiving domains (support@, sales@…), with open, unread and needs-reply counts and each inbox's agent settings | read |
 | `create_inbox` | Create an inbox for an address on a receiving domain, e.g | manage |
 | `update_inbox` | Rename an inbox or set up its agent | manage |

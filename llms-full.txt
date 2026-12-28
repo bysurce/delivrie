@@ -4,7 +4,7 @@
 
 Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bearer $DELIVRIE_API_KEY`, JSON `{ from, to, subject, html | text }`. `from` must be on a verified domain (or onboarding@delivrie.io for tests to your team and *@test.delivrie.io). Errors are JSON `{ statusCode, name, message }`. Send an Idempotency-Key header so retries never double-send. Never call the API from browser code.
 
-## At a glance (updated 7 December 2026)
+## At a glance (updated 28 December 2026)
 
 - What it is: one platform for transactional email, broadcasts (newsletters), automations, templates and an Inbox for receiving mail, with inboxes that AI agents can use. API, SMTP relay, MCP server and SDKs for Node.js, Python, PHP, Ruby, Go, Rust, Java and .NET.
 - Pricing (USD, billed monthly or yearly with 2 months free): Basic $4/month for 8,000 emails, then $0.45 per extra 1,000; Starter $10/month for 20,000 emails, then $0.45 per extra 1,000; Pro $20/month for 60,000 emails, then $0.45 per extra 1,000; Scale $80/month for 100,000 emails, then $0.40 per extra 1,000. Enterprise is custom (SSO, dedicated IPs, custom terms). A free sandbox ($0, no card) sends up to 4,000 emails a month to your own team and the test addresses only. Prepaid credits are available instead of a plan ($5 buys 8,300 emails). Full details: https://delivrie.io/pricing.md
@@ -2254,7 +2254,7 @@ The plugin's source is in [integrations/agent-plugin](https://github.com/bysurce
 
 Skills are playbooks your coding agent follows: when you ask it to add password-reset emails, set up a domain or answer the support inbox, it loads the matching skill and does the job the way an email engineer would, with the right SDK, safe retries, consent rules and checks at the end. Each skill carries the docs pages and API references it needs, so the agent doesn't guess fields or invent endpoints.
 
-There are **15 skills** with **831 files** in all (version 1.3.0). They work best with the [MCP server](/docs/mcp) connected, so the agent can also act on your account: send a test, check a domain, read logs.
+There are **15 skills** with **831 files** in all (version 1.3.1). They work best with the [MCP server](/docs/mcp) connected, so the agent can also act on your account: send a test, check a domain, read logs.
 
 ## Install
 
@@ -11888,7 +11888,7 @@ Remote · OAuth. terminal:
 code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/mcp"}'
 ```
 
-## Tools (96)
+## Tools (106)
 
 | Tool | What it does | Scope |
 | --- | --- | --- |
@@ -11900,6 +11900,16 @@ code --add-mcp '{"name":"delivrie","type":"http","url":"https://delivrie.io/api/
 | `cancel_email` | Cancel an email that is scheduled and not yet sent | send |
 | `list_received_emails` | Emails that arrived on your receiving domains, newest first | read |
 | `forward_email` | Forward an email (usually a received one) to other people, with an optional note | send |
+| `list_pods` | Pods: groups of inboxes kept apart, such as one per customer of your product or one per environment | read |
+| `create_pod` | Create a pod (a group of inboxes) to give its owner a key limited to it | manage |
+| `delete_pod` | Delete an empty pod | manage |
+| `search_inbox` | Find conversations by what they're about, not exact words, such as customers asking for a refund | read |
+| `get_live_events` | Recent events: new mail in inboxes, deliveries, bounces and more, since the last event you saw | read |
+| `extract_email_data` | Turn one email into structured data from the fields you ask for or a JSON Schema | read |
+| `list_calendar_events` | Meeting invites received in the Inbox, upcoming first, with their status | read |
+| `respond_to_invite` | Accept, decline or tentatively accept a meeting invite, so the organizer's calendar updates | send |
+| `get_pricing` | Delivrie's published plans, limits, overage rates, contacts add-ons and credits | read |
+| `recommend_plan` | Which plan fits, from your last 30 days of sending or the numbers you give, with each plan's estimated cost | read |
 | `list_inboxes` | Inboxes on your receiving domains (support@, sales@…), with open, unread and needs-reply counts and each inbox's agent settings | read |
 | `create_inbox` | Create an inbox for an address on a receiving domain, e.g | manage |
 | `update_inbox` | Rename an inbox or set up its agent | manage |
