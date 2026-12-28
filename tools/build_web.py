@@ -81,10 +81,10 @@ def more():
          M.about_body(), jsonld=[M.ORG, M.crumbs(("Home", "/"), ("About", "/about"))])
     page("/careers", "Careers", "Join Delivrie and work on email infrastructure for developers and AI agents: APIs, deliverability and MCP.", M.careers_body())
     page("/brand", "Brand", "Delivrie logos, colours and typography for press and partners.", M.brand_body())
-    page("/blog", "Blog: email deliverability, DMARC and AI agents", "Guides and notes from the Delivrie team on email deliverability, DMARC, pricing and letting AI agents send email safely.",
+    page("/blog", "Blog: email APIs, AI agents and deliverability", "Guides from the Delivrie team on email APIs, email for AI agents, MCP, sending email from Node.js, Next.js and Python, SPF, DKIM, DMARC and deliverability.",
          M.blog_body(POSTS), current="/blog")
     for p in POSTS:
-        page(f"/blog/{p['slug']}", p["title"], p["lede"], M.post_body(p, POSTS), jsonld=M.post_ld(p), current="/blog")
+        page(f"/blog/{p['slug']}", p.get("seo_title", p["title"]), p["lede"], M.post_body(p, POSTS), jsonld=M.post_ld(p), current="/blog")
     page("/status", "System status", "Live status of Delivrie: email API, sending, delivery, SMTP relay, webhooks, scheduled sends and the dashboard, with 90 days of uptime.",
          M.status_body(), cta=False)
     page("/contact-sales", "Contact sales", "Talk to Delivrie about high-volume email pricing, dedicated IPs, custom contracts and security reviews.", M.contact_body(), cta=False)

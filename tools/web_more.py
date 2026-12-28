@@ -161,15 +161,30 @@ def post_body(p, POSTS):
     from web_landing import product_screen
     import re as _re
     content, toc = "", []
+    raw = lambda t: t if "<" in t else E(t)  # post copy is written in the repo, so its inline tags are trusted
     for kind, text in p["body"]:
         if kind == "h":
             hid = _re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
             toc.append((hid, text)); content += f'<h2 id="{hid}">{E(text)}</h2>'
+        elif kind == "h3":
+            content += f"<h3>{E(text)}</h3>"
         elif kind == "code":
-            content += codebox([("Example", text, "text")])
+            content += codebox(text if isinstance(text, list) else [("Example", text, "text")])
+        elif kind in ("ul", "ol"):
+            content += f"<{kind}>" + "".join(f"<li>{raw(i)}</li>" for i in text) + f"</{kind}>"
+        elif kind == "table":
+            head, rows = text
+            content += ('<div class="tw"><table><thead><tr>' + "".join(f"<th>{raw(h)}</th>" for h in head) + "</tr></thead><tbody>"
+                        + "".join("<tr>" + "".join(f"<td>{raw(c)}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
+        elif kind == "faq":
+            toc.append(("faq", "FAQ"))
+            content += '<h2 id="faq">Frequently asked questions</h2><div class="faq">' + "".join(
+                f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q, a in text) + "</div>"
         else:
-            content += f"<p>{_rich(text)}</p>"
-    others = "".join(_post_card(o) for o in POSTS if o is not p)
+            content += f"<p>{raw(text)}</p>"
+    # Keep reading: up to three posts, same topic first, then the newest.
+    rel = [o for o in POSTS if o is not p and o["cat"] == p["cat"]] + [o for o in POSTS if o is not p and o["cat"] != p["cat"]]
+    others = "".join(_post_card(o) for o in rel[:3])
     aside = "".join(f'<a href="#{h}"{" class=on" if i == 0 else ""}>{E(t)}</a>' for i, (h, t) in enumerate(toc))
     url = f"{SITE}/blog/{p['slug']}"
     share = (f'<a class="sh" href="https://x.com/intent/post?url={url}" target="_blank" rel="noopener" aria-label="Share on X">{icon("send")}</a>'
@@ -193,10 +208,14 @@ def post_body(p, POSTS):
 def post_ld(p):
     iso = datetime.strptime(p["date"], "%b %d, %Y").strftime("%Y-%m-%d")
     url = f"{SITE}/blog/{p['slug']}"
-    return [{"@type": "BlogPosting", "headline": p["title"], "description": p["lede"], "datePublished": iso, "dateModified": iso,
+    out = [{"@type": "BlogPosting", "headline": p["title"], "description": p["lede"], "datePublished": iso, "dateModified": iso,
              "author": {"@id": f"{SITE}/#org"}, "publisher": ORG, "image": f"{SITE}/assets/og-image.jpg?v=7",
              "mainEntityOfPage": url, "articleSection": p["cat"], "timeRequired": f"PT{p['mins']}M"},
             crumbs(("Home", "/"), ("Blog", "/blog"), (p["title"], f"/blog/{p['slug']}"))]
+    faq = next((t for k, t in p["body"] if k == "faq"), None)
+    if faq:
+        out.append(faq_ld(faq))
+    return out
 
 
 # ================================================================ Status (filled in by web.ts from /api/public/status)

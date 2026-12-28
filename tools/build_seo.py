@@ -236,6 +236,8 @@ def llms(d, api_mds, mcp):
     idx.extend(["## API reference", ""])
     for e in d["ALL_ENDPOINTS"]:
         idx.append(f"- [{e['title']}]({SITE}/docs/api/{e['slug']}.md): `{e['m']} {e['path']}`. {e.get('desc', '')}")
+    from site_content import POSTS
+    idx.extend(["", "## Guides on the blog", ""] + [f"- [{x['title']}]({SITE}/blog/{x['slug']}): {x['lede']}" for x in POSTS])
     idx.extend(["", "## Optional", "", f"- [MCP server]({SITE}/docs/mcp.md): install in Claude, Cursor, Codex, v0, Antigravity and VS Code, and the full tool list",
                 f"- [Everything in one file]({SITE}/llms-full.txt): all guides and the full API reference", f"- [OpenAPI spec]({SITE}/openapi.json): the whole API as OpenAPI 3.1", f"- [Pricing]({SITE}/pricing.md): plans, limits, overage and contacts pricing as Markdown (JSON at {SITE}/pricing.json)", ""])
     wr("llms.txt", "\n".join(idx))
@@ -347,7 +349,7 @@ def sitemap(doc_paths):
     for f in sorted(os.listdir(os.path.join(ROOT, "pages"))):
         if f.endswith(".html"): pages.append(("/" + f[:-5], "0.9" if f[:-5] in hi else "0.5" if f[:-5] in ("terms", "privacy", "dpa", "cookies", "subprocessors", "acceptable-use") else "0.7", "monthly"))
     for f in sorted(os.listdir(os.path.join(ROOT, "pages", "blog"))):
-        if f.endswith(".html"): pages.append(("/blog/" + f[:-5], "0.7", "yearly"))
+        if f.endswith(".html"): pages.append(("/blog/" + f[:-5], "0.8", "monthly"))
     for p in doc_paths: pages.append((p, "0.8" if p.count("/") <= 2 else "0.6", "monthly"))
     xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for p, pri, freq in pages:

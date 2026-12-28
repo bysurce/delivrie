@@ -1521,6 +1521,25 @@ html:has(.w-docs), html:has(.w-docs) body { background: #0a0b0d; }
 .w-post > p code { font-family: var(--w-mono); font-size: 14px; padding: 1px 5px; border-radius: 4px; background: var(--w-chip); color: var(--w-text); }
 .w-post > h2 { margin: 28px 0 0; font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -.4px; color: var(--w-text); scroll-margin-top: 90px; }
 .w-post > .w-code pre { white-space: pre-wrap; word-break: break-word; }
+.w-post > h3 { margin: 12px 0 0; font-size: 18px; line-height: 26px; font-weight: 500; color: var(--w-text); }
+.w-post > ul, .w-post > ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 26px; color: var(--w-text-2); }
+.w-post > ul li::marker, .w-post > ol li::marker { color: var(--w-yellow); }
+.w-post li b, .w-post > p b { color: var(--w-text); font-weight: 500; }
+.w-post li a, .w-post td a, .w-post .faq a { color: var(--w-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--w-yellow); }
+.w-post li code, .w-post td code { font-family: var(--w-mono); font-size: 13px; padding: 1px 5px; border-radius: 4px; background: var(--w-chip); color: var(--w-text); }
+.w-post > .tw { width: 100%; overflow-x: auto; border: 1px solid var(--w-line, rgba(255,255,255,.08)); border-radius: 12px; }
+.w-post table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 21px; }
+.w-post th { text-align: left; font-weight: 500; color: var(--w-text); padding: 12px 16px; border-bottom: 1px solid var(--w-line, rgba(255,255,255,.08)); }
+.w-post td { color: var(--w-text-2); padding: 12px 16px; border-bottom: 1px solid var(--w-line, rgba(255,255,255,.06)); vertical-align: top; }
+.w-post tr:last-child td { border-bottom: 0; }
+.w-post > .faq { display: flex; flex-direction: column; border-top: 1px solid var(--w-line, rgba(255,255,255,.08)); }
+.w-post .faq details { border-bottom: 1px solid var(--w-line, rgba(255,255,255,.08)); padding: 16px 0; }
+.w-post .faq summary { cursor: pointer; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--w-text); list-style: none; }
+.w-post .faq summary::-webkit-details-marker { display: none; }
+.w-post .faq summary::after { content: "+"; float: right; color: var(--w-text-3, #8b8e99); }
+.w-post .faq details[open] summary::after { content: "–"; }
+.w-post .faq p { margin: 10px 0 0; font-size: 15px; line-height: 24px; color: var(--w-text-2); }
+@media (max-width: 760px) { .w-post th, .w-post td { padding: 10px 12px; } }
 .w-postwrap .side { position: sticky; top: 100px; width: 260px; display: flex; flex-direction: column; gap: 12px; }
 .w-postwrap .side .w-eyebrow { margin: 0; font-size: 11px; }
 .w-postwrap .side nav { display: flex; flex-direction: column; border-left: 1px solid var(--w-border); margin-bottom: 20px; }

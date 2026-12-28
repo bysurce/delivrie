@@ -212,6 +212,21 @@ Key facts: send with POST https://delivrie.io/api/emails and `Authorization: Bea
 - [List logs](https://delivrie.io/docs/api/list-logs.md): `GET /logs`. Every API request, newest first.
 - [Retrieve log](https://delivrie.io/docs/api/retrieve-log.md): `GET /logs/:id`. One request with its request and response bodies.
 
+## Guides on the blog
+
+- [Email for AI agents: how to let agents send and receive email safely](https://delivrie.io/blog/email-for-ai-agents): What an email API for AI agents needs: its own address, scoped keys, approvals for big sends, an MCP server and an inbox it can read. With examples.
+- [Email MCP server: send and receive email from Claude, Cursor and Codex](https://delivrie.io/blog/email-mcp-server): Connect a remote email MCP server to your AI assistant in one line, so it can send email, check delivery, read logs and manage your inbox.
+- [How to give an AI agent its own email address](https://delivrie.io/blog/give-ai-agent-email-address): Create an inbox for an AI agent in one API call, with no domain or DNS, then let it read, reply and act on email with a key that reaches only that inbox.
+- [How to send email from Claude Code (and add email to your app)](https://delivrie.io/blog/send-email-from-claude-code): Install the Delivrie plugin in Claude Code, connect your workspace and send a test email from the chat. Then ask Claude Code to add email to your app.
+- [What is an email API, and how to choose one](https://delivrie.io/blog/what-is-an-email-api): An email API lets your app send email with an HTTP request. Here's how it works, how it compares with SMTP, and what to check before you pick a provider.
+- [How to send email with Node.js (API and SMTP)](https://delivrie.io/blog/send-email-nodejs): Send email from Node.js, TypeScript, Express or Bun with the delivrie package, or with Nodemailer over SMTP. With error handling, retries and webhooks.
+- [How to send email in Next.js (App Router and Server Actions)](https://delivrie.io/blog/send-email-nextjs): Send email from a Next.js route handler or Server Action, build templates with React Email, and deploy on Vercel without exposing your API key.
+- [How to send email with Python (Django, Flask and FastAPI)](https://delivrie.io/blog/send-email-python): Send email from Python with the official delivrie package, use it async in FastAPI, or point Django's SMTP backend at Delivrie. With error handling and retries.
+- [SPF, DKIM and DMARC explained (with record examples)](https://delivrie.io/blog/spf-dkim-dmarc-explained): What SPF, DKIM and DMARC do, what each DNS record looks like, how they fit together, and the order to set them up so your email reaches the inbox.
+- [Why are my emails going to spam? 10 causes and fixes](https://delivrie.io/blog/why-emails-go-to-spam): The most common reasons transactional and marketing emails land in spam, from missing DMARC to high bounce rates, and how to fix each one.
+- [DMARC in 10 minutes](https://delivrie.io/blog/dmarc-in-10-minutes): A practical walkthrough for adding a DMARC record to your domain, wherever your DNS is hosted.
+- [Letting agents send email safely](https://delivrie.io/blog/letting-agents-send-email-safely): How to give Claude, Cursor or any MCP client access to Delivrie without handing over the keys to everything.
+
 ## Optional
 
 - [MCP server](https://delivrie.io/docs/mcp.md): install in Claude, Cursor, Codex, v0, Antigravity and VS Code, and the full tool list

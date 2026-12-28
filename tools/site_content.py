@@ -185,6 +185,8 @@ CHANGELOG = [
   ("Nov 11, 2026", "Delivrie is live", ["API", "MCP"], ["Transactional email over a REST API, broadcasts, templates, contacts, domains, webhooks and logs.", "A hosted MCP server with 24 tools for AI agents."]),
 ]
 
+from blog_posts import POSTS as _NEW_POSTS
+
 POSTS = [
   {"slug": "dmarc-in-10-minutes", "cat": "Guides", "date": "Nov 12, 2026", "mins": 6, "title": "DMARC in 10 minutes",
    "lede": "A practical walkthrough for adding a DMARC record to your domain, wherever your DNS is hosted.",
@@ -210,3 +212,4 @@ POSTS = [
             ("h", "Watch the limits"),
             ("p", "Agents share your plan’s allowance. A spending cap in Billing stops a runaway loop from running up overage. Set it up in a minute with the <a href=\"/docs/mcp\">MCP guide</a>.")]},
 ]
+POSTS = _NEW_POSTS + POSTS
