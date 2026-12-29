@@ -255,7 +255,7 @@ export async function sesUnsuppress(email: string) {
   if (!hasAws()) return {};
   const out: Record<string, string> = {};
   for (const region of await sendingRegions()) {
-    out[region] = await sesv2(creds(), region, "DELETE", `/v2/email/suppression/addresses/${encodeURIComponent(email)}`)
+    out[region] = await sesv2(creds(), region, "DELETE", `/v2/email/suppression/addresses/${encodeURIComponent(email).replace(/%40/g, "@")}`)
       .then(() => "removed", (e) => (e instanceof AwsError && e.status === 404) ? "not listed" : `failed: ${(e as Error).message}`.slice(0, 200));
   }
   return out;

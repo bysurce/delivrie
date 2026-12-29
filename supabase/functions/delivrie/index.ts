@@ -1661,7 +1661,9 @@ route("DELETE", "/suppressions/:email", async (_r, c, p) => {
   const { data: own } = host ? await db.from("domains").select("id").eq("team_id", c.teamId).eq("name", host).eq("status", "verified").eq("receiving_enabled", true).maybeSingle() : { data: null };
   if (own) {
     await db.from("global_suppressions").delete().eq("email", email).eq("team_id", c.teamId);
-    await sesUnsuppress(email).catch((e) => console.error("ses unsuppress", (e as Error).message));
+    const ses = await sesUnsuppress(email).catch((e) => ({ error: (e as Error).message }));
+    if (Object.values(ses).some((v) => String(v).startsWith("failed") || String(v) === (ses as Any).error)) console.error("ses unsuppress", email, JSON.stringify(ses));
+    return { deleted: true, own_address: true, amazon_ses: ses };
   }
   return { deleted: true };
 });
