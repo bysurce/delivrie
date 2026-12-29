@@ -446,11 +446,13 @@ async function blocked(body) {
 // Mailboxes for Delivrie employees (name@delivrie.io) with their own password, used at mail.delivrie.io.
 async function staffMail(body) {
   const pwHint = "At least 10 characters. This is their password: it stays until an admin resets it.";
+  let org = "delivrie";
   const load = async () => {
-    const r = await api("GET", "/admin/staff-mail");
+    const r = await api("GET", `/admin/staff-mail?org=${encodeURIComponent(org)}`);
     const rows = r.data || [];
-    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Day-to-day, mail admins manage accounts inside Delivrie Mail (Accounts). Use this page to name the first mail admin. Each mailbox is an @${esc(r.domain)} address with its own password. People sign in at <a href="https://mail.delivrie.io" target="_blank" rel="noopener" style="text-decoration:underline">mail.delivrie.io</a> to read, reply and send. Receiving: <b>${esc(r.receiving)}</b>.</p>
-      <div class="row-flex" style="margin-bottom:14px"><span class="grow"></span><button class="btn btn-primary btn-sm" data-new>${icon("plus", 13)} New mailbox</button></div>
+    const o = r.org || { name: "Delivrie Mail", sign_in: "mail.delivrie.io" };
+    body.innerHTML = `<p class="muted" style="margin:0 0 14px;max-width:760px">Day-to-day, mail admins manage accounts inside ${esc(o.name)} (Accounts). Use this page to name the first mail admin. Each mailbox is an @${esc(r.domain)} address with its own password. People sign in at <a href="https://${esc(o.sign_in)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(o.sign_in)}</a> to read, reply and send. Domain: <b>${esc(r.domain_status || "")}</b>. Receiving: <b>${esc(r.receiving)}</b>.</p>
+      <div class="row-flex" style="margin-bottom:14px">${(r.orgs || []).length > 1 ? `<div class="seg" role="group" aria-label="Organisation">${r.orgs.map((x) => `<button class="btn btn-sm ${x.slug === org ? "btn-primary" : "btn-ghost"}" data-org="${esc(x.slug)}">${esc(x.name)} (@${esc(x.domain)})</button>`).join(" ")}</div>` : ""}<span class="grow"></span><button class="btn btn-primary btn-sm" data-new>${icon("plus", 13)} New mailbox</button></div>
       ${rows.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Mailbox</th><th>Status</th><th>Forwards a copy to</th><th>Last sign-in</th><th></th></tr></thead><tbody>${rows.map((m) => `<tr>
         <td><div>${esc(m.name)}</div><div class="dim mono" style="font-size:calc(12px + var(--fs-up, 0px))">${esc(m.address)}</div></td>
         <td>${m.is_admin ? badge("Mail admin", "blue") + " " : ""}${m.disabled ? badge("Turned off", "red") : !m.has_password ? badge("Forwarding only", "gray") : m.must_change_password ? badge("Active", "green") : badge("Active", "green")}${m.signed_in_sessions ? ` <span class="dim">${num(m.signed_in_sessions)} signed in</span>` : ""}</td>
@@ -461,6 +463,7 @@ async function staffMail(body) {
     body._rows = rows;
   };
   const find = (id) => (body._rows || []).find((m) => m.id === id);
+  on(body, "click", "[data-org]", async (_e, b) => { org = b.dataset.org; try { await load(); } catch (e) { errToast(e); } });
   on(body, "click", "[data-new]", async () => {
     await formModal({
       title: "New mailbox", submit: "Create mailbox",
@@ -471,7 +474,7 @@ async function staffMail(body) {
         { name: "forward_to", label: "Also forward a copy to", optional: true, placeholder: "someone@gmail.com", hint: "Comma-separated. Useful for shared addresses while people move over." },
       ],
       validate: (v) => !!v.local && !!v.name && (!v.password || v.password.length >= 10),
-      onSubmit: async (v) => { await api("POST", "/admin/staff-mail", { ...v, password: v.password || null, forward_to: v.forward_to || [] }); toast("Mailbox created", "ok"); },
+      onSubmit: async (v) => { await api("POST", "/admin/staff-mail", { ...v, org, password: v.password || null, forward_to: v.forward_to || [] }); toast("Mailbox created", "ok"); },
     });
     await load();
   });

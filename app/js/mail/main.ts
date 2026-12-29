@@ -2,7 +2,14 @@
 // the Inbox API with an inbox-limited session key (see supabase/functions/delivrie/staff_mail.ts).
 type Any = any;
 
-const TOKEN_KEY = "dlv_mail_session";
+// Each organisation has its own sign-in page on mail.delivrie.io: Delivrie at /, Surce at /surce.
+const ORGS: Record<string, { slug: string; name: string; domain: string; base: string; mark: string; admin: string }> = {
+  delivrie: { slug: "delivrie", name: "Delivrie Mail", domain: "delivrie.io", base: "/", mark: "/assets/mark.svg", admin: "a Delivrie admin" },
+  surce: { slug: "surce", name: "Surce Mail", domain: "surce.co", base: "/surce", mark: "/assets/brand/surce-mark.svg", admin: "a Surce mail admin" },
+};
+const ORG = /^\/surce(\/|$)/i.test(location.pathname) ? ORGS.surce : ORGS.delivrie;
+const HOST = `mail.delivrie.io${ORG.base === "/" ? "" : ORG.base}`;
+const TOKEN_KEY = ORG.slug === "delivrie" ? "dlv_mail_session" : `dlv_mail_session_${ORG.slug}`;
 const app = document.getElementById("app")!;
 let token = "";
 let me: Any = null;
@@ -63,18 +70,18 @@ function signOutLocal() { saveToken(""); me = null; renderSignIn(); }
 
 // ------------------------------------------------------------------ sign in
 function renderSignIn(message = "") {
-  document.title = "Sign in · Delivrie Mail";
+  document.title = `Sign in · ${ORG.name}`;
   app.className = "";
   app.innerHTML = "";
   const f = h(`<div class="signin"><form novalidate>
-    <img class="mark" src="/assets/mark.svg" alt="">
-    <h1>Delivrie Mail</h1>
-    <p class="sub">Sign in with your @delivrie.io address.</p>
+    <img class="mark" src="${ORG.mark}" alt="">
+    <h1>${ORG.name}</h1>
+    <p class="sub">Sign in with your @${ORG.domain} address.</p>
     <label class="f">Email address<input class="t" name="email" type="email" autocomplete="username" required></label>
     <label class="f">Password<input class="t" name="password" type="password" autocomplete="current-password" required></label>
     <p class="err" aria-live="polite">${esc(message)}</p>
     <button class="btn primary big" type="submit">Sign in</button>
-    <p class="note">Forgotten your password? Ask a Delivrie admin to reset it.</p>
+    <p class="note">Forgotten your password? Ask ${ORG.admin} to reset it.</p>
   </form></div>`);
   app.append(f);
   const form = f.querySelector("form")!;
@@ -84,7 +91,7 @@ function renderSignIn(message = "") {
     const fd = new FormData(form), btn = $("button[type=submit]", form) as HTMLButtonElement, err = $(".err", form);
     btn.disabled = true; btn.textContent = "Signing in…"; err.textContent = "";
     try {
-      const r = await api("/staff-mail/login", { method: "POST", body: { email: fd.get("email"), password: fd.get("password") } });
+      const r = await api("/staff-mail/login", { method: "POST", body: { email: fd.get("email"), password: fd.get("password"), org: ORG.slug } });
       saveToken(r.token); me = r.mailbox;
       if (me.must_change_password) renderSetPassword(String(fd.get("password") || ""));
       else start();
@@ -94,7 +101,7 @@ function renderSignIn(message = "") {
 function renderSetPassword(current: string) {
   app.innerHTML = "";
   const f = h(`<div class="signin"><form novalidate>
-    <img class="mark" src="/assets/mark.svg" alt="">
+    <img class="mark" src="${ORG.mark}" alt="">
     <h1>Choose your password</h1>
     <p class="sub">An admin set a temporary password for ${esc(me.address)}. Pick your own to continue.</p>
     <label class="f">New password<input class="t" name="p1" type="password" autocomplete="new-password" minlength="10" required></label>
@@ -118,15 +125,15 @@ function renderSetPassword(current: string) {
 
 // A one-time setup link from a mail admin: choose a password, then straight in.
 async function renderSetup(code: string) {
-  document.title = "Set up your login · Delivrie Mail";
+  document.title = `Set up your login · ${ORG.name}`;
   app.className = ""; app.innerHTML = "";
   let address = "";
   try { address = (await api("/staff-mail/setup", { method: "POST", body: { token: code, check: true } })).address; }
-  catch (e) { history.replaceState(null, "", "/"); renderSignIn((e as Error).message); return; }
+  catch (e) { history.replaceState(null, "", ORG.base); renderSignIn((e as Error).message); return; }
   const f = h(`<div class="signin"><form novalidate>
-    <img class="mark" src="/assets/mark.svg" alt="">
-    <h1>Welcome to Delivrie Mail</h1>
-    <p class="sub">Choose a password for <b>${esc(address)}</b>. You'll use it to sign in at mail.delivrie.io.</p>
+    <img class="mark" src="${ORG.mark}" alt="">
+    <h1>Welcome to ${ORG.name}</h1>
+    <p class="sub">Choose a password for <b>${esc(address)}</b>. You'll use it to sign in at ${HOST}.</p>
     <input type="email" name="email" value="${esc(address)}" autocomplete="username" hidden>
     <label class="f">Password<input class="t" name="p1" type="password" autocomplete="new-password" required></label>
     <label class="f">Type it again<input class="t" name="p2" type="password" autocomplete="new-password" required></label>
@@ -170,7 +177,7 @@ async function start() {
   app.innerHTML = "";
   shell = h(`<div class="shell">
     <nav class="side" aria-label="Folders">
-      <div class="brand"><img src="/assets/mark.svg" alt="">Delivrie Mail</div>
+      <div class="brand"><img src="${ORG.mark}" alt="">${ORG.name}</div>
       <button class="btn primary compose" type="button" data-compose>Compose</button>
       <div class="folders">${FOLDERS.map((f) => `<a class="folder" href="#/${f.id}" data-folder="${f.id}">${icon(f.icon)}<span>${f.label}</span><span class="n"></span></a>`).join("")}</div>
       ${me.is_admin ? `<div class="side-sec">Admin</div><a class="folder" href="#/accounts" data-folder="accounts">${icon("users")}<span>Accounts</span></a>` : ""}
@@ -211,7 +218,7 @@ async function counts() {
     const m = await api("/staff-mail/me");
     const set = (id: string, n: number) => { const el = $(`.folder[data-folder=${id}] .n`, shell); if (el) el.textContent = n ? String(n) : ""; };
     set("inbox", m.unread?.open || 0); set("spam", m.unread?.spam || 0);
-    document.title = `${m.unread?.open ? `(${m.unread.open}) ` : ""}Inbox · Delivrie Mail`;
+    document.title = `${m.unread?.open ? `(${m.unread.open}) ` : ""}Inbox · ${ORG.name}`;
   } catch { /* offline: try again next minute */ }
 }
 
@@ -222,7 +229,7 @@ function route() {
   ($(".accounts", shell) as HTMLElement).hidden = !acct;
   if (acct) {
     shell.querySelectorAll(".folder").forEach((a) => a.classList.toggle("on", (a as HTMLElement).dataset.folder === "accounts"));
-    document.title = "Accounts · Delivrie Mail";
+    document.title = `Accounts · ${ORG.name}`;
     accounts();
     return;
   }
@@ -486,7 +493,7 @@ function confirmDiscard() {
 }
 
 // ------------------------------------------------------------------ accounts (mail admins only)
-const DOMAIN = "delivrie.io";
+const DOMAIN = ORG.domain;
 function genPassword() {
   const abc = "abcdefghjkmnpqrstuvwxyz23456789";
   const r = crypto.getRandomValues(new Uint32Array(12));
@@ -502,7 +509,7 @@ async function accounts() {
   const draw = () => {
     const body = $(".acc-body", box);
     if (!rows.length) { body.innerHTML = `<div class="empty">No accounts yet. Create one for each person or shared address.</div>`; return; }
-    body.innerHTML = `<p class="note acc-intro">Everyone signs in at <b>mail.delivrie.io</b> with their address and password. The password you set is theirs until you reset it (for example if they forget it). Send them their login details privately.</p>
+    body.innerHTML = `<p class="note acc-intro">Everyone signs in at <b>${HOST}</b> with their address and password. The password you set is theirs until you reset it (for example if they forget it). Send them their login details privately.</p>
       <div class="acc-list">${rows.map((m) => `<div class="acc-row" data-id="${esc(m.id)}">
         <div class="acc-who"><b>${esc(m.name)}</b>${m.id === me.id ? ' <span class="note">(you)</span>' : ""}<span>${esc(m.address)}</span></div>
         <div class="acc-tags">${m.disabled ? badgeHtml("Turned off", "red") : !m.has_password ? badgeHtml("No login yet") : m.must_change_password ? badgeHtml("Active", "green") : badgeHtml("Active", "green")}${m.is_admin ? badgeHtml("Mail admin", "blue") : ""}${m.forward_to.length ? `<span class="note">Copies to ${esc(m.forward_to.join(", "))}</span>` : ""}</div>
@@ -541,11 +548,11 @@ function dialog(html: string, onSubmit: (fd: FormData, form: HTMLFormElement) =>
 }
 
 function loginDetails(address: string, password: string, name: string) {
-  const text = `Your Delivrie Mail login\n\nSign in at: https://mail.delivrie.io\nEmail: ${address}\nPassword: ${password}\n\nIf you forget it, ask a mail admin to reset it.`;
+  const text = `Your ${ORG.name} login\n\nSign in at: https://${HOST}\nEmail: ${address}\nPassword: ${password}\n\nIf you forget it, ask a mail admin to reset it.`;
   const bg = h(`<div class="dlg-bg"><div class="dlg" role="dialog" aria-label="Login details">
     <h3>Login details for ${esc(name)}</h3>
     <p class="note">Send these to them privately (in person, a call or a direct message). This password isn't shown again.</p>
-    <div class="creds"><div><span>Sign in at</span><b>mail.delivrie.io</b></div><div><span>Email</span><b>${esc(address)}</b></div><div><span>Password</span><b class="pw">${esc(password)}</b></div></div>
+    <div class="creds"><div><span>Sign in at</span><b>${HOST}</b></div><div><span>Email</span><b>${esc(address)}</b></div><div><span>Password</span><b class="pw">${esc(password)}</b></div></div>
     <div class="acts"><button class="btn" type="button" data-copy>Copy details</button><button class="btn primary" type="button" data-x>Done</button></div>
   </div></div>`);
   document.body.append(bg);
@@ -602,7 +609,7 @@ function wireAccess(form: HTMLFormElement) {
 function resetPassword(m: Any, reload: () => void) {
   const pw = genPassword();
   const form = dialog(`<h3>${m.has_password ? "Reset password" : "Give login"} for ${esc(m.address)}</h3>
-    <p class="note">${m.has_password ? "Their old password stops working and they're signed out everywhere." : "This becomes their password for mail.delivrie.io."}</p>
+    <p class="note">${m.has_password ? "Their old password stops working and they're signed out everywhere." : `This becomes their password for ${HOST}.`}</p>
     ${accessFields(pw, m.forward_to[0] || "")}`,
     async (fd) => {
       if (fd.get("how") === "none") return;

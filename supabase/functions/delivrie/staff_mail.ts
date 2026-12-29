@@ -19,8 +19,21 @@ interface Deps {
   staffOnly: (c: Any) => Promise<void>;
 }
 
-/** The domain staff mailboxes live on. */
+/** The domain Delivrie's own staff mailboxes live on. */
 export const STAFF_MAIL_DOMAIN = (Deno.env.get("STAFF_MAIL_DOMAIN") || "delivrie.io").toLowerCase();
+/** Each organisation with mailboxes in Delivrie Mail: its domain, the app's name for it, and its sign-in page on
+ *  mail.delivrie.io (Delivrie at /, Surce at /surce). All their domains are in Delivrie's own team. */
+export const MAIL_ORGS = [
+  { slug: "delivrie", domain: STAFF_MAIL_DOMAIN, name: "Delivrie Mail", path: "" },
+  { slug: "surce", domain: "surce.co", name: "Surce Mail", path: "/surce" },
+];
+export type MailOrg = typeof MAIL_ORGS[number];
+const domainOf = (address: string) => String(address || "").split("@").pop()!.toLowerCase();
+/** The organisation an address belongs to (Delivrie's when nothing matches). */
+export const orgOf = (address: string): MailOrg => MAIL_ORGS.find((o) => o.domain === domainOf(address)) || MAIL_ORGS[0];
+const orgBySlug = (slug: unknown) => MAIL_ORGS.find((o) => o.slug === String(slug || "").toLowerCase()) || null;
+const orgByDomain = (d: unknown) => MAIL_ORGS.find((o) => o.domain === String(d || "").toLowerCase().replace(/^@/, "")) || null;
+const signInUrl = (o: MailOrg) => `mail.delivrie.io${o.path}`;
 const SESSION_DAYS = 30;
 const ITERATIONS = 150_000;
 const enc = new TextEncoder();
@@ -86,11 +99,12 @@ export async function sendSetupLink(mb: Any, sendTo: string, by: string) {
   await db.from("staff_mailboxes").update({ setup_token_hash: await sha256(token), setup_expires_at: new Date(Date.now() + SETUP_HOURS * 3600e3).toISOString() }).eq("id", mb.id);
   const { data: i } = await db.from("inboxes").select("name,display_name").eq("id", mb.inbox_id).maybeSingle();
   const name = i?.display_name || i?.name || "";
-  const link = `https://mail.delivrie.io/#/setup/${token}`;
+  const o = orgOf(mb.address);
+  const link = `https://mail.delivrie.io${o.path}#/setup/${token}`;
   const r = renderEmail({
-    subject: `Set up your Delivrie Mail login: ${mb.address}`, preheader: `${by} gave you ${mb.address}. Choose a password to start.`, illustration: "envelope",
-    headline: "Your Delivrie Mail login",
-    blocks: [p(`${name ? `Hi ${name.split(" ")[0]}, ` : ""}${by} set up ${mb.address} for you. Choose your password to start reading and sending mail.`), button("Choose your password", link), small(`The link works once and expires in ${SETUP_HOURS} hours. After that, sign in at mail.delivrie.io with ${mb.address}. If you weren't expecting this, ignore it.`)],
+    subject: `Set up your ${o.name} login: ${mb.address}`, preheader: `${by} gave you ${mb.address}. Choose a password to start.`, illustration: "envelope",
+    headline: `Your ${o.name} login`,
+    blocks: [p(`${name ? `Hi ${name.split(" ")[0]}, ` : ""}${by} set up ${mb.address} for you. Choose your password to start reading and sending mail.`), button("Choose your password", link), small(`The link works once and expires in ${SETUP_HOURS} hours. After that, sign in at ${signInUrl(o)} with ${mb.address}. If you weren't expecting this, ignore it.`)],
   });
   const ok = await sendBrand([to], r, "security");
   if (!ok) throw new HttpError(502, "send_failed", "Couldn't send the setup link. Try again.");
@@ -121,6 +135,10 @@ export async function staffMailPublic(req: Request, path: string, ip: string | u
   const address = String(b?.email || "").trim().toLowerCase();
   const pw = String(b?.password || "");
   if (!EMAIL_RE.test(address) || !pw) throw bad("Enter your email address and password");
+  // Each organisation signs in on its own page: a surce.co address at mail.delivrie.io/surce, and so on.
+  const page = orgBySlug(b?.org) || MAIL_ORGS[0];
+  if (MAIL_ORGS.some((o) => o.domain === domainOf(address)) && orgOf(address).slug !== page.slug)
+    throw new HttpError(400, "wrong_sign_in_page", `Sign in at ${signInUrl(orgOf(address))} with ${address}.`);
   // 30 tries per network and 10 per mailbox every 15 minutes.
   if (!(await rateHit(`mail-login-ip:${ip || "unknown"}`, 900, 30)) || !(await rateHit(`mail-login:${address}`, 900, 10)))
     throw new HttpError(429, "too_many_attempts", "Too many sign-in attempts. Wait 15 minutes and try again.");
@@ -136,7 +154,8 @@ export async function staffMailPublic(req: Request, path: string, ip: string | u
 // ------------------------------------------------------------------ shapes
 async function mailboxOut(mb: Any) {
   const { data: i } = await db.from("inboxes").select("name,display_name,signature_text").eq("id", mb.inbox_id).maybeSingle();
-  return { object: "staff_mailbox", id: mb.id, address: mb.address, name: i?.display_name || i?.name || mb.address, signature: i?.signature_text || "", must_change_password: !!mb.must_change, is_admin: !!mb.is_admin };
+  const o = orgOf(mb.address);
+  return { object: "staff_mailbox", id: mb.id, address: mb.address, name: i?.display_name || i?.name || mb.address, signature: i?.signature_text || "", must_change_password: !!mb.must_change, is_admin: !!mb.is_admin, org: { slug: o.slug, name: o.name, domain: o.domain, sign_in: signInUrl(o) } };
 }
 /** The signed-in mailbox: only a mail session key gets one. */
 async function me(c: Any) {
@@ -250,19 +269,22 @@ export function registerStaffMail(route: Route, d: Deps) {
       return { id: r.id, address: r.address, name: i?.display_name || i?.name || r.address, is_admin: !!r.is_admin, has_password: !!r.password_hash, must_change_password: r.must_change, disabled: !!r.disabled_at, forward_to: r.forward_to || [], last_login_at: r.last_login_at, signed_in_sessions: (sess || []).filter((s: Any) => s.inbox_id === r.inbox_id).length, created_at: r.created_at };
     });
   };
-  const staffDomain = async () => {
-    const { data } = await db.from("domains").select("id,team_id,name,status,receiving_enabled,receiving_subdomain").eq("name", STAFF_MAIL_DOMAIN).limit(1).maybeSingle();
-    if (!data) throw new HttpError(503, "not_configured", `${STAFF_MAIL_DOMAIN} isn't set up as a domain`);
+  // An organisation's domain must sit in Delivrie's own team (the team delivrie.io is in).
+  const staffDomain = async (o: MailOrg) => {
+    const { data: home } = await db.from("domains").select("team_id").eq("name", STAFF_MAIL_DOMAIN).limit(1).maybeSingle();
+    if (!home) throw new HttpError(503, "not_configured", `${STAFF_MAIL_DOMAIN} isn't set up as a domain`);
+    const { data } = await db.from("domains").select("id,team_id,name,status,receiving_enabled,receiving_subdomain").eq("name", o.domain).eq("team_id", home.team_id).limit(1).maybeSingle();
+    if (!data) throw new HttpError(503, "not_configured", `${o.domain} isn't set up as a domain in Delivrie's team`);
     return data;
   };
-  const listAccounts = async () => {
-    const dom = await staffDomain();
-    const { data } = await db.from("staff_mailboxes").select("*").eq("team_id", dom.team_id).order("address");
-    return { object: "list", domain: dom.name, receiving: dom.receiving_enabled ? (dom.receiving_subdomain ? `in.${dom.name} only (mail for @${dom.name} still goes elsewhere)` : "all mail") : "off", data: await adminOut(data || []) };
+  const listAccounts = async (o: MailOrg) => {
+    const dom = await staffDomain(o);
+    const { data } = await db.from("staff_mailboxes").select("*").eq("team_id", dom.team_id).ilike("address", `%@${o.domain}`).order("address");
+    return { object: "list", org: { slug: o.slug, name: o.name, domain: o.domain, sign_in: signInUrl(o) }, orgs: MAIL_ORGS.map((x) => ({ slug: x.slug, name: x.name, domain: x.domain })), domain: dom.name, domain_status: dom.status, receiving: dom.receiving_enabled ? (dom.receiving_subdomain ? `in.${dom.name} only (mail for @${dom.name} still goes elsewhere)` : "all mail") : "off", data: await adminOut(data || []) };
   };
-  const createAccount = async (b: Any, by: { userId?: string | null; mailboxId?: string | null }) => {
-    const dom = await staffDomain();
-    const local = String(b?.local || b?.address || "").trim().toLowerCase().replace(new RegExp(`@${STAFF_MAIL_DOMAIN.replace(/\./g, "\\.")}$`), "");
+  const createAccount = async (b: Any, by: { userId?: string | null; mailboxId?: string | null }, o: MailOrg) => {
+    const dom = await staffDomain(o);
+    const local = String(b?.local || b?.address || "").trim().toLowerCase().replace(new RegExp(`@${o.domain.replace(/\./g, "\\.")}$`), "");
     if (!/^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/.test(local)) throw bad("Use letters, numbers, dots, dashes or underscores for the address (before the @)");
     const address = `${local}@${dom.name}`;
     const name = String(b?.name || "").replace(/[\r\n<>"]/g, "").trim().slice(0, 80);
@@ -278,7 +300,7 @@ export function registerStaffMail(route: Route, d: Deps) {
     let { data: ib } = await db.from("inboxes").select("id,team_id").eq("address", address).maybeSingle();
     if (ib && ib.team_id !== dom.team_id) throw new HttpError(409, "already_exists", `${address} is used by another workspace`);
     if (!ib) {
-      const { data: made, error } = await db.from("inboxes").insert({ team_id: dom.team_id, domain_id: dom.id, address, name, display_name: name, description: "Staff mail (mail.delivrie.io)", created_by: by.userId || null }).select("id,team_id").single();
+      const { data: made, error } = await db.from("inboxes").insert({ team_id: dom.team_id, domain_id: dom.id, address, name, display_name: name, description: `${o.name} (${signInUrl(o)})`, created_by: by.userId || null }).select("id,team_id").single();
       if (error) throw bad(error.message);
       ib = made;
     }
@@ -288,10 +310,10 @@ export function registerStaffMail(route: Route, d: Deps) {
     if (full?.receiving_mode === "specific" && !(full.receiving_addresses || []).includes(address)) await db.from("domains").update({ receiving_addresses: [...(full.receiving_addresses || []), address] }).eq("id", dom.id);
     return (await adminOut([row]))[0];
   };
-  const updateAccount = async (id: string, b: Any, by: { mailboxId?: string | null }) => {
+  const updateAccount = async (id: string, b: Any, by: { mailboxId?: string | null; org?: MailOrg }) => {
     if (!isUuid(id)) throw notFound("Mailbox");
     const { data: mb } = await db.from("staff_mailboxes").select("*").eq("id", id).maybeSingle();
-    if (!mb) throw notFound("Mailbox");
+    if (!mb || (by.org && orgOf(mb.address).slug !== by.org.slug)) throw notFound("Mailbox");
     const self = by.mailboxId === mb.id;
     // A mail admin can't lock themselves out: turning off their own mailbox or dropping their own admin access.
     if (self && (b?.disabled === true || b?.is_admin === false)) throw bad("You can't turn off your own mailbox or remove your own admin access. Ask another mail admin.");
@@ -318,25 +340,27 @@ export function registerStaffMail(route: Route, d: Deps) {
 
   // Mail admins, inside Delivrie Mail.
   const mailAdmin = async (c: Any) => { const mb = await me(c); if (!mb.is_admin) throw forbidden("Only mail admins can manage accounts"); return mb; };
-  route("GET", "/staff-mail/accounts", async (_r, c) => { await mailAdmin(c); return await listAccounts(); });
-  route("POST", "/staff-mail/accounts", async (_r, c, _p, _u, b) => { const mb = await mailAdmin(c); return await createAccount(b, { mailboxId: mb.id }); });
-  route("PATCH", "/staff-mail/accounts/:id", async (_r, c, p, _u, b) => { const mb = await mailAdmin(c); return await updateAccount(p.id, { ...b, _keyId: c.apiKey.id }, { mailboxId: mb.id }); });
-  const inviteAccount = async (id: string, b: Any, by: string) => {
+  // A mail admin manages only their own organisation's mailboxes.
+  route("GET", "/staff-mail/accounts", async (_r, c) => { const mb = await mailAdmin(c); return await listAccounts(orgOf(mb.address)); });
+  route("POST", "/staff-mail/accounts", async (_r, c, _p, _u, b) => { const mb = await mailAdmin(c); return await createAccount(b, { mailboxId: mb.id }, orgOf(mb.address)); });
+  route("PATCH", "/staff-mail/accounts/:id", async (_r, c, p, _u, b) => { const mb = await mailAdmin(c); return await updateAccount(p.id, { ...b, _keyId: c.apiKey.id }, { mailboxId: mb.id, org: orgOf(mb.address) }); });
+  const inviteAccount = async (id: string, b: Any, by: string, org?: MailOrg) => {
     if (!isUuid(id)) throw notFound("Mailbox");
     const { data: mb } = await db.from("staff_mailboxes").select("*").eq("id", id).maybeSingle();
-    if (!mb) throw notFound("Mailbox");
+    if (!mb || (org && orgOf(mb.address).slug !== org.slug)) throw notFound("Mailbox");
     if (mb.disabled_at) throw bad("Turn the mailbox back on first");
     return await sendSetupLink(mb, b?.send_to, by);
   };
   route("POST", "/staff-mail/accounts/:id/setup-link", async (_r, c, p, _u, b) => {
     const mb = await mailAdmin(c);
     const { data: i } = await db.from("inboxes").select("name,display_name").eq("id", mb.inbox_id).maybeSingle();
-    return await inviteAccount(p.id, b, i?.display_name || i?.name || mb.address);
+    return await inviteAccount(p.id, b, i?.display_name || i?.name || mb.address, orgOf(mb.address));
   });
   // Delivrie platform admins (Admin → Staff mail): to name the first mail admins.
   route("POST", "/admin/staff-mail/:id/setup-link", d.dash(async (_r: Request, c: Any, p: Any, _u: URL, b: Any) => { await d.staffOnly(c); return await inviteAccount(p.id, b, "A Delivrie admin"); }));
-  route("GET", "/admin/staff-mail", d.dash(async (_r: Request, c: Any) => { await d.staffOnly(c); return await listAccounts(); }));
-  route("POST", "/admin/staff-mail", d.dash(async (_r: Request, c: Any, _p: Any, _u: URL, b: Any) => { await d.staffOnly(c); return await createAccount(b, { userId: c.userId }); }));
+  // ?org=surce (or "org" in the body) picks the organisation; Delivrie's by default.
+  route("GET", "/admin/staff-mail", d.dash(async (_r: Request, c: Any, _p: Any, url: URL) => { await d.staffOnly(c); return await listAccounts(orgBySlug(url.searchParams.get("org")) || MAIL_ORGS[0]); }));
+  route("POST", "/admin/staff-mail", d.dash(async (_r: Request, c: Any, _p: Any, _u: URL, b: Any) => { await d.staffOnly(c); return await createAccount(b, { userId: c.userId }, orgBySlug(b?.org) || orgByDomain(b?.domain) || MAIL_ORGS[0]); }));
   route("PATCH", "/admin/staff-mail/:id", d.dash(async (_r: Request, c: Any, p: Any, _u: URL, b: Any) => { await d.staffOnly(c); return await updateAccount(p.id, b, {}); }));
 }
 
