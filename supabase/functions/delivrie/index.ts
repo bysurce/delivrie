@@ -5,7 +5,7 @@ import { cloudflareSetup, CloudflareError } from "./cloudflare.ts";
 import { cfOauthConfigured, cfOauthRequest, CfOauthError, checkReturnTo, createCfOauthRequest, exchangeCfCode, readCfResult, storeCfResult } from "./cf_oauth.ts";
 import { AUDITED, auditAction } from "./audit.ts";
 import { rateCount, rateHit, rateHitStatus, windowLeft, type Any, allRows, APP_URL, asArray, bad, CORS, db, domainOf, emailOnly, ENFORCE_LIMITS, errorJson, forbidden, HttpError, json, LIMITS, notFound, pageParams, randomToken, sandboxed, freeTrialUntil, FREE_TRIAL_EMAILS, FREE_TRIAL_DAILY, SANDBOX_MSG, SANDBOX_START, FREE_GRACE_END, setting, setSetting, sha256, SYSTEM_FROM, waitUntil, COUNTED, BROADCASTS_COUNT_FROM, assertContactRoom, AGENT_DOMAIN, agentSendDaily } from "./util.ts";
-import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, sesSuppress, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
+import { accountStatus, createDomain, deleteDomain, doh, ensureAccountSuppression, hasAws, sesSuppress, sesUnsuppress, mailFromWatch, mailProviderName, otherMailServers, parkDomain, PARK_AFTER_MS, WARN_BEFORE_MS, regionLabel, regionStatus, REGION_CANDIDATES, sendingRegions, sesReputation, updateDomainConfig, verifyDomain } from "./ses.ts";
 import { attemptDelivery, deliver, emit, handleSesEvent, setOnBadSignal, setOnInboundMail, setOnWebhookFailing, setQuotaCheck, systemDomain, validateRecipients, verifyUnsubscribeToken, verifyViewToken, VIEW_PLACEHOLDER } from "./send.ts";
 import { EMAIL_RE } from "./mime.ts";
 import { checkInboxSend, inboxForAddress, withDisplayName, withSignature } from "./inbox-rules.ts";
@@ -1650,7 +1650,21 @@ route("POST", "/webhook-deliveries/:id/replay", async (_r, c, p) => {
 // suppressions
 route("GET", "/suppressions", async (_r, c) => { needFull(c); const { data } = await db.from("suppressions").select("*").eq("team_id", c.teamId).order("created_at", { ascending: false }).limit(1000); return list(data || []); });
 route("POST", "/suppressions", async (_r, c, _p, _u, b) => { needFull(c); const emails = asArray(b?.email ?? b?.emails).map((e) => e.toLowerCase()); if (!emails.length) throw bad("Missing `email`"); await db.from("suppressions").upsert(emails.map((email) => ({ team_id: c.teamId, email, reason: "manual" })), { onConflict: "team_id,email", ignoreDuplicates: true }); return { object: "suppression", added: emails.length }; });
-route("DELETE", "/suppressions/:email", async (_r, c, p) => { needFull(c); await db.from("suppressions").delete().eq("team_id", c.teamId).eq("email", decodeURIComponent(p.email).toLowerCase()); return { deleted: true }; });
+route("DELETE", "/suppressions/:email", async (_r, c, p) => {
+  needFull(c);
+  const email = decodeURIComponent(p.email).toLowerCase();
+  await db.from("suppressions").delete().eq("team_id", c.teamId).eq("email", email);
+  // An address on a domain this team has verified and receives mail for is the team's own mailbox (its staff mail,
+  // say): a bounce from before the domain moved here shouldn't block it forever, so it also comes off this team's
+  // platform-wide entry and SES's account-level list. Anyone else's address stays suppressed there.
+  const host = email.split("@")[1] || "";
+  const { data: own } = host ? await db.from("domains").select("id").eq("team_id", c.teamId).eq("name", host).eq("status", "verified").eq("receiving_enabled", true).maybeSingle() : { data: null };
+  if (own) {
+    await db.from("global_suppressions").delete().eq("email", email).eq("team_id", c.teamId);
+    await sesUnsuppress(email).catch((e) => console.error("ses unsuppress", (e as Error).message));
+  }
+  return { deleted: true };
+});
 
 // metrics & logs
 route("GET", "/metrics", async (_r, c, _p, url) => {

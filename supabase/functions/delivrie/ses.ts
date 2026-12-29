@@ -250,6 +250,17 @@ export async function sesSuppress(email: string, reason: "BOUNCE" | "COMPLAINT" 
   return out;
 }
 
+/** Takes one address off SES's account-level suppression list in every sending region (not there is fine). */
+export async function sesUnsuppress(email: string) {
+  if (!hasAws()) return {};
+  const out: Record<string, string> = {};
+  for (const region of await sendingRegions()) {
+    out[region] = await sesv2(creds(), region, "DELETE", `/v2/email/suppression/addresses/${encodeURIComponent(email)}`)
+      .then(() => "removed", (e) => (e instanceof AwsError && e.status === 404) ? "not listed" : `failed: ${(e as Error).message}`.slice(0, 200));
+  }
+  return out;
+}
+
 async function cleanupSes(c: AwsCreds, d: Any) {
   await sesv2(c, d.region, "DELETE", `/v2/email/identities/${encodeURIComponent(d.name)}`).catch(() => {});
   await sesv2(c, d.region, "DELETE", `/v2/email/configuration-sets/dlv-${d.id}`).catch(() => {});
