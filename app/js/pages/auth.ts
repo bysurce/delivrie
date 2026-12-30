@@ -3,6 +3,16 @@ import { esc, icon, toast, errToast } from "../lib/ui.js";
 import { MARK, brandIcon } from "../lib/icons.js";
 import { nextAfterAuth, takeNext, peekNext } from "../lib/intent.js";
 
+/** Lets the API note where an email sign-up comes from; the sign-up is refused without it. Returns the error, if any. */
+async function signupCheck(email: string): Promise<Error | null> {
+  try {
+    const res = await fetch(`${API_BASE}/public/signup-check`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    if (res.ok) return null;
+    const body = await res.json().catch(() => ({}));
+    return new Error(body.message || "Sign-up isn't available right now. Try again in a minute.");
+  } catch { return new Error("Couldn't reach Delivrie. Check your connection and try again."); }
+}
+
 // Sign-in and sign-up screens in the website's look (Figma 1.3 · Sign up 748:101, 1.4 · Your goal 748:118): a centred
 // column on the dark page with the warm horizon underneath.
 function layout(root, inner, step = "") {
@@ -58,6 +68,8 @@ export async function signup(ctx) {
     const email = card.querySelector("#email").value.trim(), password = card.querySelector("#password_new").value;
     if (password.length < 10) return toast("Use at least 10 characters for your password", "err");
     const btn = e.target.querySelector("button[type=submit]"); setBusy(btn, true);
+    const refused = await signupCheck(email);
+    if (refused) { setBusy(btn, false, "Create account"); return errToast(refused); }
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { device_id: deviceId() } } });
     setBusy(btn, false, "Create account");
     // An email that already has an account comes back with no identities (or "already registered"): say so plainly
@@ -566,6 +578,8 @@ export async function invite(ctx) {
     const name = card.querySelector("#fn").value.trim(), password = card.querySelector("#password_new").value;
     if (password.length < 10) return toast("Use at least 10 characters for your password", "err");
     const btn = e.target.querySelector("button[type=submit]"); setBusy(btn, true);
+    const refused = await signupCheck(info.email);
+    if (refused) { setBusy(btn, false, `Join ${esc(info.team)}`); return errToast(refused); }
     const { data: su, error } = await sb.auth.signUp({ email: info.email, password, options: { data: { ...(name ? { full_name: name } : {}), device_id: deviceId() } } });
     setBusy(btn, false, `Join ${esc(info.team)}`);
     if (error) return errToast(error);
