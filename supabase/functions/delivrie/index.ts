@@ -2568,6 +2568,21 @@ async function publicRoutes(req: Request, path: string, url: URL): Promise<Respo
     if (user) await sendBrand([email], Mail.notice("We got your review request", "Thanks. A person on our team will look at your account and what it sent, usually within 24 hours, and email you either way."), "account").catch(() => {});
     return json({ ok: true });
   }
+  if (path === "/public/signup-check" && req.method === "POST") {
+    // Called just before an email sign-up. Records the address this request really came from, which the sign-up hook
+    // then uses (see the signup_tickets migration). Thirty an hour from one network address.
+    const ip = clientIp(req);
+    await assertNotBlocked(ip);
+    if (!ip) return json({ message: "We couldn't check your connection. Try again in a minute." }, 400);
+    if (!(await rateHit(`signup:${ip}`, 3600, 30))) return json({ message: "Too many sign-ups from your network. Try again in an hour." }, 429, { "retry-after": String(windowLeft(3600)) });
+    let b: Any = {};
+    try { b = await req.json(); } catch { /* empty body */ }
+    const email = String(b?.email ?? "").trim().toLowerCase();
+    if (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ message: "Enter a valid email address." }, 400);
+    const { error } = await db.from("signup_tickets").upsert({ email, ip, at: new Date().toISOString() });
+    if (error) { console.error("signup ticket", error.message); return json({ message: "Sign-up isn't available right now. Try again in a minute." }, 503); }
+    return json({ ok: true });
+  }
   if (path === "/public/sales-lead" && req.method === "POST") {
     // Contact-sales form on delivrie.io/contact-sales. Five an hour from one network address.
     const ip = clientIp(req);
