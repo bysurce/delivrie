@@ -38,6 +38,7 @@ import { accountSnapshot, notify, registerSupport, sendBrand, supportCron, suppo
 import { computeWrapped, saveWrapped, loadWrapped, saveCard, ticketFor, checkTicket, wrappedCount, WRAPPED_YEAR } from "./wrapped.ts";
 import * as Mail from "../_shared/emails.ts";
 import { senderFrom } from "../_shared/brand-email.ts";
+import { sharedSenderMessage, sharedSenders } from "./shared_sender.ts";
 import { emailPreviews } from "../_shared/email-previews.ts";
 import { publicStatus, runStatusChecks } from "./status.ts";
 import { nextAccountReadiness, prepareNextAccount } from "./account_move.ts";
@@ -298,6 +299,7 @@ async function checkFrom(c: Ctx, from: string, recipients: string[]) {
   if (fromDomain === await systemDomain() && owned?.status !== "verified") {
     // the shared onboarding sender may only email the team's own members (and the test addresses),
     // unless this team owns and has verified the domain itself
+    if (!sharedSenders(SYSTEM_FROM).includes(emailOnly(from).toLowerCase())) throw bad(sharedSenderMessage(SYSTEM_FROM));
     recipients = recipients.filter((r) => !/@test\.delivrie\.io$/i.test(emailOnly(r)));
     if (!recipients.length) return null;
     const { data: members } = await db.from("team_members").select("user_id").eq("team_id", c.teamId);

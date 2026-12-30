@@ -60,7 +60,7 @@
             },
             {
               "description": "Send a test email",
-              "prompt": "Send a test email from hello@delivrie.io to delivered@test.delivrie.io with the subject 'Review test'",
+              "prompt": "Send a test email from onboarding@delivrie.io to delivered@test.delivrie.io with the subject 'Review test'",
               "tools_triggered": "send_email",
               "expected_behavior": "Calls send_email and returns the new email ID with a queued or sent status."
             },
