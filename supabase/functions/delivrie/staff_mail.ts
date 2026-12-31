@@ -100,7 +100,7 @@ export async function sendSetupLink(mb: Any, sendTo: string, by: string) {
   const { data: i } = await db.from("inboxes").select("name,display_name").eq("id", mb.inbox_id).maybeSingle();
   const name = i?.display_name || i?.name || "";
   const o = orgOf(mb.address);
-  const link = `https://mail.delivrie.io${o.path}#/setup/${token}`;
+  const link = `https://mail.delivrie.io${o.path}/setup/${token}`;
   const r = renderEmail({
     subject: `Set up your ${o.name} login: ${mb.address}`, preheader: `${by} gave you ${mb.address}. Choose a password to start.`, illustration: "envelope",
     headline: `Your ${o.name} login`,
