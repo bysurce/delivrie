@@ -44,6 +44,7 @@ import { publicStatus, runStatusChecks } from "./status.ts";
 import { nextAccountReadiness, prepareNextAccount } from "./account_move.ts";
 import { runChangelog } from "./changelog.ts";
 import { MAIL_SESSION_ROUTES, registerStaffMail, staffMailPublic } from "./staff_mail.ts";
+import { checkMailboxLimit, registerMailboxes } from "./mailboxes.ts";
 import { applyKeyRules, checkBroadcastApproval, hasGuardrails, KEY_COLUMNS, keyRulesFrom, needPerson, releaseHeld, setSendingHeld } from "./guardrails.ts";
 
 interface Ctx { viewOnly?: boolean; teamId: string; userId: string | null; apiKey: Any | null; permission: "full" | "sending"; via: "api" | "dashboard"; userAgent: string; email?: string; scopes?: string[]; app?: string; ip?: string; inboxScope?: string[] | null; podId?: string | null }
@@ -1976,7 +1977,9 @@ const staffOnly = async (c: Ctx) => {
   if (!data) throw forbidden("Only Delivrie owners and admins can do this");
 };
 // Staff mail (mail.delivrie.io): Delivrie employees' own mailboxes (staff_mail.ts).
-registerStaffMail(route, { sendEmails, dash, staffOnly });
+registerStaffMail(route, { sendEmails, dash, staffOnly, checkMailboxLimit });
+// Company mailboxes (beta, off until launch): mailboxes.ts.
+registerMailboxes(route);
 route("GET", "/admin/mfa-resets", dash(async (_r, c, _p, url) => { await staffOnly(c); return { data: await mfaPendingResets((url.searchParams.get("users") || "").split(",").filter(Boolean).slice(0, 200)) }; }));
 route("POST", "/admin/mfa-reset/:user", dash(async (_r, c, p, _u, b) => { await staffOnly(c); return await mfaStaffReset(c.userId!, p.user, String(b?.action || "start")); }));
 // Moving sending to the new AWS account (account_move.ts): readiness, then set up every domain there. Owners and admins only.

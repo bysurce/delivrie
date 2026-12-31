@@ -13,7 +13,7 @@ const ROUTES = [
   ["/new-team", "auth", "newTeam", "auth"], ["/workspaces", "auth", "pickTeam", "auth"], ["/welcome", "auth", "welcome", "app"], ["/invite/:token", "auth", "invite", "public"],
   ["/unsubscribe", "public", "unsubscribe", "public"], ["/review", "public", "review", "public"], ["/share/:token", "public", "share", "public"], ["/view", "public", "viewEmail", "public"], ["/wrapped", "wrapped", "landing", "public"], ["/wrapped/:login", "wrapped", "story", "public"], ["/docs", "docs", "default", "public"], ["/docs/:a", "docs", "default", "public"], ["/docs/:a/:b", "docs", "default", "public"],
   ["/onboarding", "onboarding", "default", "app"],
-  ["/emails", "emails", "list", "app"], ["/inbox", "inbox", "default", "app"], ["/inbox/:id", "inbox", "default", "app"], ["/emails/:id", "emails", "detail", "app"],
+  ["/emails", "emails", "list", "app"], ["/inbox", "inbox", "default", "app"], ["/mailboxes", "mailboxes", "default", "app"], ["/inbox/:id", "inbox", "default", "app"], ["/emails/:id", "emails", "detail", "app"],
   ["/automations", "automations", "list", "app"], ["/automations/:id", "automations", "editor", "app"], ["/automations/:id/runs", "automations", "runs", "app"], ["/events", "events", "list", "app"], ["/events/:name", "events", "detail", "app"],
   ["/broadcasts", "broadcasts", "list", "app"], ["/broadcasts/:id", "broadcasts", "report", "app"], ["/broadcasts/:id/edit", "broadcast-edit", "default", "full"], ["/broadcasts/:id/scheduled", "broadcasts", "scheduled", "full"],
   ["/templates", "templates", "gallery", "app"], ["/templates/headers", "templates", "headers", "app"], ["/templates/:id", "templates", "editor", "app"],
@@ -61,12 +61,13 @@ export interface PageContext {
 }
 
 /** A sidebar entry: a link, or a section that groups more links. */
-interface NavEntry { href?: string; label?: string; icon?: string; section?: string; items?: NavEntry[] }
+interface NavEntry { href?: string; label?: string; icon?: string; section?: string; items?: NavEntry[]; /** Shown only to teams with metadata.<beta>_beta (features not launched yet). */ beta?: string }
 // Figma Delivrie/Sidebar (995:44602). Developers covers API keys, webhooks, logs and MCP; Settings covers team, billing,
 // security and the rest (each opens on its first tab and shows the others as tabs, see SECTION_TABS).
 const NAV: NavEntry[] = [
   { href: "/emails", label: "Emails", icon: "mail" },
   { href: "/inbox", label: "Inbox", icon: "inbox" },
+  { href: "/mailboxes", label: "Mailboxes", icon: "users", beta: "mailboxes" },
   { href: "/broadcasts", label: "Broadcasts", icon: "send" },
   { href: "/templates", label: "Templates", icon: "template" },
   { href: "/automations", label: "Automations", icon: "zap" },
@@ -108,7 +109,7 @@ function shellHtml() {
         <button class="ibtn" id="nav-search" title="Search (⌘K)">${icon("search", 15)}</button>
         <a class="ibtn boxed" href="/broadcasts?new=1" title="New broadcast" style="border-radius:14px">${icon("edit", 14)}</a>
       </div>
-      ${NAV.map((n) => n.section ? `<div class="nav-sec">${n.section}</div><div class="nav-group">${n.items.map(navLink).join("")}</div>` : navLink(n)).join("")}
+      ${NAV.filter((n) => !n.beta || state.team?.metadata?.[`${n.beta}_beta`] === true).map((n) => n.section ? `<div class="nav-sec">${n.section}</div><div class="nav-group">${n.items.map(navLink).join("")}</div>` : navLink(n)).join("")}
       <div class="side-spacer"></div>
       <button type="button" class="nav-item" id="side-chat" aria-expanded="false" data-ic="chat">${icon("inbox", 15)}<span>Chat with us</span><span class="side-badge" hidden></span></button>
       <a class="nav-item" href="/profile#notifications" data-nav="/profile" data-ic="bell">${icon("bell", 15)}<span>Notifications</span></a>

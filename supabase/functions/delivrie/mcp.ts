@@ -167,6 +167,15 @@ const TOOLS: Tool[] = [
   T("list_api_keys", "List API keys", "API keys (tokens are never shown).", s({}), RO, (_a, c) => c("GET", "/api-keys", null)),
 ];
 
+// Company mailboxes (beta, mailboxes.ts): listed only for teams in the beta, so nobody else sees them before launch.
+const MAILBOX_TOOLS: Tool[] = [
+  T("get_mailbox_setup", "Get mailbox setup", "Company mailboxes (people's email on your own domain, like ada@acme.com, read at mail.delivrie.io/<company> or over IMAP/SMTP): your plan's mailbox limit and how many are used, the company's sign-in page and domain, which of your domains are ready for mailboxes, and every mailbox with its status (invited, active, off). Call this first.", s({}), RO, (_a, c) => c("GET", "/mailboxes", undefined)),
+  T("set_mailbox_company", "Set up mailbox company", "Set the company for mailboxes: its name (shown on the sign-in page), the sign-in page slug (mail.delivrie.io/<slug>), and the domain its mailboxes go on (verified, receiving mail at the domain itself). Needed once before the first mailbox.", s({ name: str("Company name, e.g. Acme"), slug: str("Sign-in page, e.g. acme for mail.delivrie.io/acme (3-40 lowercase letters, numbers, dashes)"), domain: str("One of your domains that's ready for mailboxes, e.g. acme.com") }, ["name", "domain"]), WRITE, (a, c) => c("PUT", "/mailboxes/company", { name: a.name, slug: a.slug, domain: a.domain })),
+  T("create_mailbox", "Create mailbox", "Create a mailbox for a person or a team (e.g. ada@acme.com, or a shared sales@acme.com), within the plan's mailbox limit (Free month 1, Basic 4, Starter 6, Pro 15, Scale 50). Pass send_setup_to to email them a one-time link (72 hours) to choose their own password; passwords are never set through the API. Confirm the address and name with the person before calling.", s({ local: str("The part before the @, e.g. ada"), name: str("Person's full name, or the team's name for a shared mailbox"), send_setup_to: str("Optional: an address they can read now, for the setup link"), forward_to: arr("Optional: also forward incoming mail to these addresses"), is_admin: { type: "boolean", description: "Optional: can add and manage the company's mailboxes in Delivrie Mail" } }, ["local", "name"]), EXTERNAL, (a, c) => c("POST", "/mailboxes", { local: a.local, name: a.name, send_setup_to: a.send_setup_to, forward_to: a.forward_to, is_admin: a.is_admin })),
+  T("update_mailbox", "Update mailbox", "Rename a mailbox, turn it off or back on (off: it stops receiving and signing in; nothing is deleted, and it frees a place on the plan), make it a mail admin or not, or change its forwarding.", s({ id: str("Mailbox id from get_mailbox_setup"), name: str("New name"), disabled: { type: "boolean", description: "true turns it off, false back on" }, is_admin: { type: "boolean" }, forward_to: arr("Forward incoming mail to these addresses (empty list stops forwarding)") }, ["id"]), EDIT, (a, c) => c("PATCH", `/mailboxes/${encodeURIComponent(a.id)}`, { name: a.name, disabled: a.disabled, is_admin: a.is_admin, forward_to: a.forward_to })),
+  T("send_mailbox_setup_link", "Send mailbox setup link", "Email a person a new one-time link (72 hours) to choose their mailbox password, e.g. if the first one expired or they forgot their password. Ends any link sent before.", s({ id: str("Mailbox id"), send_to: str("An address they can read now (not the mailbox itself)") }, ["id", "send_to"]), EXTERNAL, (a, c) => c("POST", `/mailboxes/${encodeURIComponent(a.id)}/setup-link`, { send_to: a.send_to })),
+];
+
 const INSTRUCTIONS = `Delivrie: email API for transactional email, broadcasts, automations and an inbox.
 - Send only from verified domains. Call list_domains first if you're unsure which sender to use.
 - Prefer published templates (send_email with template) for repeat emails; list_templates shows aliases.
@@ -218,6 +227,9 @@ export async function handleMcp(req: Request, call: Call): Promise<Response> {
     if (v === STATELESS && res && "result" in res) res.result = { ...res.result, resultType: "complete", _meta: { ...(res.result._meta || {}), "io.modelcontextprotocol/serverInfo": SERVER_INFO } };
     return res;
   };
+  // The mailbox tools only for teams in the beta: GET /mailboxes answers 404 for everyone else.
+  let tools: Tool[] | null = null;
+  const toolsFor = async () => tools ||= (await call("GET", "/mailboxes", undefined).then(() => true, () => false)) ? [...TOOLS, ...MAILBOX_TOOLS] : TOOLS;
   const route = async (m: Any): Promise<Any> => {
     switch (m.method) {
       case "server/discover": return rpc(m.id, { supportedVersions: SUPPORTED, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
@@ -226,11 +238,11 @@ export async function handleMcp(req: Request, call: Call): Promise<Response> {
         return rpc(m.id, { protocolVersion: HANDSHAKE.includes(want) ? want : HANDSHAKE[0], capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
       }
       case "ping": return rpc(m.id, {});
-      case "tools/list": return rpc(m.id, { tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } })), ttlMs: 3_600_000, cacheScope: "private" });
+      case "tools/list": return rpc(m.id, { tools: (await toolsFor()).map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } })), ttlMs: 3_600_000, cacheScope: "private" });
       case "resources/list": return rpc(m.id, { resources: [], ttlMs: 3_600_000, cacheScope: "public" });
       case "prompts/list": return rpc(m.id, { prompts: [], ttlMs: 3_600_000, cacheScope: "public" });
       case "tools/call": {
-        const tool = TOOLS.find((t) => t.name === m.params?.name);
+        const tool = (await toolsFor()).find((t) => t.name === m.params?.name);
         if (!tool) return rpcErr(m.id, -32602, `Unknown tool ${m.params?.name}`);
         try {
           const out = redactSecrets(await tool.run(m.params?.arguments || {}, call));

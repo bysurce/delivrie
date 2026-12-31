@@ -194,3 +194,7 @@ label.chk input { margin-top: 3px; }
 }
 @media (min-width: 901px) { .fab { display: none; } }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+/* A company's sign-in page (mailboxes beta) has no logo file: its initial stands in for one. */
+.mark-letter { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--yellow, #f5c518); color: #1f1d1e; font-weight: 600; font-size: 20px; line-height: 1; }
+.mark-letter.sm { width: 22px; height: 22px; border-radius: 6px; font-size: 12px; margin-right: 8px; vertical-align: middle; }
