@@ -338,7 +338,8 @@ export function registerInbox(route: Route, d: Deps) {
     const fam = await family(c.teamId); // sub-accounts share the parent's limit
     const { data: t } = await db.from("teams").select("plan_transactional").eq("id", fam.root).maybeSingle();
     const cap = inboxLimit(t?.plan_transactional || "free");
-    const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).in("team_id", fam.ids);
+    // Company mailboxes (mailboxes.ts) have their own limit, so they don't count here.
+    const { count } = await db.from("inboxes").select("id", { count: "exact", head: true }).in("team_id", fam.ids).eq("is_mailbox", false);
     if (cap && (count || 0) >= cap) throw new HttpError(403, "plan_limit_reached", `Your plan includes ${cap.toLocaleString("en-US")} inboxes. Upgrade in Billing for more: https://delivrie.io/billing`);
     const dom = shared ? await agentDomain() : await receivingDomain(c.teamId, address);
     if (shared) {

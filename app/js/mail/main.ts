@@ -2,26 +2,38 @@
 // the Inbox API with an inbox-limited session key (see supabase/functions/delivrie/staff_mail.ts).
 type Any = any;
 
-// Each organisation has its own sign-in page on mail.delivrie.io: Delivrie at /, Surce at /surce.
-const ORGS: Record<string, { slug: string; name: string; domain: string; base: string; mark: string; admin: string }> = {
+// Each organisation has its own sign-in page on mail.delivrie.io: Delivrie at /, Surce at /surce, and a customer's
+// company (mailboxes beta) at /<its slug>, looked up from the API before anything is drawn.
+type Org = { slug: string; name: string; domain: string; base: string; mark: string; admin: string; custom?: boolean };
+const ORGS: Record<string, Org> = {
   delivrie: { slug: "delivrie", name: "Delivrie Mail", domain: "delivrie.io", base: "/", mark: "/assets/mark.svg", admin: "a Delivrie admin" },
   surce: { slug: "surce", name: "Surce Mail", domain: "surce.co", base: "/surce", mark: "/assets/brand/surce-mark.svg", admin: "a Surce mail admin" },
 };
-const ORG = /^\/surce(\/|$)/i.test(location.pathname) ? ORGS.surce : ORGS.delivrie;
-const HOST = `mail.delivrie.io${ORG.base === "/" ? "" : ORG.base}`;
-// Pages are plain addresses under the organisation's sign-in page: /inbox, /surce/inbox/<id>, /surce/setup/<code>.
-const PREFIX = ORG.base === "/" ? "" : ORG.base;
+/** The app's own pages: a first path segment that isn't one of these is a company's sign-in page. */
+const APP_PAGES = new Set(["", "inbox", "sent", "setup", "accounts", "settings", "spam", "drafts", "archive", "search", "compose"]);
+const firstSeg = (location.pathname.split("/")[1] || "").toLowerCase();
+let ORG: Org = firstSeg === "surce" ? ORGS.surce : ORGS.delivrie;
+let HOST = "", PREFIX = "", TOKEN_KEY = "";
+const setOrg = (o: Org) => {
+  ORG = o;
+  HOST = `mail.delivrie.io${ORG.base === "/" ? "" : ORG.base}`;
+  // Pages are plain addresses under the organisation's sign-in page: /inbox, /surce/inbox/<id>, /surce/setup/<code>.
+  PREFIX = ORG.base === "/" ? "" : ORG.base;
+  TOKEN_KEY = ORG.slug === "delivrie" ? "dlv_mail_session" : `dlv_mail_session_${ORG.slug}`;
+};
+setOrg(ORG);
 const at = (page: string) => `${PREFIX}/${page}`;
 const here = () => location.pathname.slice(PREFIX.length).split("/").slice(1);
 // Older links had the page after a #, including setup links already sent: turn them into the plain address.
 if (/^#\/./.test(location.hash)) history.replaceState(null, "", at(location.hash.slice(2)));
-const TOKEN_KEY = ORG.slug === "delivrie" ? "dlv_mail_session" : `dlv_mail_session_${ORG.slug}`;
 const app = document.getElementById("app")!;
 let token = "";
 let me: Any = null;
-try { token = localStorage.getItem(TOKEN_KEY) || ""; } catch { /* private mode: sign in each visit */ }
+const readToken = () => { try { token = localStorage.getItem(TOKEN_KEY) || ""; } catch { /* private mode: sign in each visit */ } };
+readToken();
 
 // ------------------------------------------------------------------ helpers
+const markHtml = () => ORG.mark ? `<img class="mark" src="${ORG.mark}" alt="">` : `<span class="mark mark-letter">${esc(ORG.name[0])}</span>`;
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const h = (html: string) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -80,7 +92,7 @@ function renderSignIn(message = "") {
   app.className = "";
   app.innerHTML = "";
   const f = h(`<div class="signin"><form novalidate>
-    <img class="mark" src="${ORG.mark}" alt="">
+    ${markHtml()}
     <h1>${ORG.name}</h1>
     <p class="sub">Sign in with your @${ORG.domain} address.</p>
     <label class="f">Email address<input class="t" name="email" type="email" autocomplete="username" required></label>
@@ -107,7 +119,7 @@ function renderSignIn(message = "") {
 function renderSetPassword(current: string) {
   app.innerHTML = "";
   const f = h(`<div class="signin"><form novalidate>
-    <img class="mark" src="${ORG.mark}" alt="">
+    ${markHtml()}
     <h1>Choose your password</h1>
     <p class="sub">An admin set a temporary password for ${esc(me.address)}. Pick your own to continue.</p>
     <label class="f">New password<input class="t" name="p1" type="password" autocomplete="new-password" minlength="10" required></label>
@@ -137,7 +149,7 @@ async function renderSetup(code: string) {
   try { address = (await api("/staff-mail/setup", { method: "POST", body: { token: code, check: true } })).address; }
   catch (e) { history.replaceState(null, "", ORG.base); renderSignIn((e as Error).message); return; }
   const f = h(`<div class="signin"><form novalidate>
-    <img class="mark" src="${ORG.mark}" alt="">
+    ${markHtml()}
     <h1>Welcome to ${ORG.name}</h1>
     <p class="sub">Choose a password for <b>${esc(address)}</b>. You'll use it to sign in at ${HOST}.</p>
     <input type="email" name="email" value="${esc(address)}" autocomplete="username" hidden>
@@ -183,7 +195,7 @@ async function start() {
   app.innerHTML = "";
   shell = h(`<div class="shell">
     <nav class="side" aria-label="Folders">
-      <div class="brand"><img src="${ORG.mark}" alt="">${ORG.name}</div>
+      <div class="brand">${ORG.mark ? `<img src="${ORG.mark}" alt="">` : `<span class="mark-letter sm">${esc(ORG.name[0])}</span>`}${ORG.name}</div>
       <button class="btn primary compose" type="button" data-compose>Compose</button>
       <div class="folders">${FOLDERS.map((f) => `<a class="folder" href="${at(f.id)}" data-folder="${f.id}">${icon(f.icon)}<span>${f.label}</span><span class="n"></span></a>`).join("")}</div>
       ${me.is_admin ? `<div class="side-sec">Admin</div><a class="folder" href="${at("accounts")}" data-folder="accounts">${icon("users")}<span>Accounts</span></a>` : ""}
@@ -513,7 +525,7 @@ function confirmDiscard() {
 }
 
 // ------------------------------------------------------------------ accounts (mail admins only)
-const DOMAIN = ORG.domain;
+const DOMAIN = () => ORG.domain;
 function genPassword() {
   const abc = "abcdefghjkmnpqrstuvwxyz23456789";
   const r = crypto.getRandomValues(new Uint32Array(12));
@@ -587,7 +599,7 @@ function newAccount(reload: () => void) {
   const pw = genPassword();
   const form = dialog(`<h3>New account</h3>
     <label class="f">Name<input class="t" name="name" maxlength="80" placeholder="Ada Obi, or Support" required></label>
-    <label class="f">Email address<span class="addr-in"><input class="t" name="local" placeholder="ada" autocomplete="off" autocapitalize="off" spellcheck="false" required><span>@${DOMAIN}</span></span></label>
+    <label class="f">Email address<span class="addr-in"><input class="t" name="local" placeholder="ada" autocomplete="off" autocapitalize="off" spellcheck="false" required><span>@${DOMAIN()}</span></span></label>
     ${accessFields(pw)}
     <label class="f">Also send a copy of their mail to (optional)<input class="t" name="forward_to" placeholder="someone@gmail.com"></label>
     <label class="chk"><input type="checkbox" name="is_admin"> Mail admin (can manage accounts)</label>`,
@@ -700,6 +712,21 @@ function settings() {
 }
 
 // ------------------------------------------------------------------ go
-const [page, code] = here();
-if (page === "setup" && /^[A-Za-z0-9_-]{20,}$/.test(code || "")) renderSetup(code);
-else if (token) start(); else renderSignIn();
+// A company's page (mail.delivrie.io/acme): find out whose it is first, with its name and domain.
+async function boot() {
+  if (!APP_PAGES.has(firstSeg) && firstSeg !== "surce" && /^[a-z0-9-]{3,40}$/.test(firstSeg)) {
+    try {
+      const o = await api(`/staff-mail/org?slug=${encodeURIComponent(firstSeg)}`);
+      setOrg({ slug: o.slug, name: o.name, domain: o.domain, base: `/${o.slug}`, mark: "", admin: `a ${o.name.replace(/ Mail$/, "")} mail admin`, custom: true });
+      readToken();
+    } catch {
+      document.title = "Delivrie Mail";
+      app.innerHTML = `<div class="signin"><form><img class="mark" src="/assets/mark.svg" alt=""><h1>No sign-in page here</h1><p class="sub">There's no sign-in page at mail.delivrie.io/${esc(firstSeg)}. Check the address with whoever set up your mailbox.</p></form></div>`;
+      return;
+    }
+  }
+  const [page, code] = here();
+  if (page === "setup" && /^[A-Za-z0-9_-]{20,}$/.test(code || "")) renderSetup(code);
+  else if (token) start(); else renderSignIn();
+}
+boot();
