@@ -9,6 +9,12 @@ const ORGS: Record<string, { slug: string; name: string; domain: string; base: s
 };
 const ORG = /^\/surce(\/|$)/i.test(location.pathname) ? ORGS.surce : ORGS.delivrie;
 const HOST = `mail.delivrie.io${ORG.base === "/" ? "" : ORG.base}`;
+// Pages are plain addresses under the organisation's sign-in page: /inbox, /surce/inbox/<id>, /surce/setup/<code>.
+const PREFIX = ORG.base === "/" ? "" : ORG.base;
+const at = (page: string) => `${PREFIX}/${page}`;
+const here = () => location.pathname.slice(PREFIX.length).split("/").slice(1);
+// Older links had the page after a #, including setup links already sent: turn them into the plain address.
+if (/^#\/./.test(location.hash)) history.replaceState(null, "", at(location.hash.slice(2)));
 const TOKEN_KEY = ORG.slug === "delivrie" ? "dlv_mail_session" : `dlv_mail_session_${ORG.slug}`;
 const app = document.getElementById("app")!;
 let token = "";
@@ -152,7 +158,7 @@ async function renderSetup(code: string) {
     try {
       const r = await api("/staff-mail/setup", { method: "POST", body: { token: code, password: fd.get("p1") } });
       saveToken(r.token); me = r.mailbox;
-      history.replaceState(null, "", "/#/inbox");
+      history.replaceState(null, "", at("inbox"));
       start();
     } catch (e) { err.textContent = (e as Error).message; btn.disabled = false; }
   });
@@ -179,8 +185,8 @@ async function start() {
     <nav class="side" aria-label="Folders">
       <div class="brand"><img src="${ORG.mark}" alt="">${ORG.name}</div>
       <button class="btn primary compose" type="button" data-compose>Compose</button>
-      <div class="folders">${FOLDERS.map((f) => `<a class="folder" href="#/${f.id}" data-folder="${f.id}">${icon(f.icon)}<span>${f.label}</span><span class="n"></span></a>`).join("")}</div>
-      ${me.is_admin ? `<div class="side-sec">Admin</div><a class="folder" href="#/accounts" data-folder="accounts">${icon("users")}<span>Accounts</span></a>` : ""}
+      <div class="folders">${FOLDERS.map((f) => `<a class="folder" href="${at(f.id)}" data-folder="${f.id}">${icon(f.icon)}<span>${f.label}</span><span class="n"></span></a>`).join("")}</div>
+      ${me.is_admin ? `<div class="side-sec">Admin</div><a class="folder" href="${at("accounts")}" data-folder="accounts">${icon("users")}<span>Accounts</span></a>` : ""}
       <div class="who"><b class="nm"></b><span class="ad"></span><div class="row"><button class="btn" type="button" data-settings>Settings</button><button class="btn" type="button" data-signout>Sign out</button></div></div>
     </nav>
     <section class="list" aria-label="Messages">
@@ -207,7 +213,13 @@ async function start() {
     else if (shell.classList.contains("menu") && !t.closest(".side")) { shell.classList.remove("menu"); }
   });
   $("form.search", shell).addEventListener("submit", (ev) => { ev.preventDefault(); state.q = ($("input", ev.target as HTMLElement) as HTMLInputElement).value.trim(); load(); });
-  window.addEventListener("hashchange", route);
+  shell.addEventListener("click", (ev) => {
+    const a = (ev.target as HTMLElement).closest("a.folder, a.row-i") as HTMLAnchorElement | null;
+    if (!a || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return; // new tab or window: let the browser do it
+    ev.preventDefault();
+    go(a.pathname);
+  });
+  window.addEventListener("popstate", route);
   route();
   counts();
   setInterval(() => { if (document.visibilityState === "visible") { counts(); if (!state.q && state.folder === "inbox") load(true); } }, 60_000);
@@ -222,8 +234,13 @@ async function counts() {
   } catch { /* offline: try again next minute */ }
 }
 
+function go(path: string) {
+  if (path === location.pathname) return;
+  history.pushState(null, "", path);
+  route();
+}
 function route() {
-  const [, f, id] = (location.hash || "#/inbox").split("/");
+  const [f, id] = here();
   const acct = f === "accounts" && me.is_admin;
   shell.classList.toggle("acct", acct);
   ($(".accounts", shell) as HTMLElement).hidden = !acct;
@@ -241,6 +258,9 @@ function route() {
   if (changed) { state.q = ""; ($("form.search input", shell) as HTMLInputElement).value = ""; load(); }
   if (id) openItem(decodeURIComponent(id)); else closeReader();
 }
+
+/** The address of one email in the open folder. */
+const mailAt = (key: string) => at(`${state.folder}/${encodeURIComponent(key).replace("%3A", ":")}`);
 
 async function load(quiet = false, before?: string) {
   const rowsEl = $(".rows", shell);
@@ -273,7 +293,7 @@ function drawRows() {
     const key = sent ? (r.thread_id ? `t:${r.thread_id}` : `e:${r.id}`) : `t:${r.id}`;
     const who = sent ? `To: ${(r.to || []).map(nameOf).join(", ")}` : (r.contact_name || r.contact);
     const last = sent ? r.created_at : r.last_at;
-    return `<a class="row-i${!sent && r.unread ? " unread" : ""}${state.open === key ? " on" : ""}" href="#/${state.folder}/${encodeURIComponent(key)}">
+    return `<a class="row-i${!sent && r.unread ? " unread" : ""}${state.open === key ? " on" : ""}" href="${mailAt(key)}">
       <span class="from">${esc(who)}${!sent && r.message_count > 1 ? ` <span class="note">${r.message_count}</span>` : ""}</span><span class="when">${esc(when(last))}</span>
       <span class="subj">${esc(r.subject || "(no subject)")}</span><span class="snip">${esc(r.snippet || "")}</span></a>`;
   }).join("") + (state.more ? `<div class="more"><button class="btn" type="button" data-more>Load older</button></div>` : "");
@@ -292,7 +312,7 @@ function closeReader() {
 async function openItem(key: string) {
   state.open = key;
   shell.classList.add("reading");
-  shell.querySelectorAll(".row-i").forEach((r) => r.classList.toggle("on", (r as HTMLAnchorElement).getAttribute("href") === `#/${state.folder}/${encodeURIComponent(key)}`));
+  shell.querySelectorAll(".row-i").forEach((r) => r.classList.toggle("on", (r as HTMLAnchorElement).getAttribute("href") === mailAt(key)));
   const read = $(".read", shell);
   read.innerHTML = `<div class="placeholder">Loading…</div>`;
   const [kind, id] = key.split(":");
@@ -353,7 +373,7 @@ function drawThread(t: Any, single?: Any) {
   read.onclick = async (ev) => {
     const b = (ev.target as HTMLElement).closest("button") as HTMLButtonElement | null;
     if (!b) return;
-    if (b.dataset.back !== undefined) { location.hash = `#/${state.folder}`; return; }
+    if (b.dataset.back !== undefined) { go(at(state.folder)); return; }
     if (b.dataset.reply) { replyTo(t, msgs, b.dataset.reply as "one" | "all" | "fwd"); return; }
     const act = b.dataset.act;
     if (!act || !t.id) return;
@@ -367,7 +387,7 @@ function drawThread(t: Any, single?: Any) {
       }
       state.rows = state.rows.filter((r) => r.id !== t.id);
       drawRows(); counts();
-      location.hash = `#/${state.folder}`;
+      go(at(state.folder));
     } catch (e) { toast((e as Error).message); }
   };
 }
@@ -680,6 +700,6 @@ function settings() {
 }
 
 // ------------------------------------------------------------------ go
-const setupMatch = /^#\/setup\/([A-Za-z0-9_-]{20,})$/.exec(location.hash);
-if (setupMatch) renderSetup(setupMatch[1]);
+const [page, code] = here();
+if (page === "setup" && /^[A-Za-z0-9_-]{20,}$/.test(code || "")) renderSetup(code);
 else if (token) start(); else renderSignIn();
